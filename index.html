@@ -40,7 +40,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const S={ore:8,data:today(),cant:'',lav:'',note:'',pers:'',mese:today().slice(0,7)};
+const S={ore:8,data:today(),cant:'',add:'',lav:'',note:'',pers:'',mese:today().slice(0,7)};
 const nm=id=>(P.find(p=>p.id==id)||{}).nome||'?';
 const cn=id=>(C.find(c=>c.id==id)||{}).nome||'';
 const say=(m,go)=>{msg=m;S.go=go||null;render()};
@@ -94,18 +94,18 @@ function oreV(soc){
   return `${soc?`<div class="row" style="margin-bottom:12px"><button style="margin:0" class="${km?'sec':''}" onclick="S.vista='ore';S.go=null;msg='';render()">Ore lavorate</button><button style="margin:0" class="${km?'':'sec'}" onclick="S.vista='km';S.go=null;msg='';render()">Rimborso km</button></div>`:''}${km?`${trForm()}${trasfV()}`:`<div class="card"><h2>Segna le ore</h2>
   ${soc?`<label>Per conto di</label><select onchange="S.pers=this.value;loadH().then(render)">${P.filter(p=>p.attivo).map(p=>opt(p.id,p.nome,S.pers||me.id)).join('')}</select>`:''}
   <label>Data</label><input type="date" value="${S.data}" onchange="S.data=this.value">
-  <label>Cantiere</label><select onchange="S.cant=this.value;S.lav='';fillKm();render()">${cs.map(c=>opt(c.id,isGen(c.nome)?c.nome+' (ufficio, magazzino, commissioni)':c.nome,S.cant)).join('')}</select>${isGen(cn(S.cant))?`<div class="card mu" style="margin:8px 0 0;background:var(--bg)">${GEN_NOTE}</div>`:''}
+  <label>Cantiere</label><select onchange="S.cant=this.value;S.lav='';S.add='';fillKm();render()">${cs.map(c=>opt(c.id,isGen(c.nome)?c.nome+' (ufficio, magazzino, commissioni)':c.nome,S.cant)).join('')}</select>${isGen(cn(S.cant))?`<div class="card mu" style="margin:8px 0 0;background:var(--bg)">${GEN_NOTE}</div><label>Addebita a un cantiere (facoltativo)</label><select onchange="S.add=this.value"><option value="">Nessuno: resta costo generale</option>${cs.filter(c=>!isGen(c.nome)).map(c=>opt(c.id,c.nome,S.add)).join('')}</select>`:''}
   <div class="step"><button onclick="st(-.5)">−</button><b id="nore">${S.ore}</b><button onclick="st(.5)">+</button></div><div class="mu" style="text-align:center">ore</div>
   <details><summary class="mu">Lavorazione e note (facoltativo)</summary><label>Lavorazione</label><select onchange="S.lav=this.value"><option value="">—</option>${ls.map(l=>opt(l.id,l.nome,S.lav)).join('')}</select><label>Note</label><textarea rows="2" oninput="S.note=this.value">${esc(S.note)}</textarea></details>
   
   <button onclick="salva()">Salva</button></div>
-  <div class="card"><h2>Ultime registrazioni</h2>${H.map(h=>`<div class="it"><div>${h.data.split('-').reverse().join('/')} · <b>${h.ore} h</b><div class="mu">${esc(cn(h.cantiere_id))}${h.inserito_da!=h.persona_id?' · inserite da un socio':''}</div></div><button class="sec sm" onclick="del('${h.id}')">Elimina</button></div>`).join('')||'<div class="mu">Nessuna ora ancora.</div>'}</div>`}`;
+  <div class="card"><h2>Ultime registrazioni</h2>${H.map(h=>`<div class="it"><div>${h.data.split('-').reverse().join('/')} · <b>${h.ore} h</b><div class="mu">${esc(cn(h.cantiere_id))}${h.addebita_cantiere_id?' → addebitate a '+esc(cn(h.addebita_cantiere_id)):''}${h.inserito_da!=h.persona_id?' · inserite da un socio':''}</div></div><button class="sec sm" onclick="del('${h.id}')">Elimina</button></div>`).join('')||'<div class="mu">Nessuna ora ancora.</div>'}</div>`}`;
 }
 const st=d=>{S.ore=Math.max(.5,Math.min(24,S.ore+d));$('#nore').textContent=S.ore};
 async function salva(){
-  const {error}=await sb.from('ore').insert({persona_id:S.pers||me.id,cantiere_id:S.cant,lavorazione_id:S.lav||null,data:S.data,ore:S.ore,note:S.note||null,inserito_da:me.id});
+  const {error}=await sb.from('ore').insert({persona_id:S.pers||me.id,cantiere_id:S.cant,lavorazione_id:S.lav||null,data:S.data,ore:S.ore,note:S.note||null,addebita_cantiere_id:(isGen(cn(S.cant))&&S.add)?S.add:null,inserito_da:me.id});
   if(error)return say('Errore: '+error.message);
-  S.note='';S.lav='';R=null;await loadH();say('Ore salvate ✓');if(me.ruolo=='socio'&&M.some(m=>m.attivo))popKm();
+  S.note='';S.lav='';S.add='';R=null;await loadH();say('Ore salvate ✓');if(me.ruolo=='socio'&&M.some(m=>m.attivo))popKm();
 }
 async function del(id){
   if(!await conferma('Eliminare questa registrazione?'))return;
@@ -141,7 +141,7 @@ function riepV(){
   if(!R.d)return mesi+'<div class="card mu">Carico…</div>';
   const sum=(key,name)=>{const t={};R.d.forEach(o=>{const k=o[key];t[k]=t[k]||{h:0,c:0};t[k].h+=+o.ore;t[k].c+=o.ore*rate(o.persona_id,o.data)});return `<table><tr><th></th><th>Ore</th><th>Costo €</th></tr>${Object.entries(t).map(([k,v])=>`<tr><td>${esc(name(k))}</td><td>${v.h}</td><td>${v.c.toFixed(0)}</td></tr>`).join('')}</table>`};
   const t={},a={},v={},w={};
-  R.d.forEach(o=>{const k=o.cantiere_id;t[k]=t[k]||{h:0,c:0};t[k].h+=+o.ore;t[k].c+=o.ore*rate(o.persona_id,o.data)});
+  R.d.forEach(o=>{const k=o.addebita_cantiere_id||o.cantiere_id;t[k]=t[k]||{h:0,c:0};t[k].h+=+o.ore;t[k].c+=o.ore*rate(o.persona_id,o.data)});
   R.f.forEach(r=>{const k=r.generale?'gen':r.cantiere_id,x=r.fatture.tipo=='emessa'?v:a;x[k]=(x[k]||0)+ +r.importo});
   R.tr.forEach(r=>{const k=r.cantiere_id||'gen';w[k]=(w[k]||0)+ +r.importo});
   const ct=`<div style="overflow-x:auto"><table><tr><th></th><th>Ore</th><th>Mano d'op. €</th><th>Acquisti €</th><th>Trasferte €</th><th>Ricavi €</th><th>Margine €</th></tr>${[...new Set([...Object.keys(t),...Object.keys(a),...Object.keys(v),...Object.keys(w)])].map(k=>{const o=t[k]||{h:0,c:0},b=a[k]||0,r=v[k]||0,tr=w[k]||0,g=r-o.c-b-tr;return `<tr><td>${k=='gen'?'Costi generali':esc(cn(k))}</td><td>${o.h}</td><td>${o.c.toFixed(0)}</td><td>${b.toFixed(0)}</td><td>${tr.toFixed(0)}</td><td>${r.toFixed(0)}</td><td><b class="${g<0?'er':''}">${g.toFixed(0)}</b></td></tr>`}).join('')}</table></div>`;
@@ -330,7 +330,7 @@ async function salvaS(){
   ST.k='';ST.n='';ST.alt='';ST.pa='';ST.dest='';ST.ad='';R=null;await boot();say('Rimborso km salvato ✓',{l:'Aggiungi anche le ore lavorate',v:'ore'});
 }
 const isGen=n=>/^generale/i.test(n||'');
-const GEN_NOTE='<b>Generale</b> si usa quando non lavori su un cantiere preciso: ufficio, magazzino, commissioni, ritiro materiale, pulizia e manutenzione dei mezzi. Se il lavoro è per un cantiere preciso, anche solo per ritirare del materiale che serve a quel cantiere, segna le ore su quel cantiere.';
+const GEN_NOTE='<b>Generale</b> si usa quando non lavori su un cantiere preciso: ufficio, magazzino, commissioni, ritiro materiale, pulizia e manutenzione dei mezzi. Se le ore servono a un cantiere preciso (per esempio ritiro materiale o produzione in magazzino per quel cantiere), scegli qui sotto «Addebita a un cantiere»: il costo finisce su quel cantiere nei riepiloghi.';
 function popKm(){
   closePop();
   const o=document.createElement('div');o.id='pop';
