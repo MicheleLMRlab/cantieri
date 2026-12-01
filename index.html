@@ -297,7 +297,7 @@ function trForm(){
   if(!mz.length)return '<div class="card"><h2>Rimborso km</h2><p class="mu">'+(me.ruolo=='socio'?'Aggiungi prima un mezzo nella scheda Persone e mezzi.':'Nessun mezzo disponibile. Chiedi a un socio.')+'</p></div>';
   return `<div class="card"><h2>Rimborso km</h2><div class="mu">Anche per commissioni e ritiro materiale, senza legarlo a delle ore.</div>
   <label>Data</label><input type="date" value="${ST.d||S.data}" onchange="ST.d=this.value">
-  <label>Mezzo</label><select onchange="ST.m=this.value;prevS()">${mz.map(m=>opt(m.id,m.nome+' ('+(m.proprietario_id?nm(m.proprietario_id):'Aziendale')+')',ST.m)).join('')}</select>
+  <label>Mezzo</label><select onchange="ST.m=this.value;prevS()">${mz.map(m=>opt(m.id,m.nome+(m.targa?' · '+m.targa:'')+(me.ruolo=='socio'?' ('+(m.proprietario_id?nm(m.proprietario_id):'Aziendale')+')':''),ST.m)).join('')}</select>
   ${me.ruolo=='socio'?`<label>Chi ha guidato</label><select onchange="ST.p=this.value">${P.filter(p=>p.attivo).map(p=>opt(p.id,p.nome,ST.p||S.pers||me.id)).join('')}</select>`:''}
   <label>Partenza</label><select onchange="ST.pa=this.value;fillS();render()"><option value="">— scrivo io i km —</option>${PA.map(p=>opt(p.id,p.nome,ST.pa)).join('')}</select>
   <label>Destinazione</label><select onchange="ST.dest=this.value;if(this.value&&this.value!='__altro')ST.ad=this.value;fillS();render()"><option value="">Scegli…</option>${cs.map(c=>opt(c.id,'Cantiere: '+c.nome,ST.dest)).join('')}<option value="__altro" ${ST.dest=='__altro'?'selected':''}>Altro (commissione, fornitore…)</option></select>
