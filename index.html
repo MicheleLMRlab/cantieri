@@ -105,7 +105,7 @@ const st=d=>{S.ore=Math.max(.5,Math.min(24,S.ore+d));$('#nore').textContent=S.or
 async function salva(){
   const {error}=await sb.from('ore').insert({persona_id:S.pers||me.id,cantiere_id:S.cant,lavorazione_id:S.lav||null,data:S.data,ore:S.ore,note:S.note||null,inserito_da:me.id});
   if(error)return say('Errore: '+error.message);
-  S.note='';S.lav='';R=null;await loadH();say('Ore salvate ✓',me.ruolo=='socio'?{l:'Aggiungi anche un rimborso km',v:'km'}:null);
+  S.note='';S.lav='';R=null;await loadH();say('Ore salvate ✓');if(me.ruolo=='socio'&&M.some(m=>m.attivo))popKm();
 }
 async function del(id){
   if(!confirm('Eliminare questa registrazione?'))return;
@@ -331,5 +331,15 @@ async function salvaS(){
 }
 const isGen=n=>/^generale/i.test(n||'');
 const GEN_NOTE='<b>Generale</b> si usa quando non lavori su un cantiere preciso: ufficio, magazzino, commissioni, ritiro materiale, pulizia e manutenzione dei mezzi. Se il lavoro è per un cantiere preciso, anche solo per ritirare del materiale che serve a quel cantiere, segna le ore su quel cantiere.';
+function popKm(){
+  closePop();
+  const o=document.createElement('div');o.id='pop';
+  o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch';
+  o.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)"><div style="font-size:44px;color:var(--ac)">✓</div><h2 style="font-size:20px">Ore salvate</h2><p class="mu">Hai fatto anche dei chilometri con un mezzo?</p><button onclick="goKm()">Aggiungi rimborso km</button><button class="sec" onclick="closePop()">No, ho finito</button></div>';
+  o.onclick=e=>{if(e.target==o)closePop()};
+  document.body.appendChild(o);
+}
+const closePop=()=>{const o=document.getElementById('pop');if(o)o.remove()};
+const goKm=()=>{closePop();S.vista='km';S.go=null;msg='';render()};
 boot();
 </script></body></html>
