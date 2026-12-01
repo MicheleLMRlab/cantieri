@@ -1,6 +1,6 @@
 {
-  "name": "Cantieri LMRlab",
-  "short_name": "Cantieri",
+  "name": "Gestionale LMRlab",
+  "short_name": "Gestionale LMRlab",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -3,11 +3,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f5f4f0">
-<meta name="apple-mobile-web-app-title" content="Cantieri">
+<meta name="apple-mobile-web-app-title" content="Gestionale LMRlab">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>Cantieri LMRlab</title>
+<title>Gestionale LMRlab</title>
 <style>
 :root{--bg:#f5f4f0;--card:#fff;--tx:#1d2420;--mu:#6b7570;--ac:#1f6f5c;--bd:#dcdad3;--er:#b3261e}
 @media(prefers-color-scheme:dark){:root{--bg:#161a18;--card:#222826;--tx:#ecefed;--mu:#9aa5a0;--ac:#3fae93;--bd:#35403c;--er:#f2766d}}
@@ -73,7 +73,7 @@ async function reg(){
 }
 async function out(){await sb.auth.signOut();me=null;msg='';render()}
 
-const loginV=()=>`<h1>Cantieri LMRlab</h1><div class="card"><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><button onclick="login()">Accedi</button><button class="sec" onclick="reg()">Registrati (nuovo utente)</button>${msg?`<p class="er">${esc(msg)}</p>`:''}</div>`;
+const loginV=()=>`<h1>Gestionale LMRlab</h1><div class="card"><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><button onclick="login()">Accedi</button><button class="sec" onclick="reg()">Registrati (nuovo utente)</button>${msg?`<p class="er">${esc(msg)}</p>`:''}</div>`;
 
 function render(){
   if(!me){app.innerHTML=loginV();return}
