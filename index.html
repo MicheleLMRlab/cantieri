@@ -46,8 +46,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 .sh tr{break-inside:avoid}.sh .two{display:grid;grid-template-columns:1fr 1fr;gap:22px}.sh .blk{break-inside:avoid}
 .sh .nt{color:#666;font-size:10.5px;margin:6px 0 0}.sh .er{color:#b3261e}.sh .ok{color:#1f6f5c}
 .sh .ft{margin-top:22px;padding-top:8px;border-top:1px solid #cfd8d4;color:#777;font-size:10px;display:flex;justify-content:space-between}
-@page{size:A4;margin:12mm 11mm}
-@media print{body>*:not(#ov){display:none!important}#ov{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}.noprint{display:none!important}.sh{box-shadow:none!important;border-radius:0!important;padding:0!important;max-width:none!important;font-size:11.5px}.sh h1{font-size:20px}}
+@page{size:A4;margin:0}.pg{display:table;width:100%}.ph,.pf{display:table-header-group;height:13mm}.pf{display:table-footer-group}.pb{display:table-row-group}.pbc{display:table-cell;padding:0 13mm}.brk{break-before:page}
+@media print{html,body{background:#fff!important}.sh .brk{margin-top:0;padding-top:10mm}body>*:not(#ov){display:none!important}#ov{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}.noprint{display:none!important}.sh{box-shadow:none!important;border-radius:0!important;padding:0!important;max-width:none!important;font-size:11px}.sh td{padding:4px 8px}.sh h1{font-size:20px}}
 @media(max-width:600px){.sh{padding:18px 14px}.sh .kp{grid-template-columns:1fr 1fr}.sh .two{grid-template-columns:1fr}.sh .top{flex-direction:column}}
 </style></head>
 <body><main id="app"></main>
@@ -556,7 +556,7 @@ async function schedaC(id){
   const o2=document.createElement('div');o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
   const pct=n=>CT>0?Math.max(0,Math.min(100,n/CT*100)):0,mgp=EM?(MG/EM*100).toFixed(1).replace('.',','):'–';
   const nr=(c)=>`<tr><td colspan="9" class="mu">${c}</td></tr>`;
-  const T=(h,rows,tot)=>`<table><tr>${h.map(x=>`<th${x[1]?' class="n"':''}>${x[0]}</th>`).join('')}</tr>${rows}${tot||''}</table>`;
+  const T=(h,rows,tot)=>`<table><thead><tr>${h.map(x=>`<th${x[1]?' class="n"':''}>${x[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>${tot?`<tfoot>${tot}</tfoot>`:''}</table>`;
   const RW=(arr)=>'<tr>'+arr.map((v,i)=>`<td${typeof v=='object'?` class="n"`:''}>${typeof v=='object'?v.v:v}</td>`).join('')+'</tr>';
   const N=v=>({v});
   const totR=(lbl,cols,vals)=>`<tr class="tot"><td colspan="${cols}">${lbl}</td>${vals.map(v=>`<td class="n">${v}</td>`).join('')}</tr>`;
@@ -564,7 +564,7 @@ async function schedaC(id){
   const sIV=IV.d-IV.c;
   const sumAcqI=sm(acq,r=>+r.importo),sumAcqV=sm(acq,ivR),sumEmI=sm(em,r=>+r.importo),sumEmV=sm(em,ivR),sumTr=sm(tr,x=>+x.km);
   o2.innerHTML=`<div class="row noprint" style="margin:0 auto 12px;max-width:794px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF</button><button class="sm" style="margin:0" onclick="xlsS()">Scarica Excel</button></div>
-  <div class="sh">
+  <div class="sh"><div class="pg"><div class="ph"></div><div class="pb"><div class="pbc">
   <div class="top"><div><h1>${esc(nome)}</h1><div class="sub">${cx.cliente?'Cliente: <b>'+esc(cx.cliente)+'</b>':''}${cx.indirizzo?' · '+esc(cx.indirizzo):''}</div><div class="sub">Periodo: ${esc(per)}</div></div><div style="text-align:right"><div class="br">LMR LAB SRL</div><div class="sub">Scheda cantiere<br>${dm(today())}</div></div></div>
   <div class="kp"><div><small>Ricavi</small><b>${fm(EM)} €</b></div><div><small>Costi totali</small><b>${fm(CT)} €</b></div><div class="${MG<0?'neg':''}"><small>Margine</small><b>${fm(MG)} €</b></div><div class="${MG<0?'neg':''}"><small>Margine sui ricavi</small><b>${mgp}${EM?' %':''}</b></div></div>
   ${CT>0?`<div class="bar"><span style="width:${pct(MO)}%;background:#1f6f5c"></span><span style="width:${pct(AC)}%;background:#d9a441"></span><span style="width:${pct(TR)}%;background:#5b7fa6"></span></div><div class="lg"><span><i style="background:#1f6f5c"></i>Mano d'opera ${pct(MO).toFixed(0)}%</span><span><i style="background:#d9a441"></i>Acquisti ${pct(AC).toFixed(0)}%</span><span><i style="background:#5b7fa6"></i>Trasferte ${pct(TR).toFixed(0)}%</span></div>`:''}
@@ -572,11 +572,11 @@ async function schedaC(id){
   <div class="blk"><h3>IVA del cantiere</h3>${T([['Voce'],['€',1]],RW(['IVA sulle vendite',N(fm(IV.d-IV.r))])+RW(['IVA sugli acquisti',N(fm(IV.c-IV.r))])+(IV.r?RW(['IVA reverse charge 22% (debito e credito)',N(fm(IV.r))]):''),totR(sIV>0?'Saldo IVA · da versare':'Saldo IVA · a credito',1,['<span class="'+(sIV>0?'er':'ok')+'">'+fm(Math.abs(sIV))+'</span>']))}<p class="nt">Stima a occhio: vendite meno acquisti, senza IVA indetraibile. La liquidazione ufficiale è del commercialista.</p></div></div>
   <div class="two"><div class="blk"><h3>Ore per persona</h3>${T([['Persona'],['Ore',1],['Costo €',1]],pers.map(([k,v])=>RW([esc(nm(k)),N(v.h),N(fm(v.c))])).join('')||nr('Nessuna ora'),pers.length?totR('Totale',1,[H,fm(MO)]):'')}</div>
   <div class="blk"><h3>Ore per lavorazione</h3>${T([['Lavorazione'],['Ore',1],['Costo €',1]],lav.map(([k,v])=>RW([esc(k),N(v.h),N(fm(v.c))])).join('')||nr('Nessuna ora'),lav.length?totR('Totale',1,[H,fm(MO)]):'')}</div></div>
-  <h3>Acquisti · fatture ricevute</h3>${T([['Data'],['Fornitore'],['N.'],['Imponibile €',1],['IVA €',1]],acq.map(r=>RW([dm(r.fatture.data),esc(r.fatture.fornitore),esc(r.fatture.numero||''),N(fm(r.importo)),N(fm(ivR(r))+(r.fatture.regime=='reverse'?' rev.':''))])).join('')||nr('Nessuna fattura'),acq.length?totR('Totale ('+acq.length+' fatture)',3,[fm(sumAcqI),fm(sumAcqV)]):'')}
+  <h3 class="brk" style="margin-top:0">Acquisti · fatture ricevute</h3>${T([['Data'],['Fornitore'],['N.'],['Imponibile €',1],['IVA €',1]],acq.map(r=>RW([dm(r.fatture.data),esc(r.fatture.fornitore),esc(r.fatture.numero||''),N(fm(r.importo)),N(fm(ivR(r))+(r.fatture.regime=='reverse'?' rev.':''))])).join('')||nr('Nessuna fattura'),acq.length?totR('Totale ('+acq.length+' fatture)',3,[fm(sumAcqI),fm(sumAcqV)]):'')}
   <h3>Fatture emesse</h3>${T([['Data'],['Cliente'],['N.'],['Imponibile €',1],['IVA €',1]],em.map(r=>RW([dm(r.fatture.data),esc(r.fatture.fornitore),esc(r.fatture.numero||''),N(fm(r.importo)),N(fm(ivR(r)))])).join('')||nr('Nessuna fattura'),em.length?totR('Totale',3,[fm(sumEmI),fm(sumEmV)]):'')}
   <h3>Trasferte</h3>${T([['Data'],['Persona'],['Km',1],['Importo €',1]],tr.map(x=>RW([dm(x.data),esc(nm(x.persona_id)),N(x.km),N(fm(x.importo))])).join('')||nr('Nessuna trasferta'),tr.length?totR('Totale',2,[sumTr,fm(TR)]):'')}
   <div class="ft"><span>LMR LAB SRL · ${esc(nome)}</span><span>Cifre senza IVA salvo dove indicato · generato il ${dm(today())}</span></div>
-  </div>`;
+  </div></div><div class="pf"></div></div></div>`;
   const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);
 }
 function stampaS(){const t0=document.title;document.title=SC?SC.file:'Scheda cantiere';window.print();setTimeout(()=>{document.title=t0},1500)}
