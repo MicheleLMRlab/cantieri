@@ -79,7 +79,7 @@ const loginV=()=>`<h1>Gestionale LMRlab</h1><div class="card"><label>Email</labe
 function render(){
   if(!me){app.innerHTML=loginV();return}
   const soc=me.ruolo=='socio';
-  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':'Operaio'}</div></div><button class="sec sm" style="flex:none" onclick="out()">Esci</button></div>
+  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':'Collaboratore'}</div></div><button class="sec sm" style="flex:none" onclick="out()">Esci</button></div>
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
   ${soc?`<div class="tabs">${['ore','cantieri','persone','fatture','riepilogo'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:''}
@@ -108,7 +108,7 @@ async function salva(){
   S.note='';S.lav='';R=null;await loadH();say('Ore salvate ✓');if(me.ruolo=='socio'&&M.some(m=>m.attivo))popKm();
 }
 async function del(id){
-  if(!confirm('Eliminare questa registrazione?'))return;
+  if(!await conferma('Eliminare questa registrazione?'))return;
   const {data,error}=await sb.from('ore').delete().eq('id',id).select();
   if(error||!data.length)return say('Non puoi eliminarla: se è passata più di una settimana o l\'ha inserita un socio, chiedi a un socio.');
   await loadH();render();
@@ -124,11 +124,11 @@ function cantV(){return `<div class="card"><h2>Nuovo cantiere</h2><label>Nome</l
 const newC=()=>$('#cn').value.trim()&&run(sb.from('cantieri').insert({nome:$('#cn').value.trim(),cliente:$('#cc').value.trim()||null,indirizzo:$('#ci').value.trim()||null}));
 const indC=(id,v)=>{const n=prompt('Indirizzo del cantiere:',v||'');return n!==null&&run(sb.from('cantieri').update({indirizzo:n.trim()||null}).eq('id',id))};
 const asg=c=>{const v=$('#as'+c).value;return v&&run(sb.from('assegnazioni').insert({cantiere_id:c,persona_id:v}))};
-const unas=(c,p)=>run(sb.from('assegnazioni').delete().eq('cantiere_id',c).eq('persona_id',p));
+const unas=async(c,p)=>{if(await conferma('Togliere questa persona dal cantiere?'))run(sb.from('assegnazioni').delete().eq('cantiere_id',c).eq('persona_id',p))};
 const newL=c=>{const n=$('#ln'+c).value.trim();return n&&run(sb.from('lavorazioni').insert({cantiere_id:c,nome:n}))};
 const stato=(c,s)=>run(sb.from('cantieri').update({stato:s}).eq('id',c));
 
-function persV(){return `<div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option ${p.ruolo=='operaio'?'selected':''}>operaio</option><option ${p.ruolo=='socio'?'selected':''}>socio</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria: <b>${t?t+' €':'non impostata'}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div><button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')+'<h2 style="margin:18px 0 8px">Mezzi e punti di partenza</h2>'+trSetup()}
+function persV(){return `<div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria: <b>${t?t+' €':'non impostata'}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div><button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')+'<h2 style="margin:18px 0 8px">Mezzi e punti di partenza</h2>'+trSetup()}
 const upd=(id,o)=>run(sb.from('profiles').update(o).eq('id',id));
 const ren=id=>{const n=prompt('Nome:',nm(id));return n&&upd(id,{nome:n})};
 const tar=id=>{const v=parseFloat((prompt('Nuova tariffa oraria (€):')||'').replace(',','.'));if(!(v>=0))return;const d=prompt('Valida dal (AAAA-MM-GG):',today());return d&&run(sb.from('tariffe').insert({persona_id:id,costo_orario:v,valido_dal:d}))};
@@ -193,7 +193,7 @@ async function loadF(){
 const pag=(id,v)=>sb.from('fatture').update({pagata:v}).eq('id',id).then(()=>loadF());
 async function apri(p){const {data}=await sb.storage.from('fatture').createSignedUrl(p,120);if(data)window.open(data.signedUrl,'_blank')}
 async function delF(id,p,x){
-  if(!confirm('Eliminare la fattura e la sua ripartizione?'))return;
+  if(!await conferma('Eliminare la fattura e la sua ripartizione?'))return;
   const ps=[p,x].filter(Boolean);if(ps.length)await sb.storage.from('fatture').remove(ps);
   await sb.from('fatture').delete().eq('id',id);R=null;loadF();
 }
@@ -259,10 +259,10 @@ async function loadTr(){
   r.innerHTML=Object.entries(tot).map(([p,v])=>`<div class="it"><span>${esc(nm(p))}</span><b>${v.toFixed(2)} €</b></div>`).join('')||'Niente da rimborsare.';
   l.innerHTML=d.slice(0,30).map(x=>`<div class="it"><div><b>${x.data.split('-').reverse().join('/')}</b> · ${(+x.importo).toFixed(2)} €<div class="mu">${esc(mz(x.mezzo_id).nome||'')} · ${x.partenza?esc(x.partenza)+' → ':''}${x.destinazione?esc(x.destinazione)+' · ':''}${x.km} km${x.andata_ritorno===false?'':' (A/R)'}${+x.autostrada?' · aut. '+x.autostrada+' €':''}${+x.altre_spese?' · altro '+x.altre_spese+' €':''} · ${esc(x.cantiere_id?cn(x.cantiere_id):'generale')} · ${esc(nm(x.persona_id))}${x.note?' · '+esc(x.note):''}</div></div><button class="sec sm" onclick="delT('${x.id}')">×</button></div>`).join('')||'Nessuna trasferta ancora.';
 }
-const delT=async id=>{if(!confirm('Eliminare la trasferta?'))return;await sb.from('trasferte').delete().eq('id',id);R=null;loadTr()};
+const delT=async id=>{if(!await conferma('Eliminare il rimborso km?'))return;await sb.from('trasferte').delete().eq('id',id);R=null;loadTr()};
 const newPA=()=>{const n=$('#pn').value.trim();return n&&run(sb.from('partenze').insert({nome:n,indirizzo:$('#pi').value.trim()||null}))};
-const delPA=id=>confirm('Eliminare il punto di partenza e le sue distanze salvate?')&&run(sb.from('partenze').delete().eq('id',id));
-const delTr=(p,c)=>run(sb.from('tratte').delete().eq('partenza_id',p).eq('cantiere_id',c));
+const delPA=async id=>{if(await conferma('Eliminare il punto di partenza e le sue distanze salvate?'))run(sb.from('partenze').delete().eq('id',id))};
+const delTr=async(p,c)=>{if(await conferma('Eliminare questa distanza salvata?'))run(sb.from('tratte').delete().eq('partenza_id',p).eq('cantiere_id',c))};
 const upM=(id,o)=>run(sb.from('mezzi').update(o).eq('id',id));
 const kmM=id=>{const v=parseFloat((prompt('Nuovo costo al km (€), vale per le trasferte future:')||'').replace(',','.'));return v>=0&&upM(id,{costo_km:v})};
 const newM=()=>{const n=$('#mn').value.trim();return n&&run(sb.from('mezzi').insert({nome:n,targa:$('#mt').value.trim()||null,proprietario_id:$('#mp').value||null,costo_km:nv($('#mk').value)}))};
@@ -341,5 +341,18 @@ function popKm(){
 }
 const closePop=()=>{const o=document.getElementById('pop');if(o)o.remove()};
 const goKm=()=>{closePop();S.vista='km';S.go=null;msg='';render()};
+function conferma(msg){
+  return new Promise(res=>{
+    closePop();
+    const o=document.createElement('div');o.id='pop';
+    o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch';
+    o.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)"><div style="font-size:44px;color:#c0392b">!</div><h2 style="font-size:20px">Sei sicuro?</h2><p class="mu" id="cm"></p><button id="cs" style="background:#c0392b">Sì, elimina</button><button class="sec" id="cn">No, annulla</button></div>';
+    document.body.appendChild(o);
+    o.querySelector('#cm').textContent=msg+' L\'operazione non si può annullare.';
+    o.querySelector('#cs').onclick=()=>{closePop();res(true)};
+    o.querySelector('#cn').onclick=()=>{closePop();res(false)};
+    o.onclick=e=>{if(e.target==o){closePop();res(false)}};
+  });
+}
 boot();
 </script></body></html>
