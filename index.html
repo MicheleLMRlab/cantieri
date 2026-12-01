@@ -43,7 +43,7 @@ let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore
 const S={ore:8,data:today(),cant:'',lav:'',note:'',pers:'',mese:today().slice(0,7)};
 const nm=id=>(P.find(p=>p.id==id)||{}).nome||'?';
 const cn=id=>(C.find(c=>c.id==id)||{}).nome||'';
-const say=m=>{msg=m;render()};
+const say=(m,go)=>{msg=m;S.go=go||null;render()};
 const rate=(p,d)=>{const t=T.filter(x=>x.persona_id==p&&x.valido_dal<=d).sort((a,b)=>b.valido_dal.localeCompare(a.valido_dal))[0];return t?+t.costo_orario:0};
 
 async function boot(){
@@ -81,16 +81,17 @@ function render(){
   const soc=me.ruolo=='socio';
   app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':'Operaio'}</div></div><button class="sec sm" style="flex:none" onclick="out()">Esci</button></div>
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
-  ${msg?`<div class="card">${esc(msg)}</div>`:''}
-  ${soc?`<div class="tabs">${['ore','cantieri','persone','fatture','riepilogo'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e trasferte':t=='persone'?'Persone e mezzi':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:''}
+  ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
+  ${soc?`<div class="tabs">${['ore','cantieri','persone','fatture','riepilogo'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:''}
   ${!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():riepV()}`;
 }
 
 function oreV(soc){
+  const km=soc&&S.vista=='km';
   setTimeout(calcT,0);
   const cs=C.filter(c=>c.stato!='chiuso'),ls=L.filter(l=>l.cantiere_id==S.cant);
   if(!cs.length)return `<div class="card">${soc?'Crea prima un cantiere nella scheda Cantieri.':'Non hai ancora cantieri assegnati. Chiedi a un socio.'}</div>`;
-  return `<div class="card"><h2>Segna le ore</h2>
+  return `${soc?`<div class="row" style="margin-bottom:12px"><button style="margin:0" class="${km?'sec':''}" onclick="S.vista='ore';S.go=null;msg='';render()">Ore lavorate</button><button style="margin:0" class="${km?'':'sec'}" onclick="S.vista='km';S.go=null;msg='';render()">Rimborso km</button></div>`:''}${km?`${trForm()}${trasfV()}`:`<div class="card"><h2>Segna le ore</h2>
   ${soc?`<label>Per conto di</label><select onchange="S.pers=this.value;loadH().then(render)">${P.filter(p=>p.attivo).map(p=>opt(p.id,p.nome,S.pers||me.id)).join('')}</select>`:''}
   <label>Data</label><input type="date" value="${S.data}" onchange="S.data=this.value">
   <label>Cantiere</label><select onchange="S.cant=this.value;S.lav='';fillKm();render()">${cs.map(c=>opt(c.id,isGen(c.nome)?c.nome+' (ufficio, magazzino, commissioni)':c.nome,S.cant)).join('')}</select>${isGen(cn(S.cant))?`<div class="card mu" style="margin:8px 0 0;background:var(--bg)">${GEN_NOTE}</div>`:''}
@@ -98,15 +99,13 @@ function oreV(soc){
   <details><summary class="mu">Lavorazione e note (facoltativo)</summary><label>Lavorazione</label><select onchange="S.lav=this.value"><option value="">—</option>${ls.map(l=>opt(l.id,l.nome,S.lav)).join('')}</select><label>Note</label><textarea rows="2" oninput="S.note=this.value">${esc(S.note)}</textarea></details>
   
   <button onclick="salva()">Salva</button></div>
-  ${soc?trForm():''}
-  <div class="card"><h2>Ultime registrazioni</h2>${H.map(h=>`<div class="it"><div>${h.data.split('-').reverse().join('/')} · <b>${h.ore} h</b><div class="mu">${esc(cn(h.cantiere_id))}${h.inserito_da!=h.persona_id?' · inserite da un socio':''}</div></div><button class="sec sm" onclick="del('${h.id}')">Elimina</button></div>`).join('')||'<div class="mu">Nessuna ora ancora.</div>'}</div>
-  ${soc?`<details style="margin-bottom:12px"><summary class="card" style="cursor:pointer;margin:0"><b>Rimborsi e trasferte registrate</b></summary><div style="margin-top:12px">${trasfV()}</div></details>`:''}`;
+  <div class="card"><h2>Ultime registrazioni</h2>${H.map(h=>`<div class="it"><div>${h.data.split('-').reverse().join('/')} · <b>${h.ore} h</b><div class="mu">${esc(cn(h.cantiere_id))}${h.inserito_da!=h.persona_id?' · inserite da un socio':''}</div></div><button class="sec sm" onclick="del('${h.id}')">Elimina</button></div>`).join('')||'<div class="mu">Nessuna ora ancora.</div>'}</div>`}`;
 }
 const st=d=>{S.ore=Math.max(.5,Math.min(24,S.ore+d));$('#nore').textContent=S.ore};
 async function salva(){
   const {error}=await sb.from('ore').insert({persona_id:S.pers||me.id,cantiere_id:S.cant,lavorazione_id:S.lav||null,data:S.data,ore:S.ore,note:S.note||null,inserito_da:me.id});
   if(error)return say('Errore: '+error.message);
-  S.note='';S.lav='';R=null;await loadH();say('Ore salvate ✓');
+  S.note='';S.lav='';R=null;await loadH();say('Ore salvate ✓',me.ruolo=='socio'?{l:'Aggiungi anche un rimborso km',v:'km'}:null);
 }
 async function del(id){
   if(!confirm('Eliminare questa registrazione?'))return;
@@ -115,7 +114,7 @@ async function del(id){
   await loadH();render();
 }
 
-const run=async p=>{const {error}=await p;if(error)return say('Errore: '+error.message);msg='Salvato ✓';await boot()};
+const run=async p=>{const {error}=await p;if(error)return say('Errore: '+error.message);msg='Salvato ✓';S.go=null;await boot()};
 function cantV(){return `<div class="card"><h2>Nuovo cantiere</h2><label>Nome</label><input id="cn"><label>Cliente</label><input id="cc"><label>Indirizzo</label><input id="ci"><button onclick="newC()">Crea cantiere</button></div>`+C.map(c=>{const as=A.filter(a=>a.cantiere_id==c.id);return `<div class="card"><h2>${esc(c.nome)}</h2><div class="mu">${esc(c.cliente||'')} · ${c.stato}</div><div class="it"><span class="mu">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</span><button class="sec sm" onclick="indC('${c.id}',${JSON.stringify(c.indirizzo||'').replace(/"/g,'&quot;')})">Indirizzo</button></div>
   <label>Persone assegnate</label>${as.map(a=>`<div class="it"><span>${esc(nm(a.persona_id))}</span><button class="sec sm" onclick="unas('${c.id}','${a.persona_id}')">Togli</button></div>`).join('')}
   <div class="row"><select id="as${c.id}">${P.filter(p=>p.attivo&&!as.some(a=>a.persona_id==p.id)).map(p=>opt(p.id,p.nome,'')).join('')}</select><button class="sm" style="flex:none" onclick="asg('${c.id}')">Assegna</button></div>
@@ -296,7 +295,7 @@ function fillS(){
 function trForm(){
   const mz=M.filter(m=>m.attivo),cs=C.filter(c=>c.stato!='chiuso'),pa=PA.find(p=>p.id==ST.pa);
   if(!mz.length)return '<div class="card"><h2>Nuova trasferta</h2><p class="mu">Aggiungi prima un mezzo nella scheda Persone e mezzi.</p></div>';
-  return `<div class="card"><h2>Nuova trasferta</h2><div class="mu">Anche per commissioni e ritiro materiale, senza legarla a delle ore.</div>
+  return `<div class="card"><h2>Rimborso km</h2><div class="mu">Anche per commissioni e ritiro materiale, senza legarlo a delle ore.</div>
   <label>Data</label><input type="date" value="${ST.d||S.data}" onchange="ST.d=this.value">
   <label>Mezzo</label><select onchange="ST.m=this.value;prevS()">${mz.map(m=>opt(m.id,m.nome+' ('+(m.proprietario_id?nm(m.proprietario_id):'Aziendale')+')',ST.m)).join('')}</select>
   <label>Chi ha guidato</label><select onchange="ST.p=this.value">${P.filter(p=>p.attivo).map(p=>opt(p.id,p.nome,ST.p||S.pers||me.id)).join('')}</select>
@@ -307,7 +306,7 @@ function trForm(){
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" ${ST.ar===false?'':'checked'} onchange="ST.ar=this.checked;prevS()"> Andata e ritorno</label>
   <label>Addebita a</label><select onchange="ST.ad=this.value"><option value="">Nessun cantiere (spesa generale)</option>${cs.map(c=>opt(c.id,c.nome,ST.ad)).join('')}</select>
   <label>Motivo (facoltativo)</label><input placeholder="es. ritiro materiale da Rossi" value="${esc(ST.n)}" oninput="ST.n=this.value">
-  <p id="tv" class="mu"></p><button onclick="salvaS()">Salva trasferta</button></div>`;
+  <p id="tv" class="mu"></p><button onclick="salvaS()">Salva rimborso km</button></div>`;
 }
 function prevS(){
   const e=$('#tv');if(!e)return;
@@ -328,7 +327,7 @@ async function salvaS(){
   const {error}=await sb.from('trasferte').insert({data:ST.d||S.data,persona_id:ST.p||S.pers||me.id,mezzo_id:m.id,cantiere_id:ST.ad||null,km:k,autostrada:0,altre_spese:0,importo:k*(+m.costo_km),partenza:pa?pa.nome:null,destinazione:isC?c.nome:ST.alt.trim(),andata_ritorno:ST.ar!==false,note:ST.n.trim()||null,inserita_da:me.id});
   if(error)return alert('Errore: '+error.message);
   if(pa&&isC)await sb.from('tratte').upsert({partenza_id:pa.id,cantiere_id:ST.dest,km:k1});
-  ST.k='';ST.n='';ST.alt='';ST.pa='';ST.dest='';ST.ad='';R=null;await boot();say('Trasferta salvata ✓');
+  ST.k='';ST.n='';ST.alt='';ST.pa='';ST.dest='';ST.ad='';R=null;await boot();say('Rimborso km salvato ✓',{l:'Aggiungi anche le ore lavorate',v:'ore'});
 }
 const isGen=n=>/^generale/i.test(n||'');
 const GEN_NOTE='<b>Generale</b> si usa quando non lavori su un cantiere preciso: ufficio, magazzino, commissioni, ritiro materiale, pulizia e manutenzione dei mezzi. Se il lavoro è per un cantiere preciso, anche solo per ritirare del materiale che serve a quel cantiere, segna le ore su quel cantiere.';
