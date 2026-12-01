@@ -80,8 +80,8 @@ function render(){
   const soc=me.ruolo=='socio';
   app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':'Operaio'}</div></div><button class="sec sm" style="flex:none" onclick="out()">Esci</button></div>
   ${msg?`<div class="card">${esc(msg)}</div>`:''}
-  ${soc?`<div class="tabs">${['ore','cantieri','persone','fatture','trasferte','riepilogo'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:''}
-  ${!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='trasferte'?trasfV():riepV()}`;
+  ${soc?`<div class="tabs">${['ore','cantieri','persone','fatture','riepilogo'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e trasferte':t=='persone'?'Persone e mezzi':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:''}
+  ${!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():riepV()}`;
 }
 
 function oreV(soc){
@@ -96,7 +96,9 @@ function oreV(soc){
   <details><summary class="mu">Lavorazione e note (facoltativo)</summary><label>Lavorazione</label><select onchange="S.lav=this.value"><option value="">—</option>${ls.map(l=>opt(l.id,l.nome,S.lav)).join('')}</select><label>Note</label><textarea rows="2" oninput="S.note=this.value">${esc(S.note)}</textarea></details>
   
   <button onclick="salva()">Salva</button></div>
-  <div class="card"><h2>Ultime registrazioni</h2>${H.map(h=>`<div class="it"><div>${h.data.split('-').reverse().join('/')} · <b>${h.ore} h</b><div class="mu">${esc(cn(h.cantiere_id))}${h.inserito_da!=h.persona_id?' · inserite da un socio':''}</div></div><button class="sec sm" onclick="del('${h.id}')">Elimina</button></div>`).join('')||'<div class="mu">Nessuna ora ancora.</div>'}</div>`;
+  ${soc?trForm():''}
+  <div class="card"><h2>Ultime registrazioni</h2>${H.map(h=>`<div class="it"><div>${h.data.split('-').reverse().join('/')} · <b>${h.ore} h</b><div class="mu">${esc(cn(h.cantiere_id))}${h.inserito_da!=h.persona_id?' · inserite da un socio':''}</div></div><button class="sec sm" onclick="del('${h.id}')">Elimina</button></div>`).join('')||'<div class="mu">Nessuna ora ancora.</div>'}</div>
+  ${soc?`<details style="margin-bottom:12px"><summary class="card" style="cursor:pointer;margin:0"><b>Rimborsi e trasferte registrate</b></summary><div style="margin-top:12px">${trasfV()}</div></details>`:''}`;
 }
 const st=d=>{S.ore=Math.max(.5,Math.min(24,S.ore+d));$('#nore').textContent=S.ore};
 async function salva(){
@@ -125,7 +127,7 @@ const unas=(c,p)=>run(sb.from('assegnazioni').delete().eq('cantiere_id',c).eq('p
 const newL=c=>{const n=$('#ln'+c).value.trim();return n&&run(sb.from('lavorazioni').insert({cantiere_id:c,nome:n}))};
 const stato=(c,s)=>run(sb.from('cantieri').update({stato:s}).eq('id',c));
 
-function persV(){return `<div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option ${p.ruolo=='operaio'?'selected':''}>operaio</option><option ${p.ruolo=='socio'?'selected':''}>socio</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria: <b>${t?t+' €':'non impostata'}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div><button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')}
+function persV(){return `<div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option ${p.ruolo=='operaio'?'selected':''}>operaio</option><option ${p.ruolo=='socio'?'selected':''}>socio</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria: <b>${t?t+' €':'non impostata'}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div><button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')+'<h2 style="margin:18px 0 8px">Mezzi e punti di partenza</h2>'+trSetup()}
 const upd=(id,o)=>run(sb.from('profiles').update(o).eq('id',id));
 const ren=id=>{const n=prompt('Nome:',nm(id));return n&&upd(id,{nome:n})};
 const tar=id=>{const v=parseFloat((prompt('Nuova tariffa oraria (€):')||'').replace(',','.'));if(!(v>=0))return;const d=prompt('Valida dal (AAAA-MM-GG):',today());return d&&run(sb.from('tariffe').insert({persona_id:id,costo_orario:v,valido_dal:d}))};
@@ -230,12 +232,13 @@ async function vediXml(p){
   document.body.appendChild(o);
 }
 function trasfV(){
-  setTimeout(()=>{loadTr();calcT();prevS()},0);
-  const mz=M.filter(m=>m.attivo),own=m=>m.proprietario_id?nm(m.proprietario_id):'Aziendale';
-  return `${trForm()}
-  <div class="card"><h2>Da rimborsare questo mese</h2><div id="tr" class="mu">Carico…</div></div>
-  <div class="card"><h2>Ultime trasferte</h2><div id="tl" class="mu">Carico…</div></div>
-  <div class="card"><h2>Punti di partenza</h2>${PA.map(p=>`<div class="it"><div><b>${esc(p.nome)}</b><div class="mu">${esc(p.indirizzo||'')}</div></div><button class="sec sm" onclick="delPA('${p.id}')">×</button></div>`).join('')||'<div class="mu">Nessun punto di partenza.</div>'}
+  setTimeout(()=>{loadTr();prevS()},0);
+  return `<div class="card"><h2>Da rimborsare questo mese</h2><div id="tr" class="mu">Carico…</div></div>
+  <div class="card"><h2>Ultime trasferte</h2><div id="tl" class="mu">Carico…</div></div>`;
+}
+function trSetup(){
+  const own=m=>m.proprietario_id?nm(m.proprietario_id):'Aziendale';
+  return `<div class="card"><h2>Punti di partenza</h2>${PA.map(p=>`<div class="it"><div><b>${esc(p.nome)}</b><div class="mu">${esc(p.indirizzo||'')}</div></div><button class="sec sm" onclick="delPA('${p.id}')">×</button></div>`).join('')||'<div class="mu">Nessun punto di partenza.</div>'}
   <label>Nuovo punto di partenza</label><input id="pn" placeholder="Nome (es. Sede, Casa di Roland)"><input id="pi" placeholder="Indirizzo" style="margin-top:6px"><button onclick="newPA()">Aggiungi</button></div>
   <div class="card"><h2>Distanze salvate</h2><div class="mu">Si salvano da sole la prima volta che inserisci i km di un percorso.</div>${TR.map(x=>`<div class="it"><span>${esc((PA.find(p=>p.id==x.partenza_id)||{}).nome||'?')} → ${esc(cn(x.cantiere_id))}</span><span><b>${x.km} km</b> <button class="sec sm" onclick="delTr('${x.partenza_id}','${x.cantiere_id}')">×</button></span></div>`).join('')}</div>
   <div class="card"><h2>Mezzi</h2>${M.map(m=>`<div class="it"><div><b>${esc(m.nome)}</b>${m.targa?' · '+esc(m.targa):''}<div class="mu">${esc(own(m))} · ${m.costo_km} €/km${m.attivo?'':' · non attivo'}</div></div><div style="display:flex;gap:6px"><button class="sec sm" onclick="kmM('${m.id}')">€/km</button><button class="sec sm" onclick="upM('${m.id}',{attivo:${!m.attivo}})">${m.attivo?'Disattiva':'Attiva'}</button></div></div>`).join('')||'<div class="mu">Nessun mezzo.</div>'}
@@ -244,7 +247,7 @@ function trasfV(){
 function calcT(){
   const e=$('#tt');if(!e)return;
   const m=M.find(x=>x.id==(S.tm||(M.find(y=>y.attivo)||{}).id))||{costo_km:0},k=nv(S.tk)*(S.ar===false?1:2),v=k*(+m.costo_km);
-  e.textContent=k>0?'Km totali: '+k+(+m.costo_km?' · importo '+v.toFixed(2)+' €'+(m.proprietario_id?' da rimborsare a '+nm(m.proprietario_id):''):' · imposta il costo al km del mezzo nella scheda Trasferte'):'';
+  e.textContent=k>0?'Km totali: '+k+(+m.costo_km?' · importo '+v.toFixed(2)+' €'+(m.proprietario_id?' da rimborsare a '+nm(m.proprietario_id):''):' · imposta il costo al km del mezzo nella scheda Persone e mezzi'):'';
 }
 function fillKm(){if(!S.tp)return;const x=TR.find(r=>r.partenza_id==S.tp&&r.cantiere_id==S.cant);S.tk=x?String(x.km):''}
 async function loadTr(){
@@ -290,11 +293,11 @@ function fillS(){
 }
 function trForm(){
   const mz=M.filter(m=>m.attivo),cs=C.filter(c=>c.stato!='chiuso'),pa=PA.find(p=>p.id==ST.pa);
-  if(!mz.length)return '<div class="card"><h2>Nuova trasferta</h2><p class="mu">Aggiungi prima un mezzo qui sotto.</p></div>';
+  if(!mz.length)return '<div class="card"><h2>Nuova trasferta</h2><p class="mu">Aggiungi prima un mezzo nella scheda Persone e mezzi.</p></div>';
   return `<div class="card"><h2>Nuova trasferta</h2><div class="mu">Anche per commissioni e ritiro materiale, senza legarla a delle ore.</div>
-  <label>Data</label><input type="date" value="${ST.d||today()}" onchange="ST.d=this.value">
+  <label>Data</label><input type="date" value="${ST.d||S.data}" onchange="ST.d=this.value">
   <label>Mezzo</label><select onchange="ST.m=this.value;prevS()">${mz.map(m=>opt(m.id,m.nome+' ('+(m.proprietario_id?nm(m.proprietario_id):'Aziendale')+')',ST.m)).join('')}</select>
-  <label>Chi ha guidato</label><select onchange="ST.p=this.value">${P.filter(p=>p.attivo).map(p=>opt(p.id,p.nome,ST.p||me.id)).join('')}</select>
+  <label>Chi ha guidato</label><select onchange="ST.p=this.value">${P.filter(p=>p.attivo).map(p=>opt(p.id,p.nome,ST.p||S.pers||me.id)).join('')}</select>
   <label>Partenza</label><select onchange="ST.pa=this.value;fillS();render()"><option value="">— scrivo io i km —</option>${PA.map(p=>opt(p.id,p.nome,ST.pa)).join('')}</select>
   <label>Destinazione</label><select onchange="ST.dest=this.value;if(this.value&&this.value!='__altro')ST.ad=this.value;fillS();render()"><option value="">Scegli…</option>${cs.map(c=>opt(c.id,'Cantiere: '+c.nome,ST.dest)).join('')}<option value="__altro" ${ST.dest=='__altro'?'selected':''}>Altro (commissione, fornitore…)</option></select>
   ${ST.dest=='__altro'?`<input style="margin-top:6px" placeholder="Indirizzo o luogo (es. via Roma 1, Parma)" value="${esc(ST.alt)}" oninput="ST.alt=this.value" onchange="render()">`:''}
@@ -307,7 +310,7 @@ function trForm(){
 function prevS(){
   const e=$('#tv');if(!e)return;
   const m=M.find(x=>x.id==(ST.m||(M.find(y=>y.attivo)||{}).id))||{costo_km:0},k=nv(ST.k)*(ST.ar===false?1:2),v=k*(+m.costo_km);
-  e.textContent=k>0?'Km totali: '+k+(+m.costo_km?' · importo '+v.toFixed(2)+' €'+(m.proprietario_id?' da rimborsare a '+nm(m.proprietario_id):''):' · imposta il costo al km del mezzo qui sotto'):'';
+  e.textContent=k>0?'Km totali: '+k+(+m.costo_km?' · importo '+v.toFixed(2)+' €'+(m.proprietario_id?' da rimborsare a '+nm(m.proprietario_id):''):' · imposta il costo al km del mezzo nella scheda Persone e mezzi'):'';
 }
 async function kmS(){
   const pa=PA.find(p=>p.id==ST.pa),e=$('#tv');if(!pa||!pa.indirizzo||!stTo())return;
@@ -320,7 +323,7 @@ async function salvaS(){
   if(!isC&&!ST.alt.trim())return alert('Scrivi la destinazione.');
   if(!(k1>0))return alert('Inserisci i km oppure calcolali.');
   const k=k1*(ST.ar===false?1:2);
-  const {error}=await sb.from('trasferte').insert({data:ST.d||today(),persona_id:ST.p||me.id,mezzo_id:m.id,cantiere_id:ST.ad||null,km:k,autostrada:0,altre_spese:0,importo:k*(+m.costo_km),partenza:pa?pa.nome:null,destinazione:isC?c.nome:ST.alt.trim(),andata_ritorno:ST.ar!==false,note:ST.n.trim()||null,inserita_da:me.id});
+  const {error}=await sb.from('trasferte').insert({data:ST.d||S.data,persona_id:ST.p||S.pers||me.id,mezzo_id:m.id,cantiere_id:ST.ad||null,km:k,autostrada:0,altre_spese:0,importo:k*(+m.costo_km),partenza:pa?pa.nome:null,destinazione:isC?c.nome:ST.alt.trim(),andata_ritorno:ST.ar!==false,note:ST.n.trim()||null,inserita_da:me.id});
   if(error)return alert('Errore: '+error.message);
   if(pa&&isC)await sb.from('tratte').upsert({partenza_id:pa.id,cantiere_id:ST.dest,km:k1});
   ST.k='';ST.n='';ST.alt='';ST.pa='';ST.dest='';ST.ad='';R=null;await boot();say('Trasferta salvata ✓');
