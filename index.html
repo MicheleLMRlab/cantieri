@@ -128,7 +128,7 @@ const unas=async(c,p)=>{if(await conferma('Togliere questa persona dal cantiere?
 const newL=c=>{const n=$('#ln'+c).value.trim();return n&&run(sb.from('lavorazioni').insert({cantiere_id:c,nome:n}))};
 const stato=(c,s)=>run(sb.from('cantieri').update({stato:s}).eq('id',c));
 
-function persV(){return `<div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria: <b>${t?t+' €':'non impostata'}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div><button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')+'<h2 style="margin:18px 0 8px">Mezzi e punti di partenza</h2>'+trSetup()}
+function persV0(){return `<div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria: <b>${t?t+' €':'non impostata'}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div><button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')+'<h2 style="margin:18px 0 8px">Mezzi e punti di partenza</h2>'+trSetup()}
 const upd=(id,o)=>run(sb.from('profiles').update(o).eq('id',id));
 const ren=id=>{const n=prompt('Nome:',nm(id));return n&&upd(id,{nome:n})};
 const tar=id=>{const v=parseFloat((prompt('Nuova tariffa oraria (€):')||'').replace(',','.'));if(!(v>=0))return;const d=prompt('Valida dal (AAAA-MM-GG):',today());return d&&run(sb.from('tariffe').insert({persona_id:id,costo_orario:v,valido_dal:d}))};
@@ -353,6 +353,15 @@ function conferma(msg){
     o.querySelector('#cn').onclick=()=>{closePop();res(false)};
     o.onclick=e=>{if(e.target==o){closePop();res(false)}};
   });
+}
+function accV(){
+  const rows=P.map(p=>`<div class="it"><div><b>${esc(p.nome)}</b> <span class="mu">· ${p.ruolo=='socio'?'Socio':'Collaboratore'}${p.attivo?'':' · disattivato'}</span><div style="word-break:break-all">${esc(p.email||'')}</div></div><button class="sec sm" style="flex:none" onclick="cpy(this,'${esc(p.email||'').replace(/'/g,'')}')">Copia</button></div>`).join('');
+  return `<div class="card"><h2>Accessi</h2><p class="mu">Nome e email con cui ogni persona entra nell'app. La password non si può vedere, perché viene salvata cifrata. Se serve cambiarla: Supabase → Authentication → Users → apri la persona → imposta una nuova password.</p>${rows||'<div class="mu">Nessuna persona.</div>'}</div>`;
+}
+const cpy=(b,v)=>{(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>{b.textContent='Copiata ✓'}).catch(()=>{b.textContent='Copia a mano'})};
+function persV(){
+  const a=S.pv=='acc';
+  return `<div class="row" style="margin-bottom:12px"><button style="margin:0" class="${a?'sec':''}" onclick="S.pv='';render()">Persone e mezzi</button><button style="margin:0" class="${a?'':'sec'}" onclick="S.pv='acc';render()">Accessi</button></div>`+(a?accV():persV0());
 }
 boot();
 </script></body></html>
