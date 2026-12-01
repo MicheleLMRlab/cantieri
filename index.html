@@ -115,7 +115,7 @@ async function del(id){
 }
 
 const run=async p=>{const {error}=await p;if(error)return say('Errore: '+error.message);msg='Salvato ✓';S.go=null;await boot()};
-function cantV(){return `<div class="card"><h2>Nuovo cantiere</h2><label>Nome</label><input id="cn"><label>Cliente</label><input id="cc"><label>Indirizzo</label><input id="ci"><button onclick="newC()">Crea cantiere</button></div>`+C.map(c=>{const as=A.filter(a=>a.cantiere_id==c.id);return `<div class="card"><h2>${esc(c.nome)}</h2><div class="mu">${esc(c.cliente||'')} · ${c.stato}</div><div class="it"><span class="mu">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</span><button class="sec sm" onclick="indC('${c.id}',${JSON.stringify(c.indirizzo||'').replace(/"/g,'&quot;')})">Indirizzo</button></div>
+function cantV(){return `<div class="card"><h2>Nuovo cantiere</h2><label>Nome</label><input id="cn"><label>Cliente</label><input id="cc"><label>Indirizzo</label><input id="ci"><button onclick="newC()">Crea cantiere</button></div>`+C.map(c=>{const as=A.filter(a=>a.cantiere_id==c.id);return `<div class="card"><h2>${esc(c.nome)}</h2><div class="it"><span class="mu">Cliente: ${c.cliente?esc(c.cliente):'non inserito'} · ${c.stato}</span><button class="sec sm" onclick="clC('${c.id}',${JSON.stringify(c.cliente||'').replace(/"/g,'&quot;')})">Cliente</button></div><div class="it"><span class="mu">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</span><button class="sec sm" onclick="indC('${c.id}',${JSON.stringify(c.indirizzo||'').replace(/"/g,'&quot;')})">Indirizzo</button></div>
   <label>Persone assegnate</label>${as.map(a=>`<div class="it"><span>${esc(nm(a.persona_id))}</span><button class="sec sm" onclick="unas('${c.id}','${a.persona_id}')">Togli</button></div>`).join('')}
   <div class="row"><select id="as${c.id}">${P.filter(p=>p.attivo&&!as.some(a=>a.persona_id==p.id)).map(p=>opt(p.id,p.nome,'')).join('')}</select><button class="sm" style="flex:none" onclick="asg('${c.id}')">Assegna</button></div>
   <label>Lavorazioni</label>${L.filter(l=>l.cantiere_id==c.id).map(l=>`<div class="it"><span>${esc(l.nome)}</span><span class="mu">${l.pagamento=='corpo'?'a corpo':'a ore'}</span></div>`).join('')}
@@ -126,6 +126,7 @@ const indC=(id,v)=>{const n=prompt('Indirizzo del cantiere:',v||'');return n!==n
 const asg=c=>{const v=$('#as'+c).value;return v&&run(sb.from('assegnazioni').insert({cantiere_id:c,persona_id:v}))};
 const unas=async(c,p)=>{if(await conferma('Togliere questa persona dal cantiere?'))run(sb.from('assegnazioni').delete().eq('cantiere_id',c).eq('persona_id',p))};
 const newL=c=>{const n=$('#ln'+c).value.trim();return n&&run(sb.from('lavorazioni').insert({cantiere_id:c,nome:n}))};
+const clC=(id,cur)=>{const n=prompt('Cliente:',cur);return n!==null&&run(sb.from('cantieri').update({cliente:n.trim()||null}).eq('id',id))};
 const stato=(c,s)=>run(sb.from('cantieri').update({stato:s}).eq('id',c));
 
 function persV0(){return `<div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria: <b>${t?t+' €':'non impostata'}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div><button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')+'<h2 style="margin:18px 0 8px">Mezzi e punti di partenza</h2>'+trSetup()}
@@ -145,7 +146,13 @@ function riepV(){
   R.f.forEach(r=>{const k=r.generale?'gen':r.cantiere_id,x=r.fatture.tipo=='emessa'?v:a;x[k]=(x[k]||0)+ +r.importo});
   R.tr.forEach(r=>{const k=r.cantiere_id||'gen';w[k]=(w[k]||0)+ +r.importo});
   const ct=`<div style="overflow-x:auto"><table><tr><th></th><th>Ore</th><th>Mano d'op. €</th><th>Acquisti €</th><th>Trasferte €</th><th>Ricavi €</th><th>Margine €</th></tr>${[...new Set([...Object.keys(t),...Object.keys(a),...Object.keys(v),...Object.keys(w)])].map(k=>{const o=t[k]||{h:0,c:0},b=a[k]||0,r=v[k]||0,tr=w[k]||0,g=r-o.c-b-tr;return `<tr><td>${k=='gen'?'Costi generali':esc(cn(k))}</td><td>${o.h}</td><td>${o.c.toFixed(0)}</td><td>${b.toFixed(0)}</td><td>${tr.toFixed(0)}</td><td>${r.toFixed(0)}</td><td><b class="${g<0?'er':''}">${g.toFixed(0)}</b></td></tr>`}).join('')}</table></div>`;
-  return mesi+`<div class="card"><h2>Per cantiere</h2>${ct}<p class="mu">Margine = ricavi (fatture emesse) meno mano d'opera, acquisti e trasferte, tutto senza IVA.</p></div><div class="card"><h2>Per persona</h2>${sum('persona_id',nm)}</div>`;
+  const cl={};
+  [...new Set([...Object.keys(t),...Object.keys(a),...Object.keys(v),...Object.keys(w)])].forEach(k=>{
+    const cx=C.find(x=>x.id==k),n=k=='gen'?'Costi generali':((cx&&cx.cliente||'').trim()||'Senza cliente'),o=cl[n.toUpperCase()]=cl[n.toUpperCase()]||{n,c:0,r:0,l:0},x=t[k]||{h:0,c:0};
+    o.c+=x.c+(a[k]||0)+(w[k]||0);o.r+=v[k]||0;if(k!='gen')o.l++;
+  });
+  const pc=`<div style="overflow-x:auto"><table><tr><th>Cliente</th><th>Lavori</th><th>Ricavi €</th><th>Costi €</th><th>Margine €</th></tr>${Object.values(cl).sort((p,q)=>(q.r-q.c)-(p.r-p.c)).map(o=>{const g=o.r-o.c;return `<tr><td>${esc(o.n)}</td><td>${o.l||''}</td><td>${o.r.toFixed(0)}</td><td>${o.c.toFixed(0)}</td><td><b class="${g<0?'er':''}">${g.toFixed(0)}</b></td></tr>`}).join('')}</table></div>`;
+  return mesi+`<div class="card"><h2>Per cantiere</h2>${ct}<p class="mu">Margine = ricavi (fatture emesse) meno mano d'opera, acquisti e trasferte, tutto senza IVA.</p></div><div class="card"><h2>Per cliente</h2>${pc}<p class="mu">Tutti i lavori dello stesso cliente sommati. Il cliente si scrive nella scheda Cantieri; le maiuscole non contano.</p></div><div class="card"><h2>Per persona</h2>${sum('persona_id',nm)}</div>`;
 }
 const nv=x=>parseFloat(String(x||'').replace(',','.'))||0;
 function fattV(){
