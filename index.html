@@ -436,7 +436,7 @@ function parseX(s,tipo){
   const par=n=>{const r=g(n)[0];return r?(tx('Denominazione',r)||(tx('Nome',r)+' '+tx('Cognome',r)).trim()):''};
   const dg=g('DatiGeneraliDocumento')[0]||d;
   let imp=0,iva=0,nat='';g('DatiRiepilogo').forEach(r=>{imp+=+tx('ImponibileImporto',r)||0;iva+=+tx('Imposta',r)||0;nat+=tx('Natura',r)});
-  return {fo:par(tipo=='emessa'?'CessionarioCommittente':'CedentePrestatore'),num:tx('Numero',dg),data:tx('Data',dg)||today(),imp:+imp.toFixed(2),iva:+iva.toFixed(2),reg:/N6/.test(nat)?'reverse':iva>0?'ordinaria':'senza_iva',nc:tx('TipoDocumento',dg)=='TD04'};
+  return {fo:par(tipo=='emessa'?'CessionarioCommittente':'CedentePrestatore'),num:tx('Numero',dg),data:tx('Data',dg)||today(),imp:+imp.toFixed(2),iva:+iva.toFixed(2),reg:(/N6/.test(nat)||/^TD1[6-9]$/.test(tx('TipoDocumento',dg)))?'reverse':iva>0?'ordinaria':'senza_iva',nc:tx('TipoDocumento',dg)=='TD04'};
 }
 function bulkV(){
   const tp=S.bt=='emessa'?'emessa':'acquisto',B=S.bulk;
