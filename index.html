@@ -120,7 +120,7 @@ function cantV(){return `<div class="card"><h2>Nuovo cantiere</h2><label>Nome</l
   <div class="row"><select id="as${c.id}">${P.filter(p=>p.attivo&&!as.some(a=>a.persona_id==p.id)).map(p=>opt(p.id,p.nome,'')).join('')}</select><button class="sm" style="flex:none" onclick="asg('${c.id}')">Assegna</button></div>
   <label>Lavorazioni</label>${L.filter(l=>l.cantiere_id==c.id).map(l=>`<div class="it"><span>${esc(l.nome)}</span><span class="mu">${l.pagamento=='corpo'?'a corpo':'a ore'}</span></div>`).join('')}
   <div class="row"><input id="ln${c.id}" placeholder="Nuova lavorazione"><button class="sm" style="flex:none" onclick="newL('${c.id}')">Aggiungi</button></div>
-  <button class="sec" onclick="stato('${c.id}','${c.stato=='chiuso'?'aperto':'chiuso'}')">${c.stato=='chiuso'?'Riapri':'Chiudi'} cantiere</button></div>`}).join('')}
+  <button class="sec" onclick="stato('${c.id}','${c.stato=='chiuso'?'aperto':'chiuso'}')">${c.stato=='chiuso'?'Riapri':'Chiudi'} cantiere</button><button class="sec" style="color:#c0392b" onclick="delC('${c.id}')">Elimina cantiere</button></div>`}).join('')}
 const newC=()=>$('#cn').value.trim()&&run(sb.from('cantieri').insert({nome:$('#cn').value.trim(),cliente:$('#cc').value.trim()||null,indirizzo:$('#ci').value.trim()||null}));
 const indC=(id,v)=>{const n=prompt('Indirizzo del cantiere:',v||'');return n!==null&&run(sb.from('cantieri').update({indirizzo:n.trim()||null}).eq('id',id))};
 const asg=c=>{const v=$('#as'+c).value;return v&&run(sb.from('assegnazioni').insert({cantiere_id:c,persona_id:v}))};
@@ -151,7 +151,7 @@ const nv=x=>parseFloat(String(x||'').replace(',','.'))||0;
 function fattV(){
   if(!S.rip)S.rip=[{c:'',i:''}];
   setTimeout(()=>{drawRip();loadF()},0);
-  return `<div class="card"><div class="row"><button class="${S.ft=='emessa'?'sec':''}" onclick="S.ft='acquisto';S.rip=S.xml=null;render()">Fattura ricevuta</button><button class="${S.ft=='emessa'?'':'sec'}" onclick="S.ft='emessa';S.rip=S.xml=null;render()">Fattura emessa</button></div><h2 style="margin-top:12px">${S.ft=='emessa'?'Nuova fattura emessa':'Nuova fattura di acquisto'}</h2>
+  return bulkV()+`<div class="card"><div class="row"><button class="${S.ft=='emessa'?'sec':''}" onclick="S.ft='acquisto';S.rip=S.xml=null;render()">Fattura ricevuta</button><button class="${S.ft=='emessa'?'':'sec'}" onclick="S.ft='emessa';S.rip=S.xml=null;render()">Fattura emessa</button></div><h2 style="margin-top:12px">${S.ft=='emessa'?'Nuova fattura emessa':'Nuova fattura di acquisto'}</h2>
   <label>Fattura elettronica (file XML): compila da sola i campi</label><input type="file" accept=".xml,.p7m" onchange="leggiXml(this)">
   <label>${S.ft=='emessa'?'Cliente':'Fornitore'}</label><input id="ff">
   <div class="row"><div><label>Numero</label><input id="fn"></div><div><label>Data</label><input id="fd" type="date" value="${today()}"></div></div>
@@ -391,6 +391,84 @@ async function newPw(id){
   const er=await admU({azione:'password',id,password:pw});
   if(er)return say('Errore: '+er);
   S.nuovo={nome:nm(id),email:(P.find(p=>p.id==id)||{}).email||'',pw};say('Password cambiata ✓');
+}
+let ZIPL=null;
+function loadZip(){return ZIPL||(ZIPL=new Promise((ok,ko)=>{if(window.JSZip)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';s.onload=ok;s.onerror=()=>{ZIPL=null;ko(new Error('libreria zip non raggiungibile'))};document.head.appendChild(s)}))}
+function parseX(s,tipo){
+  const a=s.search(/<(\w+:)?FatturaElettronica[\s>]/),z=[...s.matchAll(/<\/(\w+:)?FatturaElettronica>/g)].pop();
+  if(a<0||!z)return null;
+  const d=new DOMParser().parseFromString(s.slice(a,z.index+z[0].length),'text/xml');
+  const g=(n,r=d)=>[...r.getElementsByTagNameNS('*',n)],tx=(n,r=d)=>((g(n,r)[0]||{}).textContent||'').trim();
+  const par=n=>{const r=g(n)[0];return r?(tx('Denominazione',r)||(tx('Nome',r)+' '+tx('Cognome',r)).trim()):''};
+  const dg=g('DatiGeneraliDocumento')[0]||d;
+  let imp=0,iva=0,nat='';g('DatiRiepilogo').forEach(r=>{imp+=+tx('ImponibileImporto',r)||0;iva+=+tx('Imposta',r)||0;nat+=tx('Natura',r)});
+  return {fo:par(tipo=='emessa'?'CessionarioCommittente':'CedentePrestatore'),num:tx('Numero',dg),data:tx('Data',dg)||today(),imp:+imp.toFixed(2),iva:+iva.toFixed(2),reg:/N6/.test(nat)?'reverse':iva>0?'ordinaria':'senza_iva',nc:tx('TipoDocumento',dg)=='TD04'};
+}
+function bulkV(){
+  const tp=S.bt=='emessa'?'emessa':'acquisto',B=S.bulk;
+  const opts=r=>`<option value="">Cantiere…</option>${C.map(c=>opt(c.id,c.nome+(c.stato=='chiuso'?' (chiuso)':''),r)).join('')}${tp=='emessa'?'':`<option value="gen" ${r=='gen'?'selected':''}>Costi generali / magazzino</option>`}`;
+  const righe=B?B.map((r,i)=>`<div class="it" style="align-items:flex-start;gap:8px"><input type="checkbox" style="width:24px;height:24px;flex:none;padding:0;margin-top:4px" ${r.on?'checked':''} onchange="S.bulk[${i}].on=this.checked;bcount()"><div style="flex:1;min-width:0"><b>${esc(r.fo)}</b> · ${r.imp.toFixed(2)} €<div class="mu">n. ${esc(r.num)} · ${r.data.split('-').reverse().join('/')}${r.reg=='reverse'?' · reverse charge':r.reg=='senza_iva'?' · senza IVA':''}${r.dup?' · <span class="er">già presente</span>':''}${r.nc?' · <span class="er">nota di credito: inseriscila a mano</span>':''}</div><select style="margin-top:6px" onchange="S.bulk[${i}].c=this.value">${opts(r.c)}</select></div></div>`).join(''):'';
+  return `<details class="card" ${(B||S.bm)?'open':''}><summary><b>Importa tante fatture in una volta (file XML o ZIP)</b></summary>
+  <div class="row" style="margin-top:12px"><button class="${tp=='emessa'?'sec':''}" onclick="S.bt='acquisto';S.bulk=null;S.bm='';render()">Ricevute</button><button class="${tp=='emessa'?'':'sec'}" onclick="S.bt='emessa';S.bulk=null;S.bm='';render()">Emesse</button></div>
+  <label>Scegli tutti i file XML insieme (o un file ZIP)</label><input type="file" accept=".xml,.p7m,.zip" multiple onchange="bulkRead(this)">
+  <p id="bm" class="mu">${esc(S.bm||'')}</p>
+  ${B&&B.length?`<label>Assegna lo stesso cantiere a tutte quelle senza</label><div class="row"><select id="ball">${opts('')}</select><button class="sec sm" style="flex:none" onclick="bAll()">Applica</button></div><div style="margin-top:8px">${righe}</div><p id="bn" class="mu"></p><button onclick="bulkSave()">Importa le fatture selezionate</button>`:''}</details>`;
+}
+function bcount(){const e=document.getElementById('bn');if(e)e.textContent=S.bulk.filter(r=>r.on).length+' fatture selezionate su '+S.bulk.length}
+function bAll(){const v=$('#ball').value;if(!v)return alert('Scegli prima un cantiere.');S.bulk.forEach(r=>{if(!r.c)r.c=v});render()}
+async function bulkRead(inp){
+  const fl=[...inp.files];if(!fl.length)return;
+  const tp=S.bt=='emessa'?'emessa':'acquisto';
+  S.bm='Leggo i file…';S.bulk=null;render();
+  const items=[];
+  try{
+    for(const f of fl){
+      if(/\.zip$/i.test(f.name)){
+        await loadZip();const zz=await JSZip.loadAsync(f);
+        for(const n of Object.keys(zz.files)){const e=zz.files[n];if(e.dir||!/\.(xml|p7m)$/i.test(n)||/_MT_|metadat|notifica/i.test(n))continue;items.push({name:n.split('/').pop(),blob:await e.async('blob')})}
+      }else items.push({name:f.name,blob:f});
+    }
+  }catch(e){S.bm='Non riesco ad aprire lo ZIP ('+e.message+'). Estrai i file sul computer e selezionali direttamente.';return render()}
+  const {data:ex}=await sb.from('fatture').select('fornitore,numero,data,tipo').limit(5000);
+  const key=(t,f,n,d)=>[t,String(f).toLowerCase().trim(),String(n||'').trim(),d].join('|');
+  const seen=new Set((ex||[]).map(x=>key(x.tipo,x.fornitore,x.numero,x.data)));
+  const out=[];let saltati=0;
+  for(const it of items){
+    const s=new TextDecoder('utf-8').decode(await it.blob.arrayBuffer());
+    const r=parseX(s,tp);if(!r||!r.fo){saltati++;continue}
+    const k=key(tp,r.fo,r.num,r.data);r.dup=seen.has(k);seen.add(k);
+    r.name=it.name;r.blob=it.blob;r.c='';r.on=!r.dup&&!r.nc;out.push(r);
+  }
+  S.bulk=out;S.bm='Trovate '+out.length+' fatture'+(saltati?' ('+saltati+' file ignorati perché non sono fatture)':'')+'. Scegli il cantiere per ognuna, poi premi Importa.';
+  render();setTimeout(bcount,0);
+}
+async function bulkSave(){
+  const tp=S.bt=='emessa'?'emessa':'acquisto',L=S.bulk.filter(r=>r.on);
+  if(!L.length)return alert('Nessuna fattura selezionata.');
+  if(L.some(r=>!r.c))return alert('Scegli il cantiere per tutte le fatture spuntate (o togli la spunta).');
+  if(!await conferma('Importare '+L.length+' fatture?'))return;
+  let ok=0;const er=[];
+  for(const r of L){
+    const m=document.getElementById('bm');if(m)m.textContent='Importo '+(ok+er.length+1)+' di '+L.length+'…';
+    try{
+      const k=crypto.randomUUID()+'/'+r.name.replace(/[^\w.\-]/g,'_');
+      const u=await sb.storage.from('fatture').upload(k,r.blob);if(u.error)throw new Error(u.error.message);
+      const {data:f,error}=await sb.from('fatture').insert({fornitore:r.fo,tipo:tp,numero:r.num||null,data:r.data,imponibile:r.imp,regime:r.reg,iva:r.reg=='ordinaria'?r.iva:0,xml_path:k,inserita_da:me.id}).select().single();
+      if(error)throw new Error(error.message);
+      const {error:e2}=await sb.from('fatture_righe').insert({fattura_id:f.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:r.imp});
+      if(e2){await sb.from('fatture').delete().eq('id',f.id);throw new Error(e2.message)}
+      ok++;
+    }catch(e){er.push(r.fo+' n. '+r.num+': '+e.message)}
+  }
+  S.bulk=null;S.bm='';R=null;
+  say('Importate '+ok+' fatture ✓'+(er.length?' · NON importate '+er.length+': '+er.slice(0,3).join(' | '):''));
+}
+async function delC(id){
+  const cnt=async(tb,col)=>{const {count}=await sb.from(tb).select('id',{count:'exact',head:true}).eq(col,id);return count||0};
+  const [o,oa,f,tr]=await Promise.all([cnt('ore','cantiere_id'),cnt('ore','addebita_cantiere_id'),sb.from('fatture_righe').select('id',{count:'exact',head:true}).eq('cantiere_id',id).then(r=>r.count||0),cnt('trasferte','cantiere_id')]);
+  if(o+oa+f+tr>0)return say('Non si può eliminare "'+cn(id)+'": ha '+(o+oa)+' ore, '+f+' fatture e '+tr+' rimborsi km collegati. Per toglierlo dall\'elenco usa «Chiudi cantiere»: i dati restano nei riepiloghi.');
+  if(!await conferma('Eliminare il cantiere "'+cn(id)+'" (non ha dati collegati)?'))return;
+  run(sb.from('cantieri').delete().eq('id',id));
 }
 boot();
 </script></body></html>
