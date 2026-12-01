@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f5f4f0">
+<meta name="apple-mobile-web-app-title" content="Gestionale LMRlab">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Gestionale LMRlab</title>
+<style>
+:root{--bg:#f5f4f0;--card:#fff;--tx:#1d2420;--mu:#6b7570;--ac:#1f6f5c;--bd:#dcdad3;--er:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#161a18;--card:#222826;--tx:#ecefed;--mu:#9aa5a0;--ac:#3fae93;--bd:#35403c;--er:#f2766d}}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+main{max-width:640px;margin:0 auto;padding:14px 14px 80px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:0 0 12px}
+h1{font-size:22px;margin:10px 0 14px}h2{font-size:16px;margin:0 0 8px}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,select,textarea,button{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+button{background:var(--ac);color:#fff;border:0;font-weight:600;margin-top:10px;cursor:pointer}
+button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+button.sm{width:auto;padding:7px 12px;margin:0}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.step{display:flex;align-items:center;gap:12px;justify-content:center;margin:10px 0 0}
+.step button{width:68px;height:68px;font-size:32px;margin:0;flex:none}
+.step b{font-size:46px;min-width:110px;text-align:center}
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.tabs button{margin:0;width:auto;padding:9px 14px;background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.tabs button.on{background:var(--ac);color:#fff}
+.it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--bd)}
+.mu{color:var(--mu);font-size:13px}.er{color:var(--er)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-top:1px solid var(--bd);text-align:left}
+</style></head>
+<body><main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script>
+const sb=supabase.createClient('https://bbxtkjdmlgoybvjaqgpg.supabase.co','sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2');
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
+let me,P=[],C=[],L=[],A=[],T=[],H=[],R=null,tab='ore',msg='';
+const S={ore:8,data:today(),cant:'',lav:'',note:'',pers:'',mese:today().slice(0,7)};
+const nm=id=>(P.find(p=>p.id==id)||{}).nome||'?';
+const cn=id=>(C.find(c=>c.id==id)||{}).nome||'';
+const say=m=>{msg=m;render()};
+const rate=(p,d)=>{const t=T.filter(x=>x.persona_id==p&&x.valido_dal<=d).sort((a,b)=>b.valido_dal.localeCompare(a.valido_dal))[0];return t?+t.costo_orario:0};
+
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){me=null;return render()}
+  const q=t=>sb.from(t).select('*'),soc=x=>x;
+  const {data:m}=await q('profiles').eq('id',session.user.id).single();
+  me=m;if(!me)return render();
+  const s=me.ruolo=='socio';
+  const r=await Promise.all([q('cantieri').order('nome'),q('lavorazioni').order('nome'),q('assegnazioni'),q('profiles').order('nome'),s?q('tariffe'):Promise.resolve({data:[]})]);
+  [C,L,A,P,T]=r.map(x=>x.data||[]);
+  if(!C.some(c=>c.id==S.cant))S.cant=(C.find(c=>c.stato!='chiuso')||{}).id||'';
+  await loadH();render();
+}
+async function loadH(){
+  const {data}=await sb.from('ore').select('*').eq('persona_id',S.pers||me.id).order('data',{ascending:false}).order('created_at',{ascending:false}).limit(15);
+  H=data||[];
+}
+async function login(){
+  const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+  if(error)return say('Accesso non riuscito: '+error.message);
+  msg='';boot();
+}
+async function reg(){
+  const {error}=await sb.auth.signUp({email:$('#em').value.trim(),password:$('#pw').value});
+  say(error?'Errore: '+error.message:'Registrazione fatta. Se arriva una mail, conferma il link, poi accedi.');
+}
+async function out(){await sb.auth.signOut();me=null;msg='';render()}
+
+const loginV=()=>`<h1>Gestionale LMRlab</h1><div class="card"><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><button onclick="login()">Accedi</button><button class="sec" onclick="reg()">Registrati (nuovo utente)</button>${msg?`<p class="er">${esc(msg)}</p>`:''}</div>`;
+
+function render(){
+  if(!me){app.innerHTML=loginV();return}
+  const soc=me.ruolo=='socio';
+  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':'Operaio'}</div></div><button class="sec sm" style="flex:none" onclick="out()">Esci</button></div>
+  ${msg?`<div class="card">${esc(msg)}</div>`:''}
+  ${soc?`<div class="tabs">${['ore','cantieri','persone','fatture','riepilogo'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:''}
+  ${!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():riepV()}`;
+}
+
+function oreV(soc){
+  const cs=C.filter(c=>c.stato!='chiuso'),ls=L.filter(l=>l.cantiere_id==S.cant);
+  if(!cs.length)return `<div class="card">${soc?'Crea prima un cantiere nella scheda Cantieri.':'Non hai ancora cantieri assegnati. Chiedi a un socio.'}</div>`;
+  return `<div class="card"><h2>Segna le ore</h2>
+  ${soc?`<label>Per conto di</label><select onchange="S.pers=this.value;loadH().then(render)">${P.filter(p=>p.attivo).map(p=>opt(p.id,p.nome,S.pers||me.id)).join('')}</select>`:''}
+  <label>Data</label><input type="date" value="${S.data}" onchange="S.data=this.value">
+  <label>Cantiere</label><select onchange="S.cant=this.value;S.lav='';render()">${cs.map(c=>opt(c.id,c.nome,S.cant)).join('')}</select>
+  <div class="step"><button onclick="st(-.5)">−</button><b id="nore">${S.ore}</b><button onclick="st(.5)">+</button></div><div class="mu" style="text-align:center">ore</div>
+  <details><summary class="mu">Lavorazione e note (facoltativo)</summary><label>Lavorazione</label><select onchange="S.lav=this.value"><option value="">—</option>${ls.map(l=>opt(l.id,l.nome,S.lav)).join('')}</select><label>Note</label><textarea rows="2" oninput="S.note=this.value">${esc(S.note)}</textarea></details>
+  <button onclick="salva()">Salva</button></div>
+  <div class="card"><h2>Ultime registrazioni</h2>${H.map(h=>`<div class="it"><div>${h.data.split('-').reverse().join('/')} · <b>${h.ore} h</b><div class="mu">${esc(cn(h.cantiere_id))}${h.inserito_da!=h.persona_id?' · inserite da un socio':''}</div></div><button class="sec sm" onclick="del('${h.id}')">Elimina</button></div>`).join('')||'<div class="mu">Nessuna ora ancora.</div>'}</div>`;
+}
+const st=d=>{S.ore=Math.max(.5,Math.min(24,S.ore+d));$('#nore').textContent=S.ore};
+async function salva(){
+  const {error}=await sb.from('ore').insert({persona_id:S.pers||me.id,cantiere_id:S.cant,lavorazione_id:S.lav||null,data:S.data,ore:S.ore,note:S.note||null,inserito_da:me.id});
+  if(error)return say('Errore: '+error.message);
+  S.note='';S.lav='';await loadH();say('Ore salvate ✓');
+}
+async function del(id){
+  if(!confirm('Eliminare questa registrazione?'))return;
+  const {data,error}=await sb.from('ore').delete().eq('id',id).select();
+  if(error||!data.length)return say('Non puoi eliminarla: se è passata più di una settimana o l\'ha inserita un socio, chiedi a un socio.');
+  await loadH();render();
+}
+
+const run=async p=>{const {error}=await p;if(error)return say('Errore: '+error.message);msg='';await boot()};
+function cantV(){return `<div class="card"><h2>Nuovo cantiere</h2><label>Nome</label><input id="cn"><label>Cliente</label><input id="cc"><button onclick="newC()">Crea cantiere</button></div>`+C.map(c=>{const as=A.filter(a=>a.cantiere_id==c.id);return `<div class="card"><h2>${esc(c.nome)}</h2><div class="mu">${esc(c.cliente||'')} · ${c.stato}</div>
+  <label>Persone assegnate</label>${as.map(a=>`<div class="it"><span>${esc(nm(a.persona_id))}</span><button class="sec sm" onclick="unas('${c.id}','${a.persona_id}')">Togli</button></div>`).join('')}
+  <div class="row"><select id="as${c.id}">${P.filter(p=>p.attivo&&!as.some(a=>a.persona_id==p.id)).map(p=>opt(p.id,p.nome,'')).join('')}</select><button class="sm" style="flex:none" onclick="asg('${c.id}')">Assegna</button></div>
+  <label>Lavorazioni</label>${L.filter(l=>l.cantiere_id==c.id).map(l=>`<div class="it"><span>${esc(l.nome)}</span><span class="mu">${l.pagamento=='corpo'?'a corpo':'a ore'}</span></div>`).join('')}
+  <div class="row"><input id="ln${c.id}" placeholder="Nuova lavorazione"><button class="sm" style="flex:none" onclick="newL('${c.id}')">Aggiungi</button></div>
+  <button class="sec" onclick="stato('${c.id}','${c.stato=='chiuso'?'aperto':'chiuso'}')">${c.stato=='chiuso'?'Riapri':'Chiudi'} cantiere</button></div>`}).join('')}
+const newC=()=>$('#cn').value.trim()&&run(sb.from('cantieri').insert({nome:$('#cn').value.trim(),cliente:$('#cc').value.trim()||null}));
+const asg=c=>{const v=$('#as'+c).value;return v&&run(sb.from('assegnazioni').insert({cantiere_id:c,persona_id:v}))};
+const unas=(c,p)=>run(sb.from('assegnazioni').delete().eq('cantiere_id',c).eq('persona_id',p));
+const newL=c=>{const n=$('#ln'+c).value.trim();return n&&run(sb.from('lavorazioni').insert({cantiere_id:c,nome:n}))};
+const stato=(c,s)=>run(sb.from('cantieri').update({stato:s}).eq('id',c));
+
+function persV(){return `<div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option ${p.ruolo=='operaio'?'selected':''}>operaio</option><option ${p.ruolo=='socio'?'selected':''}>socio</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria: <b>${t?t+' €':'non impostata'}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div><button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')}
+const upd=(id,o)=>run(sb.from('profiles').update(o).eq('id',id));
+const ren=id=>{const n=prompt('Nome:',nm(id));return n&&upd(id,{nome:n})};
+const tar=id=>{const v=parseFloat((prompt('Nuova tariffa oraria (€):')||'').replace(',','.'));if(!(v>=0))return;const d=prompt('Valida dal (AAAA-MM-GG):',today());return d&&run(sb.from('tariffe').insert({persona_id:id,costo_orario:v,valido_dal:d}))};
+
+function riepV(){
+  const all=S.mese=='tutto',[y,m]=(all?'2000-01':S.mese).split('-'),fine=m=='12'?(+y+1)+'-01-01':y+'-'+String(+m+1).padStart(2,'0')+'-01';
+  const rg=(q,c)=>all?q:q.gte(c,S.mese+'-01').lt(c,fine);
+  if(!R||R.mese!=S.mese){R={mese:S.mese,d:null};Promise.all([rg(sb.from('ore').select('*'),'data'),rg(sb.from('fatture_righe').select('importo,cantiere_id,generale,fatture!inner(data,tipo)'),'fatture.data')]).then(([a,b])=>{R.f=b.data||[];R.d=a.data||[];render()})}
+  const mesi=`<div class="card"><label>Periodo</label><div class="row"><input type="month" value="${all?'':S.mese}" onchange="if(this.value){S.mese=this.value;render()}"><button class="${all?'':'sec'}" style="margin:0;flex:none;width:auto" onclick="S.mese='tutto';render()">Tutto</button></div></div>`;
+  if(!R.d)return mesi+'<div class="card mu">Carico…</div>';
+  const sum=(key,name)=>{const t={};R.d.forEach(o=>{const k=o[key];t[k]=t[k]||{h:0,c:0};t[k].h+=+o.ore;t[k].c+=o.ore*rate(o.persona_id,o.data)});return `<table><tr><th></th><th>Ore</th><th>Costo €</th></tr>${Object.entries(t).map(([k,v])=>`<tr><td>${esc(name(k))}</td><td>${v.h}</td><td>${v.c.toFixed(0)}</td></tr>`).join('')}</table>`};
+  const t={},a={},v={};
+  R.d.forEach(o=>{const k=o.cantiere_id;t[k]=t[k]||{h:0,c:0};t[k].h+=+o.ore;t[k].c+=o.ore*rate(o.persona_id,o.data)});
+  R.f.forEach(r=>{const k=r.generale?'gen':r.cantiere_id,x=r.fatture.tipo=='emessa'?v:a;x[k]=(x[k]||0)+ +r.importo});
+  const ct=`<div style="overflow-x:auto"><table><tr><th></th><th>Ore</th><th>Mano d'op. €</th><th>Acquisti €</th><th>Ricavi €</th><th>Margine €</th></tr>${[...new Set([...Object.keys(t),...Object.keys(a),...Object.keys(v)])].map(k=>{const o=t[k]||{h:0,c:0},b=a[k]||0,r=v[k]||0,g=r-o.c-b;return `<tr><td>${k=='gen'?'Costi generali':esc(cn(k))}</td><td>${o.h}</td><td>${o.c.toFixed(0)}</td><td>${b.toFixed(0)}</td><td>${r.toFixed(0)}</td><td><b class="${g<0?'er':''}">${g.toFixed(0)}</b></td></tr>`}).join('')}</table></div>`;
+  return mesi+`<div class="card"><h2>Per cantiere</h2>${ct}<p class="mu">Margine = ricavi (fatture emesse) meno mano d'opera e acquisti, tutto senza IVA.</p></div><div class="card"><h2>Per persona</h2>${sum('persona_id',nm)}</div>`;
+}
+const nv=x=>parseFloat(String(x||'').replace(',','.'))||0;
+function fattV(){
+  if(!S.rip)S.rip=[{c:'',i:''}];
+  setTimeout(()=>{drawRip();loadF()},0);
+  return `<div class="card"><div class="row"><button class="${S.ft=='emessa'?'sec':''}" onclick="S.ft='acquisto';S.rip=null;render()">Fattura ricevuta</button><button class="${S.ft=='emessa'?'':'sec'}" onclick="S.ft='emessa';S.rip=null;render()">Fattura emessa</button></div><h2 style="margin-top:12px">${S.ft=='emessa'?'Nuova fattura emessa':'Nuova fattura di acquisto'}</h2>
+  <label>${S.ft=='emessa'?'Cliente':'Fornitore'}</label><input id="ff">
+  <div class="row"><div><label>Numero</label><input id="fn"></div><div><label>Data</label><input id="fd" type="date" value="${today()}"></div></div>
+  <div class="row"><div><label>Imponibile €</label><input id="fi" inputmode="decimal" oninput="chk()"></div><div><label>Regime IVA</label><select id="fg" onchange="$('#fv').disabled=this.value!='ordinaria';if(this.value!='ordinaria')$('#fv').value=''"><option value="ordinaria">Con IVA</option><option value="senza_iva">Senza IVA</option><option value="reverse">Reverse charge</option></select></div><div><label>IVA €</label><input id="fv" inputmode="decimal"></div></div>
+  <label>File (PDF o foto)</label><input id="fx" type="file" accept="application/pdf,image/*">
+  <label>${S.ft=='emessa'?'Cantiere':'Ripartizione sui cantieri'}</label><div id="rip"></div>
+  <button class="sec" onclick="S.rip.push({c:'',i:''});drawRip()">+ Aggiungi riga</button>
+  <p id="chk" class="mu"></p><button onclick="salvaF()">Salva fattura</button></div>
+  <div class="card"><h2>Ultime fatture</h2><div id="fl" class="mu">Carico…</div></div>`;
+}
+function drawRip(){
+  const e=$('#rip');if(!e)return;
+  e.innerHTML=S.rip.map((r,k)=>`<div class="row" style="margin-bottom:6px"><select onchange="S.rip[${k}].c=this.value"><option value="">Scegli…</option>${C.filter(c=>c.stato!='chiuso').map(c=>opt(c.id,c.nome,r.c)).join('')}${S.ft=='emessa'?'':`<option value="gen" ${r.c=='gen'?'selected':''}>Costi generali / magazzino</option>`}</select><input value="${esc(r.i)}" inputmode="decimal" placeholder="€" style="flex:none;width:100px" oninput="S.rip[${k}].i=this.value;chk()">${S.rip.length>1?`<button class="sec sm" style="flex:none" onclick="S.rip.splice(${k},1);drawRip()">×</button>`:''}</div>`).join('');
+  chk();
+}
+function chk(){
+  const e=$('#chk');if(!e||!$('#fi'))return;
+  const t=nv($('#fi').value),s=S.rip.reduce((a,r)=>a+nv(r.i),0);
+  e.innerHTML=`Ripartito ${s.toFixed(2)} € su ${t.toFixed(2)} €`+(Math.abs(t-s)<.01&&t>0?' ✓':' <span class="er">— le parti devono sommare al totale</span>');
+}
+async function salvaF(){
+  const t=nv($('#fi').value),s=S.rip.reduce((a,r)=>a+nv(r.i),0),fo=$('#ff').value.trim();
+  if(!fo||t<=0)return alert('Inserisci fornitore e imponibile.');
+  if(Math.abs(t-s)>=.01||S.rip.some(r=>!r.c))return alert('Ogni riga deve avere un cantiere e le parti devono sommare all\'imponibile.');
+  let fp=null;const fl=$('#fx').files[0];
+  if(fl){fp=crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');const {error}=await sb.storage.from('fatture').upload(fp,fl);if(error)return alert('Errore file: '+error.message)}
+  const {data:f,error}=await sb.from('fatture').insert({fornitore:fo,tipo:S.ft||'acquisto',numero:$('#fn').value||null,data:$('#fd').value,imponibile:t,regime:$('#fg').value,iva:$('#fg').value=='ordinaria'?nv($('#fv').value):0,file_path:fp,inserita_da:me.id}).select().single();
+  if(error)return alert('Errore: '+error.message);
+  const {error:e2}=await sb.from('fatture_righe').insert(S.rip.map(r=>({fattura_id:f.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i)})));
+  if(e2){await sb.from('fatture').delete().eq('id',f.id);return alert('Errore ripartizione: '+e2.message)}
+  S.rip=null;R=null;say('Fattura salvata ✓');
+}
+async function loadF(){
+  const {data}=await sb.from('fatture').select('*,fatture_righe(importo,cantiere_id,generale)').order('data',{ascending:false}).limit(30);
+  const e=$('#fl');if(!e)return;
+  e.innerHTML=(data||[]).map(f=>`<div class="it"><div style="color:var(--tx)"><span class="mu">${f.tipo=='emessa'?'EMESSA':'RICEVUTA'}</span> <b>${esc(f.fornitore)}</b> · ${f.imponibile} €<div class="mu">${f.data.split('-').reverse().join('/')}${f.numero?' · n. '+esc(f.numero):''}${f.regime=='reverse'?' · reverse charge':f.regime=='senza_iva'?' · senza IVA':''} · ${f.fatture_righe.map(r=>r.generale?'generali':esc(cn(r.cantiere_id))).join(', ')}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sec sm" onclick="pag('${f.id}',${!f.pagata})">${f.pagata?(f.tipo=='emessa'?'Incassata ✓':'Pagata ✓'):(f.tipo=='emessa'?'Da incassare':'Da pagare')}</button>${f.file_path?`<button class="sec sm" onclick="apri('${f.file_path}')">File</button> `:''}<button class="sec sm" onclick="delF('${f.id}','${f.file_path||''}')">×</button></div></div>`).join('')||'Nessuna fattura ancora.';
+}
+const pag=(id,v)=>sb.from('fatture').update({pagata:v}).eq('id',id).then(()=>loadF());
+async function apri(p){const {data}=await sb.storage.from('fatture').createSignedUrl(p,120);if(data)window.open(data.signedUrl,'_blank')}
+async function delF(id,p){
+  if(!confirm('Eliminare la fattura e la sua ripartizione?'))return;
+  if(p)await sb.storage.from('fatture').remove([p]);
+  await sb.from('fatture').delete().eq('id',id);R=null;loadF();
+}
+boot();
+</script></body></html>
