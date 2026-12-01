@@ -149,7 +149,7 @@ function fattV(){
   <label>${S.ft=='emessa'?'Cliente':'Fornitore'}</label><input id="ff">
   <div class="row"><div><label>Numero</label><input id="fn"></div><div><label>Data</label><input id="fd" type="date" value="${today()}"></div></div>
   <div class="row"><div><label>Imponibile €</label><input id="fi" inputmode="decimal" oninput="chk()"></div><div><label>Regime IVA</label><select id="fg" onchange="$('#fv').disabled=this.value!='ordinaria';if(this.value!='ordinaria')$('#fv').value=''"><option value="ordinaria">Con IVA</option><option value="senza_iva">Senza IVA</option><option value="reverse">Reverse charge</option></select></div><div><label>IVA €</label><input id="fv" inputmode="decimal"></div></div>
-  <label>File (PDF o foto)</label><input id="fx" type="file" accept="application/pdf,image/*">
+  <label>PDF o foto della fattura (facoltativo, per rivederla)</label><input id="fx" type="file" accept="application/pdf,image/*">
   <label>${S.ft=='emessa'?'Cantiere':'Ripartizione sui cantieri'}</label><div id="rip"></div>
   <button class="sec" onclick="S.rip.push({c:'',i:''});drawRip()">+ Aggiungi riga</button>
   <p id="chk" class="mu"></p><button onclick="salvaF()">Salva fattura</button></div>
@@ -169,9 +169,10 @@ async function salvaF(){
   const t=nv($('#fi').value),s=S.rip.reduce((a,r)=>a+nv(r.i),0),fo=$('#ff').value.trim();
   if(!fo||t<=0)return alert('Inserisci fornitore e imponibile.');
   if(Math.abs(t-s)>=.01||S.rip.some(r=>!r.c))return alert('Ogni riga deve avere un cantiere e le parti devono sommare all\'imponibile.');
-  let fp=null;const fl=$('#fx').files[0]||S.xml;
-  if(fl){fp=crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');const {error}=await sb.storage.from('fatture').upload(fp,fl);if(error)return alert('Errore file: '+error.message)}
-  const {data:f,error}=await sb.from('fatture').insert({fornitore:fo,tipo:S.ft||'acquisto',numero:$('#fn').value||null,data:$('#fd').value,imponibile:t,regime:$('#fg').value,iva:$('#fg').value=='ordinaria'?nv($('#fv').value):0,file_path:fp,inserita_da:me.id}).select().single();
+  let fp=null,xp=null;
+  const up=async fl=>{const k=crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');const {error}=await sb.storage.from('fatture').upload(k,fl);if(error)throw new Error(error.message);return k};
+  try{const fl=$('#fx').files[0];if(fl)fp=await up(fl);if(S.xml)xp=await up(S.xml)}catch(e){return alert('Errore file: '+e.message)}
+  const {data:f,error}=await sb.from('fatture').insert({fornitore:fo,tipo:S.ft||'acquisto',numero:$('#fn').value||null,data:$('#fd').value,imponibile:t,regime:$('#fg').value,iva:$('#fg').value=='ordinaria'?nv($('#fv').value):0,file_path:fp,xml_path:xp,inserita_da:me.id}).select().single();
   if(error)return alert('Errore: '+error.message);
   const {error:e2}=await sb.from('fatture_righe').insert(S.rip.map(r=>({fattura_id:f.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i)})));
   if(e2){await sb.from('fatture').delete().eq('id',f.id);return alert('Errore ripartizione: '+e2.message)}
@@ -180,13 +181,13 @@ async function salvaF(){
 async function loadF(){
   const {data}=await sb.from('fatture').select('*,fatture_righe(importo,cantiere_id,generale)').order('data',{ascending:false}).limit(30);
   const e=$('#fl');if(!e)return;
-  e.innerHTML=(data||[]).map(f=>`<div class="it"><div style="color:var(--tx)"><span class="mu">${f.tipo=='emessa'?'EMESSA':'RICEVUTA'}</span> <b>${esc(f.fornitore)}</b> · ${f.imponibile} €<div class="mu">${f.data.split('-').reverse().join('/')}${f.numero?' · n. '+esc(f.numero):''}${f.regime=='reverse'?' · reverse charge':f.regime=='senza_iva'?' · senza IVA':''} · ${f.fatture_righe.map(r=>r.generale?'generali':esc(cn(r.cantiere_id))).join(', ')}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sec sm" onclick="pag('${f.id}',${!f.pagata})">${f.pagata?(f.tipo=='emessa'?'Incassata ✓':'Pagata ✓'):(f.tipo=='emessa'?'Da incassare':'Da pagare')}</button>${f.file_path?`<button class="sec sm" onclick="apri('${f.file_path}')">File</button> `:''}<button class="sec sm" onclick="delF('${f.id}','${f.file_path||''}')">×</button></div></div>`).join('')||'Nessuna fattura ancora.';
+  e.innerHTML=(data||[]).map(f=>`<div class="it"><div style="color:var(--tx)"><span class="mu">${f.tipo=='emessa'?'EMESSA':'RICEVUTA'}</span> <b>${esc(f.fornitore)}</b> · ${f.imponibile} €<div class="mu">${f.data.split('-').reverse().join('/')}${f.numero?' · n. '+esc(f.numero):''}${f.regime=='reverse'?' · reverse charge':f.regime=='senza_iva'?' · senza IVA':''} · ${f.fatture_righe.map(r=>r.generale?'generali':esc(cn(r.cantiere_id))).join(', ')}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sec sm" onclick="pag('${f.id}',${!f.pagata})">${f.pagata?(f.tipo=='emessa'?'Incassata ✓':'Pagata ✓'):(f.tipo=='emessa'?'Da incassare':'Da pagare')}</button>${f.file_path&&!/\.(xml|p7m)$/i.test(f.file_path)?`<button class="sec sm" onclick="apri('${f.file_path}')">PDF</button>`:''}${f.xml_path||/\.(xml|p7m)$/i.test(f.file_path||'')?`<button class="sec sm" onclick="vediXml('${f.xml_path||f.file_path}')">Vista</button>`:''}<button class="sec sm" onclick="delF('${f.id}','${f.file_path||''}','${f.xml_path||''}')">×</button></div></div>`).join('')||'Nessuna fattura ancora.';
 }
 const pag=(id,v)=>sb.from('fatture').update({pagata:v}).eq('id',id).then(()=>loadF());
 async function apri(p){const {data}=await sb.storage.from('fatture').createSignedUrl(p,120);if(data)window.open(data.signedUrl,'_blank')}
-async function delF(id,p){
+async function delF(id,p,x){
   if(!confirm('Eliminare la fattura e la sua ripartizione?'))return;
-  if(p)await sb.storage.from('fatture').remove([p]);
+  const ps=[p,x].filter(Boolean);if(ps.length)await sb.storage.from('fatture').remove(ps);
   await sb.from('fatture').delete().eq('id',id);R=null;loadF();
 }
 async function leggiXml(inp){
@@ -205,6 +206,24 @@ async function leggiXml(inp){
   $('#fg').value=/N6/.test(nat)?'reverse':iva>0?'ordinaria':'senza_iva';
   $('#fv').value=iva?iva.toFixed(2):'';$('#fv').disabled=$('#fg').value!='ordinaria';
   S.xml=f;if(S.rip.length==1&&!S.rip[0].i){S.rip[0].i=imp.toFixed(2);drawRip()}else chk();
+}
+async function vediXml(p){
+  const {data,error}=await sb.storage.from('fatture').download(p);if(error)return alert('Errore: '+error.message);
+  const s=await data.text(),a=s.search(/<(\w+:)?FatturaElettronica[\s>]/),z=[...s.matchAll(/<\/(\w+:)?FatturaElettronica>/g)].pop();
+  if(a<0||!z)return alert('File non leggibile come fattura elettronica.');
+  const d=new DOMParser().parseFromString(s.slice(a,z.index+z[0].length),'text/xml');
+  const g=(n,r=d)=>[...r.getElementsByTagNameNS('*',n)],tx=(n,r=d)=>((g(n,r)[0]||{}).textContent||'').trim(),n2=x=>(+x||0).toFixed(2);
+  const par=n=>{const r=g(n)[0];return r?(tx('Denominazione',r)||(tx('Nome',r)+' '+tx('Cognome',r)).trim()):''};
+  const dg=g('DatiGeneraliDocumento')[0]||d;
+  const righe=g('DettaglioLinee').map(l=>`<tr><td>${esc(tx('Descrizione',l))}</td><td>${tx('Quantita',l)?+tx('Quantita',l):''}</td><td>${n2(tx('PrezzoUnitario',l))}</td><td>${n2(tx('PrezzoTotale',l))}</td></tr>`).join('');
+  const riep=g('DatiRiepilogo').map(r=>`Aliquota ${+tx('AliquotaIVA',r)}% · imponibile ${n2(tx('ImponibileImporto',r))} € · imposta ${n2(tx('Imposta',r))} €${tx('Natura',r)?' · natura '+esc(tx('Natura',r)):''}`).join('<br>');
+  const dt=tx('Data',dg).split('-').reverse().join('/');
+  const o=document.createElement('div');o.id='ov';o.style.cssText='position:fixed;inset:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
+  o.innerHTML=`<div style="max-width:720px;margin:0 auto"><button class="sm" style="width:auto;margin:0 0 12px" onclick="document.getElementById('ov').remove()">← Chiudi</button>
+  <div class="card"><h2>Fattura n. ${esc(tx('Numero',dg))} del ${dt}</h2><div class="mu">Da</div><b>${esc(par('CedentePrestatore'))}</b><div class="mu" style="margin-top:8px">A</div><b>${esc(par('CessionarioCommittente'))}</b></div>
+  <div class="card" style="overflow-x:auto"><table><tr><th>Descrizione</th><th>Q.tà</th><th>Prezzo €</th><th>Totale €</th></tr>${righe||'<tr><td colspan=4 class="mu">Nessuna riga</td></tr>'}</table></div>
+  <div class="card">${riep}<p><b>Totale documento: ${n2(tx('ImportoTotaleDocumento'))} €</b></p></div></div>`;
+  document.body.appendChild(o);
 }
 boot();
 </script></body></html>
