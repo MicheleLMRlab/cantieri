@@ -30,6 +30,7 @@ button.sm{width:auto;padding:7px 12px;margin:0}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--bd)}
 .mu{color:var(--mu);font-size:13px}.er{color:var(--er)}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-top:1px solid var(--bd);text-align:left}
+@media print{body>*:not(#ov){display:none!important}#ov{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}.noprint{display:none!important}.card{break-inside:avoid;box-shadow:none!important}}
 </style></head>
 <body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
@@ -145,7 +146,7 @@ function riepV(){
   R.d.forEach(o=>{const k=o.addebita_cantiere_id||o.cantiere_id;t[k]=t[k]||{h:0,c:0};t[k].h+=+o.ore;t[k].c+=o.ore*rate(o.persona_id,o.data)});
   R.f.forEach(r=>{const k=r.generale?'gen':r.cantiere_id,x=r.fatture.tipo=='emessa'?v:a;x[k]=(x[k]||0)+ +r.importo});
   R.tr.forEach(r=>{const k=r.cantiere_id||'gen';w[k]=(w[k]||0)+ +r.importo});
-  const ct=`<div style="overflow-x:auto"><table><tr><th></th><th>Ore</th><th>Mano d'op. €</th><th>Acquisti €</th><th>Trasferte €</th><th>Ricavi €</th><th>Margine €</th></tr>${[...new Set([...Object.keys(t),...Object.keys(a),...Object.keys(v),...Object.keys(w)])].map(k=>{const o=t[k]||{h:0,c:0},b=a[k]||0,r=v[k]||0,tr=w[k]||0,g=r-o.c-b-tr;return `<tr><td>${k=='gen'?'Costi generali':esc(cn(k))}</td><td>${o.h}</td><td>${o.c.toFixed(0)}</td><td>${b.toFixed(0)}</td><td>${tr.toFixed(0)}</td><td>${r.toFixed(0)}</td><td><b class="${g<0?'er':''}">${g.toFixed(0)}</b></td></tr>`}).join('')}</table></div>`;
+  const ct=`<div style="overflow-x:auto"><table><tr><th></th><th>Ore</th><th>Mano d'op. €</th><th>Acquisti €</th><th>Trasferte €</th><th>Ricavi €</th><th>Margine €</th></tr>${[...new Set([...Object.keys(t),...Object.keys(a),...Object.keys(v),...Object.keys(w)])].map(k=>{const o=t[k]||{h:0,c:0},b=a[k]||0,r=v[k]||0,tr=w[k]||0,g=r-o.c-b-tr;return `<tr><td>${k=='gen'?'Costi generali':esc(cn(k))+`<br><button class="sec sm" style="margin-top:6px;width:auto" onclick="schedaC('${k}')">Scheda / PDF</button>`}</td><td>${o.h}</td><td>${o.c.toFixed(0)}</td><td>${b.toFixed(0)}</td><td>${tr.toFixed(0)}</td><td>${r.toFixed(0)}</td><td><b class="${g<0?'er':''}">${g.toFixed(0)}</b></td></tr>`}).join('')}</table></div>`;
   const cl={};
   [...new Set([...Object.keys(t),...Object.keys(a),...Object.keys(v),...Object.keys(w)])].forEach(k=>{
     const cx=C.find(x=>x.id==k),n=k=='gen'?'Costi generali':((cx&&cx.cliente||'').trim()||'Senza cliente'),o=cl[n.toUpperCase()]=cl[n.toUpperCase()]||{n,c:0,r:0,l:0},x=t[k]||{h:0,c:0};
@@ -479,6 +480,60 @@ async function delC(id){
   if(o+oa+f+tr>0)return say('Non si può eliminare "'+cn(id)+'": ha '+(o+oa)+' ore, '+f+' fatture e '+tr+' rimborsi km collegati. Per toglierlo dall\'elenco usa «Chiudi cantiere»: i dati restano nei riepiloghi.');
   if(!await conferma('Eliminare il cantiere "'+cn(id)+'" (non ha dati collegati)?'))return;
   run(sb.from('cantieri').delete().eq('id',id));
+}
+let XLSL=null,SC=null;
+function loadXlsx(){return XLSL||(XLSL=new Promise((ok,ko)=>{if(window.XLSX)return ok();const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{XLSL=null;ko(new Error('libreria Excel non raggiungibile'))};document.head.appendChild(s)}))}
+const fm=n=>(+n||0).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dm=d=>String(d||'').split('-').reverse().join('/');
+async function schedaC(id){
+  const all=S.mese=='tutto',[y,m]=(all?'2000-01':S.mese).split('-'),fine=m=='12'?(+y+1)+'-01-01':y+'-'+String(+m+1).padStart(2,'0')+'-01';
+  const rg=(q,c)=>all?q:q.gte(c,S.mese+'-01').lt(c,fine);
+  const [a,b,c]=await Promise.all([rg(sb.from('ore').select('*').or('cantiere_id.eq.'+id+',addebita_cantiere_id.eq.'+id),'data'),rg(sb.from('fatture_righe').select('importo,fatture!inner(data,tipo,fornitore,numero,regime,pagata)').eq('cantiere_id',id),'fatture.data'),rg(sb.from('trasferte').select('*').eq('cantiere_id',id),'data')]);
+  const er=a.error||b.error||c.error;if(er)return alert('Errore: '+er.message);
+  const cx=C.find(x=>x.id==id)||{},nome=cx.nome||'Cantiere';
+  const ore=(a.data||[]).filter(o=>o.addebita_cantiere_id?o.addebita_cantiere_id==id:o.cantiere_id==id).sort((p,q)=>p.data.localeCompare(q.data));
+  const costo=o=>o.ore*rate(o.persona_id,o.data),pp={},pl={};
+  ore.forEach(o=>{const p=pp[o.persona_id]=pp[o.persona_id]||{h:0,c:0};p.h+=+o.ore;p.c+=costo(o);const ln=o.lavorazione_id?((L.find(l=>l.id==o.lavorazione_id)||{}).nome||'?'):'Senza lavorazione',l=pl[ln]=pl[ln]||{h:0,c:0};l.h+=+o.ore;l.c+=costo(o)});
+  const rf=b.data||[],srt=(x,y2)=>x.fatture.data.localeCompare(y2.fatture.data);
+  const acq=rf.filter(r=>r.fatture.tipo!='emessa').sort(srt),em=rf.filter(r=>r.fatture.tipo=='emessa').sort(srt),tr=(c.data||[]).sort((p,q)=>p.data.localeCompare(q.data));
+  const sm=(arr,f)=>arr.reduce((s,x)=>s+f(x),0);
+  const H=sm(ore,o=>+o.ore),MO=sm(ore,costo),AC=sm(acq,r=>+r.importo),EM=sm(em,r=>+r.importo),TR=sm(tr,r=>+r.importo),CT=MO+AC+TR,MG=EM-CT;
+  const per=all?'Tutto il periodo':'Mese '+dm(S.mese+'-01').slice(3);
+  const r2=n=>Math.round(n*100)/100;
+  SC={file:'Scheda_'+nome.replace(/[^\w\-]+/g,'_'),sheets:{
+    'Sintesi':[['Cantiere',nome],['Cliente',cx.cliente||''],['Indirizzo',cx.indirizzo||''],['Periodo',per],[],['Ricavi (fatture emesse)',r2(EM)],['Mano d\'opera',r2(MO)],['Acquisti',r2(AC)],['Trasferte',r2(TR)],['Costi totali',r2(CT)],['Margine',r2(MG)],['Margine su ricavi %',EM?r2(MG/EM*100):'']],
+    'Ore per persona':[['Persona','Ore','Costo €'],...Object.entries(pp).map(([k,v])=>[nm(k),v.h,r2(v.c)])],
+    'Ore per lavorazione':[['Lavorazione','Ore','Costo €'],...Object.entries(pl).map(([k,v])=>[k,v.h,r2(v.c)])],
+    'Dettaglio ore':[['Data','Persona','Ore','Costo €','Note'],...ore.map(o=>[dm(o.data),nm(o.persona_id),+o.ore,r2(costo(o)),o.note||''])],
+    'Acquisti':[['Data','Fornitore','Numero','Imponibile €','Pagata'],...acq.map(r=>[dm(r.fatture.data),r.fatture.fornitore,r.fatture.numero||'',r2(+r.importo),r.fatture.pagata?'sì':'no'])],
+    'Fatture emesse':[['Data','Cliente','Numero','Imponibile €','Incassata'],...em.map(r=>[dm(r.fatture.data),r.fatture.fornitore,r.fatture.numero||'',r2(+r.importo),r.fatture.pagata?'sì':'no'])],
+    'Trasferte':[['Data','Persona','Km','Importo €','Destinazione'],...tr.map(x=>[dm(x.data),nm(x.persona_id),+x.km,r2(+x.importo),x.destinazione||''])]}};
+  const tb=(h,rows)=>`<div style="overflow-x:auto"><table><tr>${h.map((x,i)=>`<th${i?' style="text-align:right"':''}>${x}</th>`).join('')}</tr>${rows||''}</table></div>`;
+  const td=(arr)=>arr.map((v,i)=>`<td${i?' style="text-align:right"':''}>${v}</td>`).join('');
+  const o2=document.createElement('div');o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
+  o2.innerHTML=`<div style="max-width:760px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF</button><button class="sm" style="margin:0" onclick="xlsS()">Scarica Excel</button></div>
+  <div class="card"><h2>${esc(nome)}</h2><div class="mu">${cx.cliente?'Cliente: '+esc(cx.cliente)+' · ':''}${esc(per)} · stampata il ${dm(today())}</div>${cx.indirizzo?`<div class="mu">${esc(cx.indirizzo)}</div>`:''}</div>
+  <div class="card"><h2>Sintesi</h2>${tb(['Voce','€'],[['Ricavi (fatture emesse)',EM],['Mano d\'opera ('+H+' ore)',MO],['Acquisti',AC],['Trasferte',TR],['Costi totali',CT]].map(x=>'<tr>'+td([x[0],fm(x[1])])+'</tr>').join('')+'<tr>'+td(['<b>Margine</b>','<b class="'+(MG<0?'er':'')+'">'+fm(MG)+'</b>'])+'</tr>'+(EM?'<tr>'+td(['Margine sui ricavi',(MG/EM*100).toFixed(1).replace('.',',')+' %'])+'</tr>':''))}</div>
+  <div class="card"><h2>Ore per persona</h2>${tb(['Persona','Ore','Costo €'],Object.entries(pp).map(([k,v])=>'<tr>'+td([esc(nm(k)),v.h,fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}</div>
+  <div class="card"><h2>Ore per lavorazione</h2>${tb(['Lavorazione','Ore','Costo €'],Object.entries(pl).map(([k,v])=>'<tr>'+td([esc(k),v.h,fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}</div>
+  <div class="card"><h2>Acquisti (fatture ricevute)</h2>${tb(['Data · Fornitore','N.','Imponibile €'],acq.map(r=>'<tr>'+td([dm(r.fatture.data)+' · '+esc(r.fatture.fornitore),esc(r.fatture.numero||''),fm(r.importo)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna fattura</td></tr>')}</div>
+  <div class="card"><h2>Fatture emesse</h2>${tb(['Data · Cliente','N.','Imponibile €'],em.map(r=>'<tr>'+td([dm(r.fatture.data)+' · '+esc(r.fatture.fornitore),esc(r.fatture.numero||''),fm(r.importo)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna fattura</td></tr>')}</div>
+  <div class="card"><h2>Trasferte</h2>${tb(['Data · Persona','Km','Importo €'],tr.map(x=>'<tr>'+td([dm(x.data)+' · '+esc(nm(x.persona_id)),x.km,fm(x.importo)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna trasferta</td></tr>')}</div></div>`;
+  const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);
+}
+function stampaS(){const t0=document.title;document.title=SC?SC.file:'Scheda cantiere';window.print();setTimeout(()=>{document.title=t0},1500)}
+async function xlsS(){
+  if(!SC)return;
+  try{
+    await loadXlsx();const wb=XLSX.utils.book_new();
+    Object.entries(SC.sheets).forEach(([n,a])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n.slice(0,31)));
+    XLSX.writeFile(wb,SC.file+'.xlsx');
+  }catch(e){
+    const rows=[];Object.entries(SC.sheets).forEach(([n,a])=>{rows.push([n]);a.forEach(r=>rows.push(r));rows.push([])});
+    const cell=v=>{v=typeof v=='number'?String(v).replace('.',','):String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(cell).join(';')).join('\n')],{type:'text/csv'}));l.download=SC.file+'.csv';l.click();
+    alert('Non riesco a creare il file Excel (.xlsx): ho scaricato un file CSV, che si apre comunque con Excel.');
+  }
 }
 boot();
 </script></body></html>
