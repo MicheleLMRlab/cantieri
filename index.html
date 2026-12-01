@@ -39,7 +39,7 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
-let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],H=[],R=null,tab='ore',msg='';
+let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
 const S={ore:8,data:today(),cant:'',lav:'',note:'',pers:'',mese:today().slice(0,7)};
 const nm=id=>(P.find(p=>p.id==id)||{}).nome||'?';
 const cn=id=>(C.find(c=>c.id==id)||{}).nome||'';
@@ -55,6 +55,7 @@ async function boot(){
   const s=me.ruolo=='socio';
   const r=await Promise.all([q('cantieri').order('nome'),q('lavorazioni').order('nome'),q('assegnazioni'),q('profiles').order('nome'),s?q('tariffe'):Promise.resolve({data:[]}),s?q('mezzi').order('nome'):Promise.resolve({data:[]}),s?q('partenze').order('nome'):Promise.resolve({data:[]}),s?q('tratte'):Promise.resolve({data:[]})]);
   [C,L,A,P,T,M,PA,TR]=r.map(x=>x.data||[]);
+  LOADERR=r.map((x,i)=>x.error?['cantieri','lavorazioni','assegnazioni','persone','tariffe','mezzi','punti di partenza','distanze'][i]+': '+x.error.message:'').filter(Boolean).join(' | ');
   if(!C.some(c=>c.id==S.cant))S.cant=(C.find(c=>c.stato!='chiuso')||{}).id||'';
   await loadH();render();
 }
@@ -79,6 +80,7 @@ function render(){
   if(!me){app.innerHTML=loginV();return}
   const soc=me.ruolo=='socio';
   app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':'Operaio'}</div></div><button class="sec sm" style="flex:none" onclick="out()">Esci</button></div>
+  ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}</div>`:''}
   ${soc?`<div class="tabs">${['ore','cantieri','persone','fatture','riepilogo'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e trasferte':t=='persone'?'Persone e mezzi':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:''}
   ${!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():riepV()}`;
@@ -113,7 +115,7 @@ async function del(id){
   await loadH();render();
 }
 
-const run=async p=>{const {error}=await p;if(error)return say('Errore: '+error.message);msg='';await boot()};
+const run=async p=>{const {error}=await p;if(error)return say('Errore: '+error.message);msg='Salvato ✓';await boot()};
 function cantV(){return `<div class="card"><h2>Nuovo cantiere</h2><label>Nome</label><input id="cn"><label>Cliente</label><input id="cc"><label>Indirizzo</label><input id="ci"><button onclick="newC()">Crea cantiere</button></div>`+C.map(c=>{const as=A.filter(a=>a.cantiere_id==c.id);return `<div class="card"><h2>${esc(c.nome)}</h2><div class="mu">${esc(c.cliente||'')} · ${c.stato}</div><div class="it"><span class="mu">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</span><button class="sec sm" onclick="indC('${c.id}',${JSON.stringify(c.indirizzo||'').replace(/"/g,'&quot;')})">Indirizzo</button></div>
   <label>Persone assegnate</label>${as.map(a=>`<div class="it"><span>${esc(nm(a.persona_id))}</span><button class="sec sm" onclick="unas('${c.id}','${a.persona_id}')">Togli</button></div>`).join('')}
   <div class="row"><select id="as${c.id}">${P.filter(p=>p.attivo&&!as.some(a=>a.persona_id==p.id)).map(p=>opt(p.id,p.nome,'')).join('')}</select><button class="sm" style="flex:none" onclick="asg('${c.id}')">Assegna</button></div>
