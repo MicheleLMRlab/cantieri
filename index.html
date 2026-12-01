@@ -183,6 +183,9 @@ async function salvaF(){
   const t=nv($('#fi').value),s=S.rip.reduce((a,r)=>a+nv(r.i),0),fo=$('#ff').value.trim();
   if(!fo||t<=0)return alert('Inserisci fornitore e imponibile.');
   if(Math.abs(t-s)>=.01||S.rip.some(r=>!r.c))return alert('Ogni riga deve avere un cantiere e le parti devono sommare all\'imponibile.');
+  const nu=$('#fn').value.trim();
+  if(nu){const {data:dp}=await sb.from('fatture').select('id').eq('tipo',S.ft||'acquisto').eq('numero',nu).eq('data',$('#fd').value).ilike('fornitore',fo.replace(/[%_\\]/g,'\\$&'));
+    if(dp&&dp.length)return alert('Questa fattura è già stata caricata (stesso fornitore, numero e data). Non l\'ho salvata di nuovo.')}
   let fp=null,xp=null;
   const up=async fl=>{const k=crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');const {error}=await sb.storage.from('fatture').upload(k,fl);if(error)throw new Error(error.message);return k};
   try{const fl=$('#fx').files[0];if(fl)fp=await up(fl);if(S.xml)xp=await up(S.xml)}catch(e){return alert('Errore file: '+e.message)}
