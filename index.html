@@ -355,13 +355,42 @@ function conferma(msg){
   });
 }
 function accV(){
-  const rows=P.map(p=>`<div class="it"><div><b>${esc(p.nome)}</b> <span class="mu">· ${p.ruolo=='socio'?'Socio':'Collaboratore'}${p.attivo?'':' · disattivato'}</span><div style="word-break:break-all">${esc(p.email||'')}</div></div><button class="sec sm" style="flex:none" onclick="cpy(this,'${esc(p.email||'').replace(/'/g,'')}')">Copia</button></div>`).join('');
-  return `<div class="card"><h2>Accessi</h2><p class="mu">Nome e email con cui ogni persona entra nell'app. La password non si può vedere, perché viene salvata cifrata. Se serve cambiarla: Supabase → Authentication → Users → apri la persona → imposta una nuova password.</p>${rows||'<div class="mu">Nessuna persona.</div>'}</div>`;
+  const rows=P.map(p=>`<div class="it"><div><b>${esc(p.nome)}</b> <span class="mu">· ${p.ruolo=='socio'?'Socio':'Collaboratore'}${p.attivo?'':' · disattivato'}</span><div style="word-break:break-all">${esc(p.email||'')}</div></div><button class="sec sm" style="flex:none" onclick="cpy(this,'${esc(p.email||'').replace(/'/g,'')}')">Copia</button><button class="sec sm" style="flex:none" onclick="newPw('${p.id}')">Nuova password</button></div>`).join('');
+  const N=S.nuovo?`<div class="card" style="border:2px solid var(--ac)"><h2>Persona creata ✓</h2><p class="mu">Dai a ${esc(S.nuovo.nome)} questi dati di accesso (la password non si potrà più rivedere):</p><div style="word-break:break-all"><b>Email:</b> ${esc(S.nuovo.email)}<br><b>Password:</b> ${esc(S.nuovo.pw)}</div><button onclick="cpy(this,'Email: ${esc(S.nuovo.email)}  Password: ${esc(S.nuovo.pw)}')">Copia email e password</button></div>`:'';
+  const F=`<div class="card"><h2>Nuova persona</h2><label>Nome</label><input value="${esc(AC.n)}" oninput="AC.n=this.value" placeholder="Es. Mario Rossi"><label>Email (facoltativa)</label><input type="email" value="${esc(AC.e)}" oninput="AC.e=this.value" placeholder="Se vuota la creo io: mario.rossi@lmrlab.it"><label>Password (almeno 6 caratteri)</label><input value="${esc(AC.p)}" oninput="AC.p=this.value"><label>Ruolo</label><select onchange="AC.r=this.value"><option value="operaio" ${AC.r=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${AC.r=='socio'?'selected':''}>Socio</option></select><button onclick="creaU()">Crea persona</button></div>`;
+  return N+F+`<div class="card"><h2>Accessi</h2><p class="mu">Nome e email con cui ogni persona entra nell'app. La password non si può vedere, perché viene salvata cifrata: se serve, con «Nuova password» ne imposti una nuova.</p>${rows||'<div class="mu">Nessuna persona.</div>'}</div>`;
 }
 const cpy=(b,v)=>{(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>{b.textContent='Copiata ✓'}).catch(()=>{b.textContent='Copia a mano'})};
 function persV(){
   const a=S.pv=='acc';
   return `<div class="row" style="margin-bottom:12px"><button style="margin:0" class="${a?'sec':''}" onclick="S.pv='';render()">Persone e mezzi</button><button style="margin:0" class="${a?'':'sec'}" onclick="S.pv='acc';render()">Accessi</button></div>`+(a?accV():persV0());
+}
+let AC={n:'',e:'',p:'',r:'operaio'};
+const slug=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'');
+async function admU(body){
+  const {data,error}=await sb.functions.invoke('admin-utenti',{body});
+  if(data&&data.error)return data.error;
+  if(error){let m=error.message||'errore';try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}return m}
+  return null;
+}
+async function creaU(){
+  const nome=AC.n.trim(),pw=AC.p;
+  if(!nome)return say('Inserisci il nome');
+  const email=(AC.e.trim()||slug(nome)+'@lmrlab.it').toLowerCase();
+  if(pw.length<6)return say('La password deve avere almeno 6 caratteri');
+  say('Creo la persona…');
+  const er=await admU({azione:'crea',nome,email,password:pw,ruolo:AC.r});
+  if(er){S.nuovo=null;return say('Errore: '+er)}
+  S.nuovo={nome,email,pw};AC={n:'',e:'',p:'',r:'operaio'};
+  await boot();
+}
+async function newPw(id){
+  const pw=prompt('Nuova password per '+nm(id)+' (almeno 6 caratteri):');
+  if(!pw)return;
+  if(pw.length<6)return say('La password deve avere almeno 6 caratteri');
+  const er=await admU({azione:'password',id,password:pw});
+  if(er)return say('Errore: '+er);
+  S.nuovo={nome:nm(id),email:(P.find(p=>p.id==id)||{}).email||'',pw};say('Password cambiata ✓');
 }
 boot();
 </script></body></html>
