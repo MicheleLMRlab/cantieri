@@ -30,25 +30,8 @@ button.sm{width:auto;padding:7px 12px;margin:0}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--bd)}
 .mu{color:var(--mu);font-size:13px}.er{color:var(--er)}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-top:1px solid var(--bd);text-align:left}
-#ov{background:#e9e8e3!important}
-.sh{max-width:794px;margin:0 auto;background:#fff;color:#1d2420;padding:34px 38px;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.12);font-size:12.5px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.sh h1{font-size:22px;margin:0 0 3px;color:#14463a}.sh h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:#1f6f5c;margin:22px 0 6px;padding-bottom:4px;border-bottom:2px solid #1f6f5c;break-after:avoid}
-.sh .top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;border-bottom:3px solid #1f6f5c;padding-bottom:12px;margin-bottom:14px}
-.sh .br{font-weight:700;font-size:12px;color:#1f6f5c;letter-spacing:.08em;white-space:nowrap}.sh .sub{color:#555;font-size:12px}
-.sh .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 6px}
-.sh .kp div{border:1px solid #cfd8d4;border-radius:6px;padding:8px 10px;background:#f4f8f6}.sh .kp small{display:block;color:#5d6b66;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}.sh .kp b{font-size:17px;font-variant-numeric:tabular-nums}
-.sh .kp .neg b{color:#b3261e}
-.sh .bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:10px 0 4px;background:#e5e9e7}.sh .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:#555}.sh .lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
-.sh table{width:100%;border-collapse:collapse;font-size:13.5px;margin:0}.sh th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#5d6b66;background:#f1f4f2;padding:6px 8px;border:0;border-bottom:1px solid #cfd8d4;text-align:left}
-.sh td{padding:7px 10px;border:0;border-bottom:1px solid #e8ecea;vertical-align:top}.sh tr:nth-child(even) td{background:#fafcfb}
-.sh .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sh th.n{text-align:right}
-.sh tr.tot td{font-weight:700;border-top:2px solid #1f6f5c;border-bottom:0;background:#eef4f1}
-.sh tr{break-inside:avoid}.sh .two{display:block}.sh .blk{break-inside:avoid}
-.sh .nt{color:#666;font-size:10.5px;margin:6px 0 0}.sh .er{color:#b3261e}.sh .ok{color:#1f6f5c}
-.sh .ft{margin-top:22px;padding-top:8px;border-top:1px solid #cfd8d4;color:#777;font-size:10px;display:flex;justify-content:space-between}
-@page{size:A4;margin:12mm 0}.pg{display:table;width:100%}.ph,.pf{display:table-header-group;height:0}.pf{display:table-footer-group}.pb{display:table-row-group}.pbc{display:table-cell;padding:0 13mm}.brk{}
-@media print{html,body{background:#fff!important}body>*:not(#ov){display:none!important}#ov{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}.noprint{display:none!important}.sh{box-shadow:none!important;border-radius:0!important;padding:0!important;max-width:none!important;font-size:13px}.sh h1{font-size:24px}.sh table{font-size:13px}.sh td{padding:6px 10px}.sh th{font-size:11px;padding:7px 10px}.sh h3{font-size:15px;margin-top:20px}.sh .kp b{font-size:17px}.sh .kp small{font-size:11px}.sh h1{font-size:20px}}
-@media(max-width:600px){.sh{padding:18px 14px}.sh .kp{grid-template-columns:1fr 1fr}.sh .two{grid-template-columns:1fr}.sh .top{flex-direction:column}}
+@page{size:A4;margin:12mm 0}
+@media print{html,body{background:#fff!important}body>*:not(#ov){display:none!important}#ov{position:static!important;overflow:visible!important;background:#fff!important;padding:0 14mm!important}.noprint{display:none!important}#ov>div{max-width:none!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #cfcdc6!important;margin:0 0 10px!important}.card h2{break-after:avoid}table{font-size:13px}tr{break-inside:avoid}thead{display:table-header-group}}
 </style></head>
 <body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
@@ -554,29 +537,15 @@ async function schedaC(id){
   const tb=(h,rows)=>`<div style="overflow-x:auto"><table><tr>${h.map((x,i)=>`<th${i?' style="text-align:right"':''}>${x}</th>`).join('')}</tr>${rows||''}</table></div>`;
   const td=(arr)=>arr.map((v,i)=>`<td${i?' style="text-align:right"':''}>${v}</td>`).join('');
   const o2=document.createElement('div');o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
-  const pct=n=>CT>0?Math.max(0,Math.min(100,n/CT*100)):0,mgp=EM?(MG/EM*100).toFixed(1).replace('.',','):'–';
-  const nr=(c)=>`<tr><td colspan="9" class="mu">${c}</td></tr>`;
-  const T=(h,rows,tot)=>`<table><thead><tr>${h.map(x=>`<th${x[1]?' class="n"':''}>${x[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>${tot?`<tfoot>${tot}</tfoot>`:''}</table>`;
-  const RW=(arr)=>'<tr>'+arr.map((v,i)=>`<td${typeof v=='object'?` class="n"`:''}>${typeof v=='object'?v.v:v}</td>`).join('')+'</tr>';
-  const N=v=>({v});
-  const totR=(lbl,cols,vals)=>`<tr class="tot"><td colspan="${cols}">${lbl}</td>${vals.map(v=>`<td class="n">${v}</td>`).join('')}</tr>`;
-  const pers=Object.entries(pp).sort((x,y)=>y[1].h-x[1].h),lav=Object.entries(pl).sort((x,y)=>y[1].h-x[1].h);
-  const sIV=IV.d-IV.c;
-  const sumAcqI=sm(acq,r=>+r.importo),sumAcqV=sm(acq,ivR),sumEmI=sm(em,r=>+r.importo),sumEmV=sm(em,ivR),sumTr=sm(tr,x=>+x.km);
-  o2.innerHTML=`<div class="row noprint" style="margin:0 auto 12px;max-width:794px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF</button><button class="sm" style="margin:0" onclick="xlsS()">Scarica Excel</button></div>
-  <div class="sh"><div class="pg"><div class="ph"></div><div class="pb"><div class="pbc">
-  <div class="top"><div><h1>${esc(nome)}</h1><div class="sub">${cx.cliente?'Cliente: <b>'+esc(cx.cliente)+'</b>':''}${cx.indirizzo?' · '+esc(cx.indirizzo):''}</div><div class="sub">Periodo: ${esc(per)}</div></div><div style="text-align:right"><div class="br">LMR LAB SRL</div><div class="sub">Scheda cantiere<br>${dm(today())}</div></div></div>
-  <div class="kp"><div><small>Ricavi</small><b>${fm(EM)} €</b></div><div><small>Costi totali</small><b>${fm(CT)} €</b></div><div class="${MG<0?'neg':''}"><small>Margine</small><b>${fm(MG)} €</b></div><div class="${MG<0?'neg':''}"><small>Margine sui ricavi</small><b>${mgp}${EM?' %':''}</b></div></div>
-  ${CT>0?`<div class="bar"><span style="width:${pct(MO)}%;background:#1f6f5c"></span><span style="width:${pct(AC)}%;background:#d9a441"></span><span style="width:${pct(TR)}%;background:#5b7fa6"></span></div><div class="lg"><span><i style="background:#1f6f5c"></i>Mano d'opera ${pct(MO).toFixed(0)}%</span><span><i style="background:#d9a441"></i>Acquisti ${pct(AC).toFixed(0)}%</span><span><i style="background:#5b7fa6"></i>Trasferte ${pct(TR).toFixed(0)}%</span></div>`:''}
-  <div class="two"><div class="blk"><h3>Conto economico</h3>${T([['Voce'],['€',1]],RW(['Ricavi (fatture emesse)',N(fm(EM))])+RW(['Mano d\'opera ('+H+' ore)',N(fm(-MO))])+RW(['Acquisti',N(fm(-AC))])+RW(['Trasferte',N(fm(-TR))]),totR('Margine',1,['<span class="'+(MG<0?'er':'')+'">'+fm(MG)+'</span>']))}</div>
-  <div class="blk"><h3>IVA del cantiere</h3>${T([['Voce'],['€',1]],RW(['IVA sulle vendite',N(fm(IV.d-IV.r))])+RW(['IVA sugli acquisti',N(fm(IV.c-IV.r))])+(IV.r?RW(['IVA reverse charge 22% (debito e credito)',N(fm(IV.r))]):''),totR(sIV>0?'Saldo IVA · da versare':'Saldo IVA · a credito',1,['<span class="'+(sIV>0?'er':'ok')+'">'+fm(Math.abs(sIV))+'</span>']))}<p class="nt">Stima a occhio: vendite meno acquisti, senza IVA indetraibile. La liquidazione ufficiale è del commercialista.</p></div></div>
-  <div class="two"><div class="blk"><h3>Ore per persona</h3>${T([['Persona'],['Ore',1],['Costo €',1]],pers.map(([k,v])=>RW([esc(nm(k)),N(v.h),N(fm(v.c))])).join('')||nr('Nessuna ora'),pers.length?totR('Totale',1,[H,fm(MO)]):'')}</div>
-  <div class="blk"><h3>Ore per lavorazione</h3>${T([['Lavorazione'],['Ore',1],['Costo €',1]],lav.map(([k,v])=>RW([esc(k),N(v.h),N(fm(v.c))])).join('')||nr('Nessuna ora'),lav.length?totR('Totale',1,[H,fm(MO)]):'')}</div></div>
-  <h3 class="brk" style="margin-top:0">Acquisti · fatture ricevute</h3>${T([['Data'],['Fornitore'],['N.'],['Imponibile €',1],['IVA €',1]],acq.map(r=>RW([dm(r.fatture.data),esc(r.fatture.fornitore),esc(r.fatture.numero||''),N(fm(r.importo)),N(fm(ivR(r))+(r.fatture.regime=='reverse'?' rev.':''))])).join('')||nr('Nessuna fattura'),acq.length?totR('Totale ('+acq.length+' fatture)',3,[fm(sumAcqI),fm(sumAcqV)]):'')}
-  <h3>Fatture emesse</h3>${T([['Data'],['Cliente'],['N.'],['Imponibile €',1],['IVA €',1]],em.map(r=>RW([dm(r.fatture.data),esc(r.fatture.fornitore),esc(r.fatture.numero||''),N(fm(r.importo)),N(fm(ivR(r)))])).join('')||nr('Nessuna fattura'),em.length?totR('Totale',3,[fm(sumEmI),fm(sumEmV)]):'')}
-  <h3>Trasferte</h3>${T([['Data'],['Persona'],['Km',1],['Importo €',1]],tr.map(x=>RW([dm(x.data),esc(nm(x.persona_id)),N(x.km),N(fm(x.importo))])).join('')||nr('Nessuna trasferta'),tr.length?totR('Totale',2,[sumTr,fm(TR)]):'')}
-  <div class="ft"><span>LMR LAB SRL · ${esc(nome)}</span><span>Cifre senza IVA salvo dove indicato · generato il ${dm(today())}</span></div>
-  </div></div><div class="pf"></div></div></div>`;
+  o2.innerHTML=`<div style="max-width:760px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF</button><button class="sm" style="margin:0" onclick="xlsS()">Scarica Excel</button></div>
+  <div class="card"><h2>${esc(nome)}</h2><div class="mu">${cx.cliente?'Cliente: '+esc(cx.cliente)+' · ':''}${esc(per)} · stampata il ${dm(today())}</div>${cx.indirizzo?`<div class="mu">${esc(cx.indirizzo)}</div>`:''}</div>
+  <div class="card"><h2>Sintesi</h2>${tb(['Voce','€'],[['Ricavi (fatture emesse)',EM],['Mano d\'opera ('+H+' ore)',MO],['Acquisti',AC],['Trasferte',TR],['Costi totali',CT]].map(x=>'<tr>'+td([x[0],fm(x[1])])+'</tr>').join('')+'<tr>'+td(['<b>Margine</b>','<b class="'+(MG<0?'er':'')+'">'+fm(MG)+'</b>'])+'</tr>'+(EM?'<tr>'+td(['Margine sui ricavi',(MG/EM*100).toFixed(1).replace('.',',')+' %'])+'</tr>':''))}</div>
+  <div class="card"><h2>IVA del cantiere</h2>${tb(['Voce','€'],'<tr>'+td(['IVA sulle vendite (fatture emesse)',fm(IV.d-IV.r)])+'</tr><tr>'+td(['IVA sugli acquisti (fatture ricevute)',fm(IV.c-IV.r)])+'</tr>'+(IV.r?'<tr>'+td(['IVA reverse charge (22%, a debito e a credito)',fm(IV.r)])+'</tr>':'')+'<tr>'+td(['<b>Saldo IVA</b>','<b>'+fm(IV.d-IV.c)+'</b>'])+'</tr><tr>'+td([IV.d-IV.c>0?'Da versare':'A credito',''])+'</tr>')}<p class="mu">Saldo = IVA sulle vendite meno IVA sugli acquisti, reverse charge incluso (che non cambia il saldo). Conto a occhio, senza IVA indetraibile.</p></div>
+  <div class="card"><h2>Ore per persona</h2>${tb(['Persona','Ore','Costo €'],Object.entries(pp).map(([k,v])=>'<tr>'+td([esc(nm(k)),v.h,fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}</div>
+  <div class="card"><h2>Ore per lavorazione</h2>${tb(['Lavorazione','Ore','Costo €'],Object.entries(pl).map(([k,v])=>'<tr>'+td([esc(k),v.h,fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}</div>
+  <div class="card"><h2>Acquisti (fatture ricevute)</h2>${tb(['Data · Fornitore','N.','Imponibile €','IVA €'],acq.map(r=>'<tr>'+td([dm(r.fatture.data)+' · '+esc(r.fatture.fornitore),esc(r.fatture.numero||''),fm(r.importo),fm(ivR(r))+(r.fatture.regime=='reverse'?' (rev.)':'')])+'</tr>').join('')||'<tr><td colspan=4 class="mu">Nessuna fattura</td></tr>')}</div>
+  <div class="card"><h2>Fatture emesse</h2>${tb(['Data · Cliente','N.','Imponibile €','IVA €'],em.map(r=>'<tr>'+td([dm(r.fatture.data)+' · '+esc(r.fatture.fornitore),esc(r.fatture.numero||''),fm(r.importo),fm(ivR(r))])+'</tr>').join('')||'<tr><td colspan=4 class="mu">Nessuna fattura</td></tr>')}</div>
+  <div class="card"><h2>Trasferte</h2>${tb(['Data · Persona','Km','Importo €'],tr.map(x=>'<tr>'+td([dm(x.data)+' · '+esc(nm(x.persona_id)),x.km,fm(x.importo)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna trasferta</td></tr>')}</div></div>`;
   const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);
 }
 function stampaS(){const t0=document.title;document.title=SC?SC.file:'Scheda cantiere';window.print();setTimeout(()=>{document.title=t0},1500)}
