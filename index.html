@@ -159,7 +159,12 @@ const nv=x=>parseFloat(String(x||'').replace(',','.'))||0;
 function fattV(){
   if(!S.rip)S.rip=[{c:'',i:''}];
   setTimeout(()=>{drawRip();loadF()},0);
-  return bulkV()+`<div class="card"><div class="row"><button class="${S.ft=='emessa'?'sec':''}" onclick="S.ft='acquisto';S.rip=S.xml=null;render()">Fattura ricevuta</button><button class="${S.ft=='emessa'?'':'sec'}" onclick="S.ft='emessa';S.rip=S.xml=null;render()">Fattura emessa</button></div><h2 style="margin-top:12px">${S.ft=='emessa'?'Nuova fattura emessa':'Nuova fattura di acquisto'}</h2>
+  if(!S.ff)S.ff={c:'',t:'',s:'att',q:'',n:25};
+  const ff=S.ff;
+  return `<div class="card"><h2>Fatture</h2>
+  <div class="row"><select onchange="S.ff.c=this.value;S.ff.n=25;drawF()"><option value="">Tutti i cantieri</option>${C.map(c=>opt(c.id,c.nome,ff.c)).join('')}<option value="gen" ${ff.c=='gen'?'selected':''}>Costi generali</option></select><select onchange="S.ff.t=this.value;S.ff.n=25;drawF()"><option value="">Ricevute ed emesse</option><option value="acquisto" ${ff.t=='acquisto'?'selected':''}>Solo ricevute</option><option value="emessa" ${ff.t=='emessa'?'selected':''}>Solo emesse</option></select></div>
+  <div class="row" style="margin-top:6px"><select onchange="S.ff.s=this.value;S.ff.n=25;drawF()"><option value="att" ${ff.s=='att'?'selected':''}>Attive</option><option value="dap" ${ff.s=='dap'?'selected':''}>Da pagare / da incassare</option><option value="arc" ${ff.s=='arc'?'selected':''}>Archiviate</option></select><input placeholder="Cerca fornitore o numero" value="${esc(ff.q)}" oninput="S.ff.q=this.value;S.ff.n=25;drawF()"></div>
+  <div id="fl" class="mu" style="margin-top:10px">Carico…</div></div>`+bulkV()+`<details class="card" ${S.fo?'open':''} ontoggle="S.fo=this.open"><summary><b>Nuova fattura singola</b></summary><div class="row" style="margin-top:12px"><button class="${S.ft=='emessa'?'sec':''}" onclick="S.ft='acquisto';S.rip=S.xml=null;render()">Fattura ricevuta</button><button class="${S.ft=='emessa'?'':'sec'}" onclick="S.ft='emessa';S.rip=S.xml=null;render()">Fattura emessa</button></div><h2 style="margin-top:12px">${S.ft=='emessa'?'Nuova fattura emessa':'Nuova fattura di acquisto'}</h2>
   <label>Fattura elettronica (file XML): compila da sola i campi</label><input type="file" accept=".xml,.p7m" onchange="leggiXml(this)">
   <label>${S.ft=='emessa'?'Cliente':'Fornitore'}</label><input id="ff">
   <div class="row"><div><label>Numero</label><input id="fn"></div><div><label>Data</label><input id="fd" type="date" value="${today()}"></div></div>
@@ -167,8 +172,7 @@ function fattV(){
   <label>PDF o foto della fattura (facoltativo, per rivederla)</label><input id="fx" type="file" accept="application/pdf,image/*">
   <label>${S.ft=='emessa'?'Cantiere':'Ripartizione sui cantieri'}</label><div id="rip"></div>
   <button class="sec" onclick="S.rip.push({c:'',i:''});drawRip()">+ Aggiungi riga</button>
-  <p id="chk" class="mu"></p><button onclick="salvaF()">Salva fattura</button></div>
-  <div class="card"><h2>Ultime fatture</h2><div id="fl" class="mu">Carico…</div></div>`;
+  <p id="chk" class="mu"></p><button onclick="salvaF()">Salva fattura</button></details>`;
 }
 function drawRip(){
   const e=$('#rip');if(!e)return;
@@ -196,10 +200,24 @@ async function salvaF(){
   if(e2){await sb.from('fatture').delete().eq('id',f.id);return alert('Errore ripartizione: '+e2.message)}
   S.rip=S.xml=null;R=null;say('Fattura salvata ✓');
 }
+let FD=[];
 async function loadF(){
-  const {data}=await sb.from('fatture').select('*,fatture_righe(importo,cantiere_id,generale)').order('data',{ascending:false}).limit(30);
-  const e=$('#fl');if(!e)return;
-  e.innerHTML=(data||[]).map(f=>`<div class="it"><div style="color:var(--tx)"><span class="mu">${f.tipo=='emessa'?'EMESSA':'RICEVUTA'}</span> <b>${esc(f.fornitore)}</b> · ${f.imponibile} €<div class="mu">${f.data.split('-').reverse().join('/')}${f.numero?' · n. '+esc(f.numero):''}${f.regime=='reverse'?' · reverse charge':f.regime=='senza_iva'?' · senza IVA':''} · ${f.fatture_righe.map(r=>r.generale?'generali':esc(cn(r.cantiere_id))).join(', ')}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sec sm" onclick="pag('${f.id}',${!f.pagata})">${f.pagata?(f.tipo=='emessa'?'Incassata ✓':'Pagata ✓'):(f.tipo=='emessa'?'Da incassare':'Da pagare')}</button>${f.file_path&&!/\.(xml|p7m)$/i.test(f.file_path)?`<button class="sec sm" onclick="apri('${f.file_path}')">PDF</button>`:''}${f.xml_path||/\.(xml|p7m)$/i.test(f.file_path||'')?`<button class="sec sm" onclick="vediXml('${f.xml_path||f.file_path}')">Vista</button>`:''}<button class="sec sm" onclick="delF('${f.id}','${f.file_path||''}','${f.xml_path||''}')">×</button></div></div>`).join('')||'Nessuna fattura ancora.';
+  const {data,error}=await sb.from('fatture').select('*,fatture_righe(importo,cantiere_id,generale)').order('data',{ascending:false}).limit(1000);
+  if(error&&$('#fl'))$('#fl').textContent='Errore: '+error.message;
+  FD=data||[];drawF();
+}
+function drawF(){
+  const e=$('#fl');if(!e)return;const f=S.ff;
+  const d=FD.filter(x=>(f.s=='arc'?x.archiviata:!x.archiviata)&&(f.s!='dap'||!x.pagata)&&(!f.t||x.tipo==f.t)&&(!f.c||x.fatture_righe.some(r=>f.c=='gen'?r.generale:r.cantiere_id==f.c))&&(!f.q||(x.fornitore+' '+(x.numero||'')).toLowerCase().includes(f.q.toLowerCase())));
+  const tot=d.reduce((s,x)=>s+ +x.imponibile,0),paid=d.filter(x=>x.pagata).length;
+  const rows=d.slice(0,f.n).map(x=>`<div class="it"><div style="color:var(--tx)"><span class="mu">${x.tipo=='emessa'?'EMESSA':'RICEVUTA'}</span> <b>${esc(x.fornitore)}</b> · ${x.imponibile} €<div class="mu">${x.data.split('-').reverse().join('/')}${x.numero?' · n. '+esc(x.numero):''}${x.regime=='reverse'?' · reverse charge':x.regime=='senza_iva'?' · senza IVA':''} · ${x.fatture_righe.map(r=>r.generale?'generali':esc(cn(r.cantiere_id))).join(', ')}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sec sm" onclick="pag('${x.id}',${!x.pagata})">${x.pagata?(x.tipo=='emessa'?'Incassata ✓':'Pagata ✓'):(x.tipo=='emessa'?'Da incassare':'Da pagare')}</button>${x.file_path&&!/\.(xml|p7m)$/i.test(x.file_path)?`<button class="sec sm" onclick="apri('${x.file_path}')">PDF</button>`:''}${x.xml_path||/\.(xml|p7m)$/i.test(x.file_path||'')?`<button class="sec sm" onclick="vediXml('${x.xml_path||x.file_path}')">Vista</button>`:''}<button class="sec sm" onclick="arch('${x.id}',${!x.archiviata})">${x.archiviata?'Ripristina':'Archivia'}</button><button class="sec sm" onclick="delF('${x.id}','${x.file_path||''}','${x.xml_path||''}')">×</button></div></div>`).join('');
+  e.innerHTML=`<div class="mu" style="margin-bottom:6px"><b>${d.length}</b> fatture · imponibile <b>${d.reduce((s,x)=>s+ +x.imponibile,0).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})} €</b></div>`+(rows||'Nessuna fattura con questi filtri.')+(d.length>f.n?`<button class="sec" onclick="S.ff.n+=25;drawF()">Mostra altre ${Math.min(25,d.length-f.n)} (${d.length-f.n} rimaste)</button>`:'')+(f.s!='arc'&&paid?`<button class="sec" onclick="archP()">Archivia le ${paid} già pagate di questa lista</button>`:'');
+}
+async function arch(id,v){const {error}=await sb.from('fatture').update({archiviata:v}).eq('id',id);if(error)return alert('Errore: '+error.message+' (hai eseguito la riga SQL per «archiviata» su Supabase?)');loadF()}
+async function archP(){
+  const f=S.ff,ids=FD.filter(x=>!x.archiviata&&x.pagata&&(!f.t||x.tipo==f.t)&&(!f.c||x.fatture_righe.some(r=>f.c=='gen'?r.generale:r.cantiere_id==f.c))&&(!f.q||(x.fornitore+' '+(x.numero||'')).toLowerCase().includes(f.q.toLowerCase()))).map(x=>x.id);
+  if(!ids.length||!await conferma('Archiviare '+ids.length+' fatture già pagate? Restano nei riepiloghi e le ritrovi in «Archiviate».'))return;
+  const {error}=await sb.from('fatture').update({archiviata:true}).in('id',ids);if(error)return alert('Errore: '+error.message);loadF();
 }
 const pag=(id,v)=>sb.from('fatture').update({pagata:v}).eq('id',id).then(()=>loadF());
 async function apri(p){const {data}=await sb.storage.from('fatture').createSignedUrl(p,120);if(data)window.open(data.signedUrl,'_blank')}
