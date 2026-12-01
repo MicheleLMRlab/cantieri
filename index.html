@@ -144,7 +144,8 @@ const nv=x=>parseFloat(String(x||'').replace(',','.'))||0;
 function fattV(){
   if(!S.rip)S.rip=[{c:'',i:''}];
   setTimeout(()=>{drawRip();loadF()},0);
-  return `<div class="card"><div class="row"><button class="${S.ft=='emessa'?'sec':''}" onclick="S.ft='acquisto';S.rip=null;render()">Fattura ricevuta</button><button class="${S.ft=='emessa'?'':'sec'}" onclick="S.ft='emessa';S.rip=null;render()">Fattura emessa</button></div><h2 style="margin-top:12px">${S.ft=='emessa'?'Nuova fattura emessa':'Nuova fattura di acquisto'}</h2>
+  return `<div class="card"><div class="row"><button class="${S.ft=='emessa'?'sec':''}" onclick="S.ft='acquisto';S.rip=S.xml=null;render()">Fattura ricevuta</button><button class="${S.ft=='emessa'?'':'sec'}" onclick="S.ft='emessa';S.rip=S.xml=null;render()">Fattura emessa</button></div><h2 style="margin-top:12px">${S.ft=='emessa'?'Nuova fattura emessa':'Nuova fattura di acquisto'}</h2>
+  <label>Fattura elettronica (file XML): compila da sola i campi</label><input type="file" accept=".xml,.p7m" onchange="leggiXml(this)">
   <label>${S.ft=='emessa'?'Cliente':'Fornitore'}</label><input id="ff">
   <div class="row"><div><label>Numero</label><input id="fn"></div><div><label>Data</label><input id="fd" type="date" value="${today()}"></div></div>
   <div class="row"><div><label>Imponibile €</label><input id="fi" inputmode="decimal" oninput="chk()"></div><div><label>Regime IVA</label><select id="fg" onchange="$('#fv').disabled=this.value!='ordinaria';if(this.value!='ordinaria')$('#fv').value=''"><option value="ordinaria">Con IVA</option><option value="senza_iva">Senza IVA</option><option value="reverse">Reverse charge</option></select></div><div><label>IVA €</label><input id="fv" inputmode="decimal"></div></div>
@@ -168,13 +169,13 @@ async function salvaF(){
   const t=nv($('#fi').value),s=S.rip.reduce((a,r)=>a+nv(r.i),0),fo=$('#ff').value.trim();
   if(!fo||t<=0)return alert('Inserisci fornitore e imponibile.');
   if(Math.abs(t-s)>=.01||S.rip.some(r=>!r.c))return alert('Ogni riga deve avere un cantiere e le parti devono sommare all\'imponibile.');
-  let fp=null;const fl=$('#fx').files[0];
+  let fp=null;const fl=$('#fx').files[0]||S.xml;
   if(fl){fp=crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');const {error}=await sb.storage.from('fatture').upload(fp,fl);if(error)return alert('Errore file: '+error.message)}
   const {data:f,error}=await sb.from('fatture').insert({fornitore:fo,tipo:S.ft||'acquisto',numero:$('#fn').value||null,data:$('#fd').value,imponibile:t,regime:$('#fg').value,iva:$('#fg').value=='ordinaria'?nv($('#fv').value):0,file_path:fp,inserita_da:me.id}).select().single();
   if(error)return alert('Errore: '+error.message);
   const {error:e2}=await sb.from('fatture_righe').insert(S.rip.map(r=>({fattura_id:f.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i)})));
   if(e2){await sb.from('fatture').delete().eq('id',f.id);return alert('Errore ripartizione: '+e2.message)}
-  S.rip=null;R=null;say('Fattura salvata ✓');
+  S.rip=S.xml=null;R=null;say('Fattura salvata ✓');
 }
 async function loadF(){
   const {data}=await sb.from('fatture').select('*,fatture_righe(importo,cantiere_id,generale)').order('data',{ascending:false}).limit(30);
@@ -187,6 +188,23 @@ async function delF(id,p){
   if(!confirm('Eliminare la fattura e la sua ripartizione?'))return;
   if(p)await sb.storage.from('fatture').remove([p]);
   await sb.from('fatture').delete().eq('id',id);R=null;loadF();
+}
+async function leggiXml(inp){
+  const f=inp.files[0];if(!f)return;
+  const s=new TextDecoder('utf-8').decode(await f.arrayBuffer());
+  const a=s.search(/<(\w+:)?FatturaElettronica[\s>]/),z=[...s.matchAll(/<\/(\w+:)?FatturaElettronica>/g)].pop();
+  if(a<0||!z)return alert('Questo non sembra un file di fattura elettronica (XML).');
+  const d=new DOMParser().parseFromString(s.slice(a,z.index+z[0].length),'text/xml');
+  const g=(n,r=d)=>[...r.getElementsByTagNameNS('*',n)],tx=(n,r=d)=>((g(n,r)[0]||{}).textContent||'').trim();
+  const par=n=>{const r=g(n)[0];return r?(tx('Denominazione',r)||(tx('Nome',r)+' '+tx('Cognome',r)).trim()):''};
+  const dg=g('DatiGeneraliDocumento')[0]||d;
+  let imp=0,iva=0,nat='';g('DatiRiepilogo').forEach(r=>{imp+=+tx('ImponibileImporto',r)||0;iva+=+tx('Imposta',r)||0;nat+=tx('Natura',r)});
+  $('#ff').value=par(S.ft=='emessa'?'CessionarioCommittente':'CedentePrestatore');
+  $('#fn').value=tx('Numero',dg);$('#fd').value=tx('Data',dg)||today();
+  $('#fi').value=imp.toFixed(2);
+  $('#fg').value=/N6/.test(nat)?'reverse':iva>0?'ordinaria':'senza_iva';
+  $('#fv').value=iva?iva.toFixed(2):'';$('#fv').disabled=$('#fg').value!='ordinaria';
+  S.xml=f;if(S.rip.length==1&&!S.rip[0].i){S.rip[0].i=imp.toFixed(2);drawRip()}else chk();
 }
 boot();
 </script></body></html>
