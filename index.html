@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f5f4f0">
 <meta name="apple-mobile-web-app-title" content="Gestionale LMRlab">
@@ -30,7 +30,11 @@ button.sm{width:auto;padding:7px 12px;margin:0;white-space:nowrap}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--bd)}
 .mu{color:var(--mu);font-size:13px}.er{color:var(--er)}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-top:1px solid var(--bd);text-align:left}
-@media(max-width:700px){main{padding:12px 10px 92px}.card{padding:12px;overflow-x:auto}td,th{padding:8px 5px}.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--bd);z-index:5;gap:4px;overflow:visible}.tabs button{flex:1;padding:8px 2px;font-size:12px;line-height:1.2;border-radius:8px}}
+@media(max-width:700px){main{padding:12px 10px 110px}.card{padding:12px;overflow-x:auto}td,th{padding:8px 5px}
+.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;padding:6px 6px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--bd);z-index:5;gap:6px;overflow:visible;box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:6px 2px;font-size:13px;font-weight:600;line-height:1.1;border:0;border-radius:14px;background:transparent;color:var(--mu)}
+.tabs button .ti{font-size:24px;line-height:1}
+.tabs button.on{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}}
 body.tel main{max-width:480px}
 body.dk main{max-width:1180px;padding:20px 24px 60px}
 body.dk #app{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
@@ -52,13 +56,13 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-02-9';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-02-10';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
 function phone(){const v=getV();return v=='tel'||(v=='auto'&&innerWidth<900)}
 function setV(v){try{localStorage.setItem('vista',v)}catch(e){}applyV();render()}
-function applyV(){const v=getV(),dk=v=='pc'||(v=='auto'&&innerWidth>=900),mv=document.querySelector('meta[name=viewport]');document.body.classList.toggle('dk',dk);document.body.classList.toggle('tel',v=='tel');if(mv)mv.content=(v=='pc'&&screen.width<700)?'width=1180':'width=device-width,initial-scale=1'}
+function applyV(){const v=getV(),dk=v=='pc'||(v=='auto'&&innerWidth>=900),mv=document.querySelector('meta[name=viewport]');document.body.classList.toggle('dk',dk);document.body.classList.toggle('tel',v=='tel');if(mv)mv.content=(v=='pc'&&screen.width<700)?'width=1180':'width=device-width,initial-scale=1,viewport-fit=cover'}
 function vistaF(){const v=getV();return `${phone()&&me&&me.ruolo=='socio'?'<div class="mu" style="text-align:center;margin-top:16px">Fatture e Riepilogo si usano con la vista <b>Computer</b> (pulsante qui sotto).</div>':''}<div class="mu full" style="text-align:center;margin:18px 0 6px">Vista: ${[['auto','Automatica'],['tel','Telefono'],['pc','Computer']].map(([k,l])=>`<button class="sm ${v==k?'':'sec'}" style="margin:0 3px" onclick="setV('${k}')">${l}</button>`).join('')}</div>`}
 addEventListener('resize',()=>{if(getV()=='auto'){const d=innerWidth>=900;if(document.body.classList.contains('dk')!=d)applyV()}});applyV();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)cercaV()});let SIG='';
@@ -105,7 +109,7 @@ const loginV=()=>`<h1>Gestionale LMRlab</h1><div class="mu" style="margin:-8px 0
 function tabsV(soc){
   if(phone()){
     const km=tab=='ore'&&S.vista=='km',kmOk=soc||M.some(m=>m.attivo);
-    const b=(on,lbl,js)=>`<button class="${on?'on':''}" onclick="${js};S.go=null;msg='';render()">${lbl}</button>`;
+    const ic={Ore:'⏱️',Trasferte:'🚗',Cantieri:'🏗️',Persone:'👥'};const b=(on,lbl,js)=>`<button class="${on?'on':''}" onclick="${js};S.go=null;msg='';render()"><span class="ti">${ic[lbl]||''}</span><span>${lbl}</span></button>`;
     const l=[b(tab=='ore'&&!km,'Ore',"tab='ore';S.vista='ore'")];
     if(kmOk)l.push(b(km,'Trasferte',"tab='ore';S.vista='km'"));
     if(soc){l.push(b(tab=='cantieri','Cantieri',"tab='cantieri'"));l.push(b(tab=='persone','Persone',"tab='persone'"))}
