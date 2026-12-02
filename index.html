@@ -50,7 +50,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-02-5';let NEWV=false,PNEW=false;
+const VER='2026-12-02-6';let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -132,7 +132,7 @@ function oreV(soc){
   <details><summary class="mu">Lavorazione e note (facoltativo)</summary><label>Lavorazione</label><select onchange="S.lav=this.value"><option value="">—</option>${ls.map(l=>opt(l.id,l.nome,S.lav)).join('')}</select><label>Note</label><textarea rows="2" oninput="S.note=this.value">${esc(S.note)}</textarea></details>
   
   <button onclick="salva()">Salva</button></div>
-  <div class="card"><h2>Ultime registrazioni</h2>${soc?`<label>Mostra le ore di</label><select onchange="S.vf=this.value;loadH().then(render)"><option value="">Tutti</option>${P.filter(p=>p.attivo).map(p=>opt(p.id,p.nome,S.vf||'')).join('')}</select><div style="height:6px"></div>`:''}${H.map(h=>`<div class="it"><div>${h.data.split('-').reverse().join('/')} · <b>${h.ore} h</b>${soc?' · '+esc(nm(h.persona_id)):''}<div class="mu">${esc(cn(h.cantiere_id))}${h.addebita_cantiere_id?' → addebitate a '+esc(cn(h.addebita_cantiere_id)):''}${h.inserito_da!=h.persona_id?' · inserite da un socio':''}</div></div><button class="sec sm" onclick="del('${h.id}')">Elimina</button></div>`).join('')||'<div class="mu">Nessuna ora ancora.</div>'}</div>`}`;
+  <div class="card"><h2>Ultime registrazioni · 3 giorni</h2>${soc?`<label>Mostra le ore di</label><select onchange="S.vf=this.value;loadH().then(render)"><option value="">Tutti</option>${P.filter(p=>p.attivo).map(p=>opt(p.id,p.nome,S.vf||'')).join('')}</select><div style="height:6px"></div>`:''}${H.filter(h=>h.data>=dAgo(3)).map(h=>`<div class="it"><div>${h.data.split('-').reverse().join('/')} · <b>${h.ore} h</b>${soc?' · '+esc(nm(h.persona_id)):''}<div class="mu">${esc(cn(h.cantiere_id))}${h.addebita_cantiere_id?' → addebitate a '+esc(cn(h.addebita_cantiere_id)):''}${h.inserito_da!=h.persona_id?' · inserite da un socio':''}</div></div><button class="sec sm" onclick="del('${h.id}')">Elimina</button></div>`).join('')||'<div class="mu">Nessuna ora negli ultimi 3 giorni.</div>'}<div style="margin-top:10px">${archBtn()}</div></div>`}`;
 }
 const st=d=>{S.ore=Math.max(.5,Math.min(24,S.ore+d));$('#nore').textContent=S.ore};
 async function salva(){
@@ -301,7 +301,7 @@ async function vediXml(p){
 function trasfV(){
   setTimeout(()=>{loadTr();prevS()},0);
   return `${me.ruolo=='socio'?'<div class="card"><h2>Da rimborsare questo mese</h2><div id="tr" class="mu">Carico…</div></div>':''}
-  <div class="card"><h2>Ultimi rimborsi km</h2><div id="tl" class="mu">Carico…</div></div>`;
+  <div class="card"><h2>Ultimi rimborsi km · 3 giorni</h2><div id="tl" class="mu">Carico…</div></div>`;
 }
 function trSetup(){
   const own=m=>m.proprietario_id?nm(m.proprietario_id):'Aziendale';
@@ -323,7 +323,7 @@ async function loadTr(){
   const d=data||[],mese=today().slice(0,7),mz=id=>M.find(m=>m.id==id)||{},tot={};
   d.filter(x=>x.data.startsWith(mese)).forEach(x=>{const p=mz(x.mezzo_id).proprietario_id;if(p)tot[p]=(tot[p]||0)+ +x.importo});
   if(r)r.innerHTML=Object.entries(tot).map(([p,v])=>`<div class="it"><span>${esc(nm(p))}</span><b>${v.toFixed(2)} €</b></div>`).join('')||'Niente da rimborsare.';
-  l.innerHTML=d.slice(0,30).map(x=>`<div class="it"><div><b>${x.data.split('-').reverse().join('/')}</b>${sc?' · '+(+x.importo).toFixed(2)+' €':''}<div class="mu">${esc(mz(x.mezzo_id).nome||'')} · ${x.partenza?esc(x.partenza)+' → ':''}${x.destinazione?esc(x.destinazione)+' · ':''}${x.km} km${x.andata_ritorno===false?'':' (A/R)'}${+x.autostrada?' · aut. '+x.autostrada+' €':''}${+x.altre_spese?' · altro '+x.altre_spese+' €':''} · ${esc(x.cantiere_id?cn(x.cantiere_id):'generale')} · ${esc(nm(x.persona_id))}${x.note?' · '+esc(x.note):''}</div></div><button class="sec sm" onclick="delT('${x.id}')">×</button></div>`).join('')||'Nessuna trasferta ancora.';
+  l.innerHTML=(d.filter(x=>x.data>=dAgo(3)).slice(0,30).map(x=>`<div class="it"><div><b>${x.data.split('-').reverse().join('/')}</b>${sc?' · '+(+x.importo).toFixed(2)+' €':''}<div class="mu">${esc(mz(x.mezzo_id).nome||'')} · ${x.partenza?esc(x.partenza)+' → ':''}${x.destinazione?esc(x.destinazione)+' · ':''}${x.km} km${x.andata_ritorno===false?'':' (A/R)'}${+x.autostrada?' · aut. '+x.autostrada+' €':''}${+x.altre_spese?' · altro '+x.altre_spese+' €':''} · ${esc(x.cantiere_id?cn(x.cantiere_id):'generale')} · ${esc(nm(x.persona_id))}${x.note?' · '+esc(x.note):''}</div></div><button class="sec sm" onclick="delT('${x.id}')">×</button></div>`).join('')||'Nessuna trasferta negli ultimi 3 giorni.')+'<div style="margin-top:10px">'+archBtn()+'</div>';
 }
 const delT=async id=>{if(!await conferma('Eliminare il rimborso km?'))return;await sb.from('trasferte').delete().eq('id',id);R=null;loadTr()};
 const newPA=()=>{const n=$('#pn').value.trim();return n&&run(sb.from('partenze').insert({nome:n,indirizzo:$('#pi').value.trim()||null}))};
@@ -397,6 +397,41 @@ async function salvaS(){
 }
 const isGen=n=>/^generale/i.test(n||'');
 const GEN_NOTE='<b>Generale</b> si usa quando non lavori su un cantiere preciso: ufficio, magazzino, commissioni, ritiro materiale, pulizia e manutenzione dei mezzi. Se le ore servono a un cantiere preciso (per esempio ritiro materiale o produzione in magazzino per quel cantiere), scegli qui sotto «Addebita a un cantiere»: il costo finisce su quel cantiere nei riepiloghi.';
+const dAgo=n=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4-n*864e5).toISOString().slice(0,10);
+let AR={t:'ore',m:'',p:'',c:''};
+const archBtn=()=>`<button class="sec" onclick="archV()">${phone()?'Archivio':'Archivio trasferte e ore'}</button>`;
+function archV(t){
+  if(t)AR.t=t;const soc=me.ruolo=='socio';
+  const o=document.getElementById('ov')||document.createElement('div');o.id='ov';
+  o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
+  o.innerHTML=`<div style="max-width:720px;margin:0 auto"><div class="row" style="margin-bottom:12px"><button class="sec sm" style="margin:0;flex:none" onclick="document.getElementById('ov').remove()">← Chiudi</button><h2 style="margin:0;text-align:right">Archivio</h2></div>
+  <div class="row" style="margin-bottom:12px"><button style="margin:0" class="${AR.t=='ore'?'':'sec'}" onclick="archV('ore')">Ore</button><button style="margin:0" class="${AR.t=='km'?'':'sec'}" onclick="archV('km')">Trasferte</button></div>
+  <div class="card"><label>Mese</label><div class="row"><input type="month" value="${AR.m}" onchange="AR.m=this.value;archL()"><button class="sec sm" style="flex:none" onclick="AR.m='';archV()">Tutti</button></div>
+  ${soc?`<label>Persona</label><select onchange="AR.p=this.value;archL()"><option value="">Tutte</option>${P.map(p=>opt(p.id,p.nome,AR.p)).join('')}</select>`:''}
+  <label>Cantiere</label><select onchange="AR.c=this.value;archL()"><option value="">Tutti</option>${C.map(c=>opt(c.id,c.nome,AR.c)).join('')}</select></div>
+  <div class="card" id="al"><div class="mu">Carico…</div></div></div>`;
+  if(!o.parentNode)document.body.appendChild(o);archL();
+}
+async function archL(){
+  const l=document.getElementById('al');if(!l)return;const soc=me.ruolo=='socio',ore=AR.t=='ore';
+  let q=sb.from(ore?'ore':'trasferte').select('*');
+  if(AR.m){const [y,m]=AR.m.split('-').map(Number);q=q.gte('data',AR.m+'-01').lt('data',new Date(Date.UTC(y,m,1)).toISOString().slice(0,10))}
+  if(AR.p)q=q.eq('persona_id',AR.p);if(AR.c)q=q.eq('cantiere_id',AR.c);
+  const {data,error}=await q.order('data',{ascending:false}).order('created_at',{ascending:false}).limit(300);
+  if(!document.getElementById('al'))return;
+  if(error){l.innerHTML='<div class="er">Errore: '+esc(error.message)+'</div>';return}
+  const d=data||[],mz=id=>M.find(m=>m.id==id)||{},dt=x=>x.split('-').reverse().join('/');
+  const tot=ore?d.reduce((s,h)=>s+ +h.ore,0).toFixed(1).replace(/\.0$/,'')+' ore':d.reduce((s,x)=>s+ +x.km,0)+' km'+(soc?' · '+d.reduce((s,x)=>s+ +x.importo,0).toFixed(2)+' €':'');
+  l.innerHTML=`<div class="it" style="border:0;padding:0 0 6px"><b>${d.length} registrazioni</b><b>${tot}</b></div>`+(d.map(x=>ore?
+  `<div class="it"><div>${dt(x.data)} · <b>${x.ore} h</b> · ${esc(nm(x.persona_id))}<div class="mu">${esc(cn(x.cantiere_id))}${x.addebita_cantiere_id?' → addebitate a '+esc(cn(x.addebita_cantiere_id)):''}${x.note?' · '+esc(x.note):''}</div></div><button class="sec sm" onclick="archDel('ore','${x.id}')">Elimina</button></div>`:
+  `<div class="it"><div><b>${dt(x.data)}</b>${soc?' · '+(+x.importo).toFixed(2)+' €':''}<div class="mu">${esc(mz(x.mezzo_id).nome||'')} · ${x.partenza?esc(x.partenza)+' → ':''}${x.destinazione?esc(x.destinazione)+' · ':''}${x.km} km${x.andata_ritorno===false?'':' (A/R)'}${+x.autostrada?' · aut. '+x.autostrada+' €':''}${+x.altre_spese?' · altro '+x.altre_spese+' €':''} · ${esc(x.cantiere_id?cn(x.cantiere_id):'generale')} · ${esc(nm(x.persona_id))}${x.note?' · '+esc(x.note):''}</div></div><button class="sec sm" onclick="archDel('km','${x.id}')">Elimina</button></div>`).join('')||'<div class="mu">Niente da mostrare con questi filtri.</div>')+(d.length>=300?'<div class="mu" style="margin-top:8px">Mostrate le ultime 300: restringi con i filtri.</div>':'');
+}
+async function archDel(t,id){
+  if(!await conferma(t=='ore'?'Eliminare questa registrazione?':'Eliminare il rimborso km?'))return;
+  const {data,error}=await sb.from(t=='ore'?'ore':'trasferte').delete().eq('id',id).select();
+  if(error||!data.length)return alert('Non puoi eliminarla: se è passata più di una settimana o l\'ha inserita un socio, chiedi a un socio.');
+  R=null;await loadH();render();archL();
+}
 function popNew(){
   if(document.getElementById('pop')&&document.getElementById('pop').dataset.k!='new')return setTimeout(()=>{PNEW=false},60000);
   closePop();
