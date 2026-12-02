@@ -56,7 +56,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-02-15';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-02-16';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -787,17 +787,25 @@ async function xlsS(){
 }
 /* ===== PREVENTIVI (solo soci, solo computer) ===== */
 let PV={all:null,ld:0,ldD:0,fl:'tutti',cur:null,D:null,sg:[],cp:{p:'',f:[]}};
+const pvNorm=t=>String(t||'').replace(/\s+/g,' ').trim().toLowerCase();
 const pvFmt=n=>String(Math.round((+n||0)*100)/100).replace('.',',');
 const pvPc=(m,p)=>p?(m/p*100).toFixed(1).replace('.',',')+' %':'—';
 const pvS=a=>a.slice().sort((x,y)=>((x.ordine||0)-(y.ordine||0))||(String(x.created_at)>String(y.created_at)?1:-1));
 const PVST={bozza:'Bozza',inviato:'Inviato',accettato:'Accettato',perso:'Perso'};
+const pvR2=n=>Math.round((+n||0)*100)/100;
+const pvFmtQ=n=>String(Math.round((+n||0)*1000)/1000).replace('.',',');
+function pvMis(t){const ls=String(t||'').split(/[\n;]+/).map(x=>x.trim()).filter(Boolean);let sum=0;for(const l of ls){const e=l.replace(/[x×]/gi,'*').replace(/,/g,'.');if(!/^[\d+\-*/().\s]+$/.test(e))return null;try{const v=Function('"use strict";return ('+e+')')();if(!isFinite(v))return null;sum+=v}catch(x){return null}}return Math.round(sum*1000)/1000}
+const PVSTV={normale:'Normale',da_quotare:'Da quotare',escluso:'Escluso'};
+const PVCAP0=['05. Cartongessi e Controsoffitti','08. Pavimenti e rivestimenti','09. Serramenti','13. Idrico sanitario','16. Tinteggiature e Finiture'];
 function pvCalcR(r,off){
   const q=r.metodo=='corpo'?1:(+r.quantita||0),o=r.offerta_id?(off||[]).find(x=>x.id==r.offerta_id):null,uo=!!(o&&o.importo!=null);
-  const costo=uo?+o.importo:q*(+r.costo_unit||0);
-  const prezzo=r.metodo=='ricarico'?costo*(1+(+r.ricarico||0)/100):q*(+r.prezzo_unit||0);
-  return {q,costo,prezzo,m:prezzo-costo,off:uo};
+  if(r.stato_voce&&r.stato_voce!='normale')return {q,costo:0,prezzo:0,m:0,off:uo,ex:r.stato_voce};
+  const costo=pvR2(uo?+o.importo:q*(+r.costo_unit||0));
+  const prezzo=pvR2(r.metodo=='ricarico'?costo*(1+(+r.ricarico||0)/100):q*(+r.prezzo_unit||0));
+  return {q,costo,prezzo,m:pvR2(prezzo-costo),off:uo};
 }
-const pvSum=(rows,off)=>rows.reduce((s,r)=>{const x=pvCalcR(r,off||PV.D.o);return {c:s.c+x.costo,p:s.p+x.prezzo}},{c:0,p:0});
+const pvScE=(p,lordo)=>pvR2(p.sconto_tipo=='perc'?lordo*(+p.sconto||0)/100:(+p.sconto||0));
+const pvSum=(rows,off)=>{const t=rows.reduce((s,r)=>{const x=pvCalcR(r,off||PV.D.o);return {c:s.c+x.costo,p:s.p+x.prezzo}},{c:0,p:0});return {c:pvR2(t.c),p:pvR2(t.p)}};
 const pvMg=x=>`<span class="${x.m<0?'er':''}">${fm(x.m)}</span><div class="mu">${pvPc(x.m,x.prezzo)}</div>`;
 const pvSumH=t=>`<span class="mu">Costo ${fm(t.c)} · Prezzo ${fm(t.p)} · Margine <b class="${t.p-t.c<0?'er':''}">${fm(t.p-t.c)}</b> (${pvPc(t.p-t.c,t.p)})</span>`;
 function pvParts(){
@@ -806,9 +814,10 @@ function pvParts(){
   D.i.forEach(i=>{const t=sec(i.id);if(i.stato=='accettata'){acc.c+=t.c;acc.p+=t.p}else if(i.stato!='rifiutata'){pen.c+=t.c;pen.p+=t.p}});
   return {base,acc,pen,tot:{c:base.c+acc.c,p:base.p+acc.p}};
 }
+function pvNet(){const pt=pvParts(),p=PV.D.p,sc=pvScE(p,pt.tot.p),net=pvR2(pt.tot.p-sc);return {pt,sc,net,iva:pvR2(net*(+p.iva_perc||0)/100)}}
 function pvTotH(){
-  const pt=pvParts(),iva=+PV.D.p.iva_perc||0,m=pt.tot.p-pt.tot.c,kp=(l,v,s,c)=>`<div class="card" style="margin:0;${c||''}"><div class="mu">${l}</div><b style="font-size:20px">${v}</b>${s?`<div class="mu">${s}</div>`:''}</div>`;
-  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">${kp('Costo totale',fm(pt.tot.c)+' €')}${kp('Prezzo al cliente (imponibile)',fm(pt.tot.p)+' €','IVA '+iva+'%: '+fm(pt.tot.p*iva/100)+' € · totale '+fm(pt.tot.p*(1+iva/100))+' €')}${kp('Margine',`<span class="${m<0?'er':''}">${fm(m)} € · ${pvPc(m,pt.tot.p)}</span>`)}</div>
+  const n=pvNet(),pt=n.pt,ip=+PV.D.p.iva_perc||0,m=pvR2(n.net-pt.tot.c),kp=(l,v,s)=>`<div class="card" style="margin:0"><div class="mu">${l}</div><b style="font-size:20px">${v}</b>${s?`<div class="mu">${s}</div>`:''}</div>`;
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">${kp('Costo totale',fm(pt.tot.c)+' €')}${kp('Imponibile al cliente',fm(n.net)+' €',(n.sc?'lordo '+fm(pt.tot.p)+' · sconto '+fm(n.sc)+' · ':'')+'IVA '+pvFmt(ip)+'%: '+fm(n.iva)+' · totale '+fm(n.net+n.iva)+' €')}${kp('Margine',`<span class="${m<0?'er':''}">${fm(m)} € · ${pvPc(m,n.net)}</span>`)}</div>
   <div class="mu" style="margin-top:8px">Base ${fm(pt.base.p)} € · integrazioni accettate ${fm(pt.acc.p)} €${pt.pen.p?` · integrazioni in attesa ${fm(pt.pen.p)} € (non nel totale)`:''}</div>`;
 }
 function pvCells(r){const x=pvCalcR(r,PV.D.o);return {rc:fm(x.costo),rp:fm(x.prezzo),rm:pvMg(x)}}
@@ -818,7 +827,8 @@ function pvCalc(){
   D.f.forEach(f=>{const e=document.getElementById('fs'+f.id);if(e)e.innerHTML=pvSumH(pvSum(D.r.filter(r=>r.fase_id==f.id)))});
   const e=document.getElementById('pvtot');if(e)e.innerHTML=pvTotH();
 }
-function pvSgFill(){const e=document.getElementById('pvsg');if(e)e.innerHTML=PV.sg.slice(0,700).map(s=>`<option value="${esc(s.d)}"></option>`).join('')}
+const pvOne=t=>String(t||'').replace(/\s+/g,' ').trim();
+function pvSgFill(){const e=document.getElementById('pvsg');if(e)e.innerHTML=PV.sg.slice(0,700).map(s=>`<option value="${esc(pvOne(s.d))}"></option>`).join('');const c=document.getElementById('pvcap');if(c)c.innerHTML=(PV.cap||PVCAP0).map(x=>`<option value="${esc(x)}"></option>`).join('');const u=document.getElementById('pvsub');if(u)u.innerHTML=(PV.sub||[]).map(x=>`<option value="${esc(x)}"></option>`).join('')}
 async function loadPV(){
   const L2=t=>sb.from(t).select('*').limit(10000);
   const [a,b,c,d,e]=await Promise.all([sb.from('preventivi').select('*').order('created_at',{ascending:false}).limit(2000),L2('prev_integrazioni'),L2('prev_fasi'),L2('prev_righe'),sb.from('prev_offerte').select('id,importo,preventivo_id,stato').limit(10000)]);
@@ -826,16 +836,17 @@ async function loadPV(){
   const I=b.data||[],F=c.data||[],R=d.data||[],O=e.data||[],fi={},ii={};
   F.forEach(f=>fi[f.id]=f);I.forEach(i=>ii[i.id]=i);
   const byP={};R.forEach(r=>{const f=fi[r.fase_id];if(f)(byP[f.preventivo_id]=byP[f.preventivo_id]||[]).push(r)});
+  PV.cap=[...new Set([...PVCAP0,...F.map(f=>(f.capitolo||'').trim()).filter(Boolean)])].sort();PV.sub=[...new Set(F.map(f=>(f.nome||'').trim()).filter(Boolean))].sort();
   PV.all=(a.data||[]).map(p=>{
     const off=O.filter(o=>o.preventivo_id==p.id);let c2=0,pr=0;
     (byP[p.id]||[]).forEach(r=>{const f=fi[r.fase_id],ig=f.integrazione_id?ii[f.integrazione_id]:null;if(ig&&ig.stato!='accettata')return;const x=pvCalcR(r,off);c2+=x.costo;pr+=x.prezzo});
-    return {p,c:c2,pr,att:off.filter(o=>o.stato=='richiesto').length};
+    pr=pvR2(pr);return {p,c:pvR2(c2),pr:pvR2(pr-pvScE(p,pr)),att:off.filter(o=>o.stato=='richiesto').length};
   });
   const seen={};PV.sg=[];
   R.slice().sort((x,y)=>String(y.created_at)>String(x.created_at)?1:-1).forEach(r=>{
-    const k=(r.descrizione||'').trim().toLowerCase();if(!k||seen[k])return;seen[k]=1;
+    const k=pvNorm(r.descrizione);if(!k||seen[k])return;seen[k]=1;
     const f=fi[r.fase_id],x=pvCalcR(r,O.filter(o=>o.preventivo_id==(f||{}).preventivo_id));
-    PV.sg.push({d:r.descrizione.trim(),k,u:r.unita||'',m:r.metodo,c:x.q?x.costo/x.q:x.costo,p:+r.prezzo_unit||0,r:+r.ricarico||0});
+    PV.sg.push({d:r.descrizione.trim(),k,cod:r.codice||'',u:r.unita||'',m:r.metodo,c:x.q?x.costo/x.q:x.costo,p:+r.prezzo_unit||0,r:+r.ricarico||0});
   });
   if(tab=='preventivi'){if(!PV.cur)render();else pvSgFill()}
 }
@@ -856,7 +867,7 @@ function pvV(){
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">${kp('Bozze',cnt('bozza'),sm('bozza'))}${kp('Inviati',cnt('inviato'),sm('inviato'))}${kp('Accettati',ac,sm('accettato'))}${kp('Persi',pe,sm('perso'))}${kp('Tasso di successo',ac+pe?Math.round(ac/(ac+pe)*100)+' %':'—',null)}</div>
   <div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${fl.map(([k,l])=>`<button class="sm ${PV.fl==k?'':'sec'}" style="flex:none" onclick="PV.fl='${k}';render()">${l}</button>`).join('')}</div>
   <table><tr><th>N.</th><th>Cliente e oggetto</th><th>Stato</th><th style="text-align:right">Prezzo €</th><th style="text-align:right">Margine</th><th></th></tr>
-  ${L.map(x=>{const p=x.p,m=x.pr-x.c;return `<tr style="cursor:pointer" onclick="pvOpen('${p.id}')"><td>${esc(p.numero||'')}<div class="mu">${dm(p.data)}</div></td><td><b>${esc(p.cliente)}</b><div class="mu">${esc(p.oggetto)}${p.cantiere_id?' · cantiere: '+esc(cn(p.cantiere_id)):''}${p.stato=='perso'&&p.motivo_perso?' · '+esc(p.motivo_perso):''}${x.att?' · '+x.att+(x.att==1?' offerta fornitore in attesa':' offerte fornitore in attesa'):''}</div></td><td><b style="color:${bd(p.stato)}">${PVST[p.stato]}</b></td><td style="text-align:right">${fm(x.pr)}</td><td style="text-align:right"><span class="${m<0?'er':''}">${fm(m)}</span><div class="mu">${pvPc(m,x.pr)}</div></td><td><button class="sec sm" onclick="event.stopPropagation();pvOpen('${p.id}')">Apri</button></td></tr>`}).join('')||'<tr><td colspan="6" class="mu">Nessun preventivo. Creane uno qui sopra.</td></tr>'}</table></div></div>`;
+  ${L.map(x=>{const p=x.p,m=x.pr-x.c;return `<tr style="cursor:pointer" onclick="pvOpen('${p.id}')"><td>${esc(p.numero||'')}<div class="mu">${dm(p.data)}</div></td><td><b>${esc(p.cliente)}</b><div class="mu">${esc(p.oggetto)}${p.cantiere_id?' · cantiere: '+esc(cn(p.cantiere_id)):''}${p.stato=='perso'&&p.motivo_perso?' · '+esc(p.motivo_perso):''}${x.att?' · '+x.att+' offerte fornitore in attesa':''}</div></td><td><b style="color:${bd(p.stato)}">${PVST[p.stato]}</b></td><td style="text-align:right">${fm(x.pr)}</td><td style="text-align:right"><span class="${m<0?'er':''}">${fm(m)}</span><div class="mu">${pvPc(m,x.pr)}</div></td><td><button class="sec sm" onclick="event.stopPropagation();pvOpen('${p.id}')">Apri</button></td></tr>`}).join('')||'<tr><td colspan="6" class="mu">Nessun preventivo. Creane uno qui sopra.</td></tr>'}</table></div></div>`;
 }
 async function pvNew(){
   const c=$('#pvc').value.trim(),o=$('#pvo').value.trim();if(!c||!o)return alert('Scrivi il cliente e l\'oggetto del preventivo.');
@@ -878,43 +889,54 @@ async function pvLoad(){
   if(!PV.all&&!PV.ld){PV.ld=1;loadPV().finally(()=>{PV.ld=0})}
   render();pvSgFill();
 }
-function pvRow(r){
-  const D=PV.D,x=pvCalcR(r,D.o),c=pvCells(r),offs=D.o.filter(o=>(o.importo!=null&&o.stato!='scartato')||o.id==r.offerta_id);
-  const inp=(k,v,dis)=>`<input class="n" value="${pvFmt(v)}" ${dis?'disabled title="Il costo è preso dall\'offerta del fornitore"':''} onchange="pvRf('${r.id}','${k}',this)">`;
-  return `<tr id="r${r.id}"><td style="min-width:230px"><input id="d${r.id}" list="pvsg" value="${esc(r.descrizione)}" placeholder="Descrizione della voce" onchange="pvRd('${r.id}',this)">${offs.length?`<div class="mu" style="margin-top:3px">Costo da: <select style="width:auto;max-width:230px;padding:4px" onchange="pvOff('${r.id}',this.value)"><option value="">inserito a mano</option>${offs.map(o=>opt(o.id,o.fornitore+' · '+fm(o.importo)+' €',r.offerta_id)).join('')}</select></div>`:''}</td>
+const PVLOGO="<svg width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"18.86 97.11 213.86 47.79\"><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 226.460938 100.550781 L 226.460938 104.738281 L 225.636719 104.738281 L 225.636719 99.449219 L 226.820312 99.449219 L 228.484375 102.859375 L 230.078125 99.449219 L 231.210938 99.449219 L 231.210938 104.738281 L 230.355469 104.738281 L 230.355469 100.484375 L 228.726562 103.878906 L 228.089844 103.878906 Z M 222.292969 100.191406 L 220.628906 100.191406 L 220.628906 99.449219 L 224.847656 99.449219 L 224.847656 100.191406 L 223.167969 100.191406 L 223.167969 104.738281 L 222.292969 104.738281 Z M 222.292969 100.191406 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 87.476562 100.445312 L 87.476562 123.105469 L 101.34375 123.105469 L 101.34375 126.195312 L 84.183594 126.195312 L 84.183594 100.445312 Z M 87.476562 100.445312 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 105.296875 126.195312 L 105.296875 100.445312 L 108.589844 100.445312 L 118.910156 118.542969 L 129.191406 100.445312 L 132.484375 100.445312 L 132.484375 126.195312 L 129.191406 126.195312 L 129.191406 106.734375 L 119.972656 122.996094 L 117.8125 122.996094 L 108.589844 106.769531 L 108.589844 126.195312 Z M 105.296875 126.195312 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 141.488281 103.535156 L 141.488281 113.246094 L 149.796875 113.246094 C 151.183594 113.246094 152.355469 112.769531 153.269531 111.847656 C 154.1875 110.929688 154.664062 109.75 154.664062 108.390625 C 154.664062 105.59375 152.578125 103.535156 149.796875 103.535156 Z M 149.796875 100.445312 C 152.171875 100.445312 154.148438 101.21875 155.722656 102.726562 C 157.296875 104.234375 158.101562 106.144531 158.101562 108.390625 C 158.101562 111.882812 155.976562 114.71875 152.757812 115.859375 L 159.054688 126.195312 L 155.355469 126.195312 L 149.355469 116.335938 L 141.488281 116.335938 L 141.488281 126.195312 L 138.195312 126.195312 L 138.195312 100.445312 Z M 149.796875 100.445312 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 164.140625 126.601562 C 162.855469 126.601562 161.941406 125.679688 161.941406 124.394531 C 161.941406 123.105469 162.855469 122.1875 164.140625 122.1875 C 165.417969 122.1875 166.335938 123.179688 166.335938 124.394531 C 166.335938 125.679688 165.417969 126.601562 164.140625 126.601562 \"/><path fill-rule=\"nonzero\" fill=\"rgb(60.852051%, 59.434509%, 55.302429%)\" fill-opacity=\"1\" d=\"M 170.652344 98.605469 L 173.722656 98.605469 L 173.722656 126.195312 L 170.652344 126.195312 Z M 170.652344 98.605469 \"/><path fill-rule=\"nonzero\" fill=\"rgb(60.852051%, 59.434509%, 55.302429%)\" fill-opacity=\"1\" d=\"M 182.984375 111.738281 C 181.738281 113.027344 181.117188 114.679688 181.117188 116.632812 C 181.117188 118.582031 181.738281 120.238281 182.984375 121.558594 C 184.265625 122.847656 185.800781 123.511719 187.628906 123.511719 C 189.496094 123.511719 191.035156 122.847656 192.277344 121.558594 C 193.558594 120.238281 194.179688 118.582031 194.179688 116.632812 C 194.179688 114.679688 193.558594 113.027344 192.277344 111.738281 C 191.035156 110.414062 189.496094 109.753906 187.628906 109.753906 C 185.800781 109.753906 184.265625 110.414062 182.984375 111.738281 M 194.253906 109.789062 L 194.253906 107.066406 L 197.328125 107.066406 L 197.328125 126.195312 L 194.253906 126.195312 L 194.253906 123.472656 C 192.460938 125.570312 190.117188 126.601562 187.300781 126.601562 C 184.628906 126.601562 182.398438 125.644531 180.605469 123.769531 C 178.8125 121.855469 177.933594 119.464844 177.933594 116.632812 C 177.933594 113.796875 178.8125 111.40625 180.605469 109.53125 C 182.398438 107.617188 184.628906 106.660156 187.300781 106.660156 C 190.117188 106.660156 192.460938 107.691406 194.253906 109.789062 \"/><path fill-rule=\"nonzero\" fill=\"rgb(60.852051%, 59.434509%, 55.302429%)\" fill-opacity=\"1\" d=\"M 207.539062 111.738281 C 206.292969 113.027344 205.671875 114.679688 205.671875 116.632812 C 205.671875 118.582031 206.292969 120.238281 207.539062 121.558594 C 208.816406 122.847656 210.355469 123.511719 212.183594 123.511719 C 214.050781 123.511719 215.585938 122.847656 216.832031 121.558594 C 218.113281 120.238281 218.734375 118.582031 218.734375 116.632812 C 218.734375 114.679688 218.113281 113.027344 216.832031 111.738281 C 215.585938 110.414062 214.050781 109.753906 212.183594 109.753906 C 210.355469 109.753906 208.816406 110.414062 207.539062 111.738281 M 202.523438 98.605469 L 205.597656 98.605469 L 205.597656 109.789062 C 207.390625 107.691406 209.695312 106.660156 212.511719 106.660156 C 215.183594 106.660156 217.417969 107.617188 219.210938 109.53125 C 221.003906 111.40625 221.917969 113.796875 221.917969 116.632812 C 221.917969 119.464844 221.003906 121.855469 219.210938 123.769531 C 217.417969 125.644531 215.183594 126.601562 212.511719 126.601562 C 209.695312 126.601562 207.390625 125.570312 205.597656 123.472656 L 205.597656 126.195312 L 202.523438 126.195312 Z M 202.523438 98.605469 \"/><path fill-rule=\"nonzero\" fill=\"rgb(43.589783%, 77.450562%, 17.733765%)\" fill-opacity=\"1\" d=\"M 37.902344 143.398438 L 46.109375 143.398438 L 24.460938 105.746094 L 20.355469 112.882812 Z M 54.320312 143.398438 L 71.867188 112.882812 L 67.761719 105.746094 L 46.109375 143.398438 Z M 67.761719 105.746094 L 63.65625 98.605469 L 28.566406 98.605469 L 24.460938 105.746094 Z M 67.761719 105.746094 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 84.976562 134.886719 L 84.976562 142.546875 L 89.683594 142.546875 L 89.683594 143.289062 L 84.183594 143.289062 L 84.183594 134.886719 Z M 84.976562 134.886719 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 94.390625 136.039062 L 92.421875 140.492188 L 96.355469 140.492188 Z M 90.351562 143.289062 L 94.078125 134.886719 L 94.699219 134.886719 L 98.425781 143.289062 L 97.585938 143.289062 L 96.6875 141.238281 L 92.101562 141.238281 L 91.191406 143.289062 Z M 90.351562 143.289062 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 99.753906 143.289062 L 99.753906 134.886719 L 100.4375 134.886719 L 106.042969 141.898438 L 106.042969 134.886719 L 106.808594 134.886719 L 106.808594 143.289062 L 106.125 143.289062 L 100.519531 136.277344 L 100.519531 143.289062 Z M 99.753906 143.289062 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 109.730469 135.632812 L 109.730469 142.546875 L 112.207031 142.546875 C 113.203125 142.546875 114.03125 142.210938 114.6875 141.550781 C 115.359375 140.886719 115.695312 140.058594 115.695312 139.089844 C 115.695312 138.105469 115.359375 137.289062 114.6875 136.625 C 114.019531 135.964844 113.191406 135.632812 112.207031 135.632812 Z M 108.9375 143.289062 L 108.9375 134.886719 L 112.207031 134.886719 C 113.429688 134.886719 114.449219 135.296875 115.273438 136.097656 C 116.101562 136.902344 116.507812 137.898438 116.507812 139.089844 C 116.507812 140.277344 116.101562 141.273438 115.273438 142.078125 C 114.449219 142.878906 113.429688 143.289062 112.207031 143.289062 Z M 108.9375 143.289062 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 122.433594 139.089844 C 122.433594 139.421875 122.171875 139.6875 121.835938 139.6875 C 121.5 139.6875 121.238281 139.421875 121.238281 139.089844 C 121.1875 138.308594 122.484375 138.308594 122.433594 139.089844 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 127.546875 143.289062 L 127.546875 134.886719 L 128.339844 134.886719 L 131.910156 141.117188 L 135.492188 134.886719 L 136.28125 134.886719 L 136.28125 143.289062 L 135.492188 143.289062 L 135.492188 136.386719 L 132.171875 142.183594 L 131.65625 142.183594 L 128.339844 136.398438 L 128.339844 143.289062 Z M 127.546875 143.289062 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 141.644531 136.039062 L 139.679688 140.492188 L 143.609375 140.492188 Z M 137.605469 143.289062 L 141.332031 134.886719 L 141.957031 134.886719 L 145.679688 143.289062 L 144.84375 143.289062 L 143.945312 141.238281 L 139.355469 141.238281 L 138.445312 143.289062 Z M 137.605469 143.289062 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 152.277344 143.289062 L 148.21875 139.003906 L 152.039062 134.886719 L 153.058594 134.886719 L 149.234375 139.003906 L 153.296875 143.289062 Z M 147.007812 134.886719 L 147.800781 134.886719 L 147.800781 143.289062 L 147.007812 143.289062 Z M 147.007812 134.886719 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 160.589844 134.886719 L 160.589844 135.632812 L 155.417969 135.632812 L 155.417969 138.65625 L 159.992188 138.65625 L 159.992188 139.402344 L 155.417969 139.402344 L 155.417969 142.546875 L 160.648438 142.546875 L 160.648438 143.289062 L 154.625 143.289062 L 154.625 134.886719 Z M 160.589844 134.886719 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 166.371094 139.089844 C 166.371094 139.421875 166.109375 139.6875 165.773438 139.6875 C 165.4375 139.6875 165.175781 139.421875 165.175781 139.089844 C 165.125 138.308594 166.417969 138.308594 166.371094 139.089844 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 172.277344 135.632812 L 172.277344 139.195312 L 175.234375 139.195312 C 175.75 139.195312 176.179688 139.027344 176.527344 138.691406 C 176.875 138.34375 177.042969 137.925781 177.042969 137.40625 C 177.042969 136.902344 176.863281 136.480469 176.515625 136.148438 C 176.167969 135.800781 175.75 135.632812 175.234375 135.632812 Z M 175.234375 134.886719 C 175.988281 134.886719 176.613281 135.125 177.101562 135.621094 C 177.605469 136.097656 177.859375 136.699219 177.859375 137.40625 C 177.859375 138.574219 177.128906 139.507812 176.023438 139.832031 L 178.15625 143.289062 L 177.273438 143.289062 L 175.1875 139.941406 L 172.277344 139.941406 L 172.277344 143.289062 L 171.484375 143.289062 L 171.484375 134.886719 Z M 175.234375 134.886719 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 185.59375 134.886719 L 185.59375 135.632812 L 180.417969 135.632812 L 180.417969 138.65625 L 184.996094 138.65625 L 184.996094 139.402344 L 180.417969 139.402344 L 180.417969 142.546875 L 185.652344 142.546875 L 185.652344 143.289062 L 179.628906 143.289062 L 179.628906 134.886719 Z M 185.59375 134.886719 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 187.988281 139.269531 L 187.988281 142.546875 L 191.367188 142.546875 C 191.832031 142.546875 192.230469 142.386719 192.554688 142.078125 C 192.875 141.765625 193.03125 141.382812 193.03125 140.914062 C 193.03125 140.445312 192.875 140.058594 192.554688 139.75 C 192.230469 139.425781 191.832031 139.269531 191.367188 139.269531 Z M 187.988281 135.632812 L 187.988281 138.523438 L 191.128906 138.523438 C 191.953125 138.523438 192.601562 137.898438 192.601562 137.082031 C 192.601562 136.253906 191.976562 135.632812 191.128906 135.632812 Z M 187.195312 143.289062 L 187.195312 134.886719 L 191.128906 134.886719 C 191.785156 134.886719 192.324219 135.089844 192.753906 135.5 C 193.199219 135.90625 193.414062 136.410156 193.414062 137.023438 C 193.414062 137.792969 193.019531 138.453125 192.382812 138.835938 C 193.28125 139.183594 193.847656 139.988281 193.847656 140.960938 C 193.847656 141.621094 193.605469 142.183594 193.125 142.628906 C 192.660156 143.074219 192.074219 143.289062 191.367188 143.289062 Z M 187.195312 143.289062 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 201.65625 134.886719 L 202.445312 134.886719 L 202.445312 139.929688 C 202.445312 140.914062 202.109375 141.742188 201.4375 142.402344 C 200.765625 143.0625 199.925781 143.398438 198.921875 143.398438 C 197.929688 143.398438 197.089844 143.0625 196.417969 142.402344 C 195.75 141.742188 195.414062 140.914062 195.414062 139.929688 L 195.414062 134.886719 L 196.203125 134.886719 L 196.203125 139.929688 C 196.203125 140.707031 196.46875 141.355469 196.984375 141.871094 C 197.496094 142.390625 198.144531 142.652344 198.921875 142.652344 C 199.699219 142.652344 200.359375 142.390625 200.875 141.871094 C 201.390625 141.355469 201.65625 140.707031 201.65625 139.929688 Z M 201.65625 134.886719 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 204.453125 134.886719 L 205.246094 134.886719 L 205.246094 143.289062 L 204.453125 143.289062 Z M 204.453125 134.886719 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 208.167969 134.886719 L 208.167969 142.546875 L 212.875 142.546875 L 212.875 143.289062 L 207.375 143.289062 L 207.375 134.886719 Z M 208.167969 134.886719 \"/><path fill-rule=\"nonzero\" fill=\"rgb(1.727295%, 2.270508%, 2.323914%)\" fill-opacity=\"1\" d=\"M 215.136719 135.632812 L 215.136719 142.546875 L 217.617188 142.546875 C 218.613281 142.546875 219.4375 142.210938 220.097656 141.550781 C 220.765625 140.886719 221.101562 140.058594 221.101562 139.089844 C 221.101562 138.105469 220.765625 137.289062 220.097656 136.625 C 219.425781 135.964844 218.597656 135.632812 217.617188 135.632812 Z M 214.34375 143.289062 L 214.34375 134.886719 L 217.617188 134.886719 C 218.839844 134.886719 219.855469 135.296875 220.683594 136.097656 C 221.507812 136.902344 221.917969 137.898438 221.917969 139.089844 C 221.917969 140.277344 221.507812 141.273438 220.683594 142.078125 C 219.855469 142.878906 218.839844 143.289062 217.617188 143.289062 Z M 214.34375 143.289062 \"/></svg>";
+function pvOrder(){
+  const D=PV.D,out=[],secs=[null,...D.i.map(i=>i.id)];
+  secs.forEach(sid=>pvS(D.f.filter(f=>(f.integrazione_id||null)==sid)).forEach(f=>pvS(D.r.filter(r=>r.fase_id==f.id)).forEach(r=>out.push(r))));
+  const m={};out.forEach((r,i)=>m[r.id]=(i+1)*10);return m;
+}
+function pvRow(r,num){
+  const D=PV.D,x=pvCalcR(r,D.o),c=pvCells(r),offs=D.o.filter(o=>(o.importo!=null&&o.stato!='scartato')||o.id==r.offerta_id),mis=!!(r.misure&&String(r.misure).trim());
+  const inp=(k,v,dis,tt)=>`<input class="n" value="${k=='quantita'?pvFmtQ(v):pvFmt(v)}" ${dis?`disabled title="${tt}"`:''} onchange="pvRf('${r.id}','${k}',this)">`;
+  return `<tr id="r${r.id}"><td style="min-width:300px"><div class="row" style="gap:6px;margin-bottom:4px"><span class="mu" style="flex:none;min-width:30px">n. ${num||''}</span><input value="${esc(r.codice||'')}" placeholder="Codice articolo" style="max-width:170px" onchange="pvRf('${r.id}','codice',this)"></div>
+  <textarea id="d${r.id}" rows="${Math.min(10,Math.max(2,Math.ceil(String(r.descrizione||'').length/55)))}" placeholder="Descrizione della voce" style="width:100%;font-size:14px;padding:6px 7px;border-radius:8px" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea>
+  <input value="${esc(r.misure||'')}" placeholder="Misure (es. 3,15x3,38 ; (1,2+3)*2,4) — una per riga o separate da ;" style="margin-top:4px" onchange="pvRf('${r.id}','misure',this)">
+  <div class="mu" style="margin-top:4px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">${offs.length?`<span>Costo da <select style="width:auto;max-width:200px;padding:4px" onchange="pvOff('${r.id}',this.value)"><option value="">inserito a mano</option>${offs.map(o=>opt(o.id,o.fornitore+' · '+fm(o.importo)+' €',r.offerta_id)).join('')}</select></span>`:''}<span>Voce <select style="width:auto;padding:4px" onchange="pvRs('${r.id}',this.value)">${Object.entries(PVSTV).map(([k,l])=>opt(k,l,r.stato_voce||'normale')).join('')}</select></span></div></td>
   <td style="width:60px"><input value="${esc(r.unita||'')}" placeholder="mq" onchange="pvRf('${r.id}','unita',this)"></td>
-  <td style="width:108px"><select onchange="pvRm('${r.id}',this.value)">${[['ricarico','Costo + %'],['misura','A misura'],['corpo','A corpo']].map(([k,l])=>opt(k,l,r.metodo)).join('')}</select></td>
-  <td style="width:74px">${r.metodo=='corpo'?'<span class="mu">—</span>':inp('quantita',r.quantita)}</td>
-  <td style="width:90px">${inp('costo_unit',x.off?(x.q?x.costo/x.q:x.costo):r.costo_unit,x.off)}</td>
-  <td style="width:90px">${r.metodo=='ricarico'?inp('ricarico',r.ricarico)+'<div class="mu">% ricarico</div>':inp('prezzo_unit',r.prezzo_unit)}</td>
+  <td style="width:124px"><select onchange="pvRm('${r.id}',this.value)">${[['ricarico','Costo + %'],['misura','A misura'],['corpo','A corpo']].map(([k,l])=>opt(k,l,r.metodo)).join('')}</select></td>
+  <td style="width:78px">${r.metodo=='corpo'?'<span class="mu">—</span>':inp('quantita',mis?(pvMis(r.misure)||0):r.quantita,mis,'Calcolata dalle misure')}</td>
+  <td style="width:104px">${inp('costo_unit',x.off?(x.q?x.costo/x.q:x.costo):r.costo_unit,x.off,'Il costo è preso dall\'offerta del fornitore')}</td>
+  <td style="width:104px">${r.metodo=='ricarico'?inp('ricarico',r.ricarico)+'<div class="mu">% ricarico</div>':inp('prezzo_unit',r.prezzo_unit)}</td>
   <td class="n" id="rc${r.id}">${c.rc}</td><td class="n" id="rp${r.id}">${c.rp}</td><td class="n" id="rm${r.id}">${c.rm}</td>
   <td style="white-space:nowrap"><button class="sec sm" onclick="pvMv('r','${r.id}',-1)">▲</button> <button class="sec sm" onclick="pvMv('r','${r.id}',1)">▼</button> <button class="sec sm" style="color:#c0392b" onclick="pvDelR('${r.id}')">✕</button></td></tr>`;
 }
-function pvFase(f){
+function pvFase(f,nm){
   const rows=pvS(PV.D.r.filter(r=>r.fase_id==f.id));
-  return `<div style="border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px"><div class="row" style="gap:6px;margin-bottom:6px"><input value="${esc(f.nome)}" style="font-weight:600" onchange="pvFf('${f.id}',this)"><span id="fs${f.id}" style="flex:none;white-space:nowrap">${pvSumH(pvSum(rows))}</span><button class="sec sm" style="flex:none" onclick="pvMv('f','${f.id}',-1)">▲</button><button class="sec sm" style="flex:none" onclick="pvMv('f','${f.id}',1)">▼</button><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDelF('${f.id}')">Elimina fase</button></div>
-  <div style="overflow-x:auto"><table class="pvt"><tr><th>Voce</th><th>U.M.</th><th>Metodo</th><th>Q.tà</th><th>Costo unit. €</th><th>Prezzo unit. €</th><th class="n">Costo €</th><th class="n">Prezzo €</th><th class="n">Margine</th><th></th></tr>${rows.map(pvRow).join('')}</table></div>
-  <button class="sec sm" style="margin-top:8px" onclick="pvAddR('${f.id}')">+ Voce</button></div>`;
+  return `<div style="border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px"><div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap"><input list="pvcap" value="${esc(f.capitolo||'')}" placeholder="Capitolo (es. 05. Cartongessi e Controsoffitti)" style="min-width:330px" onchange="pvFc('${f.id}','capitolo',this)"><input list="pvsub" value="${esc(f.nome)}" placeholder="Sottocapitolo" style="font-weight:600;min-width:200px" onchange="pvFc('${f.id}','nome',this)"><span id="fs${f.id}" style="flex:none;white-space:nowrap">${pvSumH(pvSum(rows))}</span><button class="sec sm" style="flex:none" onclick="pvMv('f','${f.id}',-1)">▲</button><button class="sec sm" style="flex:none" onclick="pvMv('f','${f.id}',1)">▼</button><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDelF('${f.id}')">Elimina</button></div>
+  <div style="overflow-x:auto"><table class="pvt"><tr><th>Voce</th><th>U.M.</th><th>Metodo</th><th>Q.tà</th><th>Costo unit. €</th><th>Prezzo unit. €</th><th class="n">Costo €</th><th class="n">Prezzo €</th><th class="n">Margine</th><th></th></tr>${rows.map(r=>pvRow(r,nm[r.id])).join('')}</table></div>
+  <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="sec sm" style="flex:none" onclick="pvAddR('${f.id}')">+ Voce vuota</button><input list="pvsg" placeholder="…oppure cerca una voce già usata" style="min-width:260px" onchange="pvAddFrom('${f.id}',this)"></div></div>`;
 }
 function pvEd(){
-  const D=PV.D,p=D.p,lk=D.o;
+  const D=PV.D,p=D.p,lk=D.o,nm=pvOrder();
   const sec=(id,ig)=>{const fs=pvS(D.f.filter(f=>(f.integrazione_id||null)==id));
     return `<div class="card"><div class="row" style="margin-bottom:8px;gap:8px">${ig?`<input value="${esc(ig.titolo)}" style="font-weight:600" onchange="pvIg('${ig.id}','titolo',this)"><select style="max-width:150px" onchange="pvIg('${ig.id}','stato',this)">${[['bozza','Bozza'],['inviata','Inviata'],['accettata','Accettata'],['rifiutata','Rifiutata']].map(([k,l])=>opt(k,l,ig.stato)).join('')}</select><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDelI('${ig.id}')">Elimina integrazione</button>`:'<h2 style="margin:0;flex:1">Preventivo base</h2>'}</div>
-    ${fs.map(pvFase).join('')}<button class="sec sm" onclick="pvAddF(${id?`'${id}'`:'null'})">+ Aggiungi fase</button></div>`};
-  const usata=o=>D.r.filter(r=>r.offerta_id==o.id).map(r=>r.descrizione||'voce').join(', ');
+    ${fs.map(f=>pvFase(f,nm)).join('')}<button class="sec sm" onclick="pvAddF(${id?`'${id}'`:'null'})">+ Aggiungi sottocapitolo</button></div>`};
+  const usata=o=>D.r.filter(r=>r.offerta_id==o.id).map(r=>pvOne(r.descrizione).slice(0,40)||'voce').join(', ');
   const others=(PV.all||[]).filter(x=>x.p.id!=p.id);
   return `<style>.pvt input,.pvt select{padding:6px 7px;border-radius:8px;font-size:14px}.pvt td,.pvt th{vertical-align:top}.pvt .n{text-align:right}.pvt input.n{text-align:right}</style>
-  <datalist id="pvsg">${PV.sg.slice(0,700).map(s=>`<option value="${esc(s.d)}"></option>`).join('')}</datalist>
+  <datalist id="pvsg">${PV.sg.slice(0,700).map(s=>`<option value="${esc(pvOne(s.d))}"></option>`).join('')}</datalist><datalist id="pvcap">${(PV.cap||PVCAP0).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist><datalist id="pvsub">${(PV.sub||[]).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>
   <div class="full"><div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="sec sm" style="flex:none" onclick="pvBack()">← Elenco preventivi</button><b style="flex:1">Preventivo n. ${esc(p.numero||'')}</b>
   <button class="sm" style="flex:none" onclick="pvStampa(true)">Stampa per il cliente</button><button class="sec sm" style="flex:none" onclick="pvStampa(false)">Stampa interna</button><button class="sec sm" style="flex:none" onclick="pvDup()">Duplica</button><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDel()">Elimina</button></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
-  <div><label>Cliente</label><input value="${esc(p.cliente)}" onchange="pvHd('cliente',this)"></div>
+  <div><label>Spett.le (cliente)</label><input value="${esc(p.cliente)}" onchange="pvHd('cliente',this)"></div>
   <div><label>Oggetto</label><input value="${esc(p.oggetto)}" onchange="pvHd('oggetto',this)"></div>
   <div><label>Indirizzo del cantiere</label><input value="${esc(p.indirizzo||'')}" onchange="pvHd('indirizzo',this)"></div>
   <div><label>Data</label><input type="date" value="${p.data}" onchange="pvHd('data',this)"></div>
   <div><label>Validità (giorni)</label><input value="${p.validita_giorni}" onchange="pvHd('validita_giorni',this)"></div>
   <div><label>IVA %</label><input value="${pvFmt(p.iva_perc)}" onchange="pvHd('iva_perc',this)"></div>
+  <div><label>Sconto cliente</label><div class="row" style="gap:6px"><input value="${pvFmt(p.sconto)}" onchange="pvHd('sconto',this)"><select style="max-width:80px" onchange="pvHd('sconto_tipo',this)">${opt('euro','€',p.sconto_tipo||'euro')}${opt('perc','%',p.sconto_tipo)}</select></div></div>
   <div><label>Stato</label><select onchange="pvStato(this.value)">${Object.entries(PVST).map(([k,l])=>opt(k,l,p.stato)).join('')}</select></div></div>
+  <div class="row" style="gap:18px;flex-wrap:wrap;margin-top:10px"><label style="display:flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--tx)"><input type="checkbox" style="width:auto" ${p.mostra_parziali?'checked':''} onchange="pvHd('mostra_parziali',this)"> Stampa i totali parziali (sottocapitoli e capitoli)</label><label style="display:flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--tx)"><input type="checkbox" style="width:auto" ${p.mostra_unitari?'checked':''} onchange="pvHd('mostra_unitari',this)"> Stampa i prezzi unitari</label></div>
   ${p.stato=='perso'?`<label>Perché non è andato in porto</label><input value="${esc(p.motivo_perso||'')}" placeholder="prezzo troppo alto, tempi, ha scelto un altro…" onchange="pvHd('motivo_perso',this)">`:''}
   ${p.cantiere_id?`<p class="mu" style="margin:10px 0 0">Cantiere collegato: <b>${esc(cn(p.cantiere_id))}</b></p>`:p.stato=='accettato'?`<button class="sm" style="margin-top:10px" onclick="pvCantiere()">Crea cantiere da questo preventivo</button>`:''}
   </div>
@@ -924,19 +946,21 @@ function pvEd(){
   <div class="card"><h2>Offerte dei fornitori</h2><p class="mu">Segna qui le offerte richieste e ricevute. Poi, in ogni voce, scegli «Costo da» l'offerta che usi.</p>
   ${lk.length?`<table><tr><th>Fornitore</th><th style="text-align:right">Importo €</th><th>Stato</th><th>PDF</th><th>Usata in</th><th></th></tr>${lk.map(o=>`<tr><td><input value="${esc(o.fornitore)}" onchange="pvOf('${o.id}','fornitore',this)"><input value="${esc(o.note||'')}" placeholder="note" style="margin-top:4px" onchange="pvOf('${o.id}','note',this)"></td><td style="width:120px"><input class="n" style="text-align:right" value="${o.importo==null?'':pvFmt(o.importo)}" placeholder="da ricevere" onchange="pvOf('${o.id}','importo',this)"></td><td style="width:130px"><select onchange="pvOf('${o.id}','stato',this)">${[['richiesto','In attesa'],['ricevuto','Ricevuta'],['scartato','Scartata']].map(([k,l])=>opt(k,l,o.stato)).join('')}</select></td><td>${o.file_path?`<button class="sec sm" onclick="apri('${esc(o.file_path)}')">Apri</button>`:`<input type="file" style="padding:4px;font-size:12px" onchange="pvOfFile('${o.id}',this)">`}</td><td class="mu">${esc(usata(o))||'—'}</td><td><button class="sec sm" style="color:#c0392b" onclick="pvOfDel('${o.id}')">✕</button></td></tr>`).join('')}</table>`:'<p class="mu">Nessuna offerta registrata.</p>'}
   <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><input id="of_f" placeholder="Fornitore" style="min-width:160px"><input id="of_i" placeholder="Importo € (vuoto se in attesa)" style="min-width:160px"><input id="of_p" type="file" style="min-width:200px"><button class="sm" style="flex:none" onclick="pvOfAdd()">Aggiungi offerta</button></div></div>
-  <div class="card"><h2>Note per il cliente</h2><textarea rows="3" placeholder="Condizioni, esclusioni, tempi, modalità di pagamento…" onchange="pvHd('note_cliente',this)">${esc(p.note_cliente||'')}</textarea></div>
-  ${others.length?`<div class="card"><h2>Copia una fase da un altro preventivo</h2><div class="row" style="gap:8px;flex-wrap:wrap"><select id="cpp" onchange="pvCpP(this.value)" style="min-width:200px"><option value="">Scegli il preventivo</option>${others.map(x=>opt(x.p.id,(x.p.numero||'')+' · '+x.p.cliente+' · '+x.p.oggetto,'')).join('')}</select><select id="cpf" style="min-width:160px"><option value="">Scegli la fase</option></select><select id="cpd" style="min-width:160px"><option value="">Dentro: preventivo base</option>${D.i.map(i=>opt(i.id,'Dentro: '+i.titolo,'')).join('')}</select><button class="sm" style="flex:none" onclick="pvCpGo()">Copia</button></div></div>`:''}</div>`;
+  <div class="card"><h2>Oggetto e descrizione dell'opera</h2><textarea rows="3" placeholder="Descrizione generale dell'intervento, che compare in stampa dopo i totali" onchange="pvHd('note_cliente',this)">${esc(p.note_cliente||'')}</textarea><h2 style="margin-top:12px">Condizioni</h2><textarea rows="3" placeholder="Pagamenti, tempi, esclusioni, validità…" onchange="pvHd('condizioni',this)">${esc(p.condizioni||'')}</textarea></div>
+  ${others.length?`<div class="card"><h2>Copia un sottocapitolo da un altro preventivo</h2><div class="row" style="gap:8px;flex-wrap:wrap"><select id="cpp" onchange="pvCpP(this.value)" style="min-width:200px"><option value="">Scegli il preventivo</option>${others.map(x=>opt(x.p.id,(x.p.numero||'')+' · '+x.p.cliente+' · '+x.p.oggetto,'')).join('')}</select><select id="cpf" style="min-width:160px"><option value="">Scegli il sottocapitolo</option></select><select id="cpd" style="min-width:160px"><option value="">Dentro: preventivo base</option>${D.i.map(i=>opt(i.id,'Dentro: '+i.titolo,'')).join('')}</select><button class="sm" style="flex:none" onclick="pvCpGo()">Copia</button></div></div>`:''}</div>`;
 }
 const pvNumF=['quantita','costo_unit','prezzo_unit','ricarico'];
-async function pvU(tb,id,o){const {error}=await sb.from(tb).update(o).eq('id',id);if(error){alert('Errore nel salvataggio: '+error.message);return false}return true}
+async function pvU(tb,id,o){const {error}=await sb.from(tb).update(o).eq('id',id);if(error){alert('Errore nel salvataggio: '+error.message+(/column|schema/i.test(error.message)?'\n\nHai eseguito lo script SQL della tappa 11?':''));return false}return true}
 async function pvHd(k,el){
   const p=PV.D.p;let v=el.value;
-  if(k=='iva_perc'){v=nv(v);el.value=pvFmt(v)}
+  if(k=='iva_perc'||k=='sconto'){v=Math.max(0,nv(v));el.value=pvFmt(v)}
   else if(k=='validita_giorni'){v=Math.max(0,Math.round(nv(v)));el.value=v}
+  else if(k=='mostra_parziali'||k=='mostra_unitari')v=el.checked;
+  else if(k=='sconto_tipo'){}
   else if(k=='cliente'||k=='oggetto'){v=v.trim();if(!v){el.value=p[k];return alert('Questo campo non può restare vuoto.')}}
   else if(k=='data'){if(!v){el.value=p.data;return}}
   else v=v.trim()||null;
-  if(await pvU('preventivi',p.id,{[k]:v})){p[k]=v;if(k=='iva_perc')pvCalc()}
+  if(await pvU('preventivi',p.id,{[k]:v})){p[k]=v;if(k=='iva_perc'||k=='sconto'||k=='sconto_tipo')pvCalc()}
 }
 async function pvStato(v){
   const p=PV.D.p,old=p.stato;let extra={};
@@ -946,20 +970,27 @@ async function pvStato(v){
   if(v=='accettato'&&!p.cantiere_id&&old!='accettato'&&confirm('Preventivo accettato. Creo adesso il cantiere?'))pvCantiere();
 }
 async function pvRf(id,k,el){
-  const r=PV.D.r.find(x=>x.id==id);let v=el.value;
-  if(pvNumF.includes(k)){v=nv(v);el.value=pvFmt(v)}else v=v.trim()||null;
+  const r=PV.D.r.find(x=>x.id==id);let v=el.value,o={};
+  if(k=='misure'){
+    v=v.trim();
+    if(v){const q=pvMis(v);if(q==null){el.value=r.misure||'';return alert('Non riesco a calcolare queste misure. Usa numeri, + - x / e parentesi, una misura per riga o separate da «;». Esempio: (7,80+3,50)x3,00')}o={misure:v,quantita:q}}
+    else o={misure:null};
+    if(await pvU('prev_righe',id,o)){Object.assign(r,o);render()}return;
+  }
+  if(pvNumF.includes(k)){v=nv(v);el.value=k=='quantita'?pvFmtQ(v):pvFmt(v)}else v=v.trim()||null;
   if(await pvU('prev_righe',id,{[k]:v})){r[k]=v;pvCalc()}
 }
 async function pvRd(id,el){
   const r=PV.D.r.find(x=>x.id==id),v=el.value.trim();
   if(!await pvU('prev_righe',id,{descrizione:v}))return;
   r.descrizione=v;
-  const s=PV.sg.find(x=>x.k==v.toLowerCase());
+  const s=PV.sg.find(x=>x.k==pvNorm(v));
   if(s&&!(+r.costo_unit)&&!(+r.prezzo_unit)&&!(+r.ricarico)&&!r.offerta_id){
-    const o={unita:s.u||null,metodo:s.m,costo_unit:s.c,prezzo_unit:s.p,ricarico:s.r};if(s.m=='corpo')o.quantita=1;
+    const o={unita:s.u||null,metodo:s.m,costo_unit:s.c,prezzo_unit:s.p,ricarico:s.r};if(s.cod&&!r.codice)o.codice=s.cod;if(s.m=='corpo')o.quantita=1;
     if(await pvU('prev_righe',id,o)){Object.assign(r,o);render()}
   }
 }
+async function pvRs(id,v){const r=PV.D.r.find(x=>x.id==id);if(await pvU('prev_righe',id,{stato_voce:v}))r.stato_voce=v;render()}
 async function pvRm(id,v){
   const r=PV.D.r.find(x=>x.id==id),o={metodo:v};if(v=='corpo')o.quantita=1;
   if(await pvU('prev_righe',id,o)){Object.assign(r,o)}render();
@@ -972,10 +1003,11 @@ async function pvOff(id,v){
   }
   render();
 }
+async function pvFc(id,k,el){const f=PV.D.f.find(x=>x.id==id),v=el.value.trim();if(k=='nome'&&!v){el.value=f.nome;return}if(await pvU('prev_fasi',id,{[k]:v||null})){f[k]=v||(k=='nome'?'Sottocapitolo':null);if(k=='capitolo'&&v&&!(PV.cap||[]).includes(v)){PV.cap=[...(PV.cap||[]),v].sort();pvSgFill()}}}
 async function pvAddF(ig){
-  const D=PV.D,ord=Math.max(-1,...D.f.map(f=>f.ordine||0))+1;
-  const {error}=await sb.from('prev_fasi').insert({preventivo_id:PV.cur,integrazione_id:ig,nome:'Nuova fase',ordine:ord});
-  if(error)return alert('Errore: '+error.message);await pvLoad();
+  const D=PV.D,ord=Math.max(-1,...D.f.map(f=>f.ordine||0))+1,last=pvS(D.f.filter(f=>(f.integrazione_id||null)==ig)).pop();
+  const {error}=await sb.from('prev_fasi').insert({preventivo_id:PV.cur,integrazione_id:ig,nome:'Nuovo sottocapitolo',capitolo:last?last.capitolo:null,ordine:ord});
+  if(error)return alert('Errore: '+error.message+(/column|schema/i.test(error.message)?'\n\nHai eseguito lo script SQL della tappa 11?':''));await pvLoad();
 }
 async function pvAddR(fid){
   const D=PV.D,rows=D.r.filter(r=>r.fase_id==fid),ord=Math.max(-1,...rows.map(r=>r.ordine||0))+1,last=pvS(rows).pop();
@@ -983,9 +1015,16 @@ async function pvAddR(fid){
   if(error)return alert('Errore: '+error.message);
   D.r.push(data);render();setTimeout(()=>{const e=document.getElementById('d'+data.id);if(e)e.focus()},50);
 }
+async function pvAddFrom(fid,el){
+  const v=pvNorm(el.value);if(!v)return;const s=PV.sg.find(x=>pvNorm(x.d)==v||pvNorm(x.d).startsWith(v));
+  if(!s){el.value='';return alert('Non trovo questa voce tra quelle già usate. Scegline una dall\'elenco che compare mentre scrivi, oppure usa «+ Voce vuota».')}
+  const D=PV.D,rows=D.r.filter(r=>r.fase_id==fid),ord=Math.max(-1,...rows.map(r=>r.ordine||0))+1;
+  const {data,error}=await sb.from('prev_righe').insert({fase_id:fid,ordine:ord,descrizione:s.d,codice:s.cod||null,unita:s.u||null,metodo:s.m,quantita:1,costo_unit:s.c,prezzo_unit:s.p,ricarico:s.r}).select().single();
+  if(error)return alert('Errore: '+error.message);
+  D.r.push(data);render();setTimeout(()=>{const e=document.getElementById('d'+data.id);if(e)e.scrollIntoView({block:'center'})},50);
+}
 async function pvDelR(id){if(!await conferma('Eliminare questa voce?'))return;const {error}=await sb.from('prev_righe').delete().eq('id',id);if(error)return alert('Errore: '+error.message);PV.D.r=PV.D.r.filter(r=>r.id!=id);render()}
-async function pvDelF(id){const n=PV.D.r.filter(r=>r.fase_id==id).length;if(!await conferma('Eliminare questa fase'+(n?' e le sue '+n+' voci?':'?')))return;const {error}=await sb.from('prev_fasi').delete().eq('id',id);if(error)return alert('Errore: '+error.message);await pvLoad()}
-async function pvFf(id,el){const v=el.value.trim()||'Fase';if(await pvU('prev_fasi',id,{nome:v}))PV.D.f.find(f=>f.id==id).nome=v}
+async function pvDelF(id){const n=PV.D.r.filter(r=>r.fase_id==id).length;if(!await conferma('Eliminare questo sottocapitolo'+(n?' e le sue '+n+' voci?':'?')))return;const {error}=await sb.from('prev_fasi').delete().eq('id',id);if(error)return alert('Errore: '+error.message);await pvLoad()}
 async function pvMv(t,id,d){
   const D=PV.D,it=t=='r'?D.r.find(x=>x.id==id):D.f.find(x=>x.id==id),sib=pvS(t=='r'?D.r.filter(x=>x.fase_id==it.fase_id):D.f.filter(x=>(x.integrazione_id||null)==(it.integrazione_id||null)));
   const i=sib.findIndex(x=>x.id==id),j=i+d;if(j<0||j>=sib.length)return;
@@ -997,7 +1036,7 @@ async function pvAddI(){
   const t=prompt('Titolo dell\'integrazione (es. Porta in vetro aggiuntiva):');if(!t||!t.trim())return;
   const {data,error}=await sb.from('prev_integrazioni').insert({preventivo_id:PV.cur,titolo:t.trim()}).select().single();
   if(error)return alert('Errore: '+error.message);
-  await sb.from('prev_fasi').insert({preventivo_id:PV.cur,integrazione_id:data.id,nome:'Fase 1',ordine:Math.max(-1,...PV.D.f.map(f=>f.ordine||0))+1});
+  await sb.from('prev_fasi').insert({preventivo_id:PV.cur,integrazione_id:data.id,nome:'Sottocapitolo 1',ordine:Math.max(-1,...PV.D.f.map(f=>f.ordine||0))+1});
   await pvLoad();
 }
 async function pvIg(id,k,el){
@@ -1035,31 +1074,32 @@ async function pvDel(){
   const {error}=await sb.from('preventivi').delete().eq('id',p.id);if(error)return alert('Errore: '+error.message);
   const pa=PV.D.o.filter(o=>o.file_path).map(o=>o.file_path);if(pa.length)sb.storage.from('fatture').remove(pa);pvBack();
 }
+const pvRigaCopia=(r,fid,off)=>{const x=pvCalcR({...r,stato_voce:'normale'},off);return {fase_id:fid,ordine:r.ordine,descrizione:r.descrizione,codice:r.codice||null,misure:r.misure||null,stato_voce:r.stato_voce||'normale',unita:r.unita,metodo:r.metodo,quantita:r.quantita,costo_unit:x.q?x.costo/x.q:x.costo,prezzo_unit:r.prezzo_unit,ricarico:r.ricarico,note:r.note}};
 async function pvDup(){
   const D=PV.D,p=D.p;if(!confirm('Duplico questo preventivo come nuova bozza?'))return;
   if(!PV.all)await loadPV();
-  const {data:np,error}=await sb.from('preventivi').insert({numero:pvNum(),cliente:p.cliente,oggetto:p.oggetto+' (copia)',indirizzo:p.indirizzo,validita_giorni:p.validita_giorni,iva_perc:p.iva_perc,note_cliente:p.note_cliente,creato_da:me.id}).select().single();
+  const {data:np,error}=await sb.from('preventivi').insert({numero:pvNum(),cliente:p.cliente,oggetto:p.oggetto+' (copia)',indirizzo:p.indirizzo,validita_giorni:p.validita_giorni,iva_perc:p.iva_perc,note_cliente:p.note_cliente,condizioni:p.condizioni,sconto:p.sconto||0,sconto_tipo:p.sconto_tipo||'euro',mostra_parziali:!!p.mostra_parziali,mostra_unitari:!!p.mostra_unitari,creato_da:me.id}).select().single();
   if(error)return alert('Errore: '+error.message);
   const im={},fm2={};
   for(const i of D.i){const {data}=await sb.from('prev_integrazioni').insert({preventivo_id:np.id,titolo:i.titolo}).select().single();im[i.id]=data.id}
-  for(const f of pvS(D.f)){const {data}=await sb.from('prev_fasi').insert({preventivo_id:np.id,integrazione_id:f.integrazione_id?im[f.integrazione_id]:null,nome:f.nome,ordine:f.ordine}).select().single();fm2[f.id]=data.id}
-  const rows=D.r.map(r=>{const x=pvCalcR(r,D.o);return {fase_id:fm2[r.fase_id],ordine:r.ordine,descrizione:r.descrizione,unita:r.unita,metodo:r.metodo,quantita:r.quantita,costo_unit:x.q?x.costo/x.q:x.costo,prezzo_unit:r.prezzo_unit,ricarico:r.ricarico,note:r.note}});
+  for(const f of pvS(D.f)){const {data}=await sb.from('prev_fasi').insert({preventivo_id:np.id,integrazione_id:f.integrazione_id?im[f.integrazione_id]:null,nome:f.nome,capitolo:f.capitolo||null,ordine:f.ordine}).select().single();fm2[f.id]=data.id}
+  const rows=D.r.map(r=>pvRigaCopia(r,fm2[r.fase_id],D.o));
   if(rows.length)await sb.from('prev_righe').insert(rows);
   PV.all=null;pvOpen(np.id);
 }
 async function pvCpP(id){
   PV.cp={p:id,f:[]};
-  if(id){const {data}=await sb.from('prev_fasi').select('id,nome,integrazione_id').eq('preventivo_id',id).order('ordine');PV.cp.f=data||[]}
-  const e=document.getElementById('cpf');if(e)e.innerHTML='<option value="">Scegli la fase</option>'+PV.cp.f.map(f=>opt(f.id,f.nome,'')).join('');
+  if(id){const {data}=await sb.from('prev_fasi').select('id,nome,capitolo,integrazione_id').eq('preventivo_id',id).order('ordine');PV.cp.f=data||[]}
+  const e=document.getElementById('cpf');if(e)e.innerHTML='<option value="">Scegli il sottocapitolo</option>'+PV.cp.f.map(f=>opt(f.id,(f.capitolo?f.capitolo+' › ':'')+f.nome,'')).join('');
 }
 async function pvCpGo(){
-  const fid=$('#cpf').value,dst=$('#cpd').value||null;if(!fid)return alert('Scegli il preventivo e la fase da copiare.');
+  const fid=$('#cpf').value,dst=$('#cpd').value||null;if(!fid)return alert('Scegli il preventivo e il sottocapitolo da copiare.');
   const f0=PV.cp.f.find(f=>f.id==fid);
   const [{data:rs},{data:of}]=await Promise.all([sb.from('prev_righe').select('*').eq('fase_id',fid).order('ordine'),sb.from('prev_offerte').select('id,importo').eq('preventivo_id',PV.cp.p)]);
   const ord=Math.max(-1,...PV.D.f.map(f=>f.ordine||0))+1;
-  const {data:nf,error}=await sb.from('prev_fasi').insert({preventivo_id:PV.cur,integrazione_id:dst,nome:f0.nome,ordine:ord}).select().single();
+  const {data:nf,error}=await sb.from('prev_fasi').insert({preventivo_id:PV.cur,integrazione_id:dst,nome:f0.nome,capitolo:f0.capitolo||null,ordine:ord}).select().single();
   if(error)return alert('Errore: '+error.message);
-  if(rs&&rs.length)await sb.from('prev_righe').insert(rs.map(r=>{const x=pvCalcR(r,of||[]);return {fase_id:nf.id,ordine:r.ordine,descrizione:r.descrizione,unita:r.unita,metodo:r.metodo,quantita:r.quantita,costo_unit:x.q?x.costo/x.q:x.costo,prezzo_unit:r.prezzo_unit,ricarico:r.ricarico,note:r.note}}));
+  if(rs&&rs.length)await sb.from('prev_righe').insert(rs.map(r=>pvRigaCopia(r,nf.id,of||[])));
   await pvLoad();
 }
 async function pvCantiere(){
@@ -1067,48 +1107,67 @@ async function pvCantiere(){
   const ind=(p.indirizzo||'').trim();if(ind.length<6)return alert('Per creare il cantiere serve l\'indirizzo (via, numero, città). Scrivilo nell\'intestazione del preventivo.');
   let nome=p.oggetto.trim();const ex=n=>C.some(c=>c.nome.trim().toLowerCase()==n.toLowerCase());
   if(ex(nome))nome=nome+' – '+p.cliente;if(ex(nome))return alert('Esiste già un cantiere con questo nome. Cambia l\'oggetto del preventivo e riprova.');
-  const t=pvParts().tot;
-  const {data,error}=await sb.from('cantieri').insert({nome,cliente:p.cliente,indirizzo:ind,budget:Math.round(t.p*100)/100}).select().single();
+  const n=pvNet();
+  const {data,error}=await sb.from('cantieri').insert({nome,cliente:p.cliente,indirizzo:ind,budget:n.net}).select().single();
   if(error)return alert('Errore: '+error.message);
-  const fs=D.f.filter(f=>!f.integrazione_id||(D.i.find(i=>i.id==f.integrazione_id)||{}).stato=='accettata');
-  if(fs.length)await sb.from('lavorazioni').insert(fs.map(f=>({cantiere_id:data.id,nome:f.nome})));
+  const fs=D.f.filter(f=>!f.integrazione_id||(D.i.find(i=>i.id==f.integrazione_id)||{}).stato=='accettata'),nomi=[...new Set(fs.map(f=>f.nome))];
+  if(nomi.length)await sb.from('lavorazioni').insert(nomi.map(x=>({cantiere_id:data.id,nome:x})));
   await sb.from('preventivi').update({cantiere_id:data.id,stato:'accettato'}).eq('id',p.id);
-  PV.D=null;PV.all=null;await boot();say('Cantiere «'+nome+'» creato dal preventivo ✓ (le fasi sono diventate lavorazioni).');
+  PV.D=null;PV.all=null;await boot();say('Cantiere «'+nome+'» creato dal preventivo ✓ (i sottocapitoli sono diventati lavorazioni).');
 }
 function pvStampa(cli){
-  const D=PV.D,p=D.p,off=D.o,iva=+p.iva_perc||0,pt=pvParts();
-  const th=h=>h.map((x,i)=>`<th style="text-align:${i?'right':'left'};border-bottom:1px solid #999;padding:4px 6px;font-size:12px">${x}</th>`).join('');
-  const tdr=a=>a.map((x,i)=>`<td style="text-align:${i?'right':'left'};padding:4px 6px;border-top:1px solid #ddd;font-size:13px">${x}</td>`).join('');
-  const faseH=f=>{
-    const rows=pvS(D.r.filter(r=>r.fase_id==f.id)),t=pvSum(rows,off);
-    const body=rows.map(r=>{const x=pvCalcR(r,off);
-      if(cli){const q=r.metodo=='corpo'?'':pvFmt(x.q),u=r.metodo=='corpo'?'':(x.q?fm(x.prezzo/x.q):'');return '<tr>'+tdr([esc(r.descrizione),esc(r.metodo=='corpo'?'':(r.unita||'')),q,u,fm(x.prezzo)])+'</tr>'}
-      return '<tr>'+tdr([esc(r.descrizione)+' <span style="color:#777">('+(r.metodo=='corpo'?'a corpo':r.metodo=='misura'?'a misura':'costo + '+pvFmt(r.ricarico)+'%')+')</span>',r.metodo=='corpo'?'':pvFmt(x.q)+' '+esc(r.unita||''),fm(x.costo),fm(x.prezzo),fm(x.m)+' · '+pvPc(x.m,x.prezzo)])+'</tr>'}).join('');
-    const sub=cli?'<tr>'+tdr(['<b>Totale '+esc(f.nome)+'</b>','','','','<b>'+fm(t.p)+'</b>'])+'</tr>':'<tr>'+tdr(['<b>Totale '+esc(f.nome)+'</b>','','<b>'+fm(t.c)+'</b>','<b>'+fm(t.p)+'</b>','<b>'+fm(t.p-t.c)+' · '+pvPc(t.p-t.c,t.p)+'</b>'])+'</tr>';
-    return `<div style="break-inside:avoid;margin:0 0 16px"><div style="font-weight:600;margin-bottom:4px">${esc(f.nome)}</div><table style="width:100%;border-collapse:collapse"><tr>${th(cli?['Descrizione','U.M.','Q.tà','Prezzo unit. €','Importo €']:['Voce','Q.tà','Costo €','Prezzo €','Margine'])}</tr>${body}${sub}</table></div>`;
+  const D=PV.D,p=D.p,off=D.o,ip=+p.iva_perc||0,n=pvNet(),pt=n.pt,nm=pvOrder(),par=!!p.mostra_parziali||!cli,uni=!!p.mostra_unitari&&cli;
+  const NC=cli?(uni?4:3):5;
+  const td=(t,al,ex)=>`<td style="text-align:${al||'left'};padding:5px 6px;border-top:1px solid #e2e2e2;font-size:13px;vertical-align:top;${ex||''}">${t}</td>`;
+  const th=(t,al)=>`<th style="text-align:${al||'left'};padding:5px 6px;border-bottom:1.5px solid #333;font-size:12px">${t}</th>`;
+  const head='<thead><tr>'+(cli?th('Descrizione')+th('Q.tà','right')+(uni?th('Prezzo unit. €','right'):'')+th('Totale €','right'):th('Descrizione')+th('Q.tà','right')+th('Costo €','right')+th('Prezzo €','right')+th('Margine','right'))+'</tr></thead>';
+  const q=(r,x)=>r.metodo=='corpo'?'a corpo':pvFmtQ(x.q)+(r.unita?' '+esc(r.unita):'');
+  const voce=r=>{
+    const x=pvCalcR(r,off),d=`<div style="white-space:pre-wrap"><span style="color:#777;font-size:11px">n. ${nm[r.id]}${r.codice?' · '+esc(r.codice):''}</span><br>${esc(r.descrizione)}</div>`,num='';
+    const ex=x.ex?(x.ex=='da_quotare'?'da quotare':'escluso'):null;
+    if(cli)return '<tr>'+td(num+d)+td(q(r,x),'right','white-space:nowrap')+(uni?td(ex||r.metodo=='corpo'||!x.q?'':fm(x.prezzo/x.q),'right','white-space:nowrap'):'')+td(ex?`<i>${ex}</i>`:fm(x.prezzo),'right','white-space:nowrap')+'</tr>';
+    return '<tr>'+td(num+d+(r.metodo=='ricarico'?`<div style="color:#777;font-size:11px">costo + ${pvFmt(r.ricarico)}%</div>`:''))+td(q(r,x),'right','white-space:nowrap')+td(ex?'—':fm(x.costo),'right')+td(ex?`<i>${ex}</i>`:fm(x.prezzo),'right')+td(ex?'':fm(x.m)+'<div style="color:#777;font-size:11px">'+pvPc(x.m,x.prezzo)+'</div>','right')+'</tr>';
   };
-  const igH=i=>{const fs=pvS(D.f.filter(f=>f.integrazione_id==i.id));if(!fs.length)return '';const t=pvSum(D.r.filter(r=>fs.some(f=>f.id==r.fase_id)),off);
-    return `<div style="margin-top:22px"><div style="font-size:15px;font-weight:600;border-bottom:2px solid #333;padding-bottom:3px;margin-bottom:10px">Integrazione: ${esc(i.titolo)} <span style="font-weight:400;color:#555">(${i.stato=='accettata'?'accettata':i.stato=='rifiutata'?'rifiutata':i.stato=='inviata'?'proposta':'bozza'})</span></div>${fs.map(faseH).join('')}<div style="text-align:right"><b>Totale integrazione: ${fm(t.p)} €</b></div></div>`};
-  const baseFs=pvS(D.f.filter(f=>!f.integrazione_id)),valid=(()=>{const d=new Date(p.data);d.setDate(d.getDate()+(+p.validita_giorni||0));return d.toISOString().slice(0,10)})();
-  const row=(l,v,b)=>`<tr><td style="padding:3px 6px;${b?'font-weight:600;border-top:1px solid #333':''}">${l}</td><td style="text-align:right;padding:3px 6px;${b?'font-weight:600;border-top:1px solid #333':''}">${v}</td></tr>`;
+  const subRow=(lab,t,big)=>cli?`<tr>${td('<b>'+lab+'</b>','left','border-top:1px solid #999')}${td('','right','border-top:1px solid #999')}${uni?td('','right','border-top:1px solid #999'):''}${td('<b>'+fm(t.p)+'</b>','right','border-top:1px solid #999;white-space:nowrap')}</tr>`:`<tr>${td('<b>'+lab+'</b>','left','border-top:1px solid #999')}${td('','right','border-top:1px solid #999')}${td('<b>'+fm(t.c)+'</b>','right','border-top:1px solid #999')}${td('<b>'+fm(t.p)+'</b>','right','border-top:1px solid #999')}${td('<b>'+fm(t.p-t.c)+' · '+pvPc(t.p-t.c,t.p)+'</b>','right','border-top:1px solid #999')}</tr>`;
+  const band=(t,sz)=>`<tr><td colspan="${NC}" style="padding:8px 6px 4px;font-weight:700;font-size:${sz||14}px;border-top:2px solid #333">${esc(t)}</td></tr>`;
+  const section=(sid,titolo)=>{
+    const fs=pvS(D.f.filter(f=>(f.integrazione_id||null)==sid));if(!fs.length)return '';
+    let h='',cap=null;const capTot={};
+    const flush=()=>{if(cap!==null&&par&&cap!==''){h+=subRow('Totale '+cap,capTot[cap])}};
+    if(titolo)h+=`<tr><td colspan="${NC}" style="padding:14px 6px 4px;font-weight:700;font-size:15px;background:#f1f1ee">${esc(titolo)}</td></tr>`;
+    fs.forEach(f=>{
+      const c=(f.capitolo||'').trim(),rows=pvS(D.r.filter(r=>r.fase_id==f.id)),t=pvSum(rows,off);
+      if(c!==cap){flush();cap=c;capTot[c]=capTot[c]||{c:0,p:0};if(c)h+=band(c)}
+      capTot[c].c=pvR2(capTot[c].c+t.c);capTot[c].p=pvR2(capTot[c].p+t.p);
+      h+=`<tr><td colspan="${NC}" style="padding:6px 6px 2px;font-weight:600;font-size:13px;color:#333">${esc(f.nome)}</td></tr>`+rows.map(voce).join('');
+      if(par)h+=subRow('Totale '+f.nome,t);
+    });
+    flush();return h;
+  };
   const igs=cli?D.i.filter(i=>i.stato=='inviata'||i.stato=='accettata'):D.i.filter(i=>i.stato!='rifiutata');
+  const body=section(null,null)+igs.map(i=>section(i.id,'Integrazione: '+i.titolo+' ('+(i.stato=='accettata'?'accettata':i.stato=='inviata'?'proposta':'bozza')+')')).join('');
   const inAtt=cli?igs.filter(i=>i.stato=='inviata').reduce((s,i)=>s+pvSum(D.r.filter(r=>D.f.some(f=>f.id==r.fase_id&&f.integrazione_id==i.id)),off).p,0):0;
-  const html=`<div style="max-width:780px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px;gap:8px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF / Stampa</button></div>
+  const nonQ=D.r.some(r=>r.stato_voce=='da_quotare'),esc2=D.r.some(r=>r.stato_voce=='escluso');
+  const capSum=(()=>{if(!par)return '';const m={},ordc=[];D.f.filter(f=>{const i=f.integrazione_id?D.i.find(x=>x.id==f.integrazione_id):null;return !i||i.stato=='accettata'}).forEach(f=>{const c=(f.capitolo||'').trim()||'(senza capitolo)';if(!m[c]){m[c]={c:0,p:0};ordc.push(c)}const t=pvSum(D.r.filter(r=>r.fase_id==f.id),off);m[c].c=pvR2(m[c].c+t.c);m[c].p=pvR2(m[c].p+t.p)});if(ordc.length<2)return '';
+    return `<div style="margin-top:22px;break-inside:avoid"><div style="font-weight:700;margin-bottom:4px">Riepilogo per capitolo</div><table style="width:100%;border-collapse:collapse"><tr>${th('Capitolo')}${cli?'':th('Costo €','right')}${th(cli?'Importo €':'Prezzo €','right')}</tr>${ordc.map(c=>'<tr>'+td(esc(c))+(cli?'':td(fm(m[c].c),'right'))+td(fm(m[c].p),'right')+'</tr>').join('')}</table></div>`})();
+  const row=(l,v,b)=>`<tr><td style="padding:3px 8px;${b?'font-weight:700;border-top:1px solid #333':''}">${l}</td><td style="text-align:right;padding:3px 8px;white-space:nowrap;${b?'font-weight:700;border-top:1px solid #333':''}">${v}</td></tr>`;
+  const valid=(()=>{const d=new Date(p.data);d.setDate(d.getDate()+(+p.validita_giorni||0));return d.toISOString().slice(0,10)})();
+  const html=`<div style="max-width:800px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px;gap:8px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF / Stampa</button></div>
   <div style="background:#fff;color:#1d2420;padding:26px 30px;border-radius:8px;font-size:14px">
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px"><div><div style="font-size:20px;font-weight:700">LMR LAB SRL</div></div><div style="text-align:right"><div style="font-size:18px;font-weight:600">${cli?'Preventivo':'Preventivo (copia interna)'} n. ${esc(p.numero||'')}</div><div>del ${dm(p.data)}</div></div></div>
-  <div style="margin-bottom:6px"><b>Cliente:</b> ${esc(p.cliente)}</div><div style="margin-bottom:6px"><b>Oggetto:</b> ${esc(p.oggetto)}</div>${p.indirizzo?`<div style="margin-bottom:6px"><b>Cantiere:</b> ${esc(p.indirizzo)}</div>`:''}
-  <div style="margin:18px 0 8px;font-size:15px;font-weight:600;border-bottom:2px solid #333;padding-bottom:3px">Preventivo base</div>
-  ${baseFs.map(faseH).join('')}
-  ${igs.map(igH).join('')}
-  <div style="margin-top:20px;display:flex;justify-content:flex-end"><table style="border-collapse:collapse;min-width:300px">
-  ${row('Base',fm(pt.base.p)+' €')}${pt.acc.p?row('Integrazioni accettate',fm(pt.acc.p)+' €'):''}${row('Imponibile',fm(pt.tot.p)+' €',1)}${row('IVA '+pvFmt(iva)+'%',fm(pt.tot.p*iva/100)+' €')}${row('Totale',fm(pt.tot.p*(1+iva/100))+' €',1)}
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px"><div style="width:210px">${PVLOGO}</div><div style="text-align:right"><div style="font-size:18px;font-weight:700;letter-spacing:.5px">${cli?'PREVENTIVO':'PREVENTIVO · COPIA INTERNA'}</div><div>n. ${esc(p.numero||'')} · ${dm(p.data)}</div></div></div>
+  <div style="margin-bottom:4px">Spett.le <b>${esc(p.cliente)}</b></div><div style="margin-bottom:4px"><b>Oggetto:</b> ${esc(p.oggetto)}</div>${p.indirizzo?`<div style="margin-bottom:10px"><b>Cantiere:</b> ${esc(p.indirizzo)}</div>`:'<div style="margin-bottom:10px"></div>'}
+  <table style="width:100%;border-collapse:collapse">${head}<tbody>${body}</tbody></table>
+  ${capSum}
+  <div style="margin-top:20px;display:flex;justify-content:flex-end;break-inside:avoid"><table style="border-collapse:collapse;min-width:320px">
+  ${row('TOTALE LORDO',fm(pt.tot.p)+' €')}${row('SCONTO CLIENTE',fm(n.sc)+' €')}${row('IMPONIBILE NETTO',fm(n.net)+' €',1)}${row('IVA '+pvFmt(ip)+'%',fm(n.iva)+' €')}${row('TOTALE IVATO',fm(n.net+n.iva)+' €',1)}
   ${cli&&inAtt?row('<span style="color:#555">Integrazioni proposte, non comprese nel totale (imponibile)</span>',fm(inAtt)+' €'):''}
-  ${cli?'':row('<span style="color:#555">Costo totale</span>',fm(pt.tot.c)+' €')+row('<b>Margine</b>','<b>'+fm(pt.tot.p-pt.tot.c)+' € · '+pvPc(pt.tot.p-pt.tot.c,pt.tot.p)+'</b>')}
+  ${cli?'':row('<span style="color:#555">Costo totale</span>',fm(pt.tot.c)+' €')+row('<b>Margine</b>','<b>'+fm(n.net-pt.tot.c)+' € · '+pvPc(n.net-pt.tot.c,n.net)+'</b>')}
   </table></div>
-  ${cli&&p.note_cliente?`<div style="margin-top:18px;white-space:pre-wrap;font-size:13px"><b>Note e condizioni</b><br>${esc(p.note_cliente)}</div>`:''}
-  ${cli?`<div style="margin-top:14px;font-size:13px">Preventivo valido fino al ${dm(valid)}.</div><div style="margin-top:34px;display:flex;justify-content:space-between;gap:30px;font-size:13px"><div style="flex:1;border-top:1px solid #333;padding-top:4px">Per LMR LAB SRL</div><div style="flex:1;border-top:1px solid #333;padding-top:4px">Per accettazione (firma e data)</div></div>`:''}
-  ${!cli&&off.length?`<div style="margin-top:20px;break-inside:avoid"><b>Offerte dei fornitori</b><table style="width:100%;border-collapse:collapse;margin-top:4px"><tr>${th(['Fornitore','Stato','Importo €'])}</tr>${off.map(o=>'<tr>'+tdr([esc(o.fornitore)+(o.note?' <span style="color:#777">('+esc(o.note)+')</span>':''),o.stato=='richiesto'?'in attesa':o.stato=='ricevuto'?'ricevuta':'scartata',o.importo==null?'—':fm(o.importo)])+'</tr>').join('')}</table></div>`:''}
-  ${!cli&&p.note_cliente?`<div style="margin-top:14px;white-space:pre-wrap;font-size:13px"><b>Note per il cliente</b><br>${esc(p.note_cliente)}</div>`:''}
+  ${nonQ||esc2?`<div style="margin-top:12px;font-size:12px;color:#555">${nonQ?'Le voci «da quotare» ':''}${nonQ&&esc2?'e ':''}${esc2?(nonQ?'quelle «escluse» ':'Le voci «escluse» '):''}non sono comprese nel totale.</div>`:''}
+  ${p.note_cliente?`<div style="margin-top:16px;white-space:pre-wrap;font-size:13px"><b>OGGETTO E DESCRIZIONE:</b><br>${esc(p.note_cliente)}</div>`:''}
+  ${p.condizioni?`<div style="margin-top:12px;white-space:pre-wrap;font-size:13px"><b>CONDIZIONI:</b><br>${esc(p.condizioni)}</div>`:''}
+  ${cli?`<div style="margin-top:14px;font-size:13px">Preventivo valido fino al ${dm(valid)}.</div><div style="margin-top:34px;display:flex;justify-content:space-between;gap:30px;font-size:13px;break-inside:avoid"><div style="flex:1;border-top:1px solid #333;padding-top:4px">Per LMR LAB SRL</div><div style="flex:1;border-top:1px solid #333;padding-top:4px">Per accettazione (firma e data)</div></div>`:''}
+  ${!cli&&off.length?`<div style="margin-top:20px;break-inside:avoid"><b>Offerte dei fornitori</b><table style="width:100%;border-collapse:collapse;margin-top:4px"><tr>${th('Fornitore')}${th('Stato')}${th('Importo €','right')}</tr>${off.map(o=>'<tr>'+td(esc(o.fornitore)+(o.note?' <span style="color:#777">('+esc(o.note)+')</span>':''))+td(o.stato=='richiesto'?'in attesa':o.stato=='ricevuto'?'ricevuta':'scartata')+td(o.importo==null?'—':fm(o.importo),'right')+'</tr>').join('')}</table></div>`:''}
   </div></div>`;
   const o2=document.createElement('div');o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';o2.innerHTML=html;
   const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);
