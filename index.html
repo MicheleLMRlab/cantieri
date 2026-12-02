@@ -50,7 +50,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-02-6';let NEWV=false,PNEW=false;
+const VER='2026-12-02-7';let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -59,7 +59,11 @@ function setV(v){try{localStorage.setItem('vista',v)}catch(e){}applyV();render()
 function applyV(){const v=getV(),dk=v=='pc'||(v=='auto'&&innerWidth>=900),mv=document.querySelector('meta[name=viewport]');document.body.classList.toggle('dk',dk);document.body.classList.toggle('tel',v=='tel');if(mv)mv.content=(v=='pc'&&screen.width<700)?'width=1180':'width=device-width,initial-scale=1'}
 function vistaF(){const v=getV();return `${phone()&&me&&me.ruolo=='socio'?'<div class="mu" style="text-align:center;margin-top:16px">Fatture e Riepilogo si usano con la vista <b>Computer</b> (pulsante qui sotto).</div>':''}<div class="mu full" style="text-align:center;margin:18px 0 6px">Vista: ${[['auto','Automatica'],['tel','Telefono'],['pc','Computer']].map(([k,l])=>`<button class="sm ${v==k?'':'sec'}" style="margin:0 3px" onclick="setV('${k}')">${l}</button>`).join('')}</div>`}
 addEventListener('resize',()=>{if(getV()=='auto'){const d=innerWidth>=900;if(document.body.classList.contains('dk')!=d)applyV()}});applyV();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)cercaV()});setTimeout(cercaV,1500);setInterval(cercaV,300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)cercaV()});let SIG='';
+async function sigV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{method:'HEAD',cache:'no-store'});return (r.headers.get('etag')||'')+'|'+(r.headers.get('last-modified')||'')+'|'+(r.headers.get('content-length')||'')}catch(e){return ''}}
+async function pollV(){if(document.hidden||PNEW)return;if(NEWV){PNEW=true;popNew();return}const s=await sigV();if(!s||s=='||')return cercaV();if(SIG===''){SIG=s;return cercaV()}if(s!==SIG){SIG=s;cercaV()}}
+['focus','pageshow','online'].forEach(e=>addEventListener(e,()=>{if(!document.hidden)cercaV()}));
+setTimeout(pollV,1000);setInterval(pollV,15000);
 const S={ore:8,data:today(),cant:'',add:'',lav:'',note:'',pers:'',mese:today().slice(0,7)};
 const nm=id=>(P.find(p=>p.id==id)||{}).nome||'?';
 const cn=id=>(C.find(c=>c.id==id)||{}).nome||'';
@@ -299,9 +303,9 @@ async function vediXml(p){
   document.body.appendChild(o);
 }
 function trasfV(){
-  setTimeout(()=>{loadTr();prevS()},0);
-  return `${me.ruolo=='socio'?'<div class="card"><h2>Da rimborsare questo mese</h2><div id="tr" class="mu">Carico…</div></div>':''}
-  <div class="card"><h2>Ultimi rimborsi km · 3 giorni</h2><div id="tl" class="mu">Carico…</div></div>`;
+  setTimeout(()=>{loadTr();prevS()},0);const soc=me.ruolo=='socio';
+  return `<div><div class="card"><h2>Ultime registrazioni · 3 giorni</h2>${soc?`<label>Mostra i rimborsi di</label><select onchange="S.vt=this.value;loadTr()"><option value="">Tutti</option>${P.filter(p=>p.attivo).map(p=>opt(p.id,p.nome,S.vt||'')).join('')}</select><div style="height:6px"></div>`:''}<div id="tl" class="mu">Carico…</div></div>
+  ${soc?'<div class="card"><h2>Da rimborsare questo mese</h2><div id="tr" class="mu">Carico…</div></div>':''}</div>`;
 }
 function trSetup(){
   const own=m=>m.proprietario_id?nm(m.proprietario_id):'Aziendale';
@@ -320,8 +324,8 @@ function fillKm(){if(!S.tp)return;const x=TR.find(r=>r.partenza_id==S.tp&&r.cant
 async function loadTr(){
   const {data}=await sb.from('trasferte').select('*').order('data',{ascending:false}).order('created_at',{ascending:false}).limit(200);
   const l=$('#tl'),r=$('#tr');if(!l)return;const sc=me.ruolo=='socio';
-  const d=data||[],mese=today().slice(0,7),mz=id=>M.find(m=>m.id==id)||{},tot={};
-  d.filter(x=>x.data.startsWith(mese)).forEach(x=>{const p=mz(x.mezzo_id).proprietario_id;if(p)tot[p]=(tot[p]||0)+ +x.importo});
+  const dd=data||[],d=dd.filter(x=>!S.vt||x.persona_id==S.vt),mese=today().slice(0,7),mz=id=>M.find(m=>m.id==id)||{},tot={};
+  dd.filter(x=>x.data.startsWith(mese)).forEach(x=>{const p=mz(x.mezzo_id).proprietario_id;if(p)tot[p]=(tot[p]||0)+ +x.importo});
   if(r)r.innerHTML=Object.entries(tot).map(([p,v])=>`<div class="it"><span>${esc(nm(p))}</span><b>${v.toFixed(2)} €</b></div>`).join('')||'Niente da rimborsare.';
   l.innerHTML=(d.filter(x=>x.data>=dAgo(3)).slice(0,30).map(x=>`<div class="it"><div><b>${x.data.split('-').reverse().join('/')}</b>${sc?' · '+(+x.importo).toFixed(2)+' €':''}<div class="mu">${esc(mz(x.mezzo_id).nome||'')} · ${x.partenza?esc(x.partenza)+' → ':''}${x.destinazione?esc(x.destinazione)+' · ':''}${x.km} km${x.andata_ritorno===false?'':' (A/R)'}${+x.autostrada?' · aut. '+x.autostrada+' €':''}${+x.altre_spese?' · altro '+x.altre_spese+' €':''} · ${esc(x.cantiere_id?cn(x.cantiere_id):'generale')} · ${esc(nm(x.persona_id))}${x.note?' · '+esc(x.note):''}</div></div><button class="sec sm" onclick="delT('${x.id}')">×</button></div>`).join('')||'Nessuna trasferta negli ultimi 3 giorni.')+'<div style="margin-top:10px">'+archBtn()+'</div>';
 }
