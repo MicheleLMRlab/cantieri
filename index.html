@@ -19,7 +19,7 @@ label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
 input,select,textarea,button{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
 button{background:var(--ac);color:#fff;border:0;font-weight:600;margin-top:10px;cursor:pointer}
 button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}
-button.sm{width:auto;padding:7px 12px;margin:0}
+button.sm{width:auto;padding:7px 12px;margin:0;white-space:nowrap}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
 .step{display:flex;align-items:center;gap:12px;justify-content:center;margin:10px 0 0}
 .step button{width:68px;height:68px;font-size:32px;margin:0;flex:none}
@@ -30,6 +30,14 @@ button.sm{width:auto;padding:7px 12px;margin:0}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--bd)}
 .mu{color:var(--mu);font-size:13px}.er{color:var(--er)}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-top:1px solid var(--bd);text-align:left}
+@media(max-width:700px){main{padding:12px 10px 92px}.card{padding:12px;overflow-x:auto}td,th{padding:8px 5px}.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--bd);z-index:5;gap:4px;overflow:visible}.tabs button{flex:1;padding:8px 2px;font-size:12px;line-height:1.2;border-radius:8px}}
+body.tel main{max-width:480px}
+body.dk main{max-width:1180px;padding:20px 24px 60px}
+body.dk #app{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
+body.dk #app>.row,body.dk #app>.tabs,body.dk #app>details,body.dk #app>.full,body.dk #app>.card:has(table),body.dk #app>.card:has(input[type=month]),body.dk #app>.card:has(#fl){grid-column:1/-1}
+body.dk .card{padding:18px}body.dk table{font-size:15px}body.dk td,body.dk th{padding:8px 8px}body.dk .tabs{position:static;border:0;padding:0}
+body.dk button:not(.sm){max-width:420px}body.dk .step button{max-width:none}
+body.dk #app>.card .row>button{max-width:none}
 @page{size:A4;margin:12mm 0}
 @media print{html,body{background:#fff!important}body>*:not(#ov){display:none!important}#ov{position:static!important;overflow:visible!important;background:#fff!important;padding:0 14mm!important}.noprint{display:none!important}#ov>div{max-width:none!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #cfcdc6!important;margin:0 0 10px!important}.card h2{break-after:avoid}table{font-size:13px}tr{break-inside:avoid}thead{display:table-header-group}}
 </style></head>
@@ -42,9 +50,15 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-01-1';let NEWV=false;
+const VER='2026-12-02-3';let NEWV=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER&&!NEWV){NEWV=true;render()}}catch(e){}}
+function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
+function phone(){const v=getV();return v=='tel'||(v=='auto'&&innerWidth<900)}
+function setV(v){try{localStorage.setItem('vista',v)}catch(e){}applyV();render()}
+function applyV(){const v=getV(),dk=v=='pc'||(v=='auto'&&innerWidth>=900),mv=document.querySelector('meta[name=viewport]');document.body.classList.toggle('dk',dk);document.body.classList.toggle('tel',v=='tel');if(mv)mv.content=(v=='pc'&&screen.width<700)?'width=1180':'width=device-width,initial-scale=1'}
+function vistaF(){const v=getV();return `${phone()&&me&&me.ruolo=='socio'?'<div class="mu" style="text-align:center;margin-top:16px">Fatture e Riepilogo si usano con la vista <b>Computer</b> (pulsante qui sotto).</div>':''}<div class="mu full" style="text-align:center;margin:18px 0 6px">Vista: ${[['auto','Automatica'],['tel','Telefono'],['pc','Computer']].map(([k,l])=>`<button class="sm ${v==k?'':'sec'}" style="margin:0 3px" onclick="setV('${k}')">${l}</button>`).join('')}</div>`}
+addEventListener('resize',()=>{if(getV()=='auto'){const d=innerWidth>=900;if(document.body.classList.contains('dk')!=d)applyV()}});applyV();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)cercaV()});setTimeout(cercaV,2500);
 const S={ore:8,data:today(),cant:'',add:'',lav:'',note:'',pers:'',mese:today().slice(0,7)};
 const nm=id=>(P.find(p=>p.id==id)||{}).nome||'?';
@@ -66,7 +80,7 @@ async function boot(){
   await loadH();render();
 }
 async function loadH(){
-  const {data}=await sb.from('ore').select('*').eq('persona_id',S.pers||me.id).order('data',{ascending:false}).order('created_at',{ascending:false}).limit(15);
+  const soc=me.ruolo=='socio';let q=sb.from('ore').select('*');if(!soc)q=q.eq('persona_id',me.id);else if(S.vf)q=q.eq('persona_id',S.vf);const {data}=await q.order('data',{ascending:false}).order('created_at',{ascending:false}).limit(soc?40:15);
   H=data||[];
 }
 async function login(){
@@ -82,15 +96,27 @@ async function out(){await sb.auth.signOut();me=null;msg='';render()}
 
 const loginV=()=>`<h1>Gestionale LMRlab</h1><div class="card"><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><button onclick="login()">Accedi</button><button class="sec" onclick="reg()">Registrati (nuovo utente)</button>${msg?`<p class="er">${esc(msg)}</p>`:''}</div>`;
 
+function tabsV(soc){
+  if(phone()){
+    const km=tab=='ore'&&S.vista=='km',kmOk=soc||M.some(m=>m.attivo);
+    const b=(on,lbl,js)=>`<button class="${on?'on':''}" onclick="${js};S.go=null;msg='';render()">${lbl}</button>`;
+    const l=[b(tab=='ore'&&!km,'Ore',"tab='ore';S.vista='ore'")];
+    if(kmOk)l.push(b(km,'Trasferte',"tab='ore';S.vista='km'"));
+    if(soc){l.push(b(tab=='cantieri','Cantieri',"tab='cantieri'"));l.push(b(tab=='persone','Persone',"tab='persone'"))}
+    return l.length>1?`<div class="tabs">${l.join('')}</div>`:'';
+  }
+  return soc?`<div class="tabs">${['ore','cantieri','persone','fatture','riepilogo'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:'';
+}
 function render(){
   if(!me){app.innerHTML=loginV();return}
   const soc=me.ruolo=='socio';
+  if(phone()&&soc&&tab!='ore'&&tab!='cantieri'&&tab!='persone')tab='ore';
   app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':'Collaboratore'}</div></div><div class="row" style="flex:none;gap:6px;margin:0"><button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
-  ${soc?`<div class="tabs">${['ore','cantieri','persone','fatture','riepilogo'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:''}
-  ${!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():riepV()}`;
+  ${tabsV(soc)}
+  ${!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():riepV()}${vistaF()}`;
 }
 
 function oreV(soc){
@@ -98,7 +124,7 @@ function oreV(soc){
   setTimeout(calcT,0);
   const cs=C.filter(c=>c.stato!='chiuso'),ls=L.filter(l=>l.cantiere_id==S.cant);
   if(!cs.length)return `<div class="card">${soc?'Crea prima un cantiere nella scheda Cantieri.':'Non hai ancora cantieri assegnati. Chiedi a un socio.'}</div>`;
-  return `${kmOk?`<div class="row" style="margin-bottom:12px"><button style="margin:0" class="${km?'sec':''}" onclick="S.vista='ore';S.go=null;msg='';render()">Ore lavorate</button><button style="margin:0" class="${km?'':'sec'}" onclick="S.vista='km';S.go=null;msg='';render()">Rimborso km</button></div>`:''}${km?`${trForm()}${trasfV()}`:`<div class="card"><h2>Segna le ore</h2>
+  return `${kmOk&&!phone()?`<div class="row" style="margin-bottom:12px"><button style="margin:0" class="${km?'sec':''}" onclick="S.vista='ore';S.go=null;msg='';render()">Ore lavorate</button><button style="margin:0" class="${km?'':'sec'}" onclick="S.vista='km';S.go=null;msg='';render()">Rimborso km</button></div>`:''}${km?`${trForm()}${trasfV()}`:`<div class="card"><h2>Segna le ore</h2>
   ${soc?`<label>Per conto di</label><select onchange="S.pers=this.value;loadH().then(render)">${P.filter(p=>p.attivo).map(p=>opt(p.id,p.nome,S.pers||me.id)).join('')}</select>`:''}
   <label>Data</label><input type="date" value="${S.data}" onchange="S.data=this.value">
   <label>Cantiere</label><select onchange="S.cant=this.value;S.lav='';S.add='';fillKm();render()">${cs.map(c=>opt(c.id,isGen(c.nome)?c.nome+' (ufficio, magazzino, commissioni)':c.nome,S.cant)).join('')}</select>${isGen(cn(S.cant))?`<div class="card mu" style="margin:8px 0 0;background:var(--bg)">${GEN_NOTE}</div><label>Addebita a un cantiere (facoltativo)</label><select onchange="S.add=this.value"><option value="">Nessuno: resta costo generale</option>${cs.filter(c=>!isGen(c.nome)).map(c=>opt(c.id,c.nome,S.add)).join('')}</select>`:''}
@@ -106,7 +132,7 @@ function oreV(soc){
   <details><summary class="mu">Lavorazione e note (facoltativo)</summary><label>Lavorazione</label><select onchange="S.lav=this.value"><option value="">—</option>${ls.map(l=>opt(l.id,l.nome,S.lav)).join('')}</select><label>Note</label><textarea rows="2" oninput="S.note=this.value">${esc(S.note)}</textarea></details>
   
   <button onclick="salva()">Salva</button></div>
-  <div class="card"><h2>Ultime registrazioni</h2>${H.map(h=>`<div class="it"><div>${h.data.split('-').reverse().join('/')} · <b>${h.ore} h</b><div class="mu">${esc(cn(h.cantiere_id))}${h.addebita_cantiere_id?' → addebitate a '+esc(cn(h.addebita_cantiere_id)):''}${h.inserito_da!=h.persona_id?' · inserite da un socio':''}</div></div><button class="sec sm" onclick="del('${h.id}')">Elimina</button></div>`).join('')||'<div class="mu">Nessuna ora ancora.</div>'}</div>`}`;
+  <div class="card"><h2>Ultime registrazioni</h2>${soc?`<label>Mostra le ore di</label><select onchange="S.vf=this.value;loadH().then(render)"><option value="">Tutti</option>${P.filter(p=>p.attivo).map(p=>opt(p.id,p.nome,S.vf||'')).join('')}</select><div style="height:6px"></div>`:''}${H.map(h=>`<div class="it"><div>${h.data.split('-').reverse().join('/')} · <b>${h.ore} h</b>${soc?' · '+esc(nm(h.persona_id)):''}<div class="mu">${esc(cn(h.cantiere_id))}${h.addebita_cantiere_id?' → addebitate a '+esc(cn(h.addebita_cantiere_id)):''}${h.inserito_da!=h.persona_id?' · inserite da un socio':''}</div></div><button class="sec sm" onclick="del('${h.id}')">Elimina</button></div>`).join('')||'<div class="mu">Nessuna ora ancora.</div>'}</div>`}`;
 }
 const st=d=>{S.ore=Math.max(.5,Math.min(24,S.ore+d));$('#nore').textContent=S.ore};
 async function salva(){
@@ -122,14 +148,14 @@ async function del(id){
 }
 
 const run=async p=>{const {error}=await p;if(error)return say('Errore: '+error.message);msg='Salvato ✓';S.go=null;await boot()};
-function cantV(){return `<div class="card"><h2>Nuovo cantiere</h2><label>Nome</label><input id="cn"><label>Cliente</label><input id="cc"><label>Indirizzo</label><input id="ci"><button onclick="newC()">Crea cantiere</button></div>`+C.map(c=>{const as=A.filter(a=>a.cantiere_id==c.id);return `<div class="card"><h2>${esc(c.nome)}</h2><div class="it"><span class="mu">Cliente: ${c.cliente?esc(c.cliente):'non inserito'} · ${c.stato}</span><button class="sec sm" onclick="clC('${c.id}',${JSON.stringify(c.cliente||'').replace(/"/g,'&quot;')})">Cliente</button></div><div class="it"><span class="mu">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</span><button class="sec sm" onclick="indC('${c.id}',${JSON.stringify(c.indirizzo||'').replace(/"/g,'&quot;')})">Indirizzo</button></div>
+function cantV(){return `<div class="card"><h2>Nuovo cantiere</h2><label>Nome</label><input id="cn"><label>Cliente</label><input id="cc"><label>Indirizzo (obbligatorio)</label><input id="ci" placeholder="Via, numero, CAP, città"><button onclick="newC()">Crea cantiere</button></div>`+C.map(c=>{const as=A.filter(a=>a.cantiere_id==c.id);return `<div class="card"><h2>${esc(c.nome)}</h2><div class="it"><span class="mu">Cliente: ${c.cliente?esc(c.cliente):'non inserito'} · ${c.stato}</span><button class="sec sm" onclick="clC('${c.id}',${JSON.stringify(c.cliente||'').replace(/"/g,'&quot;')})">Cliente</button></div><div class="it"><span class="mu">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</span><button class="sec sm" onclick="indC('${c.id}',${JSON.stringify(c.indirizzo||'').replace(/"/g,'&quot;')})">Indirizzo</button></div>
   <label>Persone assegnate</label>${as.map(a=>`<div class="it"><span>${esc(nm(a.persona_id))}</span><button class="sec sm" onclick="unas('${c.id}','${a.persona_id}')">Togli</button></div>`).join('')}
   <div class="row"><select id="as${c.id}">${P.filter(p=>p.attivo&&!as.some(a=>a.persona_id==p.id)).map(p=>opt(p.id,p.nome,'')).join('')}</select><button class="sm" style="flex:none" onclick="asg('${c.id}')">Assegna</button></div>
   <label>Lavorazioni</label>${L.filter(l=>l.cantiere_id==c.id).map(l=>`<div class="it"><span>${esc(l.nome)}</span><span class="mu">${l.pagamento=='corpo'?'a corpo':'a ore'}</span></div>`).join('')}
   <div class="row"><input id="ln${c.id}" placeholder="Nuova lavorazione"><button class="sm" style="flex:none" onclick="newL('${c.id}')">Aggiungi</button></div>
   <button class="sec" onclick="stato('${c.id}','${c.stato=='chiuso'?'aperto':'chiuso'}')">${c.stato=='chiuso'?'Riapri':'Chiudi'} cantiere</button><button class="sec" style="color:#c0392b" onclick="delC('${c.id}')">Elimina cantiere</button></div>`}).join('')}
-const newC=()=>$('#cn').value.trim()&&run(sb.from('cantieri').insert({nome:$('#cn').value.trim(),cliente:$('#cc').value.trim()||null,indirizzo:$('#ci').value.trim()||null}));
-const indC=(id,v)=>{const n=prompt('Indirizzo del cantiere:',v||'');return n!==null&&run(sb.from('cantieri').update({indirizzo:n.trim()||null}).eq('id',id))};
+const newC=()=>{const n=$('#cn').value.trim(),a=$('#ci').value.trim();if(!n)return alert('Scrivi il nome del cantiere.');if(a.length<6)return alert('L\'indirizzo del cantiere è obbligatorio (via, numero, città): serve per calcolare i km dei rimborsi.');return run(sb.from('cantieri').insert({nome:n,cliente:$('#cc').value.trim()||null,indirizzo:a}))};
+const indC=(id,v)=>{const n=prompt('Indirizzo del cantiere (obbligatorio):',v||'');if(n===null)return;if(n.trim().length<6)return alert('L\'indirizzo non può restare vuoto.');return run(sb.from('cantieri').update({indirizzo:n.trim()}).eq('id',id))};
 const asg=c=>{const v=$('#as'+c).value;return v&&run(sb.from('assegnazioni').insert({cantiere_id:c,persona_id:v}))};
 const unas=async(c,p)=>{if(await conferma('Togliere questa persona dal cantiere?'))run(sb.from('assegnazioni').delete().eq('cantiere_id',c).eq('persona_id',p))};
 const newL=c=>{const n=$('#ln'+c).value.trim();return n&&run(sb.from('lavorazioni').insert({cantiere_id:c,nome:n}))};
