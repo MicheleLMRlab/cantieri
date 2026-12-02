@@ -43,7 +43,8 @@ body.dk .card{padding:18px}body.dk table{font-size:15px}body.dk td,body.dk th{pa
 body.dk button:not(.sm){max-width:420px}body.dk .step button{max-width:none}
 body.dk #app>.card .row>button{max-width:none}
 @page{size:A4;margin:12mm 0}
-@media print{html,body{background:#fff!important}body>*:not(#ov){display:none!important}#ov{position:static!important;overflow:visible!important;background:#fff!important;padding:0 14mm!important}.noprint{display:none!important}#ov>div{max-width:none!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #cfcdc6!important;margin:0 0 10px!important}.card h2{break-after:avoid}table{font-size:13px}tr{break-inside:avoid}thead{display:table-header-group}}
+.fl{color:var(--ac);text-decoration:underline;cursor:pointer}
+@media print{.fl{color:inherit!important;text-decoration:none!important}html,body{background:#fff!important}body>*:not(#ov){display:none!important}#ov{position:static!important;overflow:visible!important;background:#fff!important;padding:0 14mm!important}.noprint{display:none!important}#ov>div{max-width:none!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #cfcdc6!important;margin:0 0 10px!important}.card h2{break-after:avoid}table{font-size:13px}tr{break-inside:avoid}thead{display:table-header-group}}
 </style></head>
 <body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
@@ -56,7 +57,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-02-18';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-02-20';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -334,12 +335,12 @@ async function vediXml(p){
   const righe=g('DettaglioLinee').map(l=>`<tr><td>${esc(tx('Descrizione',l))}</td><td>${tx('Quantita',l)?+tx('Quantita',l):''}</td><td>${n2(tx('PrezzoUnitario',l))}</td><td>${n2(tx('PrezzoTotale',l))}</td></tr>`).join('');
   const riep=g('DatiRiepilogo').map(r=>`Aliquota ${+tx('AliquotaIVA',r)}% · imponibile ${n2(tx('ImponibileImporto',r))} € · imposta ${n2(tx('Imposta',r))} €${tx('Natura',r)?' · natura '+esc(tx('Natura',r)):''}`).join('<br>');
   const dt=tx('Data',dg).split('-').reverse().join('/');
-  const o=document.createElement('div');o.id='ov';o.style.cssText='position:fixed;inset:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
-  o.innerHTML=`<div style="max-width:720px;margin:0 auto"><button class="sm" style="width:auto;margin:0 0 12px" onclick="document.getElementById('ov').remove()">← Chiudi</button>
+  const o=document.createElement('div');o.id='ov2';o.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);overflow:auto;padding:14px';
+  o.innerHTML=`<div style="max-width:720px;margin:0 auto"><button class="sm" style="width:auto;margin:0 0 12px" onclick="document.getElementById('ov2').remove()">← Chiudi</button>
   <div class="card"><h2>Fattura n. ${esc(tx('Numero',dg))} del ${dt}</h2><div class="mu">Da</div><b>${esc(par('CedentePrestatore'))}</b><div class="mu" style="margin-top:8px">A</div><b>${esc(par('CessionarioCommittente'))}</b></div>
   <div class="card" style="overflow-x:auto"><table><tr><th>Descrizione</th><th>Q.tà</th><th>Prezzo €</th><th>Totale €</th></tr>${righe||'<tr><td colspan=4 class="mu">Nessuna riga</td></tr>'}</table></div>
   <div class="card">${riep}<p><b>Totale documento: ${n2(tx('ImportoTotaleDocumento'))} €</b></p></div></div>`;
-  document.body.appendChild(o);
+  const old2=document.getElementById('ov2');if(old2)old2.remove();document.body.appendChild(o);
 }
 function trasfV(){
   setTimeout(()=>{loadTr();prevS()},0);const soc=me.ruolo=='socio';
@@ -476,6 +477,8 @@ async function archDel(t,id){
   R=null;await loadH();render();archL();
 }
 // ===== SCADENZIARIO E PAGAMENTI =====
+const SCF={};
+function apriF(id){const f=SCF[id];if(!f)return;if(f.xml_path)return vediXml(f.xml_path);if(f.file_path)return apriC(f.file_path);alert('Per questa fattura non c\'è nessun file allegato.')}
 let SD={f:null,al:{},fl:'aperte',q:'',err:'',ld:0},PG=null,PD=null;
 const dovF=f=>(+f.imponibile||0)+(f.regime=='ordinaria'?(+f.iva||0):0)-(+f.ritenuta||0);
 function scInfo(f){const al=SD.al[f.id]||0,dov=dovF(f),res=f.pagata?0:Math.max(0,dov-al);return {dov,pag:f.pagata?dov:Math.min(al,dov),res}}
@@ -760,7 +763,7 @@ const dm=d=>String(d||'').split('-').reverse().join('/');
 async function schedaC(id){
   const all=S.mese=='tutto',[y,m]=(all?'2000-01':S.mese).split('-'),fine=m=='12'?(+y+1)+'-01-01':y+'-'+String(+m+1).padStart(2,'0')+'-01';
   const rg=(q,c)=>all?q:q.gte(c,S.mese+'-01').lt(c,fine);
-  const G=id=='gen';const [a,b,c]=await Promise.all([G?{data:[]}:rg(sb.from('ore').select('*').or('cantiere_id.eq.'+id+',addebita_cantiere_id.eq.'+id),'data'),rg((q=>G?q.eq('generale',true):q.eq('cantiere_id',id))(sb.from('fatture_righe').select('importo,fatture!inner(data,tipo,fornitore,numero,regime,pagata,iva,imponibile)')),'fatture.data'),rg((q=>G?q.is('cantiere_id',null):q.eq('cantiere_id',id))(sb.from('trasferte').select('*')),'data')]);
+  const G=id=='gen';const [a,b,c]=await Promise.all([G?{data:[]}:rg(sb.from('ore').select('*').or('cantiere_id.eq.'+id+',addebita_cantiere_id.eq.'+id),'data'),rg((q=>G?q.eq('generale',true):q.eq('cantiere_id',id))(sb.from('fatture_righe').select('importo,fatture!inner(id,data,tipo,fornitore,numero,regime,pagata,iva,imponibile,file_path,xml_path)')),'fatture.data'),rg((q=>G?q.is('cantiere_id',null):q.eq('cantiere_id',id))(sb.from('trasferte').select('*')),'data')]);
   const er=a.error||b.error||c.error;if(er)return alert('Errore: '+er.message);
   const cx=G?{}:(C.find(x=>x.id==id)||{}),nome=G?'Costi generali / magazzino':(cx.nome||'Cantiere');
   const ore=(a.data||[]).filter(o=>o.addebita_cantiere_id?o.addebita_cantiere_id==id:o.cantiere_id==id).sort((p,q)=>p.data.localeCompare(q.data));
@@ -771,6 +774,8 @@ async function schedaC(id){
   const sm=(arr,f)=>arr.reduce((s,x)=>s+f(x),0);
   const H=sm(ore,o=>+o.ore),MO=sm(ore,costo),AC=sm(acq,r=>+r.importo),EM=sm(em,r=>+r.importo),TR=sm(tr,r=>+r.importo),CT=MO+AC+TR,MG=EM-CT;
   const isS=id=>(P.find(p=>p.id==id)||{}).ruolo=='socio',oS=ore.filter(o=>isS(o.persona_id)),sH=sm(oS,o=>+o.ore),sC=sm(oS,costo),XT=FIG>0?Math.max(0,sH*FIG-sC):0,CP=CT+XT,MGP=EM-CP;
+  rf.forEach(r=>{SCF[r.fatture.id]=r.fatture});
+  const fl=(r,t)=>{const f=r.fatture;return (f.file_path||f.xml_path)?`<span class="fl" onclick="apriF('${f.id}')">${t}</span>`:t},nl=r=>esc(r.fatture.numero||'');
   const sh0=r=>+r.fatture.imponibile>0?(+r.importo)/(+r.fatture.imponibile):0,ivR=r=>{const q=ivF(r.fatture),s=sh0(r);return r.fatture.tipo=='emessa'?q.d*s:q.c*s};
   const IV=rf.reduce((s,r)=>{const q=ivF(r.fatture),sh=sh0(r);return {d:s.d+q.d*sh,c:s.c+q.c*sh,r:s.r+q.r*sh}},{d:0,c:0,r:0});
   const per=all?'Tutto il periodo':'Mese '+dm(S.mese+'-01').slice(3);
@@ -792,8 +797,8 @@ async function schedaC(id){
   <div class="card"><h2>IVA del cantiere</h2>${tb(['Voce','€'],'<tr>'+td(['IVA sulle vendite (fatture emesse)',fm(IV.d-IV.r)])+'</tr><tr>'+td(['IVA sugli acquisti (fatture ricevute)',fm(IV.c-IV.r)])+'</tr>'+(IV.r?'<tr>'+td(['IVA reverse charge (22%, a debito e a credito)',fm(IV.r)])+'</tr>':'')+'<tr>'+td(['<b>Saldo IVA</b>','<b>'+fm(IV.d-IV.c)+'</b>'])+'</tr><tr>'+td([IV.d-IV.c>0?'Da versare':'A credito',''])+'</tr>')}<p class="mu">Saldo = IVA sulle vendite meno IVA sugli acquisti, reverse charge incluso (che non cambia il saldo). Conto a occhio, senza IVA indetraibile.</p></div>
   <div class="card"><h2>Ore per persona</h2>${tb(['Persona','Ore','Costo €'],Object.entries(pp).map(([k,v])=>'<tr>'+td([esc(nm(k)),v.h,fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}</div>
   <div class="card"><h2>Ore per lavorazione</h2>${tb(['Lavorazione','Ore','Costo €'],Object.entries(pl).map(([k,v])=>'<tr>'+td([esc(k),v.h,fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}</div>
-  <div class="card"><h2>Acquisti (fatture ricevute)</h2>${tb(['Data · Fornitore','N.','Imponibile €','IVA €'],acq.map(r=>'<tr>'+td([dm(r.fatture.data)+' · '+esc(r.fatture.fornitore),esc(r.fatture.numero||''),fm(r.importo),fm(ivR(r))+(r.fatture.regime=='reverse'?' (rev.)':'')])+'</tr>').join('')||'<tr><td colspan=4 class="mu">Nessuna fattura</td></tr>')}</div>
-  <div class="card"><h2>Fatture emesse</h2>${tb(['Data · Cliente','N.','Imponibile €','IVA €'],em.map(r=>'<tr>'+td([dm(r.fatture.data)+' · '+esc(r.fatture.fornitore),esc(r.fatture.numero||''),fm(r.importo),fm(ivR(r))])+'</tr>').join('')||'<tr><td colspan=4 class="mu">Nessuna fattura</td></tr>')}</div>
+  <div class="card"><h2>Acquisti (fatture ricevute)</h2><div class="mu noprint">Clicca su una fattura per aprirla.</div>${tb(['Data · Fornitore','N.','Imponibile €','IVA €'],acq.map(r=>'<tr>'+td([fl(r,dm(r.fatture.data)+' · '+esc(r.fatture.fornitore)),nl(r),fm(r.importo),fm(ivR(r))+(r.fatture.regime=='reverse'?' (rev.)':'')])+'</tr>').join('')||'<tr><td colspan=4 class="mu">Nessuna fattura</td></tr>')}</div>
+  <div class="card"><h2>Fatture emesse</h2><div class="mu noprint">Clicca su una fattura per aprirla.</div>${tb(['Data · Cliente','N.','Imponibile €','IVA €'],em.map(r=>'<tr>'+td([fl(r,dm(r.fatture.data)+' · '+esc(r.fatture.fornitore)),nl(r),fm(r.importo),fm(ivR(r))])+'</tr>').join('')||'<tr><td colspan=4 class="mu">Nessuna fattura</td></tr>')}</div>
   <div class="card"><h2>Trasferte</h2>${tb(['Data · Persona','Km','Importo €'],tr.map(x=>'<tr>'+td([dm(x.data)+' · '+esc(nm(x.persona_id)),x.km,fm(x.importo)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna trasferta</td></tr>')}</div></div>`;
   const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);
 }
