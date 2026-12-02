@@ -50,16 +50,16 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-02-3';let NEWV=false;
+const VER='2026-12-02-4';let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
-async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER&&!NEWV){NEWV=true;render()}}catch(e){}}
+async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
 function phone(){const v=getV();return v=='tel'||(v=='auto'&&innerWidth<900)}
 function setV(v){try{localStorage.setItem('vista',v)}catch(e){}applyV();render()}
 function applyV(){const v=getV(),dk=v=='pc'||(v=='auto'&&innerWidth>=900),mv=document.querySelector('meta[name=viewport]');document.body.classList.toggle('dk',dk);document.body.classList.toggle('tel',v=='tel');if(mv)mv.content=(v=='pc'&&screen.width<700)?'width=1180':'width=device-width,initial-scale=1'}
 function vistaF(){const v=getV();return `${phone()&&me&&me.ruolo=='socio'?'<div class="mu" style="text-align:center;margin-top:16px">Fatture e Riepilogo si usano con la vista <b>Computer</b> (pulsante qui sotto).</div>':''}<div class="mu full" style="text-align:center;margin:18px 0 6px">Vista: ${[['auto','Automatica'],['tel','Telefono'],['pc','Computer']].map(([k,l])=>`<button class="sm ${v==k?'':'sec'}" style="margin:0 3px" onclick="setV('${k}')">${l}</button>`).join('')}</div>`}
 addEventListener('resize',()=>{if(getV()=='auto'){const d=innerWidth>=900;if(document.body.classList.contains('dk')!=d)applyV()}});applyV();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)cercaV()});setTimeout(cercaV,2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)cercaV()});setTimeout(cercaV,1500);setInterval(cercaV,300000);
 const S={ore:8,data:today(),cant:'',add:'',lav:'',note:'',pers:'',mese:today().slice(0,7)};
 const nm=id=>(P.find(p=>p.id==id)||{}).nome||'?';
 const cn=id=>(C.find(c=>c.id==id)||{}).nome||'';
@@ -396,6 +396,14 @@ async function salvaS(){
 }
 const isGen=n=>/^generale/i.test(n||'');
 const GEN_NOTE='<b>Generale</b> si usa quando non lavori su un cantiere preciso: ufficio, magazzino, commissioni, ritiro materiale, pulizia e manutenzione dei mezzi. Se le ore servono a un cantiere preciso (per esempio ritiro materiale o produzione in magazzino per quel cantiere), scegli qui sotto «Addebita a un cantiere»: il costo finisce su quel cantiere nei riepiloghi.';
+function popNew(){
+  if(document.getElementById('pop')&&document.getElementById('pop').dataset.k!='new')return setTimeout(()=>{PNEW=false},60000);
+  closePop();
+  const o=document.createElement('div');o.id='pop';o.dataset.k='new';
+  o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:101;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px';
+  o.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)"><div style="font-size:44px;color:var(--ac)">↻</div><h2 style="font-size:20px">Nuova versione disponibile</h2><p class="mu">Aggiorna adesso per avere le ultime novità. I dati non si perdono.</p><button onclick="aggiorna()">Aggiorna adesso</button><button class="sec" onclick="closePop();setTimeout(()=>{PNEW=false},1800000)">Più tardi</button></div>';
+  document.body.appendChild(o);
+}
 function popKm(){
   closePop();
   const o=document.createElement('div');o.id='pop';
