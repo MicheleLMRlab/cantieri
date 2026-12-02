@@ -56,7 +56,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-02-16';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-02-17';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -74,7 +74,7 @@ const S={ore:8,data:today(),cant:'',add:'',lav:'',note:'',pers:'',mese:today().s
 const nm=id=>(P.find(p=>p.id==id)||{}).nome||'?';
 const cn=id=>(C.find(c=>c.id==id)||{}).nome||'';
 const say=(m,go)=>{msg=m;S.go=go||null;render()};
-const rate=(p,d)=>{const t=T.filter(x=>x.persona_id==p&&x.valido_dal<=d).sort((a,b)=>b.valido_dal.localeCompare(a.valido_dal))[0];return t?+t.costo_orario:0};
+const rate=(p,d)=>{const t=T.filter(x=>x.persona_id==p&&x.valido_dal<=d).sort((a,b)=>b.valido_dal.localeCompare(a.valido_dal)||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];return t?+t.costo_orario:0};
 
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
@@ -179,11 +179,28 @@ const newL=c=>{const n=$('#ln'+c).value.trim();return n&&run(sb.from('lavorazion
 const clC=(id,cur)=>{const n=prompt('Cliente:',cur);return n!==null&&run(sb.from('cantieri').update({cliente:n.trim()||null}).eq('id',id))};
 const stato=(c,s)=>run(sb.from('cantieri').update({stato:s}).eq('id',c));
 
-function persV0(){return `<div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${p.ruolo=='amministrazione'?'selected':''}>Amministrazione</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria: <b>${t?t+' €':'non impostata'}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div><button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')+'<h2 style="margin:18px 0 8px">Mezzi e punti di partenza</h2>'+trSetup()}
+function persV0(){return `<div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${p.ruolo=='amministrazione'?'selected':''}>Amministrazione</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria oggi: <b>${tarTxt(p.id)}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div>${tarSto(p.id)}<button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')+'<h2 style="margin:18px 0 8px">Mezzi e punti di partenza</h2>'+trSetup()}
 const PL=()=>P.filter(p=>p.attivo&&p.ruolo!='amministrazione');
 const upd=(id,o)=>run(sb.from('profiles').update(o).eq('id',id));
 const ren=id=>{const n=prompt('Nome:',nm(id));return n&&upd(id,{nome:n})};
-const tar=id=>{const v=parseFloat((prompt('Nuova tariffa oraria (€):')||'').replace(',','.'));if(!(v>=0))return;const d=prompt('Valida dal (AAAA-MM-GG):',today());return d&&run(sb.from('tariffe').insert({persona_id:id,costo_orario:v,valido_dal:d}))};
+const tarTxt=id=>T.some(x=>x.persona_id==id&&x.valido_dal<=today())?fm(rate(id,today()))+' €':'non impostata';
+function tarSto(id){
+  const l=T.filter(x=>x.persona_id==id).sort((a,b)=>b.valido_dal.localeCompare(a.valido_dal)||String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  if(!l.length)return '';
+  const cur=l.find(x=>x.valido_dal<=today());
+  return `<details style="margin-top:6px"><summary class="mu" style="cursor:pointer">Storico tariffe (${l.length})</summary>${l.map(x=>`<div class="it"><span>dal <b>${dm(x.valido_dal)}</b>: ${fm(x.costo_orario)} €${x===cur?' <span class="mu">(quella in uso oggi)</span>':x.valido_dal>today()?' <span class="mu">(futura)</span>':''}</span><button class="sec sm" style="color:#c0392b" onclick="delTar('${x.id}')">Elimina</button></div>`).join('')}<div class="mu">Ogni ora usa la tariffa con la data più recente che non supera il giorno dell'ora stessa. Se una tariffa è sbagliata, eliminala da qui.</div></details>`;
+}
+const delTar=async id=>{if(!await conferma('Eliminare questa tariffa dallo storico?'))return;const {error}=await sb.from('tariffe').delete().eq('id',id);if(error)return alert('Errore: '+error.message);msg='Tariffa eliminata ✓';S.go=null;await boot()};
+const tar=async id=>{
+  const v=parseFloat((prompt('Nuova tariffa oraria in € (per i soci scrivi 0):')||'').replace(',','.'));if(!(v>=0))return;
+  const d=prompt('Valida dal (AAAA-MM-GG).\nLascia la data di oggi per averla subito; una data passata vale anche per le ore già inserite da quel giorno:',today());if(!d)return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||isNaN(new Date(d)))return alert('Data non valida: scrivila come AAAA-MM-GG, per esempio '+today()+'.');
+  const later=T.filter(x=>x.persona_id==id&&x.valido_dal>d).sort((a,b)=>a.valido_dal.localeCompare(b.valido_dal))[0];
+  const dl=await sb.from('tariffe').delete().eq('persona_id',id).eq('valido_dal',d);if(dl.error)return alert('Errore: '+dl.error.message);
+  const {error}=await sb.from('tariffe').insert({persona_id:id,costo_orario:v,valido_dal:d});if(error)return alert('Errore: '+error.message);
+  msg='Tariffa salvata ✓';S.go=null;await boot();
+  if(later)alert('Attenzione: esiste anche una tariffa più recente (dal '+dm(later.valido_dal)+': '+fm(later.costo_orario)+' €) che vale dopo quella data. Se non ti serve, eliminala dallo «Storico tariffe».');
+};
 
 function riepV(){
   const all=S.mese=='tutto',[y,m]=(all?'2000-01':S.mese).split('-'),fine=m=='12'?(+y+1)+'-01-01':y+'-'+String(+m+1).padStart(2,'0')+'-01';
