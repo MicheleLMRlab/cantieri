@@ -46,11 +46,13 @@ body.dk #app>.card .row>button{max-width:none}
 <script>
 const sb=supabase.createClient('https://bbxtkjdmlgoybvjaqgpg.supabase.co','sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2');
 const $=s=>document.querySelector(s),app=$('#app');
+function erroreV(m){try{if(app.innerText.trim().length>20)return;app.innerHTML='<div class="card" style="margin-top:30px;text-align:center"><h2>Qualcosa non ha funzionato</h2><p class="mu">Premi Aggiorna per ricaricare l\'app. I tuoi dati sono al sicuro.</p><button onclick="location.replace(location.pathname+\'?v=\'+Date.now())">Aggiorna</button><p class="mu" style="margin-top:12px;font-size:11px">'+String(m||'').replace(/[<>]/g,'')+'</p></div>'}catch(e){}}
+addEventListener('error',e=>setTimeout(()=>erroreV(e.message),1500));addEventListener('unhandledrejection',e=>setTimeout(()=>erroreV(e.reason&&e.reason.message),1500));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-02-8';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));
+const VER='2026-12-02-9';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
