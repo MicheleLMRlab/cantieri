@@ -56,7 +56,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-02-14';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-02-15';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -120,7 +120,7 @@ function tabsV(soc){
     if(soc){l.push(b(tab=='cantieri','Cantieri',"tab='cantieri'"));l.push(b(tab=='persone','Persone',"tab='persone'"))}
     return l.length>1?`<div class="tabs">${l.join('')}</div>`:'';
   }
-  return soc?`<div class="tabs">${['ore','cantieri','persone','fatture','scadenze','pagamenti','riepilogo'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t=='scadenze'?'Scadenziario':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:'';
+  return soc?`<div class="tabs">${['ore','cantieri','persone','fatture','scadenze','pagamenti','preventivi','riepilogo'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t=='scadenze'?'Scadenziario':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:'';
 }
 function render(){
   if(!me){app.innerHTML=loginV();return}
@@ -132,7 +132,7 @@ function render(){
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
   ${tabsV(soc)}
-  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():riepV()}${vistaF()}`;
+  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='preventivi'?pvV():riepV()}${vistaF()}`;
 }
 
 function oreV(soc){
@@ -785,5 +785,335 @@ async function xlsS(){
     alert('Non riesco a creare il file Excel (.xlsx): ho scaricato un file CSV, che si apre comunque con Excel.');
   }
 }
+/* ===== PREVENTIVI (solo soci, solo computer) ===== */
+let PV={all:null,ld:0,ldD:0,fl:'tutti',cur:null,D:null,sg:[],cp:{p:'',f:[]}};
+const pvFmt=n=>String(Math.round((+n||0)*100)/100).replace('.',',');
+const pvPc=(m,p)=>p?(m/p*100).toFixed(1).replace('.',',')+' %':'—';
+const pvS=a=>a.slice().sort((x,y)=>((x.ordine||0)-(y.ordine||0))||(String(x.created_at)>String(y.created_at)?1:-1));
+const PVST={bozza:'Bozza',inviato:'Inviato',accettato:'Accettato',perso:'Perso'};
+function pvCalcR(r,off){
+  const q=r.metodo=='corpo'?1:(+r.quantita||0),o=r.offerta_id?(off||[]).find(x=>x.id==r.offerta_id):null,uo=!!(o&&o.importo!=null);
+  const costo=uo?+o.importo:q*(+r.costo_unit||0);
+  const prezzo=r.metodo=='ricarico'?costo*(1+(+r.ricarico||0)/100):q*(+r.prezzo_unit||0);
+  return {q,costo,prezzo,m:prezzo-costo,off:uo};
+}
+const pvSum=(rows,off)=>rows.reduce((s,r)=>{const x=pvCalcR(r,off||PV.D.o);return {c:s.c+x.costo,p:s.p+x.prezzo}},{c:0,p:0});
+const pvMg=x=>`<span class="${x.m<0?'er':''}">${fm(x.m)}</span><div class="mu">${pvPc(x.m,x.prezzo)}</div>`;
+const pvSumH=t=>`<span class="mu">Costo ${fm(t.c)} · Prezzo ${fm(t.p)} · Margine <b class="${t.p-t.c<0?'er':''}">${fm(t.p-t.c)}</b> (${pvPc(t.p-t.c,t.p)})</span>`;
+function pvParts(){
+  const D=PV.D,sec=id=>{const fs=D.f.filter(f=>(f.integrazione_id||null)==id).map(f=>f.id);return pvSum(D.r.filter(r=>fs.includes(r.fase_id)))};
+  const base=sec(null),acc={c:0,p:0},pen={c:0,p:0};
+  D.i.forEach(i=>{const t=sec(i.id);if(i.stato=='accettata'){acc.c+=t.c;acc.p+=t.p}else if(i.stato!='rifiutata'){pen.c+=t.c;pen.p+=t.p}});
+  return {base,acc,pen,tot:{c:base.c+acc.c,p:base.p+acc.p}};
+}
+function pvTotH(){
+  const pt=pvParts(),iva=+PV.D.p.iva_perc||0,m=pt.tot.p-pt.tot.c,kp=(l,v,s,c)=>`<div class="card" style="margin:0;${c||''}"><div class="mu">${l}</div><b style="font-size:20px">${v}</b>${s?`<div class="mu">${s}</div>`:''}</div>`;
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">${kp('Costo totale',fm(pt.tot.c)+' €')}${kp('Prezzo al cliente (imponibile)',fm(pt.tot.p)+' €','IVA '+iva+'%: '+fm(pt.tot.p*iva/100)+' € · totale '+fm(pt.tot.p*(1+iva/100))+' €')}${kp('Margine',`<span class="${m<0?'er':''}">${fm(m)} € · ${pvPc(m,pt.tot.p)}</span>`)}</div>
+  <div class="mu" style="margin-top:8px">Base ${fm(pt.base.p)} € · integrazioni accettate ${fm(pt.acc.p)} €${pt.pen.p?` · integrazioni in attesa ${fm(pt.pen.p)} € (non nel totale)`:''}</div>`;
+}
+function pvCells(r){const x=pvCalcR(r,PV.D.o);return {rc:fm(x.costo),rp:fm(x.prezzo),rm:pvMg(x)}}
+function pvCalc(){
+  const D=PV.D;
+  D.r.forEach(r=>{const c=pvCells(r);['rc','rp','rm'].forEach(k=>{const e=document.getElementById(k+r.id);if(e)e.innerHTML=c[k]})});
+  D.f.forEach(f=>{const e=document.getElementById('fs'+f.id);if(e)e.innerHTML=pvSumH(pvSum(D.r.filter(r=>r.fase_id==f.id)))});
+  const e=document.getElementById('pvtot');if(e)e.innerHTML=pvTotH();
+}
+function pvSgFill(){const e=document.getElementById('pvsg');if(e)e.innerHTML=PV.sg.slice(0,700).map(s=>`<option value="${esc(s.d)}"></option>`).join('')}
+async function loadPV(){
+  const L2=t=>sb.from(t).select('*').limit(10000);
+  const [a,b,c,d,e]=await Promise.all([sb.from('preventivi').select('*').order('created_at',{ascending:false}).limit(2000),L2('prev_integrazioni'),L2('prev_fasi'),L2('prev_righe'),sb.from('prev_offerte').select('id,importo,preventivo_id,stato').limit(10000)]);
+  PV.err=[a,b,c,d,e].map(x=>x.error&&x.error.message).filter(Boolean)[0]||'';
+  const I=b.data||[],F=c.data||[],R=d.data||[],O=e.data||[],fi={},ii={};
+  F.forEach(f=>fi[f.id]=f);I.forEach(i=>ii[i.id]=i);
+  const byP={};R.forEach(r=>{const f=fi[r.fase_id];if(f)(byP[f.preventivo_id]=byP[f.preventivo_id]||[]).push(r)});
+  PV.all=(a.data||[]).map(p=>{
+    const off=O.filter(o=>o.preventivo_id==p.id);let c2=0,pr=0;
+    (byP[p.id]||[]).forEach(r=>{const f=fi[r.fase_id],ig=f.integrazione_id?ii[f.integrazione_id]:null;if(ig&&ig.stato!='accettata')return;const x=pvCalcR(r,off);c2+=x.costo;pr+=x.prezzo});
+    return {p,c:c2,pr,att:off.filter(o=>o.stato=='richiesto').length};
+  });
+  const seen={};PV.sg=[];
+  R.slice().sort((x,y)=>String(y.created_at)>String(x.created_at)?1:-1).forEach(r=>{
+    const k=(r.descrizione||'').trim().toLowerCase();if(!k||seen[k])return;seen[k]=1;
+    const f=fi[r.fase_id],x=pvCalcR(r,O.filter(o=>o.preventivo_id==(f||{}).preventivo_id));
+    PV.sg.push({d:r.descrizione.trim(),k,u:r.unita||'',m:r.metodo,c:x.q?x.costo/x.q:x.costo,p:+r.prezzo_unit||0,r:+r.ricarico||0});
+  });
+  if(tab=='preventivi'){if(!PV.cur)render();else pvSgFill()}
+}
+function pvV(){
+  if(PV.cur){
+    if(!PV.D){if(!PV.ldD){PV.ldD=1;pvLoad().finally(()=>{PV.ldD=0})}return '<div class="full card mu">Carico il preventivo…</div>'}
+    return pvEd();
+  }
+  if(!PV.all){if(!PV.ld){PV.ld=1;loadPV().finally(()=>{PV.ld=0})}return '<div class="full card mu">Carico i preventivi…</div>'}
+  const fl=[['tutti','Tutti'],['bozza','Bozze'],['inviato','Inviati'],['accettato','Accettati'],['perso','Persi']];
+  const cnt=k=>PV.all.filter(x=>x.p.stato==k).length,sm=k=>PV.all.filter(x=>x.p.stato==k).reduce((s,x)=>s+x.pr,0);
+  const ac=cnt('accettato'),pe=cnt('perso'),L=PV.all.filter(x=>PV.fl=='tutti'||x.p.stato==PV.fl);
+  const kp=(l,n,v)=>`<div class="card" style="margin:0"><div class="mu">${l}</div><b style="font-size:20px">${n}</b>${v!=null?`<div class="mu">${fm(v)} €</div>`:''}</div>`;
+  const bd=s=>({bozza:'var(--mu)',inviato:'#b26a00',accettato:'var(--ac)',perso:'var(--er)'})[s];
+  return `<div class="full">
+  ${PV.err?`<div class="card er">Errore: ${esc(PV.err)}${/does not exist|relation|schema/i.test(PV.err)?' — hai eseguito lo script SQL della tappa 10?':''}</div>`:''}
+  <div class="card"><h2>Nuovo preventivo</h2><div class="row" style="gap:8px;flex-wrap:wrap"><input id="pvc" placeholder="Cliente" style="min-width:180px"><input id="pvo" placeholder="Oggetto (es. Ristrutturazione showroom)" style="min-width:240px"><input id="pvi" placeholder="Indirizzo del cantiere (si può scrivere dopo)" style="min-width:240px"><button class="sm" style="flex:none" onclick="pvNew()">Crea preventivo</button></div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">${kp('Bozze',cnt('bozza'),sm('bozza'))}${kp('Inviati',cnt('inviato'),sm('inviato'))}${kp('Accettati',ac,sm('accettato'))}${kp('Persi',pe,sm('perso'))}${kp('Tasso di successo',ac+pe?Math.round(ac/(ac+pe)*100)+' %':'—',null)}</div>
+  <div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${fl.map(([k,l])=>`<button class="sm ${PV.fl==k?'':'sec'}" style="flex:none" onclick="PV.fl='${k}';render()">${l}</button>`).join('')}</div>
+  <table><tr><th>N.</th><th>Cliente e oggetto</th><th>Stato</th><th style="text-align:right">Prezzo €</th><th style="text-align:right">Margine</th><th></th></tr>
+  ${L.map(x=>{const p=x.p,m=x.pr-x.c;return `<tr style="cursor:pointer" onclick="pvOpen('${p.id}')"><td>${esc(p.numero||'')}<div class="mu">${dm(p.data)}</div></td><td><b>${esc(p.cliente)}</b><div class="mu">${esc(p.oggetto)}${p.cantiere_id?' · cantiere: '+esc(cn(p.cantiere_id)):''}${p.stato=='perso'&&p.motivo_perso?' · '+esc(p.motivo_perso):''}${x.att?' · '+x.att+(x.att==1?' offerta fornitore in attesa':' offerte fornitore in attesa'):''}</div></td><td><b style="color:${bd(p.stato)}">${PVST[p.stato]}</b></td><td style="text-align:right">${fm(x.pr)}</td><td style="text-align:right"><span class="${m<0?'er':''}">${fm(m)}</span><div class="mu">${pvPc(m,x.pr)}</div></td><td><button class="sec sm" onclick="event.stopPropagation();pvOpen('${p.id}')">Apri</button></td></tr>`}).join('')||'<tr><td colspan="6" class="mu">Nessun preventivo. Creane uno qui sopra.</td></tr>'}</table></div></div>`;
+}
+async function pvNew(){
+  const c=$('#pvc').value.trim(),o=$('#pvo').value.trim();if(!c||!o)return alert('Scrivi il cliente e l\'oggetto del preventivo.');
+  const {data,error}=await sb.from('preventivi').insert({numero:pvNum(),cliente:c,oggetto:o,indirizzo:$('#pvi').value.trim()||null,creato_da:me.id}).select().single();
+  if(error)return alert('Errore: '+error.message);
+  await sb.from('prev_fasi').insert({preventivo_id:data.id,nome:'Fase 1',ordine:0});
+  PV.all=null;pvOpen(data.id);
+}
+function pvNum(){const y=new Date().getFullYear(),n=(PV.all||[]).filter(x=>(x.p.numero||'').startsWith(y+'-')).reduce((m,x)=>Math.max(m,parseInt(x.p.numero.split('-')[1])||0),0)+1;return y+'-'+String(n).padStart(3,'0')}
+function pvOpen(id){PV.cur=id;PV.D=null;render();window.scrollTo(0,0)}
+function pvBack(){PV.cur=null;PV.D=null;PV.all=null;render()}
+async function pvLoad(){
+  const id=PV.cur;
+  const [p,i,f,o]=await Promise.all([sb.from('preventivi').select('*').eq('id',id).single(),sb.from('prev_integrazioni').select('*').eq('preventivo_id',id).order('created_at'),sb.from('prev_fasi').select('*').eq('preventivo_id',id).order('ordine').order('created_at'),sb.from('prev_offerte').select('*').eq('preventivo_id',id).order('created_at')]);
+  if(p.error||!p.data){alert('Errore: '+(p.error?p.error.message:'preventivo non trovato'));PV.cur=null;render();return}
+  const fs=f.data||[];let r={data:[]};
+  if(fs.length)r=await sb.from('prev_righe').select('*').in('fase_id',fs.map(x=>x.id)).order('ordine').order('created_at');
+  PV.D={p:p.data,i:i.data||[],f:fs,r:r.data||[],o:o.data||[]};
+  if(!PV.all&&!PV.ld){PV.ld=1;loadPV().finally(()=>{PV.ld=0})}
+  render();pvSgFill();
+}
+function pvRow(r){
+  const D=PV.D,x=pvCalcR(r,D.o),c=pvCells(r),offs=D.o.filter(o=>(o.importo!=null&&o.stato!='scartato')||o.id==r.offerta_id);
+  const inp=(k,v,dis)=>`<input class="n" value="${pvFmt(v)}" ${dis?'disabled title="Il costo è preso dall\'offerta del fornitore"':''} onchange="pvRf('${r.id}','${k}',this)">`;
+  return `<tr id="r${r.id}"><td style="min-width:230px"><input id="d${r.id}" list="pvsg" value="${esc(r.descrizione)}" placeholder="Descrizione della voce" onchange="pvRd('${r.id}',this)">${offs.length?`<div class="mu" style="margin-top:3px">Costo da: <select style="width:auto;max-width:230px;padding:4px" onchange="pvOff('${r.id}',this.value)"><option value="">inserito a mano</option>${offs.map(o=>opt(o.id,o.fornitore+' · '+fm(o.importo)+' €',r.offerta_id)).join('')}</select></div>`:''}</td>
+  <td style="width:60px"><input value="${esc(r.unita||'')}" placeholder="mq" onchange="pvRf('${r.id}','unita',this)"></td>
+  <td style="width:108px"><select onchange="pvRm('${r.id}',this.value)">${[['ricarico','Costo + %'],['misura','A misura'],['corpo','A corpo']].map(([k,l])=>opt(k,l,r.metodo)).join('')}</select></td>
+  <td style="width:74px">${r.metodo=='corpo'?'<span class="mu">—</span>':inp('quantita',r.quantita)}</td>
+  <td style="width:90px">${inp('costo_unit',x.off?(x.q?x.costo/x.q:x.costo):r.costo_unit,x.off)}</td>
+  <td style="width:90px">${r.metodo=='ricarico'?inp('ricarico',r.ricarico)+'<div class="mu">% ricarico</div>':inp('prezzo_unit',r.prezzo_unit)}</td>
+  <td class="n" id="rc${r.id}">${c.rc}</td><td class="n" id="rp${r.id}">${c.rp}</td><td class="n" id="rm${r.id}">${c.rm}</td>
+  <td style="white-space:nowrap"><button class="sec sm" onclick="pvMv('r','${r.id}',-1)">▲</button> <button class="sec sm" onclick="pvMv('r','${r.id}',1)">▼</button> <button class="sec sm" style="color:#c0392b" onclick="pvDelR('${r.id}')">✕</button></td></tr>`;
+}
+function pvFase(f){
+  const rows=pvS(PV.D.r.filter(r=>r.fase_id==f.id));
+  return `<div style="border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px"><div class="row" style="gap:6px;margin-bottom:6px"><input value="${esc(f.nome)}" style="font-weight:600" onchange="pvFf('${f.id}',this)"><span id="fs${f.id}" style="flex:none;white-space:nowrap">${pvSumH(pvSum(rows))}</span><button class="sec sm" style="flex:none" onclick="pvMv('f','${f.id}',-1)">▲</button><button class="sec sm" style="flex:none" onclick="pvMv('f','${f.id}',1)">▼</button><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDelF('${f.id}')">Elimina fase</button></div>
+  <div style="overflow-x:auto"><table class="pvt"><tr><th>Voce</th><th>U.M.</th><th>Metodo</th><th>Q.tà</th><th>Costo unit. €</th><th>Prezzo unit. €</th><th class="n">Costo €</th><th class="n">Prezzo €</th><th class="n">Margine</th><th></th></tr>${rows.map(pvRow).join('')}</table></div>
+  <button class="sec sm" style="margin-top:8px" onclick="pvAddR('${f.id}')">+ Voce</button></div>`;
+}
+function pvEd(){
+  const D=PV.D,p=D.p,lk=D.o;
+  const sec=(id,ig)=>{const fs=pvS(D.f.filter(f=>(f.integrazione_id||null)==id));
+    return `<div class="card"><div class="row" style="margin-bottom:8px;gap:8px">${ig?`<input value="${esc(ig.titolo)}" style="font-weight:600" onchange="pvIg('${ig.id}','titolo',this)"><select style="max-width:150px" onchange="pvIg('${ig.id}','stato',this)">${[['bozza','Bozza'],['inviata','Inviata'],['accettata','Accettata'],['rifiutata','Rifiutata']].map(([k,l])=>opt(k,l,ig.stato)).join('')}</select><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDelI('${ig.id}')">Elimina integrazione</button>`:'<h2 style="margin:0;flex:1">Preventivo base</h2>'}</div>
+    ${fs.map(pvFase).join('')}<button class="sec sm" onclick="pvAddF(${id?`'${id}'`:'null'})">+ Aggiungi fase</button></div>`};
+  const usata=o=>D.r.filter(r=>r.offerta_id==o.id).map(r=>r.descrizione||'voce').join(', ');
+  const others=(PV.all||[]).filter(x=>x.p.id!=p.id);
+  return `<style>.pvt input,.pvt select{padding:6px 7px;border-radius:8px;font-size:14px}.pvt td,.pvt th{vertical-align:top}.pvt .n{text-align:right}.pvt input.n{text-align:right}</style>
+  <datalist id="pvsg">${PV.sg.slice(0,700).map(s=>`<option value="${esc(s.d)}"></option>`).join('')}</datalist>
+  <div class="full"><div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="sec sm" style="flex:none" onclick="pvBack()">← Elenco preventivi</button><b style="flex:1">Preventivo n. ${esc(p.numero||'')}</b>
+  <button class="sm" style="flex:none" onclick="pvStampa(true)">Stampa per il cliente</button><button class="sec sm" style="flex:none" onclick="pvStampa(false)">Stampa interna</button><button class="sec sm" style="flex:none" onclick="pvDup()">Duplica</button><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDel()">Elimina</button></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+  <div><label>Cliente</label><input value="${esc(p.cliente)}" onchange="pvHd('cliente',this)"></div>
+  <div><label>Oggetto</label><input value="${esc(p.oggetto)}" onchange="pvHd('oggetto',this)"></div>
+  <div><label>Indirizzo del cantiere</label><input value="${esc(p.indirizzo||'')}" onchange="pvHd('indirizzo',this)"></div>
+  <div><label>Data</label><input type="date" value="${p.data}" onchange="pvHd('data',this)"></div>
+  <div><label>Validità (giorni)</label><input value="${p.validita_giorni}" onchange="pvHd('validita_giorni',this)"></div>
+  <div><label>IVA %</label><input value="${pvFmt(p.iva_perc)}" onchange="pvHd('iva_perc',this)"></div>
+  <div><label>Stato</label><select onchange="pvStato(this.value)">${Object.entries(PVST).map(([k,l])=>opt(k,l,p.stato)).join('')}</select></div></div>
+  ${p.stato=='perso'?`<label>Perché non è andato in porto</label><input value="${esc(p.motivo_perso||'')}" placeholder="prezzo troppo alto, tempi, ha scelto un altro…" onchange="pvHd('motivo_perso',this)">`:''}
+  ${p.cantiere_id?`<p class="mu" style="margin:10px 0 0">Cantiere collegato: <b>${esc(cn(p.cantiere_id))}</b></p>`:p.stato=='accettato'?`<button class="sm" style="margin-top:10px" onclick="pvCantiere()">Crea cantiere da questo preventivo</button>`:''}
+  </div>
+  <div class="card"><div id="pvtot">${pvTotH()}</div></div>
+  ${sec(null,null)}${D.i.map(i=>sec(i.id,i)).join('')}
+  <div class="card"><button class="sec sm" onclick="pvAddI()">+ Aggiungi integrazione</button><span class="mu"> Lavori in più o varianti: restano fuori dal totale finché non le segni «accettata».</span></div>
+  <div class="card"><h2>Offerte dei fornitori</h2><p class="mu">Segna qui le offerte richieste e ricevute. Poi, in ogni voce, scegli «Costo da» l'offerta che usi.</p>
+  ${lk.length?`<table><tr><th>Fornitore</th><th style="text-align:right">Importo €</th><th>Stato</th><th>PDF</th><th>Usata in</th><th></th></tr>${lk.map(o=>`<tr><td><input value="${esc(o.fornitore)}" onchange="pvOf('${o.id}','fornitore',this)"><input value="${esc(o.note||'')}" placeholder="note" style="margin-top:4px" onchange="pvOf('${o.id}','note',this)"></td><td style="width:120px"><input class="n" style="text-align:right" value="${o.importo==null?'':pvFmt(o.importo)}" placeholder="da ricevere" onchange="pvOf('${o.id}','importo',this)"></td><td style="width:130px"><select onchange="pvOf('${o.id}','stato',this)">${[['richiesto','In attesa'],['ricevuto','Ricevuta'],['scartato','Scartata']].map(([k,l])=>opt(k,l,o.stato)).join('')}</select></td><td>${o.file_path?`<button class="sec sm" onclick="apri('${esc(o.file_path)}')">Apri</button>`:`<input type="file" style="padding:4px;font-size:12px" onchange="pvOfFile('${o.id}',this)">`}</td><td class="mu">${esc(usata(o))||'—'}</td><td><button class="sec sm" style="color:#c0392b" onclick="pvOfDel('${o.id}')">✕</button></td></tr>`).join('')}</table>`:'<p class="mu">Nessuna offerta registrata.</p>'}
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><input id="of_f" placeholder="Fornitore" style="min-width:160px"><input id="of_i" placeholder="Importo € (vuoto se in attesa)" style="min-width:160px"><input id="of_p" type="file" style="min-width:200px"><button class="sm" style="flex:none" onclick="pvOfAdd()">Aggiungi offerta</button></div></div>
+  <div class="card"><h2>Note per il cliente</h2><textarea rows="3" placeholder="Condizioni, esclusioni, tempi, modalità di pagamento…" onchange="pvHd('note_cliente',this)">${esc(p.note_cliente||'')}</textarea></div>
+  ${others.length?`<div class="card"><h2>Copia una fase da un altro preventivo</h2><div class="row" style="gap:8px;flex-wrap:wrap"><select id="cpp" onchange="pvCpP(this.value)" style="min-width:200px"><option value="">Scegli il preventivo</option>${others.map(x=>opt(x.p.id,(x.p.numero||'')+' · '+x.p.cliente+' · '+x.p.oggetto,'')).join('')}</select><select id="cpf" style="min-width:160px"><option value="">Scegli la fase</option></select><select id="cpd" style="min-width:160px"><option value="">Dentro: preventivo base</option>${D.i.map(i=>opt(i.id,'Dentro: '+i.titolo,'')).join('')}</select><button class="sm" style="flex:none" onclick="pvCpGo()">Copia</button></div></div>`:''}</div>`;
+}
+const pvNumF=['quantita','costo_unit','prezzo_unit','ricarico'];
+async function pvU(tb,id,o){const {error}=await sb.from(tb).update(o).eq('id',id);if(error){alert('Errore nel salvataggio: '+error.message);return false}return true}
+async function pvHd(k,el){
+  const p=PV.D.p;let v=el.value;
+  if(k=='iva_perc'){v=nv(v);el.value=pvFmt(v)}
+  else if(k=='validita_giorni'){v=Math.max(0,Math.round(nv(v)));el.value=v}
+  else if(k=='cliente'||k=='oggetto'){v=v.trim();if(!v){el.value=p[k];return alert('Questo campo non può restare vuoto.')}}
+  else if(k=='data'){if(!v){el.value=p.data;return}}
+  else v=v.trim()||null;
+  if(await pvU('preventivi',p.id,{[k]:v})){p[k]=v;if(k=='iva_perc')pvCalc()}
+}
+async function pvStato(v){
+  const p=PV.D.p,old=p.stato;let extra={};
+  if(v=='perso'){const m=prompt('Perché non è andato in porto? (facoltativo: prezzo alto, tempi, ha scelto altri…)',p.motivo_perso||'');if(m===null){render();return}extra.motivo_perso=m.trim()||null}
+  if(!await pvU('preventivi',p.id,{stato:v,...extra})){render();return}
+  Object.assign(p,{stato:v},extra);render();
+  if(v=='accettato'&&!p.cantiere_id&&old!='accettato'&&confirm('Preventivo accettato. Creo adesso il cantiere?'))pvCantiere();
+}
+async function pvRf(id,k,el){
+  const r=PV.D.r.find(x=>x.id==id);let v=el.value;
+  if(pvNumF.includes(k)){v=nv(v);el.value=pvFmt(v)}else v=v.trim()||null;
+  if(await pvU('prev_righe',id,{[k]:v})){r[k]=v;pvCalc()}
+}
+async function pvRd(id,el){
+  const r=PV.D.r.find(x=>x.id==id),v=el.value.trim();
+  if(!await pvU('prev_righe',id,{descrizione:v}))return;
+  r.descrizione=v;
+  const s=PV.sg.find(x=>x.k==v.toLowerCase());
+  if(s&&!(+r.costo_unit)&&!(+r.prezzo_unit)&&!(+r.ricarico)&&!r.offerta_id){
+    const o={unita:s.u||null,metodo:s.m,costo_unit:s.c,prezzo_unit:s.p,ricarico:s.r};if(s.m=='corpo')o.quantita=1;
+    if(await pvU('prev_righe',id,o)){Object.assign(r,o);render()}
+  }
+}
+async function pvRm(id,v){
+  const r=PV.D.r.find(x=>x.id==id),o={metodo:v};if(v=='corpo')o.quantita=1;
+  if(await pvU('prev_righe',id,o)){Object.assign(r,o)}render();
+}
+async function pvOff(id,v){
+  const r=PV.D.r.find(x=>x.id==id);
+  if(await pvU('prev_righe',id,{offerta_id:v||null})){
+    if(!v&&r.offerta_id){const x=pvCalcR(r,PV.D.o),c=x.q?x.costo/x.q:x.costo;if(await pvU('prev_righe',id,{costo_unit:c}))r.costo_unit=c}
+    r.offerta_id=v||null;
+  }
+  render();
+}
+async function pvAddF(ig){
+  const D=PV.D,ord=Math.max(-1,...D.f.map(f=>f.ordine||0))+1;
+  const {error}=await sb.from('prev_fasi').insert({preventivo_id:PV.cur,integrazione_id:ig,nome:'Nuova fase',ordine:ord});
+  if(error)return alert('Errore: '+error.message);await pvLoad();
+}
+async function pvAddR(fid){
+  const D=PV.D,rows=D.r.filter(r=>r.fase_id==fid),ord=Math.max(-1,...rows.map(r=>r.ordine||0))+1,last=pvS(rows).pop();
+  const {data,error}=await sb.from('prev_righe').insert({fase_id:fid,ordine:ord,descrizione:'',metodo:last?last.metodo:'ricarico',ricarico:last?last.ricarico:0}).select().single();
+  if(error)return alert('Errore: '+error.message);
+  D.r.push(data);render();setTimeout(()=>{const e=document.getElementById('d'+data.id);if(e)e.focus()},50);
+}
+async function pvDelR(id){if(!await conferma('Eliminare questa voce?'))return;const {error}=await sb.from('prev_righe').delete().eq('id',id);if(error)return alert('Errore: '+error.message);PV.D.r=PV.D.r.filter(r=>r.id!=id);render()}
+async function pvDelF(id){const n=PV.D.r.filter(r=>r.fase_id==id).length;if(!await conferma('Eliminare questa fase'+(n?' e le sue '+n+' voci?':'?')))return;const {error}=await sb.from('prev_fasi').delete().eq('id',id);if(error)return alert('Errore: '+error.message);await pvLoad()}
+async function pvFf(id,el){const v=el.value.trim()||'Fase';if(await pvU('prev_fasi',id,{nome:v}))PV.D.f.find(f=>f.id==id).nome=v}
+async function pvMv(t,id,d){
+  const D=PV.D,it=t=='r'?D.r.find(x=>x.id==id):D.f.find(x=>x.id==id),sib=pvS(t=='r'?D.r.filter(x=>x.fase_id==it.fase_id):D.f.filter(x=>(x.integrazione_id||null)==(it.integrazione_id||null)));
+  const i=sib.findIndex(x=>x.id==id),j=i+d;if(j<0||j>=sib.length)return;
+  [sib[i],sib[j]]=[sib[j],sib[i]];const tb=t=='r'?'prev_righe':'prev_fasi';
+  await Promise.all(sib.map((x,k)=>{if(x.ordine===k)return null;x.ordine=k;return sb.from(tb).update({ordine:k}).eq('id',x.id)}));
+  render();
+}
+async function pvAddI(){
+  const t=prompt('Titolo dell\'integrazione (es. Porta in vetro aggiuntiva):');if(!t||!t.trim())return;
+  const {data,error}=await sb.from('prev_integrazioni').insert({preventivo_id:PV.cur,titolo:t.trim()}).select().single();
+  if(error)return alert('Errore: '+error.message);
+  await sb.from('prev_fasi').insert({preventivo_id:PV.cur,integrazione_id:data.id,nome:'Fase 1',ordine:Math.max(-1,...PV.D.f.map(f=>f.ordine||0))+1});
+  await pvLoad();
+}
+async function pvIg(id,k,el){
+  const i=PV.D.i.find(x=>x.id==id),v=el.value.trim();if(k=='titolo'&&!v){el.value=i.titolo;return}
+  if(await pvU('prev_integrazioni',id,{[k]:v})){i[k]=v;pvCalc()}
+}
+async function pvDelI(id){const i=PV.D.i.find(x=>x.id==id);if(!await conferma('Eliminare l\'integrazione "'+i.titolo+'" con tutte le sue voci?'))return;const {error}=await sb.from('prev_integrazioni').delete().eq('id',id);if(error)return alert('Errore: '+error.message);await pvLoad()}
+async function pvOfAdd(){
+  const f=$('#of_f').value.trim();if(!f)return alert('Scrivi il nome del fornitore.');
+  const iv=$('#of_i').value.trim(),fl=$('#of_p').files[0];let path=null;
+  if(fl){path='preventivi/'+crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');const {error:e}=await sb.storage.from('fatture').upload(path,fl);if(e)return alert('Errore nel caricare il file: '+e.message)}
+  const {error}=await sb.from('prev_offerte').insert({preventivo_id:PV.cur,fornitore:f,importo:iv?nv(iv):null,stato:iv?'ricevuto':'richiesto',file_path:path});
+  if(error)return alert('Errore: '+error.message);await pvLoad();
+}
+async function pvOf(id,k,el){
+  const o=PV.D.o.find(x=>x.id==id);let v=el.value.trim(),upd={};
+  if(k=='importo'){v=v===''?null:nv(v);upd.importo=v;if(v!=null&&o.stato=='richiesto')upd.stato='ricevuto'}
+  else if(k=='fornitore'){if(!v){el.value=o.fornitore;return}upd.fornitore=v}
+  else if(k=='stato')upd.stato=v;
+  else upd.note=v||null;
+  if(await pvU('prev_offerte',id,upd)){Object.assign(o,upd);if(k=='stato'||upd.stato)render();else pvCalc()}
+}
+async function pvOfFile(id,inp){
+  const fl=inp.files[0];if(!fl)return;const path='preventivi/'+crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');
+  const {error:e}=await sb.storage.from('fatture').upload(path,fl);if(e)return alert('Errore nel caricare il file: '+e.message);
+  if(await pvU('prev_offerte',id,{file_path:path})){PV.D.o.find(x=>x.id==id).file_path=path;render()}
+}
+async function pvOfDel(id){
+  const o=PV.D.o.find(x=>x.id==id);if(!await conferma('Eliminare l\'offerta di '+o.fornitore+'?'))return;
+  const {error}=await sb.from('prev_offerte').delete().eq('id',id);if(error)return alert('Errore: '+error.message);
+  if(o.file_path)sb.storage.from('fatture').remove([o.file_path]);await pvLoad();
+}
+async function pvDel(){
+  const p=PV.D.p;if(!await conferma('Eliminare il preventivo n. '+p.numero+' di '+p.cliente+'? (Se vuoi tenerlo nello storico, segnalo «Perso» invece di eliminarlo.)'))return;
+  const {error}=await sb.from('preventivi').delete().eq('id',p.id);if(error)return alert('Errore: '+error.message);
+  const pa=PV.D.o.filter(o=>o.file_path).map(o=>o.file_path);if(pa.length)sb.storage.from('fatture').remove(pa);pvBack();
+}
+async function pvDup(){
+  const D=PV.D,p=D.p;if(!confirm('Duplico questo preventivo come nuova bozza?'))return;
+  if(!PV.all)await loadPV();
+  const {data:np,error}=await sb.from('preventivi').insert({numero:pvNum(),cliente:p.cliente,oggetto:p.oggetto+' (copia)',indirizzo:p.indirizzo,validita_giorni:p.validita_giorni,iva_perc:p.iva_perc,note_cliente:p.note_cliente,creato_da:me.id}).select().single();
+  if(error)return alert('Errore: '+error.message);
+  const im={},fm2={};
+  for(const i of D.i){const {data}=await sb.from('prev_integrazioni').insert({preventivo_id:np.id,titolo:i.titolo}).select().single();im[i.id]=data.id}
+  for(const f of pvS(D.f)){const {data}=await sb.from('prev_fasi').insert({preventivo_id:np.id,integrazione_id:f.integrazione_id?im[f.integrazione_id]:null,nome:f.nome,ordine:f.ordine}).select().single();fm2[f.id]=data.id}
+  const rows=D.r.map(r=>{const x=pvCalcR(r,D.o);return {fase_id:fm2[r.fase_id],ordine:r.ordine,descrizione:r.descrizione,unita:r.unita,metodo:r.metodo,quantita:r.quantita,costo_unit:x.q?x.costo/x.q:x.costo,prezzo_unit:r.prezzo_unit,ricarico:r.ricarico,note:r.note}});
+  if(rows.length)await sb.from('prev_righe').insert(rows);
+  PV.all=null;pvOpen(np.id);
+}
+async function pvCpP(id){
+  PV.cp={p:id,f:[]};
+  if(id){const {data}=await sb.from('prev_fasi').select('id,nome,integrazione_id').eq('preventivo_id',id).order('ordine');PV.cp.f=data||[]}
+  const e=document.getElementById('cpf');if(e)e.innerHTML='<option value="">Scegli la fase</option>'+PV.cp.f.map(f=>opt(f.id,f.nome,'')).join('');
+}
+async function pvCpGo(){
+  const fid=$('#cpf').value,dst=$('#cpd').value||null;if(!fid)return alert('Scegli il preventivo e la fase da copiare.');
+  const f0=PV.cp.f.find(f=>f.id==fid);
+  const [{data:rs},{data:of}]=await Promise.all([sb.from('prev_righe').select('*').eq('fase_id',fid).order('ordine'),sb.from('prev_offerte').select('id,importo').eq('preventivo_id',PV.cp.p)]);
+  const ord=Math.max(-1,...PV.D.f.map(f=>f.ordine||0))+1;
+  const {data:nf,error}=await sb.from('prev_fasi').insert({preventivo_id:PV.cur,integrazione_id:dst,nome:f0.nome,ordine:ord}).select().single();
+  if(error)return alert('Errore: '+error.message);
+  if(rs&&rs.length)await sb.from('prev_righe').insert(rs.map(r=>{const x=pvCalcR(r,of||[]);return {fase_id:nf.id,ordine:r.ordine,descrizione:r.descrizione,unita:r.unita,metodo:r.metodo,quantita:r.quantita,costo_unit:x.q?x.costo/x.q:x.costo,prezzo_unit:r.prezzo_unit,ricarico:r.ricarico,note:r.note}}));
+  await pvLoad();
+}
+async function pvCantiere(){
+  const D=PV.D,p=D.p;if(p.cantiere_id)return alert('Il cantiere esiste già.');
+  const ind=(p.indirizzo||'').trim();if(ind.length<6)return alert('Per creare il cantiere serve l\'indirizzo (via, numero, città). Scrivilo nell\'intestazione del preventivo.');
+  let nome=p.oggetto.trim();const ex=n=>C.some(c=>c.nome.trim().toLowerCase()==n.toLowerCase());
+  if(ex(nome))nome=nome+' – '+p.cliente;if(ex(nome))return alert('Esiste già un cantiere con questo nome. Cambia l\'oggetto del preventivo e riprova.');
+  const t=pvParts().tot;
+  const {data,error}=await sb.from('cantieri').insert({nome,cliente:p.cliente,indirizzo:ind,budget:Math.round(t.p*100)/100}).select().single();
+  if(error)return alert('Errore: '+error.message);
+  const fs=D.f.filter(f=>!f.integrazione_id||(D.i.find(i=>i.id==f.integrazione_id)||{}).stato=='accettata');
+  if(fs.length)await sb.from('lavorazioni').insert(fs.map(f=>({cantiere_id:data.id,nome:f.nome})));
+  await sb.from('preventivi').update({cantiere_id:data.id,stato:'accettato'}).eq('id',p.id);
+  PV.D=null;PV.all=null;await boot();say('Cantiere «'+nome+'» creato dal preventivo ✓ (le fasi sono diventate lavorazioni).');
+}
+function pvStampa(cli){
+  const D=PV.D,p=D.p,off=D.o,iva=+p.iva_perc||0,pt=pvParts();
+  const th=h=>h.map((x,i)=>`<th style="text-align:${i?'right':'left'};border-bottom:1px solid #999;padding:4px 6px;font-size:12px">${x}</th>`).join('');
+  const tdr=a=>a.map((x,i)=>`<td style="text-align:${i?'right':'left'};padding:4px 6px;border-top:1px solid #ddd;font-size:13px">${x}</td>`).join('');
+  const faseH=f=>{
+    const rows=pvS(D.r.filter(r=>r.fase_id==f.id)),t=pvSum(rows,off);
+    const body=rows.map(r=>{const x=pvCalcR(r,off);
+      if(cli){const q=r.metodo=='corpo'?'':pvFmt(x.q),u=r.metodo=='corpo'?'':(x.q?fm(x.prezzo/x.q):'');return '<tr>'+tdr([esc(r.descrizione),esc(r.metodo=='corpo'?'':(r.unita||'')),q,u,fm(x.prezzo)])+'</tr>'}
+      return '<tr>'+tdr([esc(r.descrizione)+' <span style="color:#777">('+(r.metodo=='corpo'?'a corpo':r.metodo=='misura'?'a misura':'costo + '+pvFmt(r.ricarico)+'%')+')</span>',r.metodo=='corpo'?'':pvFmt(x.q)+' '+esc(r.unita||''),fm(x.costo),fm(x.prezzo),fm(x.m)+' · '+pvPc(x.m,x.prezzo)])+'</tr>'}).join('');
+    const sub=cli?'<tr>'+tdr(['<b>Totale '+esc(f.nome)+'</b>','','','','<b>'+fm(t.p)+'</b>'])+'</tr>':'<tr>'+tdr(['<b>Totale '+esc(f.nome)+'</b>','','<b>'+fm(t.c)+'</b>','<b>'+fm(t.p)+'</b>','<b>'+fm(t.p-t.c)+' · '+pvPc(t.p-t.c,t.p)+'</b>'])+'</tr>';
+    return `<div style="break-inside:avoid;margin:0 0 16px"><div style="font-weight:600;margin-bottom:4px">${esc(f.nome)}</div><table style="width:100%;border-collapse:collapse"><tr>${th(cli?['Descrizione','U.M.','Q.tà','Prezzo unit. €','Importo €']:['Voce','Q.tà','Costo €','Prezzo €','Margine'])}</tr>${body}${sub}</table></div>`;
+  };
+  const igH=i=>{const fs=pvS(D.f.filter(f=>f.integrazione_id==i.id));if(!fs.length)return '';const t=pvSum(D.r.filter(r=>fs.some(f=>f.id==r.fase_id)),off);
+    return `<div style="margin-top:22px"><div style="font-size:15px;font-weight:600;border-bottom:2px solid #333;padding-bottom:3px;margin-bottom:10px">Integrazione: ${esc(i.titolo)} <span style="font-weight:400;color:#555">(${i.stato=='accettata'?'accettata':i.stato=='rifiutata'?'rifiutata':i.stato=='inviata'?'proposta':'bozza'})</span></div>${fs.map(faseH).join('')}<div style="text-align:right"><b>Totale integrazione: ${fm(t.p)} €</b></div></div>`};
+  const baseFs=pvS(D.f.filter(f=>!f.integrazione_id)),valid=(()=>{const d=new Date(p.data);d.setDate(d.getDate()+(+p.validita_giorni||0));return d.toISOString().slice(0,10)})();
+  const row=(l,v,b)=>`<tr><td style="padding:3px 6px;${b?'font-weight:600;border-top:1px solid #333':''}">${l}</td><td style="text-align:right;padding:3px 6px;${b?'font-weight:600;border-top:1px solid #333':''}">${v}</td></tr>`;
+  const igs=cli?D.i.filter(i=>i.stato=='inviata'||i.stato=='accettata'):D.i.filter(i=>i.stato!='rifiutata');
+  const inAtt=cli?igs.filter(i=>i.stato=='inviata').reduce((s,i)=>s+pvSum(D.r.filter(r=>D.f.some(f=>f.id==r.fase_id&&f.integrazione_id==i.id)),off).p,0):0;
+  const html=`<div style="max-width:780px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px;gap:8px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF / Stampa</button></div>
+  <div style="background:#fff;color:#1d2420;padding:26px 30px;border-radius:8px;font-size:14px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px"><div><div style="font-size:20px;font-weight:700">LMR LAB SRL</div></div><div style="text-align:right"><div style="font-size:18px;font-weight:600">${cli?'Preventivo':'Preventivo (copia interna)'} n. ${esc(p.numero||'')}</div><div>del ${dm(p.data)}</div></div></div>
+  <div style="margin-bottom:6px"><b>Cliente:</b> ${esc(p.cliente)}</div><div style="margin-bottom:6px"><b>Oggetto:</b> ${esc(p.oggetto)}</div>${p.indirizzo?`<div style="margin-bottom:6px"><b>Cantiere:</b> ${esc(p.indirizzo)}</div>`:''}
+  <div style="margin:18px 0 8px;font-size:15px;font-weight:600;border-bottom:2px solid #333;padding-bottom:3px">Preventivo base</div>
+  ${baseFs.map(faseH).join('')}
+  ${igs.map(igH).join('')}
+  <div style="margin-top:20px;display:flex;justify-content:flex-end"><table style="border-collapse:collapse;min-width:300px">
+  ${row('Base',fm(pt.base.p)+' €')}${pt.acc.p?row('Integrazioni accettate',fm(pt.acc.p)+' €'):''}${row('Imponibile',fm(pt.tot.p)+' €',1)}${row('IVA '+pvFmt(iva)+'%',fm(pt.tot.p*iva/100)+' €')}${row('Totale',fm(pt.tot.p*(1+iva/100))+' €',1)}
+  ${cli&&inAtt?row('<span style="color:#555">Integrazioni proposte, non comprese nel totale (imponibile)</span>',fm(inAtt)+' €'):''}
+  ${cli?'':row('<span style="color:#555">Costo totale</span>',fm(pt.tot.c)+' €')+row('<b>Margine</b>','<b>'+fm(pt.tot.p-pt.tot.c)+' € · '+pvPc(pt.tot.p-pt.tot.c,pt.tot.p)+'</b>')}
+  </table></div>
+  ${cli&&p.note_cliente?`<div style="margin-top:18px;white-space:pre-wrap;font-size:13px"><b>Note e condizioni</b><br>${esc(p.note_cliente)}</div>`:''}
+  ${cli?`<div style="margin-top:14px;font-size:13px">Preventivo valido fino al ${dm(valid)}.</div><div style="margin-top:34px;display:flex;justify-content:space-between;gap:30px;font-size:13px"><div style="flex:1;border-top:1px solid #333;padding-top:4px">Per LMR LAB SRL</div><div style="flex:1;border-top:1px solid #333;padding-top:4px">Per accettazione (firma e data)</div></div>`:''}
+  ${!cli&&off.length?`<div style="margin-top:20px;break-inside:avoid"><b>Offerte dei fornitori</b><table style="width:100%;border-collapse:collapse;margin-top:4px"><tr>${th(['Fornitore','Stato','Importo €'])}</tr>${off.map(o=>'<tr>'+tdr([esc(o.fornitore)+(o.note?' <span style="color:#777">('+esc(o.note)+')</span>':''),o.stato=='richiesto'?'in attesa':o.stato=='ricevuto'?'ricevuta':'scartata',o.importo==null?'—':fm(o.importo)])+'</tr>').join('')}</table></div>`:''}
+  ${!cli&&p.note_cliente?`<div style="margin-top:14px;white-space:pre-wrap;font-size:13px"><b>Note per il cliente</b><br>${esc(p.note_cliente)}</div>`:''}
+  </div></div>`;
+  const o2=document.createElement('div');o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';o2.innerHTML=html;
+  const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);
+  SC={file:'Preventivo_'+(p.numero||'')+'_'+p.cliente.replace(/[^\w\-]+/g,'_')+(cli?'':'_interno'),sheets:{}};
+}
+
 boot();
 </script></body></html>
