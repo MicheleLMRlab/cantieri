@@ -57,7 +57,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-03-23';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-03-24';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -479,12 +479,12 @@ const SCF={};
 function apriF(id){const f=SCF[id];if(!f)return;if(f.xml_path)return vediXml(f.xml_path);if(f.file_path)return apriC(f.file_path);alert('Per questa fattura non c\'è nessun file allegato.')}
 let SD={f:null,al:{},fl:'aperte',q:'',err:'',ld:0},PG=null,PD=null;
 const dovF=f=>(+f.imponibile||0)+(f.regime=='ordinaria'?(+f.iva||0):0)-(+f.ritenuta||0);
-function scInfo(f){const al=SD.al[f.id]||0,dov=dovF(f),res=f.pagata?0:Math.max(0,dov-al);return {dov,pag:f.pagata?dov:Math.min(al,dov),res}}
+const rtF=f=>Array.isArray(f.rate)?f.rate.filter(x=>x.pg).reduce((s,x)=>s+ +x.imp,0):0;
+function scInfo(f){const al=(SD.al[f.id]||0)+rtF(f),dov=dovF(f),res=f.pagata?0:Math.max(0,dov-al);return {dov,pag:f.pagata?dov:Math.min(al,dov),res}}
 async function loadSD(){
   const [a,b]=await Promise.all([sb.from('fatture').select('*').eq('tipo','acquisto').limit(5000),sb.from('pagamenti_fatture').select('fattura_id,importo').limit(20000)]);
   SD.err=a.error?a.error.message:(b.error?b.error.message:'');SD.f=a.data||[];SD.al={};
   (b.data||[]).forEach(x=>{SD.al[x.fattura_id]=(SD.al[x.fattura_id]||0)+ +x.importo});
-  SD.f.forEach(f=>{if(Array.isArray(f.rate)&&f.rate.length>1){const pg=f.pagata?1e12:(SD.al[f.id]||0);let c=0;f.rate.forEach(r=>{c+=+r.imp;r.ok=c<=pg+.005});const n=f.rate.find(r=>!r.ok);if(n)f.scadenza=n.sc}});
   if(tab=='scadenze')render();
 }
 function scadV(){
@@ -497,7 +497,8 @@ function scadV(){
 }
 function sdRows(){
   const t=today(),d7=dAgo(-7),d30=dAgo(-30),q=SD.q.trim().toLowerCase();
-  const all=SD.f.map(f=>({f,...scInfo(f)})).filter(r=>!q||((r.f.fornitore||'')+' '+(r.f.numero||'')).toLowerCase().includes(q));
+  const all0=[];SD.f.forEach(f=>{const rt=f.rate;if(Array.isArray(rt)&&rt.length>1){let pool=f.pagata?0:(SD.al[f.id]||0);rt.forEach((x,i)=>{const imp=+x.imp||0,take=x.pg||f.pagata?0:Math.min(imp,pool);pool-=take;const pag=x.pg||f.pagata?imp:take;all0.push({f:{...f,scadenza:x.sc,_i:i,_n:rt.length},dov:imp,pag,res:Math.max(0,+(imp-pag).toFixed(2))})})}else all0.push({f,...scInfo(f)})});
+  const all=all0.filter(r=>!q||((r.f.fornitore||'')+' '+(r.f.numero||'')).toLowerCase().includes(q));
   const op=r=>r.res>0.005;
   const cat={aperte:r=>op(r),scadute:r=>op(r)&&r.f.scadenza&&r.f.scadenza<t,'7':r=>op(r)&&r.f.scadenza&&r.f.scadenza>=t&&r.f.scadenza<=d7,'30':r=>op(r)&&r.f.scadenza&&r.f.scadenza>=t&&r.f.scadenza<=d30,senza:r=>op(r)&&!r.f.scadenza,pagate:r=>!op(r),tutte:()=>true}[SD.fl]||(()=>true);
   const list=all.filter(cat).sort((a,b)=>SD.fl=='pagate'||SD.fl=='tutte'?(b.f.data>a.f.data?1:-1):((a.f.scadenza||'9999')>(b.f.scadenza||'9999')?1:(a.f.scadenza||'9999')<(b.f.scadenza||'9999')?-1:(a.f.data>b.f.data?1:-1)));
@@ -507,14 +508,14 @@ function drawSD(){
   const el=document.getElementById('sl');if(!el||!SD.f)return;
   const {all,list,op,t,d7,d30}=sdRows(),sm=a=>a.reduce((s,r)=>s+r.res,0);
   const sc=all.filter(r=>op(r)&&r.f.scadenza&&r.f.scadenza<t),s7=all.filter(r=>op(r)&&r.f.scadenza&&r.f.scadenza>=t&&r.f.scadenza<=d7),s30=all.filter(r=>op(r)&&r.f.scadenza&&r.f.scadenza>d7&&r.f.scadenza<=d30),no=all.filter(r=>op(r)&&!r.f.scadenza),ap=all.filter(op);
-  const kp=(l,a,er)=>`<div class="card" style="margin:0"><div class="mu">${l}</div><b style="font-size:20px" class="${er&&a.length?'er':''}">${fm(sm(a))} €</b><div class="mu">${a.length} ${a.length==1?'fattura':'fatture'}</div></div>`;
+  const kp=(l,a,er)=>`<div class="card" style="margin:0"><div class="mu">${l}</div><b style="font-size:20px" class="${er&&a.length?'er':''}">${fm(sm(a))} €</b><div class="mu">${a.length} ${a.length==1?'scadenza':'scadenze'}</div></div>`;
   const mesi={};ap.forEach(r=>{const k=r.f.scadenza?r.f.scadenza.slice(0,7):'senza';mesi[k]=(mesi[k]||0)+r.res});
   const mn=k=>k=='senza'?'Senza scadenza':new Date(k+'-15').toLocaleDateString('it-IT',{month:'long',year:'numeric'});
   const badge=r=>{if(!op(r))return '<span class="mu">Pagata</span>';if(!r.f.scadenza)return '<span class="mu">—</span>';const g=Math.round((new Date(r.f.scadenza)-new Date(t))/864e5);return g<0?`<b class="er">Scaduta da ${-g} gg</b>`:g==0?'<b class="er">Scade oggi</b>':g<=7?`<b style="color:#b26a00">Tra ${g} gg</b>`:`<span class="mu">Tra ${g} gg</span>`};
   el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">${kp('Scaduto',sc,1)}${kp('Entro 7 giorni',s7)}${kp('Entro 30 giorni',s30)}${kp('Senza scadenza',no)}${kp('Totale da pagare',ap)}</div>
-  <div class="card"><div class="row" style="margin-bottom:8px;gap:6px"><b style="flex:1">${list.length} fatture · residuo ${fm(sm(list))} €</b><button class="sec sm" style="flex:none" onclick="sdXls()">Excel</button><button class="sec sm" style="flex:none" onclick="sdPrint()">Stampa / PDF</button></div>
+  <div class="card"><div class="row" style="margin-bottom:8px;gap:6px"><b style="flex:1">${list.length} ${list.length==1?'scadenza':'scadenze'} · residuo ${fm(sm(list))} €</b><button class="sec sm" style="flex:none" onclick="sdXls()">Excel</button><button class="sec sm" style="flex:none" onclick="sdPrint()">Stampa / PDF</button></div>
   <table><tr><th>Scadenza</th><th>Fornitore</th><th>Fattura</th><th style="text-align:right">Dovuto €</th><th style="text-align:right">Residuo €</th><th>Stato</th><th></th></tr>
-  ${list.map(r=>`<tr><td><input type="date" value="${r.f.scadenza||''}" style="padding:6px;width:auto" onchange="sdSc('${r.f.id}',this.value)"></td><td><b>${esc(r.f.fornitore)}</b></td><td>${esc(r.f.numero||'')}<div class="mu">${r.f.data.split('-').reverse().join('/')}${r.f.pagamento?' · <b>'+esc(r.f.pagamento)+'</b>':''}</div>${Array.isArray(r.f.rate)&&r.f.rate.length>1?'<div class="mu">'+r.f.rate.length+' rate: '+r.f.rate.map(x=>(x.ok?'✓ ':'')+x.sc.split('-').reverse().slice(0,2).join('/')+' '+fm(x.imp)).join(' · ')+'</div>':''}</td><td style="text-align:right">${fm(r.dov)}${r.f.ritenuta>0?'<div class="mu">rit. '+fm(r.f.ritenuta)+'</div>':''}</td><td style="text-align:right"><b>${fm(r.res)}</b>${r.pag>0&&r.res>0.005?'<div class="mu">pagati '+fm(r.pag)+'</div>':''}</td><td>${badge(r)}</td><td style="white-space:nowrap">${op(r)?`<button class="sm" onclick="pagaV('${r.f.id}')">Paga</button> <button class="sec sm" onclick="giaPag('${r.f.id}')">Già pagata</button>`:''}${r.f.xml_path||r.f.file_path?` <button class="sec sm" onclick="apriC('${esc(r.f.xml_path&&!r.f.file_path?'':r.f.file_path||'')}','${esc(r.f.xml_path||'')}')">Fattura</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">Nessuna fattura con questo filtro.</td></tr>'}</table></div>
+  ${list.map(r=>`<tr><td><input type="date" value="${r.f.scadenza||''}" style="padding:6px;width:auto" onchange="sdSc('${r.f.id}',this.value${r.f._n?','+r.f._i:''})"></td><td><b>${esc(r.f.fornitore)}</b></td><td>${esc(r.f.numero||'')}${r.f._n?' <b>· rata '+(r.f._i+1)+'/'+r.f._n+'</b>':''}<div class="mu">${r.f.data.split('-').reverse().join('/')}${r.f.pagamento?' · <b>'+esc(r.f.pagamento)+'</b>':''}</div></td><td style="text-align:right">${fm(r.dov)}${r.f.ritenuta>0&&!r.f._n?'<div class="mu">rit. '+fm(r.f.ritenuta)+'</div>':''}</td><td style="text-align:right"><b>${fm(r.res)}</b>${r.pag>0&&r.res>0.005?'<div class="mu">pagati '+fm(r.pag)+'</div>':''}</td><td>${badge(r)}</td><td style="white-space:nowrap">${op(r)?`<button class="sm" onclick="pagaV('${r.f.id}'${r.f._n?','+r.res.toFixed(2):''})">Paga</button> <button class="sec sm" onclick="${r.f._n?'giaPagR(\''+r.f.id+'\','+r.f._i+')':'giaPag(\''+r.f.id+'\')'}">Già pagata</button>`:''}${r.f.xml_path||r.f.file_path?` <button class="sec sm" onclick="apriC('${esc(r.f.xml_path&&!r.f.file_path?'':r.f.file_path||'')}','${esc(r.f.xml_path||'')}')">Fattura</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">Nessuna fattura con questo filtro.</td></tr>'}</table></div>
   <div class="card"><h2>Da pagare per mese di scadenza</h2><table>${Object.keys(mesi).sort().map(k=>`<tr><td>${esc(mn(k))}</td><td style="text-align:right"><b>${fm(mesi[k])} €</b></td></tr>`).join('')||'<tr><td class="mu">Niente da pagare.</td></tr>'}</table></div>`;
 }
 const bfN=f=>f.xml_path&&(!f.scadenza||!f.pagamento||('rate' in f&&f.rate==null));
@@ -546,10 +547,21 @@ async function giaPag(id){
   if(error)return alert('Non salvata: '+error.message);
   f.pagata=true;drawSD();
 }
-async function sdSc(id,v){
+async function sdSc(id,v,i){
+  const f=SD.f.find(x=>x.id==id);if(!f)return;
+  if(i!==undefined){const rt=f.rate.map((x,k)=>k==i?{...x,sc:v||x.sc}:x);const {error}=await sb.from('fatture').update({rate:rt}).eq('id',id);if(error)return alert('Non salvata: '+error.message);f.rate=rt;drawSD();return}
   const {error}=await sb.from('fatture').update({scadenza:v||null}).eq('id',id);
   if(error)return alert('Non salvata: '+error.message);
-  const f=SD.f.find(x=>x.id==id);if(f)f.scadenza=v||null;drawSD();
+  f.scadenza=v||null;drawSD();
+}
+async function giaPagR(id,i){
+  const f=SD.f.find(x=>x.id==id);if(!f)return;
+  if(!await conferma('Segnare come GIÀ PAGATA la rata '+(i+1)+' di '+f.rate.length+' della fattura n. '+(f.numero||'—')+' di '+f.fornitore+'? Non verrà registrato nessun bonifico.'))return;
+  const rt=f.rate.map((x,k)=>k==i?{...x,pg:true}:x),tutte=rt.every(x=>x.pg);
+  const o={rate:rt};if(tutte)o.pagata=true;
+  const {error}=await sb.from('fatture').update(o).eq('id',id);
+  if(error)return alert('Non salvata: '+error.message);
+  f.rate=rt;if(tutte)f.pagata=true;drawSD();
 }
 async function apriC(pdf,xml){
   const path=pdf||xml;if(!path)return;
@@ -557,7 +569,7 @@ async function apriC(pdf,xml){
   if(error)return alert('Non riesco ad aprire il file: '+error.message);
   window.open(data.signedUrl,'_blank');
 }
-function sdData(){const {list}=sdRows();return list.map(r=>[r.f.scadenza?r.f.scadenza.split('-').reverse().join('/'):'',r.f.fornitore,r.f.numero||'',r.f.data.split('-').reverse().join('/'),+r.dov.toFixed(2),+r.res.toFixed(2),r.f.pagamento||''])}
+function sdData(){const {list}=sdRows();return list.map(r=>[r.f.scadenza?r.f.scadenza.split('-').reverse().join('/'):'',r.f.fornitore,(r.f.numero||'')+(r.f._n?' rata '+(r.f._i+1)+'/'+r.f._n:''),r.f.data.split('-').reverse().join('/'),+r.dov.toFixed(2),+r.res.toFixed(2),r.f.pagamento||''])}
 async function sdXls(){
   const a=[['Scadenza','Fornitore','Fattura n.','Data fattura','Dovuto €','Residuo €','Pagamento'],...sdData()];
   try{await loadXlsx();const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),'Scadenziario');XLSX.writeFile(wb,'scadenziario_'+today()+'.xlsx')}
@@ -569,10 +581,10 @@ function sdPrint(){
   o.innerHTML=`<div style="max-width:900px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="window.print()">Salva PDF</button></div><div class="card"><h2>Scadenziario · ${fl}</h2><div class="mu">LMR LAB SRL · stampato il ${today().split('-').reverse().join('/')}${SD.q?' · ricerca: '+esc(SD.q):''}</div></div><div class="card"><table><tr><th>Scadenza</th><th>Fornitore</th><th>Fattura</th><th>Data</th><th style="text-align:right">Dovuto €</th><th style="text-align:right">Residuo €</th></tr>${d.map(r=>`<tr><td>${r[0]||'—'}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${r[3]}</td><td style="text-align:right">${fm(r[4])}</td><td style="text-align:right">${fm(r[5])}</td></tr>`).join('')}<tr><td colspan="5"><b>Totale residuo</b></td><td style="text-align:right"><b>${fm(tot)}</b></td></tr></table></div></div>`;
   const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o);
 }
-function pagaV(fid){
+function pagaV(fid,amt){
   const f0=SD.f.find(x=>x.id==fid);if(!f0)return;
   const cand=SD.f.map(f=>({f,...scInfo(f)})).filter(r=>r.f.fornitore==f0.fornitore&&r.res>0.005).sort((a,b)=>(a.f.scadenza||'9')>(b.f.scadenza||'9')?1:-1);
-  PG={d:today(),rif:'',note:'',fo:f0.fornitore,cand,sel:{[fid]:scInfo(f0).res.toFixed(2)}};
+  PG={d:today(),rif:'',note:'',fo:f0.fornitore,cand,sel:{[fid]:amt!==undefined?(+amt).toFixed(2):scInfo(f0).res.toFixed(2)}};
   const o=document.createElement('div');o.id='ov';o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
   o.innerHTML=`<div style="max-width:620px;margin:0 auto"><button class="sec sm" style="margin:0 0 12px" onclick="document.getElementById('ov').remove()">← Annulla</button>
   <div class="card"><h2>Registra pagamento</h2><div class="mu">Fornitore: <b>${esc(f0.fornitore)}</b></div>
