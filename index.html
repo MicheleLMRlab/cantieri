@@ -57,7 +57,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-03-25';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-03-27';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -112,8 +112,8 @@ const loginV=()=>`<h1>Gestionale LMRlab</h1><div class="mu" style="margin:-8px 0
 function tabsV(soc){
   if(me.ruolo=='amministrazione'){
     if(phone())return '';
-    const ic={scadenze:'📅',pagamenti:'💶'},lb={scadenze:'Scadenziario',pagamenti:'Pagamenti'};
-    return `<div class="tabs">${['scadenze','pagamenti'].map(k=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';msg='';render()"><span class="ti">${ic[k]}</span><span>${lb[k]}</span></button>`).join('')}</div>`;
+    const ic={fatture:'🧾',scadenze:'📅',pagamenti:'💶'},lb={fatture:'Fatture',scadenze:'Scadenziario',pagamenti:'Pagamenti'};
+    return `<div class="tabs">${['fatture','scadenze','pagamenti'].map(k=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';msg='';render()"><span class="ti">${ic[k]}</span><span>${lb[k]}</span></button>`).join('')}</div>`;
   }
   if(phone()){
     const km=tab=='ore'&&S.vista=='km',kmOk=soc||M.some(m=>m.attivo);
@@ -129,14 +129,15 @@ function render(){
   if(!me){app.innerHTML=loginV();return}
   if(tab!='scadenze')SD.f=null;
   const soc=me.ruolo=='socio',adm=me.ruolo=='amministrazione';
-  if(adm&&tab!='scadenze'&&tab!='pagamenti')tab='scadenze';
+  if(adm&&tab!='scadenze'&&tab!='pagamenti'&&tab!='fatture')tab='scadenze';
+  if(tab!='fatture')FA.d=null;
   if(phone()&&soc&&tab!='ore'&&tab!='cantieri'&&tab!='persone')tab='ore';
   app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':'Collaboratore'} · <b>${VLAB}</b></div></div><div class="row" style="flex:none;gap:6px;margin:0"><button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
   ${tabsV(soc)}
-  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='preventivi'?pvV():riepV()}${vistaF()}`;
+  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='preventivi'?pvV():riepV()}${vistaF()}`;
 }
 
 function oreV(soc){
@@ -478,6 +479,29 @@ async function archDel(t,id){
 const SCF={};
 function apriF(id){const f=SCF[id];if(!f)return;if(f.xml_path)return vediXml(f.xml_path);if(f.file_path)return apriC(f.file_path);alert('Per questa fattura non c\'è nessun file allegato.')}
 let SD={f:null,al:{},fl:'aperte',q:'',err:'',ld:0},PG=null,PD=null;
+let FA={d:null,c:{},q:'',s:'tutte',ld:0,err:''};
+async function loadFA(){
+  const [a,b]=await Promise.all([sb.from('fatture').select('*').eq('tipo','acquisto').order('data',{ascending:false}).limit(2000),sb.rpc('fatture_cantieri')]);
+  FA.err=a.error?a.error.message:'';FA.d=a.data||[];FA.c={};
+  if(b.error)FA.err=(FA.err?FA.err+' · ':'')+'Cantieri non disponibili: '+b.error.message+' (hai eseguito lo script SQL della tappa 15?)';
+  (b.data||[]).forEach(x=>{const l=FA.c[x.fattura_id]=FA.c[x.fattura_id]||[];if(!l.includes(x.cantiere))l.push(x.cantiere)});
+  if(tab=='fatture')render();
+}
+function fattAdmV(){
+  if(!FA.d){if(!FA.ld){FA.ld=1;loadFA().finally(()=>{FA.ld=0})}return '<div class="full card mu">Carico le fatture…</div>'}
+  setTimeout(drawFA,0);
+  return `<div class="full"><div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${[['tutte','Tutte'],['aperte','Da pagare'],['pagate','Pagate']].map(([k,l])=>`<button class="sm ${FA.s==k?'':'sec'}" style="flex:none" onclick="FA.s='${k}';render()">${l}</button>`).join('')}</div>
+  <input id="faq" placeholder="Cerca fornitore, numero fattura o cantiere" value="${esc(FA.q)}" oninput="FA.q=this.value;drawFA()"></div>
+  ${FA.err?`<div class="card er">Errore: ${esc(FA.err)}</div>`:''}<div id="fal"></div></div>`;
+}
+function drawFA(){
+  const el=document.getElementById('fal');if(!el||!FA.d)return;
+  const q=FA.q.trim().toLowerCase();
+  const d=FA.d.filter(f=>(FA.s=='tutte'||(FA.s=='pagate'?f.pagata:!f.pagata))&&(!q||((f.fornitore||'')+' '+(f.numero||'')+' '+(FA.c[f.id]||[]).join(' ')).toLowerCase().includes(q)));
+  const dm=s=>s?s.split('-').reverse().join('/'):'';
+  el.innerHTML=`<div class="card"><b>${d.length} ${d.length==1?'fattura':'fatture'}</b><table><tr><th>Data</th><th>Fornitore</th><th>Cantiere</th><th style="text-align:right">Imponibile €</th><th style="text-align:right">IVA €</th><th>Stato</th><th></th></tr>
+  ${d.map(f=>`<tr><td>${dm(f.data)}</td><td><b>${esc(f.fornitore)}</b><div class="mu">n. ${esc(f.numero||'—')}${f.pagamento?' · '+esc(f.pagamento):''}</div></td><td>${esc((FA.c[f.id]||[]).join(', ')||'—')}</td><td style="text-align:right">${fm(f.imponibile)}</td><td style="text-align:right">${f.regime=='ordinaria'?fm(f.iva):'<span class="mu">'+(f.regime=='reverse'?'reverse':'senza IVA')+'</span>'}</td><td>${f.pagata?'<span class="mu">Pagata</span>':f.scadenza?'scade '+dm(f.scadenza):'<span class="mu">—</span>'}</td><td>${f.xml_path||f.file_path?`<button class="sec sm" onclick="apriFat('${esc(f.xml_path||'')}','${esc(f.file_path||'')}')">Fattura</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">Nessuna fattura con questo filtro.</td></tr>'}</table></div>`;
+}
 const dovF=f=>(+f.imponibile||0)+(f.regime=='ordinaria'?(+f.iva||0):0)-(+f.ritenuta||0);
 const rtF=f=>Array.isArray(f.rate)?f.rate.filter(x=>x.pg).reduce((s,x)=>s+ +x.imp,0):0;
 function scInfo(f){const al=(SD.al[f.id]||0)+rtF(f),dov=dovF(f),res=f.pagata?0:Math.max(0,dov-al);return {dov,pag:f.pagata?dov:Math.min(al,dov),res}}
@@ -515,7 +539,7 @@ function drawSD(){
   el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">${kp('Scaduto',sc,1)}${kp('Entro 7 giorni',s7)}${kp('Entro 30 giorni',s30)}${kp('Senza scadenza',no)}${kp('Totale da pagare',ap)}</div>
   <div class="card"><div class="row" style="margin-bottom:8px;gap:6px"><b style="flex:1">${list.length} ${list.length==1?'scadenza':'scadenze'} · residuo ${fm(sm(list))} €</b><button class="sec sm" style="flex:none" onclick="sdXls()">Excel</button><button class="sec sm" style="flex:none" onclick="sdPrint()">Stampa / PDF</button></div>
   <table><tr><th>Scadenza</th><th>Fornitore</th><th>Fattura</th><th style="text-align:right">Dovuto €</th><th style="text-align:right">Residuo €</th><th>Stato</th><th></th></tr>
-  ${list.map(r=>`<tr><td><input type="date" value="${r.f.scadenza||''}" style="padding:6px;width:auto" onchange="sdSc('${r.f.id}',this.value${r.f._n?','+r.f._i:''})"></td><td><b>${esc(r.f.fornitore)}</b></td><td>${esc(r.f.numero||'')}${r.f._n?' <b>· rata '+(r.f._i+1)+'/'+r.f._n+'</b>':''}<div class="mu">${r.f.data.split('-').reverse().join('/')}${r.f.pagamento?' · <b>'+esc(r.f.pagamento)+'</b>':''}</div></td><td style="text-align:right">${fm(r.dov)}${r.f.ritenuta>0&&!r.f._n?'<div class="mu">rit. '+fm(r.f.ritenuta)+'</div>':''}</td><td style="text-align:right"><b>${fm(r.res)}</b>${r.pag>0&&r.res>0.005?'<div class="mu">pagati '+fm(r.pag)+'</div>':''}</td><td>${badge(r)}</td><td style="white-space:nowrap">${op(r)?`<button class="sm" onclick="pagaV('${r.f.id}'${r.f._n?','+r.res.toFixed(2):''})">Paga</button> <button class="sec sm" onclick="${r.f._n?'giaPagR(\''+r.f.id+'\','+r.f._i+')':'giaPag(\''+r.f.id+'\')'}">Già pagata</button>`:''}${r.f.xml_path||r.f.file_path?` <button class="sec sm" onclick="apriC('${esc(r.f.xml_path&&!r.f.file_path?'':r.f.file_path||'')}','${esc(r.f.xml_path||'')}')">Fattura</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">Nessuna fattura con questo filtro.</td></tr>'}</table></div>
+  ${list.map(r=>`<tr><td><input type="date" value="${r.f.scadenza||''}" style="padding:6px;width:auto" onchange="sdSc('${r.f.id}',this.value${r.f._n?','+r.f._i:''})"></td><td><b>${esc(r.f.fornitore)}</b></td><td>${esc(r.f.numero||'')}${r.f._n?' <b>· rata '+(r.f._i+1)+'/'+r.f._n+'</b>':''}<div class="mu">${r.f.data.split('-').reverse().join('/')}${r.f.pagamento?' · <b>'+esc(r.f.pagamento)+'</b>':''}</div></td><td style="text-align:right">${fm(r.dov)}${r.f.ritenuta>0&&!r.f._n?'<div class="mu">rit. '+fm(r.f.ritenuta)+'</div>':''}</td><td style="text-align:right"><b>${fm(r.res)}</b>${r.pag>0&&r.res>0.005?'<div class="mu">pagati '+fm(r.pag)+'</div>':''}</td><td>${badge(r)}</td><td style="white-space:nowrap">${op(r)?`<button class="sm" onclick="pagaV('${r.f.id}'${r.f._n?','+r.res.toFixed(2):''})">Paga</button> <button class="sec sm" onclick="${r.f._n?'giaPagR(\''+r.f.id+'\','+r.f._i+')':'giaPag(\''+r.f.id+'\')'}">Già pagata</button>`:''}${r.f.xml_path||r.f.file_path?` <button class="sec sm" onclick="apriFat('${esc(r.f.xml_path||'')}','${esc(r.f.file_path||'')}')">Fattura</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">Nessuna fattura con questo filtro.</td></tr>'}</table></div>
   <div class="card"><h2>Da pagare per mese di scadenza</h2><table>${Object.keys(mesi).sort().map(k=>`<tr><td>${esc(mn(k))}</td><td style="text-align:right"><b>${fm(mesi[k])} €</b></td></tr>`).join('')||'<tr><td class="mu">Niente da pagare.</td></tr>'}</table></div>`;
 }
 const bfN=f=>f.xml_path&&(!f.scadenza||!f.pagamento||('rate' in f&&f.rate==null));
@@ -563,6 +587,7 @@ async function giaPagR(id,i){
   if(error)return alert('Non salvata: '+error.message);
   f.rate=rt;if(tutte)f.pagata=true;drawSD();
 }
+function apriFat(xml,pdf){if(xml)return vediXml(xml);if(pdf)return apriC(pdf,'');alert('Per questa fattura non c\'è nessun file allegato.')}
 async function apriC(pdf,xml){
   const path=pdf||xml;if(!path)return;
   const {data,error}=await sb.storage.from('fatture').createSignedUrl(path,300);
