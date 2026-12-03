@@ -57,7 +57,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-03-24';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-03-25';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -675,7 +675,7 @@ function conferma(msg){
 function accV(){
   const rows=P.map(p=>`<div class="it"><div><b>${esc(p.nome)}</b> <span class="mu">· ${p.ruolo=='socio'?'Socio':p.ruolo=='amministrazione'?'Amministrazione':'Collaboratore'}${p.attivo?'':' · disattivato'}</span><div style="word-break:break-all">${esc(p.email||'')}</div></div><button class="sec sm" style="flex:none" onclick="cpy(this,'${esc(p.email||'').replace(/'/g,'')}')">Copia</button><button class="sec sm" style="flex:none" onclick="newPw('${p.id}')">Nuova password</button></div>`).join('');
   const N=S.nuovo?`<div class="card" style="border:2px solid var(--ac)"><h2>Persona creata ✓</h2><p class="mu">Dai a ${esc(S.nuovo.nome)} questi dati di accesso (la password non si potrà più rivedere):</p><div style="word-break:break-all"><b>Email:</b> ${esc(S.nuovo.email)}<br><b>Password:</b> ${esc(S.nuovo.pw)}</div><button onclick="cpy(this,'Email: ${esc(S.nuovo.email)}  Password: ${esc(S.nuovo.pw)}')">Copia email e password</button></div>`:'';
-  const F=`<div class="card"><h2>Nuova persona</h2><label>Nome</label><input value="${esc(AC.n)}" oninput="AC.n=this.value" placeholder="Es. Mario Rossi"><label>Email (facoltativa)</label><input type="email" value="${esc(AC.e)}" oninput="AC.e=this.value" placeholder="Se vuota la creo io: mario.rossi@lmrlab.it"><label>Password (almeno 6 caratteri)</label><input value="${esc(AC.p)}" oninput="AC.p=this.value"><label>Ruolo</label><select onchange="AC.r=this.value"><option value="operaio" ${AC.r=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${AC.r=='socio'?'selected':''}>Socio</option></select><button onclick="creaU()">Crea persona</button></div>`;
+  const F=`<div class="card"><h2>Nuova persona</h2><label>Nome</label><input value="${esc(AC.n)}" oninput="AC.n=this.value" placeholder="Es. Mario Rossi"><label>Email (facoltativa)</label><input type="email" value="${esc(AC.e)}" oninput="AC.e=this.value" placeholder="Se vuota la creo io: mario.rossi@lmrlab.it"><label>Password (almeno 6 caratteri)</label><input value="${esc(AC.p)}" oninput="AC.p=this.value"><label>Ruolo</label><select onchange="AC.r=this.value"><option value="operaio" ${AC.r=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${AC.r=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${AC.r=='amministrazione'?'selected':''}>Amministrazione</option></select><button onclick="creaU()">Crea persona</button></div>`;
   return N+F+`<div class="card"><h2>Accessi</h2><p class="mu">Nome e email con cui ogni persona entra nell'app. La password non si può vedere, perché viene salvata cifrata: se serve, con «Nuova password» ne imposti una nuova.</p>${rows||'<div class="mu">Nessuna persona.</div>'}</div>`;
 }
 const cpy=(b,v)=>{(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>{b.textContent='Copiata ✓'}).catch(()=>{b.textContent='Copia a mano'})};
@@ -697,8 +697,12 @@ async function creaU(){
   const email=(AC.e.trim()||slug(nome)+'@lmrlab.it').toLowerCase();
   if(pw.length<6)return say('La password deve avere almeno 6 caratteri');
   say('Creo la persona…');
-  const er=await admU({azione:'crea',nome,email,password:pw,ruolo:AC.r});
+  const amm=AC.r=='amministrazione';
+  const er=await admU({azione:'crea',nome,email,password:pw,ruolo:amm?'operaio':AC.r});
   if(er){S.nuovo=null;return say('Errore: '+er)}
+  if(amm){const {data:pr}=await sb.from('profiles').select('id').eq('email',email).maybeSingle();
+    const {error:e3}=pr?await sb.from('profiles').update({ruolo:'amministrazione'}).eq('id',pr.id):{error:{message:'persona non trovata'}};
+    if(e3)return say('Persona creata come Collaboratore, ma non riesco a farla Amministrazione: '+e3.message)}
   S.nuovo={nome,email,pw};AC={n:'',e:'',p:'',r:'operaio'};
   await boot();
 }
