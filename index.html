@@ -57,7 +57,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-04-31';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-04-32';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -893,7 +893,21 @@ const pvR2=n=>Math.round((+n||0)*100)/100;
 const pvFmtQ=n=>String(Math.round((+n||0)*1000)/1000).replace('.',',');
 function pvMis(t){const ls=String(t||'').split(/[\n;]+/).map(x=>x.trim()).filter(Boolean);let sum=0;for(const l of ls){const e=l.replace(/[x×]/gi,'*').replace(/,/g,'.');if(!/^[\d+\-*/().\s]+$/.test(e))return null;try{const v=Function('"use strict";return ('+e+')')();if(!isFinite(v))return null;sum+=v}catch(x){return null}}return Math.round(sum*1000)/1000}
 const PVSTV={normale:'Normale',da_quotare:'Da quotare',escluso:'Escluso'};
-const PVCAP0=['05. Cartongessi e Controsoffitti','08. Pavimenti e rivestimenti','09. Serramenti','13. Idrico sanitario','16. Tinteggiature e Finiture'];
+const PVCAP0=['Cartongessi e Controsoffitti','Pavimenti e rivestimenti','Serramenti','Idrico sanitario','Tinteggiature e Finiture'];
+const pvCn=s=>String(s||'').replace(/^\s*\d+\s*[.)\-–:]+\s*/,'').trim();
+function pvNums(){
+  const D=PV.D,m={};
+  [null,...D.i.map(i=>i.id)].forEach((sid,k)=>{
+    const pre=k?'I'+k+'/':'',caps=[],cnt={};
+    pvS(D.f.filter(f=>(f.integrazione_id||null)==sid)).forEach(f=>{
+      const c=pvCn(f.capitolo);if(!c){m[f.id]={c:'',s:''};return}
+      let i=caps.indexOf(c);if(i<0){caps.push(c);i=caps.length-1}
+      cnt[c]=(cnt[c]||0)+1;const n=pre+String(i+1).padStart(2,'0');
+      m[f.id]={c:n,s:n+'.'+cnt[c]};
+    });
+  });
+  return m;
+}
 function pvCalcR(r,off){
   const q=r.metodo=='corpo'?1:(+r.quantita||0),o=r.offerta_id?(off||[]).find(x=>x.id==r.offerta_id):null,uo=!!(o&&o.importo!=null);
   if(r.stato_voce&&r.stato_voce!='normale')return {q,costo:0,prezzo:0,m:0,off:uo,ex:r.stato_voce};
@@ -933,7 +947,7 @@ async function loadPV(){
   const I=b.data||[],F=c.data||[],R=d.data||[],O=e.data||[],fi={},ii={};
   F.forEach(f=>fi[f.id]=f);I.forEach(i=>ii[i.id]=i);
   const byP={};R.forEach(r=>{const f=fi[r.fase_id];if(f)(byP[f.preventivo_id]=byP[f.preventivo_id]||[]).push(r)});
-  PV.cap=[...new Set([...PVCAP0,...F.map(f=>(f.capitolo||'').trim()).filter(Boolean)])].sort();PV.sub=[...new Set(F.map(f=>(f.nome||'').trim()).filter(Boolean))].sort();
+  PV.cap=[...new Set([...PVCAP0,...F.map(f=>pvCn(f.capitolo)).filter(Boolean)])].sort();PV.sub=[...new Set(F.map(f=>(f.nome||'').trim()).filter(Boolean))].sort();
   PV.all=(a.data||[]).map(p=>{
     const off=O.filter(o=>o.preventivo_id==p.id);let c2=0,pr=0;
     (byP[p.id]||[]).forEach(r=>{const f=fi[r.fase_id],ig=f.integrazione_id?ii[f.integrazione_id]:null;if(ig&&ig.stato!='accettata')return;const x=pvCalcR(r,off);c2+=x.costo;pr+=x.prezzo});
@@ -1008,8 +1022,8 @@ function pvRow(r,num){
   <td style="white-space:nowrap"><button class="sec sm" onclick="pvMv('r','${r.id}',-1)">▲</button> <button class="sec sm" onclick="pvMv('r','${r.id}',1)">▼</button> <button class="sec sm" style="color:#c0392b" onclick="pvDelR('${r.id}')">✕</button></td></tr>`;
 }
 function pvFase(f,nm){
-  const rows=pvS(PV.D.r.filter(r=>r.fase_id==f.id));
-  return `<div style="border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px"><div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap"><input list="pvcap" value="${esc(f.capitolo||'')}" placeholder="Capitolo (es. 05. Cartongessi e Controsoffitti)" style="min-width:330px" onchange="pvFc('${f.id}','capitolo',this)"><input list="pvsub" value="${esc(f.nome)}" placeholder="Sottocapitolo" style="font-weight:600;min-width:200px" onchange="pvFc('${f.id}','nome',this)"><span id="fs${f.id}" style="flex:none;white-space:nowrap">${pvSumH(pvSum(rows))}</span><button class="sec sm" style="flex:none" onclick="pvMv('f','${f.id}',-1)">▲</button><button class="sec sm" style="flex:none" onclick="pvMv('f','${f.id}',1)">▼</button><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDelF('${f.id}')">Elimina</button></div>
+  const rows=pvS(PV.D.r.filter(r=>r.fase_id==f.id)),NN=pvNums()[f.id]||{c:'',s:''};
+  return `<div style="border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px"><div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap">${NN.c?`<b style="flex:none;color:var(--ac)" title="Numero capitolo, automatico">${NN.c}</b>`:''}<input list="pvcap" value="${esc(pvCn(f.capitolo))}" placeholder="Capitolo (es. Cartongessi e Controsoffitti)" style="min-width:330px" onchange="pvFc('${f.id}','capitolo',this)">${NN.s?`<b style="flex:none;color:var(--ac)" title="Numero sottocapitolo, automatico">${NN.s}</b>`:''}<input list="pvsub" value="${esc(f.nome)}" placeholder="Sottocapitolo" style="font-weight:600;min-width:200px" onchange="pvFc('${f.id}','nome',this)"><span id="fs${f.id}" style="flex:none;white-space:nowrap">${pvSumH(pvSum(rows))}</span><button class="sec sm" style="flex:none" onclick="pvMv('f','${f.id}',-1)">▲</button><button class="sec sm" style="flex:none" onclick="pvMv('f','${f.id}',1)">▼</button><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDelF('${f.id}')">Elimina</button></div>
   <div style="overflow-x:auto"><table class="pvt"><tr><th>Voce</th><th>U.M.</th><th>Metodo</th><th>Q.tà</th><th>Costo unit. €</th><th>Prezzo unit. €</th><th class="n">Costo €</th><th class="n">Prezzo €</th><th class="n">Margine</th><th></th></tr>${rows.map(r=>pvRow(r,nm[r.id])).join('')}</table></div>
   <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="sec sm" style="flex:none" onclick="pvAddR('${f.id}')">+ Voce vuota</button><input list="pvsg" placeholder="…oppure cerca una voce già usata" style="min-width:260px" onchange="pvAddFrom('${f.id}',this)"></div></div>`;
 }
@@ -1227,16 +1241,17 @@ function pvStampa(cli){
   };
   const subRow=(lab,t,big)=>cli?`<tr>${td('<b>'+lab+'</b>','left','border-top:1px solid #999')}${td('','right','border-top:1px solid #999')}${uni?td('','right','border-top:1px solid #999'):''}${td('<b>'+fm(t.p)+'</b>','right','border-top:1px solid #999;white-space:nowrap')}</tr>`:`<tr>${td('<b>'+lab+'</b>','left','border-top:1px solid #999')}${td('','right','border-top:1px solid #999')}${td('<b>'+fm(t.c)+'</b>','right','border-top:1px solid #999')}${td('<b>'+fm(t.p)+'</b>','right','border-top:1px solid #999')}${td('<b>'+fm(t.p-t.c)+' · '+pvPc(t.p-t.c,t.p)+'</b>','right','border-top:1px solid #999')}</tr>`;
   const band=(t,sz)=>`<tr><td colspan="${NC}" style="padding:8px 6px 4px;font-weight:700;font-size:${sz||14}px;border-top:2px solid #333">${esc(t)}</td></tr>`;
+  const nums=pvNums();
   const section=(sid,titolo)=>{
     const fs=pvS(D.f.filter(f=>(f.integrazione_id||null)==sid));if(!fs.length)return '';
     let h='',cap=null;const capTot={};
     const flush=()=>{if(cap!==null&&par&&cap!==''){h+=subRow('Totale '+cap,capTot[cap])}};
     if(titolo)h+=`<tr><td colspan="${NC}" style="padding:14px 6px 4px;font-weight:700;font-size:15px;background:#f1f1ee">${esc(titolo)}</td></tr>`;
     fs.forEach(f=>{
-      const c=(f.capitolo||'').trim(),rows=pvS(D.r.filter(r=>r.fase_id==f.id)),t=pvSum(rows,off);
-      if(c!==cap){flush();cap=c;capTot[c]=capTot[c]||{c:0,p:0};if(c)h+=band(c)}
+      const c=pvCn(f.capitolo),NN=nums[f.id]||{c:'',s:''},rows=pvS(D.r.filter(r=>r.fase_id==f.id)),t=pvSum(rows,off);
+      if(c!==cap){flush();cap=c;capTot[c]=capTot[c]||{c:0,p:0};if(c)h+=band(NN.c+' · '+c)}
       capTot[c].c=pvR2(capTot[c].c+t.c);capTot[c].p=pvR2(capTot[c].p+t.p);
-      h+=`<tr><td colspan="${NC}" style="padding:6px 6px 2px;font-weight:600;font-size:13px;color:#333">${esc(f.nome)}</td></tr>`+rows.map(voce).join('');
+      h+=`<tr><td colspan="${NC}" style="padding:6px 6px 2px;font-weight:600;font-size:13px;color:#333">${esc((NN.s?NN.s+'  ':'')+f.nome)}</td></tr>`+rows.map(voce).join('');
       if(par)h+=subRow('Totale '+f.nome,t);
     });
     flush();return h;
@@ -1245,8 +1260,8 @@ function pvStampa(cli){
   const body=section(null,null)+igs.map(i=>section(i.id,'Integrazione: '+i.titolo+' ('+(i.stato=='accettata'?'accettata':i.stato=='inviata'?'proposta':'bozza')+')')).join('');
   const inAtt=cli?igs.filter(i=>i.stato=='inviata').reduce((s,i)=>s+pvSum(D.r.filter(r=>D.f.some(f=>f.id==r.fase_id&&f.integrazione_id==i.id)),off).p,0):0;
   const nonQ=D.r.some(r=>r.stato_voce=='da_quotare'),esc2=D.r.some(r=>r.stato_voce=='escluso');
-  const capSum=(()=>{if(!par)return '';const m={},ordc=[];D.f.filter(f=>{const i=f.integrazione_id?D.i.find(x=>x.id==f.integrazione_id):null;return !i||i.stato=='accettata'}).forEach(f=>{const c=(f.capitolo||'').trim()||'(senza capitolo)';if(!m[c]){m[c]={c:0,p:0};ordc.push(c)}const t=pvSum(D.r.filter(r=>r.fase_id==f.id),off);m[c].c=pvR2(m[c].c+t.c);m[c].p=pvR2(m[c].p+t.p)});if(ordc.length<2)return '';
-    return `<div style="margin-top:22px;break-inside:avoid"><div style="font-weight:700;margin-bottom:4px">Riepilogo per capitolo</div><table style="width:100%;border-collapse:collapse"><tr>${th('Capitolo')}${cli?'':th('Costo €','right')}${th(cli?'Importo €':'Prezzo €','right')}</tr>${ordc.map(c=>'<tr>'+td(esc(c))+(cli?'':td(fm(m[c].c),'right'))+td(fm(m[c].p),'right')+'</tr>').join('')}</table></div>`})();
+  const capSum=(()=>{if(!par)return '';const m={},ordc=[];D.f.filter(f=>{const i=f.integrazione_id?D.i.find(x=>x.id==f.integrazione_id):null;return !i||i.stato=='accettata'}).forEach(f=>{const c=pvCn(f.capitolo)||'(senza capitolo)';if(!m[c]){m[c]={c:0,p:0,n:(nums[f.id]||{}).c||''};ordc.push(c)}const t=pvSum(D.r.filter(r=>r.fase_id==f.id),off);m[c].c=pvR2(m[c].c+t.c);m[c].p=pvR2(m[c].p+t.p)});if(ordc.length<2)return '';
+    return `<div style="margin-top:22px;break-inside:avoid"><div style="font-weight:700;margin-bottom:4px">Riepilogo per capitolo</div><table style="width:100%;border-collapse:collapse"><tr>${th('Capitolo')}${cli?'':th('Costo €','right')}${th(cli?'Importo €':'Prezzo €','right')}</tr>${ordc.map(c=>'<tr>'+td(esc((m[c].n?m[c].n+' · ':'')+c))+(cli?'':td(fm(m[c].c),'right'))+td(fm(m[c].p),'right')+'</tr>').join('')}</table></div>`})();
   const row=(l,v,b)=>`<tr><td style="padding:3px 8px;${b?'font-weight:700;border-top:1px solid #333':''}">${l}</td><td style="text-align:right;padding:3px 8px;white-space:nowrap;${b?'font-weight:700;border-top:1px solid #333':''}">${v}</td></tr>`;
   const valid=(()=>{const d=new Date(p.data);d.setDate(d.getDate()+(+p.validita_giorni||0));return d.toISOString().slice(0,10)})();
   const html=`<div style="max-width:800px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px;gap:8px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF / Stampa</button></div>
