@@ -57,7 +57,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-03-27';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-04-28';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -478,7 +478,7 @@ async function archDel(t,id){
 // ===== SCADENZIARIO E PAGAMENTI =====
 const SCF={};
 function apriF(id){const f=SCF[id];if(!f)return;if(f.xml_path)return vediXml(f.xml_path);if(f.file_path)return apriC(f.file_path);alert('Per questa fattura non c\'è nessun file allegato.')}
-let SD={f:null,al:{},fl:'aperte',q:'',err:'',ld:0},PG=null,PD=null;
+let SD={f:null,v:'acquisto',al:{},fl:'aperte',q:'',err:'',ld:0},PG=null,PD=null;
 let FA={d:null,c:{},q:'',s:'tutte',ld:0,err:''};
 async function loadFA(){
   const [a,b]=await Promise.all([sb.from('fatture').select('*').eq('tipo','acquisto').order('data',{ascending:false}).limit(2000),sb.rpc('fatture_cantieri')]);
@@ -506,7 +506,7 @@ const dovF=f=>(+f.imponibile||0)+(f.regime=='ordinaria'?(+f.iva||0):0)-(+f.riten
 const rtF=f=>Array.isArray(f.rate)?f.rate.filter(x=>x.pg).reduce((s,x)=>s+ +x.imp,0):0;
 function scInfo(f){const al=(SD.al[f.id]||0)+rtF(f),dov=dovF(f),res=f.pagata?0:Math.max(0,dov-al);return {dov,pag:f.pagata?dov:Math.min(al,dov),res}}
 async function loadSD(){
-  const [a,b]=await Promise.all([sb.from('fatture').select('*').eq('tipo','acquisto').limit(5000),sb.from('pagamenti_fatture').select('fattura_id,importo').limit(20000)]);
+  const [a,b]=await Promise.all([sb.from('fatture').select('*').in('tipo',me.ruolo=='socio'?['acquisto','emessa']:['acquisto']).limit(5000),sb.from('pagamenti_fatture').select('fattura_id,importo').limit(20000)]);
   SD.err=a.error?a.error.message:(b.error?b.error.message:'');SD.f=a.data||[];SD.al={};
   (b.data||[]).forEach(x=>{SD.al[x.fattura_id]=(SD.al[x.fattura_id]||0)+ +x.importo});
   if(tab=='scadenze')render();
@@ -514,14 +514,14 @@ async function loadSD(){
 function scadV(){
   if(!SD.f){if(!SD.ld){SD.ld=1;loadSD().finally(()=>{SD.ld=0})}return '<div class="full card mu">Carico lo scadenziario…</div>'}
   setTimeout(drawSD,0);
-  const fl=[['aperte','Da pagare'],['scadute','Scadute'],['7','Entro 7 giorni'],['30','Entro 30 giorni'],['senza','Senza scadenza'],['pagate','Pagate'],['tutte','Tutte']];
-  return `<div class="full"><div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${fl.map(([k,l])=>`<button class="sm ${SD.fl==k?'':'sec'}" style="flex:none;white-space:nowrap" onclick="SD.fl='${k}';render()">${l}</button>`).join('')}</div>
-  <input id="sq" placeholder="Cerca fornitore o numero fattura" value="${esc(SD.q)}" oninput="SD.q=this.value;drawSD()">${me.ruolo=='socio'&&SD.f.some(bfN)?`<button class="sec sm" id="bfb" style="margin-top:8px" onclick="sdBackfill()">Completa da XML scadenze e modalità di pagamento (${SD.f.filter(bfN).length} fatture)</button>`:''}</div>
+  const em=SD.v=='emessa',fl=[['aperte',em?'Da incassare':'Da pagare'],['scadute','Scadute'],['7','Entro 7 giorni'],['30','Entro 30 giorni'],['senza','Senza scadenza'],['pagate',em?'Incassate':'Pagate'],['tutte','Tutte']];
+  return `<div class="full"><div class="card">${me.ruolo=='socio'?`<div class="row" style="gap:6px;margin-bottom:10px"><button style="margin:0" class="${em?'sec':''}" onclick="SD.v='acquisto';SD.fl='aperte';render()">Da pagare · fornitori</button><button style="margin:0" class="${em?'':'sec'}" onclick="SD.v='emessa';SD.fl='aperte';render()">Da incassare · clienti</button></div>`:''}<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${fl.map(([k,l])=>`<button class="sm ${SD.fl==k?'':'sec'}" style="flex:none;white-space:nowrap" onclick="SD.fl='${k}';render()">${l}</button>`).join('')}</div>
+  <input id="sq" placeholder="${em?'Cerca cliente o numero fattura':'Cerca fornitore o numero fattura'}" value="${esc(SD.q)}" oninput="SD.q=this.value;drawSD()">${me.ruolo=='socio'&&SD.f.some(bfN)?`<button class="sec sm" id="bfb" style="margin-top:8px" onclick="sdBackfill()">Completa da XML scadenze e modalità di pagamento (${SD.f.filter(bfN).length} fatture)</button>`:''}</div>
   ${SD.err?`<div class="card er">Errore: ${esc(SD.err)}</div>`:''}<div id="sl"></div></div>`;
 }
 function sdRows(){
   const t=today(),d7=dAgo(-7),d30=dAgo(-30),q=SD.q.trim().toLowerCase();
-  const all0=[];SD.f.forEach(f=>{const rt=f.rate;if(Array.isArray(rt)&&rt.length>1){let pool=f.pagata?0:(SD.al[f.id]||0);rt.forEach((x,i)=>{const imp=+x.imp||0,take=x.pg||f.pagata?0:Math.min(imp,pool);pool-=take;const pag=x.pg||f.pagata?imp:take;all0.push({f:{...f,scadenza:x.sc,_i:i,_n:rt.length},dov:imp,pag,res:Math.max(0,+(imp-pag).toFixed(2))})})}else all0.push({f,...scInfo(f)})});
+  const all0=[];SD.f.filter(f=>(f.tipo||'acquisto')==SD.v).forEach(f=>{const rt=f.rate;if(Array.isArray(rt)&&rt.length>1){let pool=f.pagata?0:(SD.al[f.id]||0);rt.forEach((x,i)=>{const imp=+x.imp||0,take=x.pg||f.pagata?0:Math.min(imp,pool);pool-=take;const pag=x.pg||f.pagata?imp:take;all0.push({f:{...f,scadenza:x.sc,_i:i,_n:rt.length},dov:imp,pag,res:Math.max(0,+(imp-pag).toFixed(2))})})}else all0.push({f,...scInfo(f)})});
   const all=all0.filter(r=>!q||((r.f.fornitore||'')+' '+(r.f.numero||'')).toLowerCase().includes(q));
   const op=r=>r.res>0.005;
   const cat={aperte:r=>op(r),scadute:r=>op(r)&&r.f.scadenza&&r.f.scadenza<t,'7':r=>op(r)&&r.f.scadenza&&r.f.scadenza>=t&&r.f.scadenza<=d7,'30':r=>op(r)&&r.f.scadenza&&r.f.scadenza>=t&&r.f.scadenza<=d30,senza:r=>op(r)&&!r.f.scadenza,pagate:r=>!op(r),tutte:()=>true}[SD.fl]||(()=>true);
@@ -536,11 +536,11 @@ function drawSD(){
   const mesi={};ap.forEach(r=>{const k=r.f.scadenza?r.f.scadenza.slice(0,7):'senza';mesi[k]=(mesi[k]||0)+r.res});
   const mn=k=>k=='senza'?'Senza scadenza':new Date(k+'-15').toLocaleDateString('it-IT',{month:'long',year:'numeric'});
   const badge=r=>{if(!op(r))return '<span class="mu">Pagata</span>';if(!r.f.scadenza)return '<span class="mu">—</span>';const g=Math.round((new Date(r.f.scadenza)-new Date(t))/864e5);return g<0?`<b class="er">Scaduta da ${-g} gg</b>`:g==0?'<b class="er">Scade oggi</b>':g<=7?`<b style="color:#b26a00">Tra ${g} gg</b>`:`<span class="mu">Tra ${g} gg</span>`};
-  el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">${kp('Scaduto',sc,1)}${kp('Entro 7 giorni',s7)}${kp('Entro 30 giorni',s30)}${kp('Senza scadenza',no)}${kp('Totale da pagare',ap)}</div>
+  el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">${kp('Scaduto',sc,1)}${kp('Entro 7 giorni',s7)}${kp('Entro 30 giorni',s30)}${kp('Senza scadenza',no)}${kp(SD.v=='emessa'?'Totale da incassare':'Totale da pagare',ap)}</div>
   <div class="card"><div class="row" style="margin-bottom:8px;gap:6px"><b style="flex:1">${list.length} ${list.length==1?'scadenza':'scadenze'} · residuo ${fm(sm(list))} €</b><button class="sec sm" style="flex:none" onclick="sdXls()">Excel</button><button class="sec sm" style="flex:none" onclick="sdPrint()">Stampa / PDF</button></div>
-  <table><tr><th>Scadenza</th><th>Fornitore</th><th>Fattura</th><th style="text-align:right">Dovuto €</th><th style="text-align:right">Residuo €</th><th>Stato</th><th></th></tr>
-  ${list.map(r=>`<tr><td><input type="date" value="${r.f.scadenza||''}" style="padding:6px;width:auto" onchange="sdSc('${r.f.id}',this.value${r.f._n?','+r.f._i:''})"></td><td><b>${esc(r.f.fornitore)}</b></td><td>${esc(r.f.numero||'')}${r.f._n?' <b>· rata '+(r.f._i+1)+'/'+r.f._n+'</b>':''}<div class="mu">${r.f.data.split('-').reverse().join('/')}${r.f.pagamento?' · <b>'+esc(r.f.pagamento)+'</b>':''}</div></td><td style="text-align:right">${fm(r.dov)}${r.f.ritenuta>0&&!r.f._n?'<div class="mu">rit. '+fm(r.f.ritenuta)+'</div>':''}</td><td style="text-align:right"><b>${fm(r.res)}</b>${r.pag>0&&r.res>0.005?'<div class="mu">pagati '+fm(r.pag)+'</div>':''}</td><td>${badge(r)}</td><td style="white-space:nowrap">${op(r)?`<button class="sm" onclick="pagaV('${r.f.id}'${r.f._n?','+r.res.toFixed(2):''})">Paga</button> <button class="sec sm" onclick="${r.f._n?'giaPagR(\''+r.f.id+'\','+r.f._i+')':'giaPag(\''+r.f.id+'\')'}">Già pagata</button>`:''}${r.f.xml_path||r.f.file_path?` <button class="sec sm" onclick="apriFat('${esc(r.f.xml_path||'')}','${esc(r.f.file_path||'')}')">Fattura</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">Nessuna fattura con questo filtro.</td></tr>'}</table></div>
-  <div class="card"><h2>Da pagare per mese di scadenza</h2><table>${Object.keys(mesi).sort().map(k=>`<tr><td>${esc(mn(k))}</td><td style="text-align:right"><b>${fm(mesi[k])} €</b></td></tr>`).join('')||'<tr><td class="mu">Niente da pagare.</td></tr>'}</table></div>`;
+  <table><tr><th>Scadenza</th><th>${SD.v=='emessa'?'Cliente':'Fornitore'}</th><th>Fattura</th><th style="text-align:right">Dovuto €</th><th style="text-align:right">Residuo €</th><th>Stato</th><th></th></tr>
+  ${list.map(r=>`<tr><td><input type="date" value="${r.f.scadenza||''}" style="padding:6px;width:auto" onchange="sdSc('${r.f.id}',this.value${r.f._n?','+r.f._i:''})"></td><td><b>${esc(r.f.fornitore)}</b></td><td>${esc(r.f.numero||'')}${r.f._n?' <b>· rata '+(r.f._i+1)+'/'+r.f._n+'</b>':''}<div class="mu">${r.f.data.split('-').reverse().join('/')}${r.f.pagamento?' · <b>'+esc(r.f.pagamento)+'</b>':''}</div></td><td style="text-align:right">${fm(r.dov)}${r.f.ritenuta>0&&!r.f._n?'<div class="mu">rit. '+fm(r.f.ritenuta)+'</div>':''}</td><td style="text-align:right"><b>${fm(r.res)}</b>${r.pag>0&&r.res>0.005?'<div class="mu">pagati '+fm(r.pag)+'</div>':''}</td><td>${badge(r)}</td><td style="white-space:nowrap">${op(r)?`<button class="sm" onclick="pagaV('${r.f.id}'${r.f._n?','+r.res.toFixed(2):''})">${r.f.tipo=='emessa'?'Incassa':'Paga'}</button> <button class="sec sm" onclick="${r.f._n?'giaPagR(\''+r.f.id+'\','+r.f._i+')':'giaPag(\''+r.f.id+'\')'}">${r.f.tipo=='emessa'?'Già incassata':'Già pagata'}</button>`:''}${r.f.xml_path||r.f.file_path?` <button class="sec sm" onclick="apriFat('${esc(r.f.xml_path||'')}','${esc(r.f.file_path||'')}')">Fattura</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">Nessuna fattura con questo filtro.</td></tr>'}</table></div>
+  <div class="card"><h2>${SD.v=='emessa'?'Da incassare':'Da pagare'} per mese di scadenza</h2><table>${Object.keys(mesi).sort().map(k=>`<tr><td>${esc(mn(k))}</td><td style="text-align:right"><b>${fm(mesi[k])} €</b></td></tr>`).join('')||'<tr><td class="mu">Niente da pagare.</td></tr>'}</table></div>`;
 }
 const bfN=f=>f.xml_path&&(!f.scadenza||!f.pagamento||('rate' in f&&f.rate==null));
 async function sdBackfill(){
@@ -566,7 +566,7 @@ async function sdBackfill(){
 }
 async function giaPag(id){
   const f=SD.f.find(x=>x.id==id);if(!f)return;
-  if(!await conferma('Segnare come GIÀ PAGATA la fattura n. '+(f.numero||'—')+' di '+f.fornitore+'? Non verrà registrato nessun bonifico.'))return;
+  if(!await conferma('Segnare come GIÀ '+(f.tipo=='emessa'?'INCASSATA':'PAGATA')+' la fattura n. '+(f.numero||'—')+' di '+f.fornitore+'? Non verrà registrato nessun '+(f.tipo=='emessa'?'incasso':'bonifico')+'.'))return;
   const {error}=await sb.from('fatture').update({pagata:true}).eq('id',id);
   if(error)return alert('Non salvata: '+error.message);
   f.pagata=true;drawSD();
@@ -580,7 +580,7 @@ async function sdSc(id,v,i){
 }
 async function giaPagR(id,i){
   const f=SD.f.find(x=>x.id==id);if(!f)return;
-  if(!await conferma('Segnare come GIÀ PAGATA la rata '+(i+1)+' di '+f.rate.length+' della fattura n. '+(f.numero||'—')+' di '+f.fornitore+'? Non verrà registrato nessun bonifico.'))return;
+  if(!await conferma('Segnare come GIÀ '+(f.tipo=='emessa'?'INCASSATA':'PAGATA')+' la rata '+(i+1)+' di '+f.rate.length+' della fattura n. '+(f.numero||'—')+' di '+f.fornitore+'? Non verrà registrato nessun '+(f.tipo=='emessa'?'incasso':'bonifico')+'.'))return;
   const rt=f.rate.map((x,k)=>k==i?{...x,pg:true}:x),tutte=rt.every(x=>x.pg);
   const o={rate:rt};if(tutte)o.pagata=true;
   const {error}=await sb.from('fatture').update(o).eq('id',id);
@@ -603,23 +603,23 @@ async function sdXls(){
 function sdPrint(){
   const d=sdData(),tot=d.reduce((s,r)=>s+r[5],0),fl={aperte:'Da pagare',scadute:'Scadute','7':'Entro 7 giorni','30':'Entro 30 giorni',senza:'Senza scadenza',pagate:'Pagate',tutte:'Tutte'}[SD.fl];
   const o=document.createElement('div');o.id='ov';o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
-  o.innerHTML=`<div style="max-width:900px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="window.print()">Salva PDF</button></div><div class="card"><h2>Scadenziario · ${fl}</h2><div class="mu">LMR LAB SRL · stampato il ${today().split('-').reverse().join('/')}${SD.q?' · ricerca: '+esc(SD.q):''}</div></div><div class="card"><table><tr><th>Scadenza</th><th>Fornitore</th><th>Fattura</th><th>Data</th><th style="text-align:right">Dovuto €</th><th style="text-align:right">Residuo €</th></tr>${d.map(r=>`<tr><td>${r[0]||'—'}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${r[3]}</td><td style="text-align:right">${fm(r[4])}</td><td style="text-align:right">${fm(r[5])}</td></tr>`).join('')}<tr><td colspan="5"><b>Totale residuo</b></td><td style="text-align:right"><b>${fm(tot)}</b></td></tr></table></div></div>`;
+  o.innerHTML=`<div style="max-width:900px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="window.print()">Salva PDF</button></div><div class="card"><h2>Scadenziario${SD.v=='emessa'?' clienti':''} · ${fl}</h2><div class="mu">LMR LAB SRL · stampato il ${today().split('-').reverse().join('/')}${SD.q?' · ricerca: '+esc(SD.q):''}</div></div><div class="card"><table><tr><th>Scadenza</th><th>Fornitore</th><th>Fattura</th><th>Data</th><th style="text-align:right">Dovuto €</th><th style="text-align:right">Residuo €</th></tr>${d.map(r=>`<tr><td>${r[0]||'—'}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${r[3]}</td><td style="text-align:right">${fm(r[4])}</td><td style="text-align:right">${fm(r[5])}</td></tr>`).join('')}<tr><td colspan="5"><b>Totale residuo</b></td><td style="text-align:right"><b>${fm(tot)}</b></td></tr></table></div></div>`;
   const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o);
 }
 function pagaV(fid,amt){
   const f0=SD.f.find(x=>x.id==fid);if(!f0)return;
-  const cand=SD.f.map(f=>({f,...scInfo(f)})).filter(r=>r.f.fornitore==f0.fornitore&&r.res>0.005).sort((a,b)=>(a.f.scadenza||'9')>(b.f.scadenza||'9')?1:-1);
-  PG={d:today(),rif:'',note:'',fo:f0.fornitore,cand,sel:{[fid]:amt!==undefined?(+amt).toFixed(2):scInfo(f0).res.toFixed(2)}};
+  const cand=SD.f.map(f=>({f,...scInfo(f)})).filter(r=>r.f.fornitore==f0.fornitore&&r.f.tipo==f0.tipo&&r.res>0.005).sort((a,b)=>(a.f.scadenza||'9')>(b.f.scadenza||'9')?1:-1);
+  PG={verso:f0.tipo=='emessa'?'entrata':'uscita',d:today(),rif:'',note:'',fo:f0.fornitore,cand,sel:{[fid]:amt!==undefined?(+amt).toFixed(2):scInfo(f0).res.toFixed(2)}};
   const o=document.createElement('div');o.id='ov';o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
   o.innerHTML=`<div style="max-width:620px;margin:0 auto"><button class="sec sm" style="margin:0 0 12px" onclick="document.getElementById('ov').remove()">← Annulla</button>
-  <div class="card"><h2>Registra pagamento</h2><div class="mu">Fornitore: <b>${esc(f0.fornitore)}</b></div>
-  <label>Fatture che chiude questo bonifico</label>${cand.map(r=>`<div class="it" style="align-items:center"><label style="display:flex;gap:10px;align-items:center;margin:0;color:var(--tx);font-size:15px;flex:1"><input type="checkbox" style="width:24px;height:24px;flex:none;padding:0" ${PG.sel[r.f.id]!==undefined?'checked':''} onchange="pgTog('${r.f.id}',this.checked)"><span>n. ${esc(r.f.numero||'—')} <span class="mu">· ${r.f.scadenza?'scade '+r.f.scadenza.split('-').reverse().join('/'):'senza scadenza'} · residuo ${fm(r.res)} €</span></span></label><input id="pi_${r.f.id}" inputmode="decimal" style="width:110px;flex:none" value="${PG.sel[r.f.id]!==undefined?PG.sel[r.f.id]:r.res.toFixed(2)}" ${PG.sel[r.f.id]!==undefined?'':'disabled'} oninput="PG.sel['${r.f.id}']=this.value;pgTot()"></div>`).join('')}
-  <div class="it" style="border-top:2px solid var(--ac)"><b>Totale bonifico</b><b id="pgt">0,00 €</b></div>
-  <label>Data del pagamento</label><input type="date" value="${PG.d}" onchange="PG.d=this.value">
+  <div class="card"><h2>${PG.verso=='entrata'?'Registra incasso':'Registra pagamento'}</h2><div class="mu">${PG.verso=='entrata'?'Cliente':'Fornitore'}: <b>${esc(f0.fornitore)}</b></div>
+  <label>${PG.verso=='entrata'?'Fatture che chiude questo incasso':'Fatture che chiude questo bonifico'}</label>${cand.map(r=>`<div class="it" style="align-items:center"><label style="display:flex;gap:10px;align-items:center;margin:0;color:var(--tx);font-size:15px;flex:1"><input type="checkbox" style="width:24px;height:24px;flex:none;padding:0" ${PG.sel[r.f.id]!==undefined?'checked':''} onchange="pgTog('${r.f.id}',this.checked)"><span>n. ${esc(r.f.numero||'—')} <span class="mu">· ${r.f.scadenza?'scade '+r.f.scadenza.split('-').reverse().join('/'):'senza scadenza'} · residuo ${fm(r.res)} €</span></span></label><input id="pi_${r.f.id}" inputmode="decimal" style="width:110px;flex:none" value="${PG.sel[r.f.id]!==undefined?PG.sel[r.f.id]:r.res.toFixed(2)}" ${PG.sel[r.f.id]!==undefined?'':'disabled'} oninput="PG.sel['${r.f.id}']=this.value;pgTot()"></div>`).join('')}
+  <div class="it" style="border-top:2px solid var(--ac)"><b>${PG.verso=='entrata'?'Totale incasso':'Totale bonifico'}</b><b id="pgt">0,00 €</b></div>
+  <label>${PG.verso=='entrata'?'Data dell\'incasso':'Data del pagamento'}</label><input type="date" value="${PG.d}" onchange="PG.d=this.value">
   <label>Riferimento bonifico (CRO / causale)</label><input value="" oninput="PG.rif=this.value" placeholder="Es. CRO 1234567890">
   <label>Contabile della banca (PDF o foto)</label><input id="pgf" type="file" accept="application/pdf,image/*">
   <label>Note (facoltativo)</label><input oninput="PG.note=this.value">
-  <button id="pgb" onclick="pagaSalva()">Salva pagamento</button></div></div>`;
+  <button id="pgb" onclick="pagaSalva()">${PG.verso=='entrata'?'Salva incasso':'Salva pagamento'}</button></div></div>`;
   const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o);pgTot();
 }
 function pgTog(id,on){
@@ -637,21 +637,21 @@ async function pagaSalva(){
     if(v>r.res+0.01&&!confirm('Per la fattura n. '+(r.f.numero||'')+' l\'importo ('+fm(v)+' €) supera il residuo ('+fm(r.res)+' €). Continuare?'))return;
     al.push({id,v,res:r.res});tot+=v}
   const b=document.getElementById('pgb');b.disabled=true;b.textContent='Salvo…';
-  const ko=m=>{b.disabled=false;b.textContent='Salva pagamento';alert(m)};
+  const ko=m=>{b.disabled=false;b.textContent=PG.verso=='entrata'?'Salva incasso':'Salva pagamento';alert(m)};
   let path=null;const fl=document.getElementById('pgf').files[0];
   if(fl){path='contabili/'+crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');const u=await sb.storage.from('fatture').upload(path,fl);if(u.error)return ko('Contabile non caricata: '+u.error.message)}
-  const {data:p,error}=await sb.from('pagamenti').insert({data:PG.d,metodo:'bonifico',riferimento:PG.rif.trim()||null,importo:+tot.toFixed(2),file_path:path,note:PG.note.trim()||null,inserito_da:me.id}).select().single();
+  const {data:p,error}=await sb.from('pagamenti').insert({data:PG.d,metodo:'bonifico',...(PG.verso=='entrata'?{verso:'entrata'}:{}),riferimento:PG.rif.trim()||null,importo:+tot.toFixed(2),file_path:path,note:PG.note.trim()||null,inserito_da:me.id}).select().single();
   if(error)return ko('Errore: '+error.message);
   const e2=await sb.from('pagamenti_fatture').insert(al.map(x=>({pagamento_id:p.id,fattura_id:x.id,importo:+x.v.toFixed(2)})));
   if(e2.error){await sb.from('pagamenti').delete().eq('id',p.id);return ko('Errore: '+e2.error.message)}
   for(const x of al)if(x.res-x.v<=0.005)await sb.from('fatture').update({pagata:true}).eq('id',x.id);
-  document.getElementById('ov').remove();PG=null;SD.f=null;PD=null;msg='Pagamento registrato ✓';render();
+  const PG0=PG.verso;document.getElementById('ov').remove();PG=null;SD.f=null;PD=null;msg=PG0=='entrata'?'Incasso registrato ✓':'Pagamento registrato ✓';render();
 }
 function pagV(){
   if(!PD){if(!SD.ld){SD.ld=1;sb.from('pagamenti').select('*,pagamenti_fatture(importo,fatture(fornitore,numero))').order('data',{ascending:false}).order('created_at',{ascending:false}).limit(300).then(r=>{PD=r.error?[]:r.data||[];SD.perr=r.error?r.error.message:'';SD.ld=0;if(tab=='pagamenti')render()})}return '<div class="card mu">Carico i pagamenti…</div>'}
-  const soc=me.ruolo=='socio',tot=PD.reduce((s,p)=>s+ +p.importo,0);
-  return `<div class="full">${SD.perr?`<div class="card er">Errore: ${esc(SD.perr)}</div>`:''}<div class="card"><div class="row" style="margin-bottom:8px"><b style="flex:1">${PD.length} ${PD.length==1?'pagamento registrato':'pagamenti registrati'}</b><b>${fm(tot)} €</b></div>
-  ${PD.map(p=>`<div class="it" style="align-items:flex-start"><div style="min-width:0"><b>${p.data.split('-').reverse().join('/')}</b> · ${fm(p.importo)} €${p.riferimento?' · '+esc(p.riferimento):''}<div class="mu">${(p.pagamenti_fatture||[]).map(x=>esc((x.fatture||{}).fornitore||'')+' n. '+esc((x.fatture||{}).numero||'—')+' ('+fm(x.importo)+' €)').join(' · ')}${p.note?' · '+esc(p.note):''}${soc&&p.inserito_da?' · registrato da '+esc(nm(p.inserito_da)):''}</div></div><div style="flex:none;display:flex;gap:6px">${p.file_path?`<button class="sec sm" onclick="apriC('${esc(p.file_path)}')">Contabile</button>`:''}<button class="sec sm" onclick="delPag('${p.id}')">Elimina</button></div></div>`).join('')||'<div class="mu">Nessun pagamento registrato.</div>'}</div></div>`;
+  const soc=me.ruolo=='socio',tot=PD.filter(p=>p.verso!='entrata').reduce((s,p)=>s+ +p.importo,0),inc=PD.filter(p=>p.verso=='entrata').reduce((s,p)=>s+ +p.importo,0);
+  return `<div class="full">${SD.perr?`<div class="card er">Errore: ${esc(SD.perr)}</div>`:''}<div class="card"><div class="row" style="margin-bottom:8px"><b style="flex:1">${PD.length} ${PD.length==1?'pagamento registrato':'pagamenti registrati'}</b><b>${fm(tot)} €</b>${inc?`<span class="mu" style="margin-left:10px">incassi ${fm(inc)} €</span>`:''}</div>
+  ${PD.map(p=>`<div class="it" style="align-items:flex-start"><div style="min-width:0">${p.verso=='entrata'?'<span class="mu">↓ Incasso · </span>':''}<b>${p.data.split('-').reverse().join('/')}</b> · ${fm(p.importo)} €${p.riferimento?' · '+esc(p.riferimento):''}<div class="mu">${(p.pagamenti_fatture||[]).map(x=>esc((x.fatture||{}).fornitore||'')+' n. '+esc((x.fatture||{}).numero||'—')+' ('+fm(x.importo)+' €)').join(' · ')}${p.note?' · '+esc(p.note):''}${soc&&p.inserito_da?' · registrato da '+esc(nm(p.inserito_da)):''}</div></div><div style="flex:none;display:flex;gap:6px">${p.file_path?`<button class="sec sm" onclick="apriC('${esc(p.file_path)}')">Contabile</button>`:''}<button class="sec sm" onclick="delPag('${p.id}')">Elimina</button></div></div>`).join('')||'<div class="mu">Nessun pagamento registrato.</div>'}</div></div>`;
 }
 async function delPag(id){
   if(!await conferma('Eliminare questo pagamento? Le fatture collegate torneranno da pagare per la parte che avevi segnato.'))return;
