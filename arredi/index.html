@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arredi su misura · LMRlab</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--verde:#2f7a3e;--verde-sc:#235c2f;--verde-ch:#e8f3ea;--grigio:#6b7280;--bordo:#dde1e6;--sfondo:#f5f6f8;--rosso:#b42318;--rosso-ch:#fdecea;--giallo-ch:#fff7e0;--testo:#1f2933}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;color:var(--testo);background:var(--sfondo)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{border:1px solid var(--bordo);border-radius:6px;padding:6px 8px;background:#fff;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--verde-ch);border-color:var(--verde)}
+input[type=checkbox]{width:auto}
+input[type=number]{text-align:right}
+button{cursor:pointer;border:1px solid var(--bordo);background:#fff;border-radius:6px;padding:6px 12px}
+button:hover{background:#f0f2f4}
+button.pri{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:600}
+button.pri:hover{background:var(--verde-sc)}
+button.dan{color:var(--rosso)}
+button.mini{padding:2px 8px;font-size:12px}
+button.x{border:none;background:none;color:var(--grigio);padding:2px 6px}
+button.x:hover{color:var(--rosso)}
+header{display:flex;align-items:center;gap:20px;background:#fff;border-bottom:1px solid var(--bordo);padding:0 20px;height:54px;position:sticky;top:0;z-index:5}
+header .logo{font-weight:700;color:var(--verde);font-size:16px;white-space:nowrap}
+header .logo span{color:var(--grigio);font-weight:500}
+header nav{display:flex;gap:4px;flex:1}
+header nav button{border:none;background:none;padding:16px 12px;border-radius:0;border-bottom:3px solid transparent;color:var(--grigio);font-weight:500}
+header nav button.on{color:var(--verde);border-bottom-color:var(--verde)}
+header .utente{color:var(--grigio);font-size:13px;display:flex;gap:10px;align-items:center}
+main{padding:20px 20px 30px}
+.card{background:#fff;border:1px solid var(--bordo);border-radius:10px}
+h2{font-size:18px;margin:0}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--grigio);margin:0 0 10px}
+.row{display:flex;gap:10px;align-items:center}
+.sp{flex:1}
+.muted{color:var(--grigio)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{border-collapse:collapse;width:100%}
+th{font-size:12px;text-align:left;color:var(--grigio);font-weight:600;padding:8px;border-bottom:1px solid var(--bordo);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid #eef0f2;vertical-align:middle}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#f7faf7}
+.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600;background:#eef0f2}
+.chip.bozza{background:#eef0f2}.chip.inviato{background:#e6efff;color:#1d4ed8}.chip.accettato{background:var(--verde-ch);color:var(--verde-sc)}.chip.perso{background:var(--rosso-ch);color:var(--rosso)}
+.err{background:var(--rosso-ch);color:var(--rosso);border-radius:8px;padding:8px 12px;font-size:13px}
+.err ul{margin:4px 0 0;padding-left:18px}
+.avviso{background:var(--giallo-ch);border-radius:8px;padding:8px 12px;font-size:13px}
+/* login */
+.login{max-width:360px;margin:80px auto;padding:28px}
+.login h2{color:var(--verde);margin-bottom:4px}
+.login label{display:block;margin-top:14px;font-size:13px;color:var(--grigio)}
+/* editor */
+.edbar{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.edbar .tit{font-size:18px;font-weight:700}
+.edhead{display:grid;grid-template-columns:2fr 2fr 140px 140px 160px;gap:10px;padding:14px;margin-bottom:14px}
+.edhead label,.f label{font-size:12px;color:var(--grigio);display:block;margin-bottom:3px}
+.edbody{display:grid;grid-template-columns:230px minmax(0,1fr) 330px;gap:14px;align-items:start}
+.side{padding:10px;position:sticky;top:70px}
+.side .it{padding:8px 10px;border-radius:8px;cursor:pointer;margin-bottom:4px;border:1px solid transparent}
+.side .it:hover{background:#f3f5f7}
+.side .it.on{background:var(--verde-ch);border-color:#cfe5d3}
+.side .it .n{font-weight:600;display:flex;gap:6px;align-items:center}
+.side .it .d{font-size:12px;color:var(--grigio);display:flex;justify-content:space-between}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--rosso);display:inline-block;flex:none}
+.form{padding:16px}
+.sez{border-top:1px solid #eef0f2;padding:14px 0 4px}
+.sez:first-child{border-top:none;padding-top:0}
+.g{display:grid;gap:10px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.f{min-width:0}
+.f.chk{display:flex;align-items:center;gap:8px;padding-top:18px}
+.f.chk label{margin:0;font-size:14px;color:var(--testo)}
+.tb td{padding:4px 4px;border:none}
+.tb th{padding:4px;border:none}
+.hint{font-size:12px;color:var(--grigio)}
+.ris{padding:14px;position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto}
+.ris table td{padding:4px 0;border:none}
+.ris tr.sub td{border-top:1px solid var(--bordo);font-weight:700;padding-top:6px}
+.ris tr.big td{font-size:16px;font-weight:700;color:var(--verde-sc)}
+.ris .blk{margin-bottom:12px}
+.totbar{position:sticky;bottom:0;margin-top:14px;padding:12px 18px;display:flex;gap:28px;align-items:center;background:#fff;border:1px solid var(--bordo);border-radius:10px;box-shadow:0 -2px 10px rgba(0,0,0,.04)}
+.totbar .k{font-size:12px;color:var(--grigio)}
+.totbar .v{font-size:16px;font-weight:700}
+.totbar .v.verde{color:var(--verde-sc)}
+/* listini */
+.lt input,.lt select{padding:4px 6px;border-color:transparent;background:transparent}
+.lt input:hover,.lt select:hover{border-color:var(--bordo)}
+.lt input:focus,.lt select:focus{background:#fff}
+.lt tr.off td{opacity:.45}
+.subtabs{display:flex;gap:6px;margin-bottom:12px}
+.subtabs button.on{background:var(--verde);color:#fff;border-color:var(--verde)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2933;color:#fff;padding:10px 18px;border-radius:8px;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.kv td{padding:3px 6px}
+#stampa{display:none}
+@media print{
+  header,main{display:none!important}
+  #stampa{display:block;font-size:11px}
+  #stampa table td,#stampa table th{padding:4px 6px;border-bottom:1px solid #ccc}
+  @page{size:A4 landscape;margin:12mm}
+}
+</style>
+</head>
+<body>
+<header id="hdr" style="display:none">
+  <div class="logo">LMRlab <span>· Arredi su misura</span></div>
+  <nav id="nav">
+    <button data-view="preventivi">Preventivi</button>
+    <button data-view="listini">Listini</button>
+    <button data-view="parametri">Parametri</button>
+  </nav>
+  <div class="utente"><span id="uemail"></span><button class="mini" id="esci">Esci</button></div>
+</header>
+<main id="app"><div class="muted">Caricamento…</div></main>
+<div id="stampa"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== MOTORE DI CALCOLO ARREDI (replica del foglio "CALCOLO PRG.") =====
+const PARAMETRI_DEFAULT = {
+  sfrido_struttura_pct: 30,        // maggiorazione m²/mL struttura (sfrido)
+  lavorazione_eur_m2: 25,          // costo lavorazione al m²
+  ferramenta_eur_m2: 3,            // ferramenta generica di consumo al m²
+  montaggio_eur_h: 20,             // costo orario interno montaggio
+  gestione_pct: 3,                 // costi di gestione sul costo reale
+  progettazione_pct: 8,            // progettazione sul costo reale
+  progettazione_min: 200,          // minimo progettazione per preventivo
+  iva_pct: 22,
+  ricarico_default: 60,
+  provvigione_default: 0,
+  fondo_boiserie_eur_m2: 15,       // fondo MDF 19 mm per boiserie
+  cassetto_prof_mm: 600,           // profondità standard cassetto
+  cassetto_box_eur_m2: 12,         // pannello nob. bianco sp 14 mm
+  cassetto_bordo_eur: 10,          // bordo bianco standard
+  cassetto_lavorazioni_eur: 10,    // lavorazioni cassetto
+  cassetto_xl_box_eur_m2: 15,      // cassetto XL
+  cassetto_xl_doppio_eur_m2: 30,   // doppio pannello nob. bianco sp 25 mm
+  manuale_ml_per_m2: 4,            // struttura manuale: mL = m² x 4 x (1+20%)
+  manuale_ml_magg_pct: 20,
+  volume_coeff: 0.025,             // m³ stimati per m² di pannello
+  volume_magg_pct: 40,
+  ore_ml: { 'ARMADIO': 3, 'BUSS.': 1, 'CASSA': 1.5, 'ELLE': 2, 'PONTE': 3, 'BOISERIE': 1, 'MANUALE': 0, 'ACCESSORI': 0 },
+  magg_struttura: { 'SICUREZZA': 20, 'SAGOMATA': 30, 'CURVA': 50 },
+  verniciatura: { 'LUCIDA': 44, 'SEMI-LUCIDA': 35, 'OPACA': 29 },
+  piedini: { 'ARMADIO': 1.8, 'BAR': 4, 'CUCINA': 2.5, 'RUOTE': 10 },
+  imballaggi: { 'EUROPALLET': 105, '1/2 EUROPALLET': 105, 'CASSA': 475, '1/2 CASSA': 475 },
+  rilievi: { 'I EASY': 120, 'I VICINO': 230, 'I LONTANO': 490, 'II VICINO': 460, 'II LONTANO': 980 }
+};
+
+const TIPI_STRUTTURA = ['ARMADIO', 'BUSS.', 'CASSA', 'ELLE', 'PONTE', 'BOISERIE', 'MANUALE', 'ACCESSORI'];
+const PARTI_VERNICIATURA = ['STRUTTURA', 'FRONTALI', 'STR.+FRONT.'];
+
+function _n(v) { const x = parseFloat(v); return isFinite(x) ? x : 0; }
+function ceilTo(x, s) { if (!x) return 0; return Math.round(Math.ceil(x / s - 1e-9) * s * 1e6) / 1e6; }
+function floorTo(x, s) { return Math.round(Math.floor(x / s + 1e-9) * s * 1e6) / 1e6; }
+function _round2(x) { return Math.round(x * 100) / 100; }
+
+// calcola il COSTO ARREDO unitario (colonna AU) e tutte le voci intermedie
+// arr: dati arredo; L: {materiali: Map nome->obj, accessori: Map, frontali: Map}; P: parametri
+function calcolaCostoArredo(arr, L, P) {
+  const err = [];
+  const B = _n(arr.lung), C = _n(arr.prof), D = _n(arr.alt);
+  const E = arr.tipo || '';
+  const F = arr.magg_struttura ? _n(P.magg_struttura[arr.magg_struttura]) : 0;
+  const sch = !!arr.senza_schienale;
+  const r = { voci: {}, errori: err };
+
+  if (!E) err.push('Scegli il tipo di struttura');
+  if (sch && E !== 'BUSS.') err.push('"Senza schienale" vale solo per il bussolotto');
+  if (['ARMADIO', 'BUSS.', 'CASSA', 'ELLE', 'PONTE'].includes(E) && (B <= 0 || C <= 0 || D <= 0)) err.push('Mancano lunghezza, profondità o altezza');
+  if (E === 'BOISERIE' && C > 0) err.push('Per la boiserie lascia vuota la profondità');
+  if (E === 'BOISERIE' && (B <= 0 || D <= 0)) err.push('Per la boiserie servono lunghezza e altezza');
+  const mqMan = _n(arr.mq_manuale);
+  if (E === 'MANUALE' && mqMan <= 0) err.push('Struttura manuale: inserisci i m²');
+
+  // --- struttura m² (G) e mL bordo (I)
+  let G = 0, I = 0;
+  switch (E) {
+    case 'ARMADIO': G = (C * D * 2 + B * C * 2) / 1e6; I = ((C + C + D + D) * 2 + (B + B + C + C) * 2) / 1000; break;
+    case 'BOISERIE': G = (B * D) / 1e6; I = (B + B + D + D) / 1000; break;
+    case 'BUSS.': G = sch ? (C * D * 2 + B * C * 2) / 1e6 : (C * D * 2 + B * C * 2 + B * D) / 1e6;
+      I = ((C + C + D + D) * 2 + (B + B + C + C) * 2) / 1000 + (B + B + D + D) / 1000; break;
+    case 'CASSA': G = (C * D * 2 + B * C * 2 + B * D * 2) / 1e6; I = ((C + C + D + D) * 2 + (B + B + C + C) * 2 + (B + B + D + D) * 2) / 1000; break;
+    case 'ELLE': G = (B * C * 2 + C * D * 2 + C * 150 * 2 + B * 150 * 2 + D * 150 * 2) / 1e6; I = ((B + B + C + C) * 2 + (C + C + D + D) * 2) / 1000; break;
+    case 'PONTE': G = (B * C * 4 + C * D * 2 + C * 150 * 2 + B * 150 * 2 + D * 150 * 4) / 1e6; I = ((B + B + C + C) * 4 + (C + C + D + D) * 2) / 1000; break;
+    case 'MANUALE': G = mqMan; I = mqMan * P.manuale_ml_per_m2 * (1 + P.manuale_ml_magg_pct / 100); break;
+    default: G = 0; I = 0;
+  }
+  const sfr = 1 + P.sfrido_struttura_pct / 100;
+  const H = G * (1 + F / 100) * sfr;
+  const J = I * (1 + F / 100) * sfr;
+
+  // --- materiali
+  const matS = arr.mat_struttura ? L.materiali.get(arr.mat_struttura) : null;
+  const matF = arr.mat_frontali ? L.materiali.get(arr.mat_frontali) : null;
+  if (arr.mat_struttura && !matS) err.push('Materiale struttura non trovato nel listino: ' + arr.mat_struttura);
+  if (arr.mat_frontali && !matF) err.push('Materiale frontali non trovato nel listino: ' + arr.mat_frontali);
+  const AH2 = matS ? _n(matS.id_tipo) : 0, AI2 = matS ? _n(matS.eur_m2) : 0, AJ2 = matS ? _n(matS.bordo_eur_ml) : 0;
+  const AH3 = matF ? _n(matF.id_tipo) : 0, AI3 = matF ? _n(matF.eur_m2) : 0, AJ3 = matF ? _n(matF.bordo_eur_ml) : 0;
+  if (E && E !== 'ACCESSORI' && !matS) err.push('Scegli il materiale della struttura');
+
+  // --- accessori (U)
+  let U = 0, P12 = 0, sumM = 0, minAcc = 0;
+  (arr.accessori || []).forEach((a, i) => {
+    if (!a.nome) return;
+    const x = L.accessori.get(a.nome);
+    if (!x) { err.push('Accessorio non trovato nel listino: ' + a.nome); return; }
+    const O = _n(x.id_tipo), M = _n(a.misura), N = _n(a.qta);
+    const R = _n(x.prezzo), S = _n(x.ferramenta), T = _n(x.montaggio_min);
+    sumM += M;
+    if (O >= 3 && ['ACCESSORI', 'BOISERIE', 'ELLE', 'MANUALE', 'PONTE'].includes(E)) { err.push(`"${a.nome}" non si può usare con struttura ${E}`); return; }
+    if (O >= 3 && AI2 <= 0) { err.push(`"${a.nome}" richiede il materiale della struttura`); return; }
+    if (O === 2 && M <= 0) { err.push(`"${a.nome}": inserisci la misura (${x.um || 'm²/mL'})`); return; }
+    if (N <= 0) { err.push(`"${a.nome}": inserisci la quantità`); return; }
+    let Pm = 0, Q = 0;
+    if (O === 3) { Pm = C * D / 1e6; Q = (C + D) * 2 / 1000; }
+    if (O === 4) { Pm = B * C / 1e6; Q = (B + C) * 2 / 1000; }
+    let u = 0;
+    if (O === 1) u = (R + S) * N;
+    else if (O === 2) u = (R * M) * N + (S * M) * N;
+    else if (O >= 3) u = Pm * AI2 * N + Q * AJ2 * N + S * N;
+    U += u; P12 += Pm * N; minAcc += T * N;
+    a._costo = u;
+  });
+
+  // --- frontali (AE)
+  let AE = 0, AA12 = 0, AB12 = 0, minFr = 0, frConMat = 0, volFr = 0;
+  const pr = P.cassetto_prof_mm;
+  (arr.frontali || []).forEach((f) => {
+    if (!f.nome) return;
+    const x = L.frontali.get(f.nome);
+    if (!x) { err.push('Frontale non trovato nel listino: ' + f.nome); return; }
+    const Z = _n(x.id_tipo), W = _n(f.lung), X = _n(f.larg), Y = _n(f.qta);
+    const AC = _n(x.ferramenta), AD = _n(x.montaggio_min);
+    if ([1, 3, 4, 6, 7, 8].includes(Z)) frConMat++;
+    if (W <= 0 || X <= 0 || Y <= 0) { err.push(`"${f.nome}": mancano misure o quantità`); return; }
+    let AA = 0, AB = 0;
+    if (Z === 1 || Z === 4 || Z === 8) { AA = (W * X) / 1e6 * Y; AB = ((W + X + W + X) / 1000) * Y; }
+    else if (Z === 3) { AA = ((W * pr) / 1e6 + ((pr * X) / 1e6) * 2 + (W * X) / 1e6) * Y; AB = ((W + pr + W + pr) / 1000 + ((pr + X + pr + X) / 1e6) * 2 + (W + X + W + X) / 1000) * Y; }
+    else if (Z === 6) { AA = (W * pr) / 1e6 + ((pr * X) / 1e6) * 2 + ((W * X) / 1e6) * Y + ((((X * Y) * C) / 1e6) * 2) * 2; AB = ((W + pr + W + pr) / 1000 + ((pr + X + pr + X) / 1e6) * 2 + (W + X + W + X) / 1000) * Y + (((X * Y + C) * 2) * 2) / 1000; }
+    else if (Z === 7) { AA = ((W * X) / 1e6) * Y + ((((X * Y) * C) / 1e6) * 2) * 2; AB = ((W + X + W + X) / 1000) * Y + (((X * Y + C) * 2) * 2) / 1000; }
+    AA = ceilTo(AA, 0.01); AB = ceilTo(AB, 0.01);
+    const box = (((W * pr) / 1e6 + ((pr * X / 1e6)) * 2 + (W * X) / 1e6) * Y);
+    const extra = P.cassetto_bordo_eur + P.cassetto_lavorazioni_eur;
+    let ae = 0;
+    if ([1, 3, 6, 8].includes(Z)) ae = AA * AI3 + AB * AJ3 + AC * Y;
+    else if ([4, 7].includes(Z)) ae = AA * AI3 + AB * AJ3 + box * P.cassetto_box_eur_m2 + extra + AC * Y;
+    else if (Z === 2) ae = box * P.cassetto_box_eur_m2 + extra + AC * Y;
+    else if (Z === 5) ae = box * P.cassetto_xl_box_eur_m2 + extra + ((((X * Y) * C) * 2) / 1e6) * P.cassetto_xl_doppio_eur_m2 + AC * Y;
+    AE += ae; AA12 += AA; AB12 += AB; minFr += AD * Y;
+    if (Z === 1) volFr += (W * X) / 1e6 * P.volume_coeff * Y;
+    f._costo = ae;
+  });
+  if (frConMat > 0 && AH3 <= 0) err.push('Scegli il materiale dei frontali');
+  if (matF && frConMat === 0) err.push('Hai scelto il materiale frontali ma nessun frontale lo usa');
+
+  // --- materiale struttura (AK) e bordo (AL)
+  let AK = H * AI2;
+  if (E === 'BOISERIE') AK += (B * D) / 1e6 * P.fondo_boiserie_eur_m2;
+  const AL = J * AJ2;
+
+  // --- verniciatura (AN)
+  const vp = arr.vern_parti || '', vt = arr.vern_tipo || '';
+  if (AH2 === 2 && vp !== 'STRUTTURA' && vp !== 'STR.+FRONT.') err.push('Il materiale struttura va verniciato: scegli verniciatura STRUTTURA o STR.+FRONT.');
+  if (AH3 === 2 && vp !== 'FRONTALI' && vp !== 'STR.+FRONT.') err.push('Il materiale frontali va verniciato: scegli verniciatura FRONTALI o STR.+FRONT.');
+  if (AH2 !== 2 && (vp === 'STRUTTURA' || vp === 'STR.+FRONT.')) err.push('La verniciatura struttura è prevista solo per materiali "verniciato tassativo"');
+  if (AH3 !== 2 && (vp === 'FRONTALI' || vp === 'STR.+FRONT.')) err.push('La verniciatura frontali è prevista solo per materiali "verniciato tassativo"');
+  if (vp && !vt) err.push('Scegli il tipo di verniciatura');
+  let mqVern = 0;
+  if (vp === 'STRUTTURA') mqVern = ceilTo(G * 2 + P12 * 2, 0.1);
+  else if (vp === 'FRONTALI') mqVern = ceilTo(AA12 * 2, 0.1);
+  else if (vp === 'STR.+FRONT.') mqVern = ceilTo(G * 2 + P12 * 2 + AA12 * 2, 0.1);
+  const AN = mqVern * (vt ? _n(P.verniciatura[vt]) : 0);
+
+  // --- lavorazioni (AP) e ferramenta (AR)
+  const mqTot = ceilTo(G + P12 + AA12, 1);
+  const lavExtra = (arr.lavorazioni_extra || []).reduce((s, v) => s + _n(v && typeof v === 'object' ? v.importo : v), 0);
+  const AP = mqTot * P.lavorazione_eur_m2 + lavExtra;
+  let AR = mqTot * P.ferramenta_eur_m2 + _n(arr.ferramenta_extra);
+  if (arr.piedini) {
+    const pp = _n(P.piedini[arr.piedini]);
+    AR += B <= 1000 ? pp * 4 : pp * 2 * ceilTo(B / 500, 1);
+  }
+
+  // --- montaggio (AT)
+  const oreBase = ceilTo((B / 1000) * _n(P.ore_ml[E]) + minAcc / 60 + minFr / 60, 0.5);
+  const ore = oreBase + _n(arr.ore_extra);
+  const AT = ore * P.montaggio_eur_h;
+
+  const AU = U + AE + AK + AL + AN + AP + AR + AT;
+  const vol = ((G + sumM + P12) * P.volume_coeff + volFr);   // per pezzo
+  Object.assign(r.voci, {
+    mq_struttura: G, ml_struttura: I, mq_struttura_magg: H, ml_struttura_magg: J,
+    accessori: U, frontali: AE, mq_frontali: AA12, ml_frontali: AB12, mq_accessori: P12,
+    materiale_struttura: AK, bordo_struttura: AL, mq_verniciatura: mqVern, verniciatura: AN,
+    lavorazioni: AP, ferramenta: AR, ore_montaggio: ore, ore_calcolate: oreBase, montaggio: AT,
+    costo_arredo: AU, volume_m3: vol
+  });
+  return r;
+}
+
+function costoImballaggio(arr, volTot, P) {
+  const t = arr.imballaggio; if (!t) return 0;
+  const BB = _n(P.imballaggi[t]);
+  const mezzo = t.startsWith('1/2');
+  if (arr.tipo === 'ACCESSORI') return mezzo ? BB / 2 : BB;
+  const v = ceilTo(volTot * (1 + P.volume_magg_pct / 100), 1);
+  if (t.includes('EUROPALLET')) return v * (mezzo ? BB / 2 : BB);
+  const c = ceilTo(v / 2, 1);
+  return c * (mezzo ? BB / 2 : BB);
+}
+
+// calcola tutto il preventivo: prev = {arredi:[...], rilievo:'I VICINO'|''}
+function calcolaPreventivo(prev, L, P) {
+  P = Object.assign({}, PARAMETRI_DEFAULT, P || {});
+  const righe = (prev.arredi || []).map(a => ({ a, c: calcolaCostoArredo(a, L, P) }));
+  // --- come nel file Excel ---
+  const qtaOf = x => Math.max(0, _n(x.a.qta));
+  const valido = x => !x.c.errori.length && qtaOf(x) > 0;
+  // progettazione (AW/AX): per pezzo = arrotonda.eccesso(costo arredo x % / quantità; 1)
+  // minimo: se la somma (per pezzo) di tutti gli arredi è sotto il minimo, il PRIMO arredo prende il minimo
+  let sommaAW = 0;
+  righe.forEach(x => { x.progU = (x.a.progettazione && valido(x)) ? ceilTo(x.c.voci.costo_arredo * P.progettazione_pct / 100 / qtaOf(x), 1) : 0; sommaAW += x.progU; });
+  if (righe.length && righe[0].a.progettazione && valido(righe[0]) && sommaAW < P.progettazione_min) righe[0].progU = P.progettazione_min;
+  // rilievo & collaudo (BG): diviso per il numero di arredi (max 5) e assegnato ai primi arredi
+  const rilievo = prev.rilievo ? _n(P.rilievi[prev.rilievo]) : 0;
+  const nValidi = righe.filter(x => valido(x) && x.c.voci.costo_arredo > 0).length;
+  const quotaRil = (righe.length && valido(righe[0]) && righe[0].c.voci.costo_arredo > 0 && nValidi) ? rilievo / Math.min(nValidi, 5) : 0;
+  righe.forEach((x, i) => { x.rilU = (i < 5 && nValidi >= i + 1) ? quotaRil : 0; });
+  let tot = { costo: 0, provvigioni: 0, costo_pieno: 0, imponibile: 0, iva: 0, totale: 0 };
+  const out = righe.map(x => {
+    const a = x.a, c = x.c, qta = Math.max(0, _n(a.qta));
+    const res = { nome: a.nome, qta, errori: c.errori.slice(), voci: c.voci };
+    if (qta <= 0) res.errori.push('Inserisci la quantità');
+    if (res.errori.length) return res;
+    const AU = c.voci.costo_arredo;
+    // valori "a pezzo" come nell'Excel: vengono poi moltiplicati per la quantità
+    const progU = x.progU;
+    const imbU = costoImballaggio(a, c.voci.volume_m3 * qta, P);
+    const rilU = x.rilU;
+    const ric = a.ricarico === '' || a.ricarico == null ? P.ricarico_default : _n(a.ricarico);
+    const prov = a.provvigione === '' || a.provvigione == null ? P.provvigione_default : _n(a.provvigione);
+    const base = AU + progU + imbU + rilU;
+    const BK = base * (1 + P.gestione_pct / 100);                // costo senza provvigione
+    const BL = ceilTo(BK * (1 + ric / 100), 0.1);               // imponibile unitario
+    const AZ = BL * prov / 100;                                  // provvigione
+    const BI = ceilTo(BK + AZ, 0.1);                             // costo pieno unitario
+    const BM = BI > 0 ? floorTo((BL - BI) / BI * 100, 0.2) : 0;  // margine reale %
+    Object.assign(res, {
+      progettazione_un: progU, imballaggio_un: imbU, rilievo_un: rilU, gestione_un: base * P.gestione_pct / 100,
+      costo_no_prov_un: BK, provvigione_un: AZ, costo_pieno_un: BI, imponibile_un: BL, margine_pct: BM,
+      ricarico: ric, provvigione_pct: prov,
+      costo_pieno_tot: BI * qta, imponibile_tot: BL * qta, iva_tot: BL * qta * P.iva_pct / 100, totale_tot: BL * qta * (1 + P.iva_pct / 100)
+    });
+    tot.costo += BK * qta; tot.provvigioni += AZ * qta; tot.costo_pieno += BI * qta;
+    tot.imponibile += BL * qta;
+    return res;
+  });
+  tot.iva = tot.imponibile * P.iva_pct / 100; tot.totale = tot.imponibile + tot.iva;
+  tot.margine_pct = tot.costo_pieno > 0 ? (tot.imponibile - tot.costo_pieno) / tot.costo_pieno * 100 : 0;
+  tot.errori = out.filter(o => o.errori.length).length;
+  return { righe: out, totali: tot, rilievo };
+}
+
+if (typeof module !== 'undefined') module.exports = { PARAMETRI_DEFAULT, TIPI_STRUTTURA, PARTI_VERNICIATURA, calcolaPreventivo, calcolaCostoArredo, ceilTo };
+
+</script>
+<script>
+// ====================== CONFIGURAZIONE ======================
+// Stessi valori del Gestionale LMRlab (index.html): Project URL e chiave publishable
+const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
+// ============================================================
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
+const ID_ACC = { 1: 'A corpo (€/un)', 2: 'A misura (€/mL o €/m²)', 3: 'Fianco (prof. × alt., materiale struttura)', 4: 'Ripiano (lung. × prof., materiale struttura)' };
+const ID_FR = { 1: 'Anta (materiale frontali)', 2: 'Cassetto nob. bianco', 3: 'Cassetto tutto essenza', 4: 'Cassetto nob. bianco + frontale essenza', 5: 'Cassetto interno XL nob. bianco', 6: 'Cassetto interno tutto essenza', 7: 'Cassetto interno nob. + frontale essenza', 8: 'Frontale da acquisto' };
+const ID_MAT = { 1: 'Generico', 2: 'Verniciato tassativo' };
+const TIPI_DESC = { 'ARMADIO': 'Armadio (2 fianchi + cielo/fondo)', 'BUSS.': 'Bussolotto (con schienale)', 'CASSA': 'Cassa chiusa', 'ELLE': 'Struttura a elle', 'PONTE': 'Struttura a ponte', 'BOISERIE': 'Boiserie', 'MANUALE': 'Struttura a m² (manuale)', 'ACCESSORI': 'Solo accessori (nessuna struttura)' };
+
+const S = { user: null, P: null, L: { materiali: [], accessori: [], frontali: [] }, maps: null, prevs: [], cur: null, sel: 0, dirty: false, view: 'preventivi', ltab: 'materiali', filtro: '', lfiltro: '', paramDraft: null };
+
+// ---------- utilità ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const eur = n => (isFinite(n) ? n : 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
+const nf = (n, d = 2) => (isFinite(n) ? n : 0).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' });
+const pct = n => nf(n, 1) + ' %';
+const oggi = () => new Date().toISOString().slice(0, 10);
+const clone = o => JSON.parse(JSON.stringify(o));
+const pulisci = o => JSON.parse(JSON.stringify(o, (k, v) => k.startsWith('_') ? undefined : v));
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2200); }
+function opt(list, val, vuoto) { return (vuoto !== undefined ? `<option value="">${esc(vuoto)}</option>` : '') + list.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${String(v) === String(val ?? '') ? ' selected' : ''}>${esc(l)}</option>`; }).join(''); }
+function dbErr(e, cosa) { console.error(e); alert('Errore ' + cosa + ': ' + (e.message || e)); }
+
+function mergeParametri(d) {
+  const P = clone(PARAMETRI_DEFAULT);
+  if (d) for (const k in d) { if (P[k] && typeof P[k] === 'object' && d[k] && typeof d[k] === 'object') P[k] = Object.assign({}, d[k]); else if (d[k] !== null && d[k] !== '') P[k] = d[k]; }
+  return P;
+}
+function buildMaps() {
+  const mk = a => { const m = new Map(); a.forEach(x => { const k = String(x.nome).trim(); if (!m.has(k)) m.set(k, x); }); return m; };
+  S.maps = { materiali: mk(S.L.materiali), accessori: mk(S.L.accessori), frontali: mk(S.L.frontali) };
+}
+function calc() { return calcolaPreventivo(S.cur, S.maps, S.P); }
+function setDirty(v = true) { S.dirty = v; const b = $('#salva'); if (b) b.textContent = v ? 'Salva *' : 'Salvato'; }
+window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- avvio e accesso ----------
+async function avvio() {
+  if (SUPABASE_KEY.startsWith('INCOLLA')) { $('#app').innerHTML = `<div class="card login"><h2>Configurazione</h2><p>Apri questo file e incolla in <b>SUPABASE_KEY</b> la stessa chiave publishable del Gestionale LMRlab.</p></div>`; return; }
+  const { data } = await sb.auth.getSession();
+  if (data.session) { S.user = data.session.user; await dopoAccesso(); } else vistaLogin();
+}
+function vistaLogin(msg) {
+  $('#hdr').style.display = 'none';
+  $('#app').innerHTML = `<form class="card login" id="flogin"><h2>Arredi su misura</h2><div class="muted">Accesso riservato ai soci LMRlab</div>
+    <label>Email</label><input type="email" id="lemail" required autocomplete="username">
+    <label>Password</label><input type="password" id="lpass" required autocomplete="current-password">
+    ${msg ? `<div class="err" style="margin-top:12px">${esc(msg)}</div>` : ''}
+    <button class="pri" style="width:100%;margin-top:18px">Entra</button></form>`;
+  $('#flogin').onsubmit = async e => {
+    e.preventDefault();
+    const { data, error } = await sb.auth.signInWithPassword({ email: $('#lemail').value.trim(), password: $('#lpass').value });
+    if (error) return vistaLogin('Email o password non corrette');
+    S.user = data.user; await dopoAccesso();
+  };
+}
+async function dopoAccesso() {
+  const { data: socio, error } = await sb.rpc('arredi_e_socio');
+  if (error) { $('#app').innerHTML = `<div class="card login"><h2>Archivio non pronto</h2><p>Esegui prima lo script <b>arredi_supabase.sql</b> su Supabase.</p><div class="err">${esc(error.message)}</div></div>`; return; }
+  if (!socio) { await sb.auth.signOut(); return vistaLogin('Questa app è riservata ai soci.'); }
+  $('#hdr').style.display = ''; $('#uemail').textContent = S.user.email;
+  await caricaTutto();
+  vai('preventivi');
+}
+$('#esci').onclick = async () => { if (S.dirty && !confirm('Ci sono modifiche non salvate. Uscire lo stesso?')) return; S.dirty = false; await sb.auth.signOut(); location.reload(); };
+
+async function caricaTutto() {
+  const [p, m, a, f, pr] = await Promise.all([
+    sb.from('arredi_parametri').select('dati').eq('id', 1).maybeSingle(),
+    sb.from('arredi_materiali').select('*').order('tipo').order('nome'),
+    sb.from('arredi_accessori').select('*').order('nome'),
+    sb.from('arredi_frontali').select('*').order('nome'),
+    sb.from('arredi_preventivi').select('*').order('data', { ascending: false }).order('id', { ascending: false })
+  ]);
+  for (const r of [p, m, a, f, pr]) if (r.error) return dbErr(r.error, 'caricamento');
+  S.P = mergeParametri(p.data && p.data.dati);
+  S.L = { materiali: m.data, accessori: a.data, frontali: f.data };
+  buildMaps();
+  S.prevs = pr.data;
+}
+
+// ---------- navigazione ----------
+$('#nav').onclick = e => { const v = e.target.dataset.view; if (v) vai(v); };
+function vai(v) {
+  if (S.view === 'editor' && v !== 'editor' && S.dirty && !confirm('Ci sono modifiche non salvate al preventivo. Uscire lo stesso?')) return;
+  if (S.view === 'editor' && v !== 'editor') { S.dirty = false; S.cur = null; }
+  S.view = v;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === (v === 'editor' ? 'preventivi' : v)));
+  ({ preventivi: vistaPreventivi, listini: vistaListini, parametri: vistaParametri, editor: vistaEditor })[v]();
+}
+
+// =================== ELENCO PREVENTIVI ===================
+function vistaPreventivi() {
+  const f = S.filtro.toLowerCase();
+  const lista = S.prevs.filter(p => !f || [p.numero, p.cliente, p.riferimento, p.stato].join(' ').toLowerCase().includes(f));
+  $('#app').innerHTML = `<div class="row" style="margin-bottom:14px"><h2>Preventivi arredi</h2><div class="sp"></div>
+      <input id="cerca" placeholder="Cerca cliente, riferimento, numero…" style="max-width:320px" value="${esc(S.filtro)}">
+      <button class="pri" id="nuovo">+ Nuovo preventivo</button></div>
+    <div class="card"><table><thead><tr><th>Numero</th><th>Data</th><th>Cliente</th><th>Riferimento</th><th class="num">Arredi</th><th class="num">Imponibile</th><th class="num">Margine</th><th>Stato</th></tr></thead><tbody>
+    ${lista.map(p => `<tr class="click" data-id="${p.id}"><td><b>${esc(p.numero)}</b>${p.revisione ? ` <span class="muted">rev. ${p.revisione}</span>` : ''}</td><td>${esc(p.data ? p.data.split('-').reverse().join('/') : '')}</td><td>${esc(p.cliente)}</td><td>${esc(p.riferimento)}</td>
+      <td class="num">${(p.arredi || []).length}</td><td class="num">${eur(+p.totale_imponibile || 0)}</td><td class="num">${p.margine_pct != null ? pct(+p.margine_pct) : ''}</td><td><span class="chip ${esc(p.stato)}">${esc(p.stato)}</span></td></tr>`).join('')
+      || `<tr><td colspan="8" class="muted" style="padding:30px;text-align:center">Nessun preventivo. Crea il primo con “+ Nuovo preventivo”.</td></tr>`}
+    </tbody></table></div>`;
+  $('#cerca').oninput = e => { S.filtro = e.target.value; const pos = e.target.selectionStart; vistaPreventivi(); const c = $('#cerca'); c.focus(); c.setSelectionRange(pos, pos); };
+  $('#nuovo').onclick = nuovoPreventivo;
+  document.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => apriPreventivo(+tr.dataset.id));
+}
+function prossimoNumero() {
+  const anno = new Date().getFullYear(), pre = `ARR-${anno}-`;
+  const max = S.prevs.map(p => p.numero || '').filter(n => n.startsWith(pre)).map(n => parseInt(n.slice(pre.length)) || 0).reduce((a, b) => Math.max(a, b), 0);
+  return pre + String(max + 1).padStart(3, '0');
+}
+function nuovoArredo(n) {
+  return { nome: 'Arredo ' + (n || 1), descrizione: '', qta: 1, tipo: 'ARMADIO', lung: '', prof: '', alt: '', magg_struttura: '', senza_schienale: false, mq_manuale: '',
+    mat_struttura: '', mat_frontali: '', accessori: [], frontali: [], vern_parti: '', vern_tipo: '', lavorazioni_extra: [], piedini: '', ferramenta_extra: '', ore_extra: '',
+    progettazione: false, imballaggio: '', ricarico: S.P.ricarico_default, provvigione: S.P.provvigione_default };
+}
+function nuovoPreventivo() {
+  S.cur = { id: null, numero: prossimoNumero(), revisione: 0, cliente: '', riferimento: '', data: oggi(), stato: 'bozza', rilievo: '', note: '', arredi: [nuovoArredo(1)] };
+  S.sel = 0; S.view = 'editor'; vistaEditor(); setDirty(true);
+}
+function apriPreventivo(id) {
+  const p = S.prevs.find(x => x.id === id); if (!p) return;
+  S.cur = clone(p); if (!Array.isArray(S.cur.arredi)) S.cur.arredi = [];
+  S.sel = 0; S.view = 'editor'; S.dirty = false; vistaEditor();
+}
+
+// =================== EDITOR PREVENTIVO ===================
+function vistaEditor() {
+  const c = S.cur;
+  $('#app').innerHTML = `
+  <div class="edbar"><button id="indietro">← Preventivi</button><div class="tit">${esc(c.numero)}${c.revisione ? ` <span class="muted">rev. ${c.revisione}</span>` : ''}</div><div class="sp"></div>
+    <button id="stampaBtn">Stampa riepilogo</button><button id="revBtn" ${c.id ? '' : 'disabled'}>Nuova revisione</button><button id="duplBtn" ${c.id ? '' : 'disabled'}>Duplica</button><button class="dan" id="elimBtn" ${c.id ? '' : 'disabled'}>Elimina</button><button class="pri" id="salva">${S.dirty ? 'Salva *' : 'Salvato'}</button></div>
+  <div class="card edhead">
+    <div class="f"><label>Cliente</label><input data-p="cliente" value="${esc(c.cliente)}" list="dl-clienti"></div>
+    <div class="f"><label>Riferimento / lavoro</label><input data-p="riferimento" value="${esc(c.riferimento)}"></div>
+    <div class="f"><label>Data</label><input type="date" data-p="data" value="${esc(c.data)}"></div>
+    <div class="f"><label>Stato</label><select data-p="stato">${opt(STATI, c.stato)}</select></div>
+    <div class="f"><label>Rilievo & collaudo</label><select data-p="rilievo">${opt(Object.keys(S.P.rilievi).map(k => [k, `${k} (${eur(S.P.rilievi[k])})`]), c.rilievo, 'Nessuno')}</select></div>
+    <div class="f" style="grid-column:1/-1"><label>Note interne</label><input data-p="note" value="${esc(c.note)}"></div>
+  </div>
+  <datalist id="dl-clienti">${[...new Set(S.prevs.map(p => p.cliente).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+  <datalist id="dl-mat">${S.L.materiali.filter(x => x.attivo !== false).map(x => `<option value="${esc(x.nome)}">${esc((x.tipo || '') + ' · ' + nf(+x.eur_m2 || 0) + ' €/m²')}</option>`).join('')}</datalist>
+  <datalist id="dl-acc">${S.L.accessori.filter(x => x.attivo !== false).map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>
+  <datalist id="dl-fr">${S.L.frontali.filter(x => x.attivo !== false).map(x => `<option value="${esc(x.nome)}">${esc(ID_FR[x.id_tipo] || '')}</option>`).join('')}</datalist>
+  <div class="edbody">
+    <aside class="card side" id="side"></aside>
+    <section class="card form" id="form"></section>
+    <aside class="card ris" id="ris"></aside>
+  </div>
+  <div class="totbar" id="totbar"></div>`;
+  $('#indietro').onclick = () => vai('preventivi');
+  $('#salva').onclick = salvaPreventivo;
+  $('#stampaBtn').onclick = stampa;
+  $('#revBtn').onclick = () => copiaPreventivo(true);
+  $('#duplBtn').onclick = () => copiaPreventivo(false);
+  $('#elimBtn').onclick = eliminaPreventivo;
+  renderForm(); aggiorna();
+}
+
+function renderSide(res) {
+  const c = S.cur;
+  $('#side').innerHTML = `<h3>Arredi (${c.arredi.length})</h3>` + c.arredi.map((a, i) => {
+    const r = res.righe[i];
+    return `<div class="it ${i === S.sel ? 'on' : ''}" data-sel="${i}"><div class="n">${r.errori.length ? '<span class="dot" title="Da completare"></span>' : ''}<span>${esc(a.nome || 'Senza nome')}</span></div>
+      <div class="d"><span>× ${esc(a.qta)} · ${esc(a.tipo || '')}</span><span>${r.errori.length ? '' : eur(r.imponibile_tot)}</span></div></div>`;
+  }).join('') + `<div class="row" style="margin-top:8px"><button class="mini" id="addArr">+ Arredo</button><button class="mini" id="dupArr" ${c.arredi.length ? '' : 'disabled'}>Duplica</button><button class="mini dan" id="delArr" ${c.arredi.length ? '' : 'disabled'}>Elimina</button></div>
+   <div class="row" style="margin-top:6px"><button class="mini" id="suArr" title="Sposta su">↑</button><button class="mini" id="giuArr" title="Sposta giù">↓</button></div>`;
+  $('#side').querySelectorAll('[data-sel]').forEach(el => el.onclick = () => { S.sel = +el.dataset.sel; renderForm(); aggiorna(); });
+  $('#addArr').onclick = () => { c.arredi.push(nuovoArredo(c.arredi.length + 1)); S.sel = c.arredi.length - 1; setDirty(); renderForm(); aggiorna(); };
+  $('#dupArr').onclick = () => { const a = pulisci(c.arredi[S.sel]); a.nome += ' (copia)'; c.arredi.splice(S.sel + 1, 0, a); S.sel++; setDirty(); renderForm(); aggiorna(); };
+  $('#delArr').onclick = () => { if (!confirm(`Eliminare l'arredo "${c.arredi[S.sel].nome}"?`)) return; c.arredi.splice(S.sel, 1); S.sel = Math.max(0, S.sel - 1); setDirty(); renderForm(); aggiorna(); };
+  $('#suArr').onclick = () => sposta(-1); $('#giuArr').onclick = () => sposta(1);
+}
+function sposta(d) { const c = S.cur, j = S.sel + d; if (j < 0 || j >= c.arredi.length) return; [c.arredi[S.sel], c.arredi[j]] = [c.arredi[j], c.arredi[S.sel]]; S.sel = j; setDirty(); renderForm(); aggiorna(); }
+
+const inp = (f, a, extra = '') => `<input data-f="${f}" value="${esc(a[f])}" ${extra}>`;
+const num = (f, a, extra = '') => `<input type="number" step="any" data-f="${f}" value="${esc(a[f])}" ${extra}>`;
+const fld = (lab, html, cls = '') => `<div class="f ${cls}"><label>${lab}</label>${html}</div>`;
+
+function renderForm() {
+  const a = S.cur.arredi[S.sel];
+  if (!a) { $('#form').innerHTML = `<div class="muted">Nessun arredo. Aggiungine uno con “+ Arredo”.</div>`; return; }
+  const P = S.P, t = a.tipo;
+  const usaProf = t !== 'BOISERIE' && t !== 'MANUALE' && t !== 'ACCESSORI';
+  const usaAlt = t !== 'MANUALE' && t !== 'ACCESSORI';
+  $('#form').innerHTML = `
+  <div class="sez"><h3>Arredo</h3>
+    <div class="g g4">${fld('Nome', inp('nome', a), '')}${fld('Quantità', num('qta', a, 'min="1"'))}${fld('Tipo struttura', `<select data-f="tipo" data-rr="1">${opt(TIPI_STRUTTURA.map(k => [k, TIPI_DESC[k]]), t, 'Scegli…')}</select>`)}${fld('Maggiorazione struttura', `<select data-f="magg_struttura">${opt(Object.keys(P.magg_struttura).map(k => [k, `${k} +${P.magg_struttura[k]}%`]), a.magg_struttura, 'Nessuna')}</select>`)}</div>
+    <div class="g g4" style="margin-top:10px">
+      ${t === 'MANUALE' ? fld('Superficie struttura (m²)', num('mq_manuale', a)) : ''}
+      ${fld('Lunghezza (mm)', num('lung', a))}
+      ${usaProf ? fld('Profondità (mm)', num('prof', a)) : ''}
+      ${usaAlt ? fld('Altezza (mm)', num('alt', a)) : ''}
+      ${t === 'BUSS.' ? `<div class="f chk"><input type="checkbox" id="sch" data-f="senza_schienale" ${a.senza_schienale ? 'checked' : ''}><label for="sch">Senza schienale</label></div>` : ''}
+    </div>
+    <div style="margin-top:10px">${fld('Descrizione / note arredo', `<textarea data-f="descrizione" rows="2">${esc(a.descrizione)}</textarea>`)}</div>
+  </div>
+  <div class="sez"><h3>Materiali</h3>
+    <div class="g g2">${fld('Materiale struttura', inp('mat_struttura', a, 'list="dl-mat" placeholder="Cerca nel listino…"') + `<div class="hint" data-info="mat_struttura"></div>`)}
+      ${fld('Materiale frontali', inp('mat_frontali', a, 'list="dl-mat" placeholder="Serve per ante e cassetti con frontale"') + `<div class="hint" data-info="mat_frontali"></div>`)}</div>
+  </div>
+  <div class="sez"><h3>Accessori</h3>
+    <table class="tb"><thead><tr><th style="width:50%">Accessorio</th><th>Misura</th><th style="width:80px">Q.tà</th><th class="num" style="width:100px">Costo</th><th></th></tr></thead><tbody>
+    ${a.accessori.map((x, i) => `<tr><td><input list="dl-acc" data-acc="${i}" data-af="nome" value="${esc(x.nome)}" placeholder="Cerca accessorio…"><div class="hint" data-accinfo="${i}"></div></td>
+      <td><input type="number" step="any" data-acc="${i}" data-af="misura" value="${esc(x.misura)}"></td>
+      <td><input type="number" step="any" data-acc="${i}" data-af="qta" value="${esc(x.qta)}"></td>
+      <td class="num" data-acccost="${i}"></td><td><button class="x" data-delacc="${i}" title="Togli">✕</button></td></tr>`).join('')}
+    </tbody></table><button class="mini" id="addAcc">+ Accessorio</button>
+  </div>
+  <div class="sez"><h3>Frontali (ante e cassetti)</h3>
+    <table class="tb"><thead><tr><th style="width:42%">Tipo frontale</th><th>Lung. (mm)</th><th>Alt./Larg. (mm)</th><th style="width:70px">Q.tà</th><th class="num" style="width:100px">Costo</th><th></th></tr></thead><tbody>
+    ${a.frontali.map((x, i) => `<tr><td><input list="dl-fr" data-fr="${i}" data-ff="nome" value="${esc(x.nome)}" placeholder="Cerca frontale…"><div class="hint" data-frinfo="${i}"></div></td>
+      <td><input type="number" step="any" data-fr="${i}" data-ff="lung" value="${esc(x.lung)}"></td>
+      <td><input type="number" step="any" data-fr="${i}" data-ff="larg" value="${esc(x.larg)}"></td>
+      <td><input type="number" step="any" data-fr="${i}" data-ff="qta" value="${esc(x.qta)}"></td>
+      <td class="num" data-frcost="${i}"></td><td><button class="x" data-delfr="${i}" title="Togli">✕</button></td></tr>`).join('')}
+    </tbody></table><button class="mini" id="addFr">+ Frontale</button>
+  </div>
+  <div class="sez"><h3>Verniciatura, ferramenta e montaggio</h3>
+    <div class="g g4">
+      ${fld('Verniciatura parti', `<select data-f="vern_parti">${opt(PARTI_VERNICIATURA, a.vern_parti, 'Nessuna')}</select>`)}
+      ${fld('Tipo verniciatura', `<select data-f="vern_tipo">${opt(Object.keys(P.verniciatura).map(k => [k, `${k} (${eur(P.verniciatura[k])}/m²)`]), a.vern_tipo, '—')}</select>`)}
+      ${fld('Piedini / ruote', `<select data-f="piedini">${opt(Object.keys(P.piedini).map(k => [k, `${k} (${eur(P.piedini[k])}/un)`]), a.piedini, 'Nessuno')}</select>`)}
+      ${fld('Ferramenta extra (€)', num('ferramenta_extra', a))}
+      ${fld('Ore montaggio extra (+/−)', num('ore_extra', a, 'step="0.5"') + `<div class="hint" id="oreinfo"></div>`)}
+    </div>
+    <div style="margin-top:10px"><label class="hint">Lavorazioni aggiuntive (€)</label>
+      <table class="tb"><tbody>${a.lavorazioni_extra.map((x, i) => `<tr><td><input data-lav="${i}" data-lf="descr" value="${esc(x.descr)}" placeholder="Descrizione"></td><td style="width:140px"><input type="number" step="any" data-lav="${i}" data-lf="importo" value="${esc(x.importo)}"></td><td style="width:30px"><button class="x" data-dellav="${i}">✕</button></td></tr>`).join('')}</tbody></table>
+      <button class="mini" id="addLav">+ Lavorazione</button></div>
+  </div>
+  <div class="sez"><h3>Costi commerciali</h3>
+    <div class="g g4">
+      ${fld('Ricarico (%)', num('ricarico', a))}
+      ${fld('Provvigione (%)', num('provvigione', a))}
+      ${fld('Imballaggio', `<select data-f="imballaggio">${opt(Object.keys(P.imballaggi).map(k => [k, `${k} (${eur(P.imballaggi[k])})`]), a.imballaggio, 'Nessuno')}</select>`)}
+      <div class="f chk"><input type="checkbox" id="prg" data-f="progettazione" ${a.progettazione ? 'checked' : ''}><label for="prg">Progettazione (${P.progettazione_pct}%)</label></div>
+    </div>
+  </div>`;
+  $('#addAcc').onclick = () => { a.accessori.push({ nome: '', misura: '', qta: 1 }); setDirty(); renderForm(); aggiorna(); focusLast('[data-af=nome]'); };
+  $('#addFr').onclick = () => { a.frontali.push({ nome: '', lung: '', larg: '', qta: 1 }); setDirty(); renderForm(); aggiorna(); focusLast('[data-ff=nome]'); };
+  $('#addLav').onclick = () => { a.lavorazioni_extra.push({ descr: '', importo: '' }); setDirty(); renderForm(); aggiorna(); };
+  $('#form').querySelectorAll('[data-delacc]').forEach(b => b.onclick = () => { a.accessori.splice(+b.dataset.delacc, 1); setDirty(); renderForm(); aggiorna(); });
+  $('#form').querySelectorAll('[data-delfr]').forEach(b => b.onclick = () => { a.frontali.splice(+b.dataset.delfr, 1); setDirty(); renderForm(); aggiorna(); });
+  $('#form').querySelectorAll('[data-dellav]').forEach(b => b.onclick = () => { a.lavorazioni_extra.splice(+b.dataset.dellav, 1); setDirty(); renderForm(); aggiorna(); });
+}
+function focusLast(sel) { const l = $('#form').querySelectorAll(sel); if (l.length) l[l.length - 1].focus(); }
+
+function val(t) { return t.type === 'checkbox' ? t.checked : t.value; }
+document.addEventListener('input', e => {
+  const t = e.target; if (S.view !== 'editor' || !S.cur) return;
+  const d = t.dataset, a = S.cur.arredi[S.sel];
+  if (d.p !== undefined) { S.cur[d.p] = val(t); setDirty(); if (d.p === 'rilievo') aggiorna(); return; }
+  if (!a) return;
+  if (d.f) a[d.f] = val(t);
+  else if (d.acc !== undefined) a.accessori[+d.acc][d.af] = val(t);
+  else if (d.fr !== undefined) a.frontali[+d.fr][d.ff] = val(t);
+  else if (d.lav !== undefined) a.lavorazioni_extra[+d.lav][d.lf] = val(t);
+  else return;
+  setDirty(); aggiorna();
+});
+document.addEventListener('change', e => { if (S.view === 'editor' && e.target.dataset.rr) { renderForm(); aggiorna(); } });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && S.view === 'editor') { e.preventDefault(); salvaPreventivo(); } });
+
+function aggiorna() {
+  const res = calc();
+  renderSide(res);
+  const r = res.righe[S.sel], a = S.cur.arredi[S.sel];
+  // costi riga e info listino
+  if (a) {
+    a.accessori.forEach((x, i) => {
+      const c = $(`[data-acccost="${i}"]`); if (c) c.textContent = x._costo != null && x.nome ? eur(x._costo) : '';
+      const l = S.maps.accessori.get(String(x.nome || '').trim()); const h = $(`[data-accinfo="${i}"]`);
+      if (h) h.textContent = l ? (+l.id_tipo >= 3 ? `${ID_ACC[l.id_tipo]}${+l.ferramenta ? ' + ferr. ' + nf(+l.ferramenta) : ''}` : `${ID_ACC[l.id_tipo] || ''} · ${l.um || ''} ${nf(+l.prezzo || 0)}${+l.ferramenta ? ' + ferr. ' + nf(+l.ferramenta) : ''}`) : (x.nome ? 'Non trovato nel listino' : '');
+      const m = $(`[data-acc="${i}"][data-af="misura"]`); if (m) { const serve = l && +l.id_tipo === 2; m.disabled = !serve; m.placeholder = serve ? (l.um || '').replace('€/', '') : '—'; }
+    });
+    a.frontali.forEach((x, i) => {
+      const c = $(`[data-frcost="${i}"]`); if (c) c.textContent = x._costo != null && x.nome ? eur(x._costo) : '';
+      const l = S.maps.frontali.get(String(x.nome || '').trim()); const h = $(`[data-frinfo="${i}"]`);
+      if (h) h.textContent = l ? `${ID_FR[l.id_tipo] || ''} · ferramenta ${nf(+l.ferramenta || 0)} € · ${l.montaggio_min || 0} min` : (x.nome ? 'Non trovato nel listino' : '');
+    });
+    ['mat_struttura', 'mat_frontali'].forEach(k => { const h = $(`[data-info="${k}"]`); if (!h) return; const l = S.maps.materiali.get(String(a[k] || '').trim());
+      h.textContent = l ? `${l.tipo || ''} · ${nf(+l.eur_m2 || 0)} €/m² · bordo ${nf(+l.bordo_eur_ml || 0)} €/mL${+l.id_tipo === 2 ? ' · da verniciare' : ''}` : (a[k] ? 'Non trovato nel listino' : ''); });
+    const oi = $('#oreinfo'); if (oi && r) oi.textContent = `Calcolate: ${nf(r.voci.ore_calcolate || 0, 1)} h · totale ${nf(r.voci.ore_montaggio || 0, 1)} h`;
+  }
+  renderRis(r, a, res);
+  renderTot(res);
+}
+
+function renderRis(r, a, res) {
+  const el = $('#ris'); if (!r || !a) { el.innerHTML = ''; return; }
+  const v = r.voci || {};
+  const riga = (k, x, cls = '') => `<tr class="${cls}"><td>${k}</td><td class="num">${typeof x === 'number' ? eur(x) : x}</td></tr>`;
+  let h = `<h3>${esc(a.nome)} · costo unitario</h3>`;
+  if (r.errori.length) h += `<div class="err blk"><b>Da completare</b><ul>${r.errori.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
+  h += `<table class="blk">${riga('Materiale struttura', v.materiale_struttura || 0)}${riga('Bordo struttura', v.bordo_struttura || 0)}${riga('Accessori', v.accessori || 0)}${riga('Frontali', v.frontali || 0)}${riga('Verniciatura', v.verniciatura || 0)}${riga('Lavorazioni', v.lavorazioni || 0)}${riga('Ferramenta', v.ferramenta || 0)}${riga(`Montaggio (${nf(v.ore_montaggio || 0, 1)} h)`, v.montaggio || 0)}${riga('Costo arredo', v.costo_arredo || 0, 'sub')}</table>`;
+  if (!r.errori.length) {
+    h += `<table class="blk">${riga('Progettazione', r.progettazione_un)}${riga('Imballaggio', r.imballaggio_un)}${riga('Rilievo & collaudo', r.rilievo_un)}${riga(`Gestione (${S.P.gestione_pct}%)`, r.gestione_un)}${riga('Costo senza provvigione', r.costo_no_prov_un, 'sub')}${riga(`Provvigione (${nf(r.provvigione_pct, 1)}%)`, r.provvigione_un)}${riga('Costo pieno', r.costo_pieno_un, 'sub')}</table>
+    <table class="blk">${riga(`Imponibile unitario (ricarico ${nf(r.ricarico, 0)}%)`, r.imponibile_un, 'big')}${riga('Margine reale', pct(r.margine_pct))}</table>
+    <h3>Totale × ${esc(r.qta)}</h3><table class="blk">${riga('Costo pieno', r.costo_pieno_tot)}${riga('Imponibile', r.imponibile_tot, 'big')}${riga(`IVA ${S.P.iva_pct}%`, r.iva_tot)}${riga('Totale IVA inclusa', r.totale_tot, 'sub')}</table>`;
+  }
+  h += `<div class="hint">Struttura ${nf(v.mq_struttura || 0)} m² (${nf(v.mq_struttura_magg || 0)} con sfrido) · bordo ${nf(v.ml_struttura || 0)} mL · frontali ${nf(v.mq_frontali || 0)} m² · ripiani/fianchi ${nf(v.mq_accessori || 0)} m² · volume ${nf(v.volume_m3 || 0, 3)} m³</div>`;
+  el.innerHTML = h;
+}
+function renderTot(res) {
+  const t = res.totali;
+  $('#totbar').innerHTML = `<div><div class="k">Arredi</div><div class="v">${S.cur.arredi.length}</div></div>
+    <div><div class="k">Costo pieno</div><div class="v">${eur(t.costo_pieno)}</div></div>
+    <div><div class="k">Imponibile</div><div class="v verde">${eur(t.imponibile)}</div></div>
+    <div><div class="k">Margine reale</div><div class="v">${pct(t.margine_pct)}</div></div>
+    <div><div class="k">IVA ${S.P.iva_pct}%</div><div class="v">${eur(t.iva)}</div></div>
+    <div><div class="k">Totale IVA inclusa</div><div class="v">${eur(t.totale)}</div></div>
+    <div class="sp"></div>${t.errori ? `<div class="err">${t.errori} arred${t.errori === 1 ? 'o' : 'i'} da completare: esclus${t.errori === 1 ? 'o' : 'i'} dal totale</div>` : ''}`;
+}
+
+async function salvaPreventivo() {
+  const c = S.cur, res = calc();
+  const row = { numero: c.numero, revisione: c.revisione || 0, cliente: c.cliente, riferimento: c.riferimento, data: c.data || oggi(), stato: c.stato, rilievo: c.rilievo || null, note: c.note,
+    arredi: pulisci(c.arredi), totale_costo: Math.round(res.totali.costo_pieno * 100) / 100, totale_imponibile: Math.round(res.totali.imponibile * 100) / 100, margine_pct: Math.round(res.totali.margine_pct * 10) / 10, aggiornato_il: new Date().toISOString() };
+  const q = c.id ? sb.from('arredi_preventivi').update(row).eq('id', c.id).select().single() : sb.from('arredi_preventivi').insert(row).select().single();
+  const { data, error } = await q;
+  if (error) return dbErr(error, 'salvataggio');
+  const i = S.prevs.findIndex(p => p.id === data.id); if (i >= 0) S.prevs[i] = data; else S.prevs.unshift(data);
+  const nuovo = !c.id; c.id = data.id; setDirty(false); toast('Preventivo salvato');
+  if (nuovo) vistaEditor();
+}
+async function copiaPreventivo(rev) {
+  if (S.dirty && !confirm('Prima di copiare conviene salvare. Continuare senza salvare le ultime modifiche?')) return;
+  const base = S.prevs.find(p => p.id === S.cur.id) || S.cur;
+  const c = clone(base); delete c.id; delete c.creato_il; delete c.creato_da;
+  if (rev) { c.revisione = Math.max(...S.prevs.filter(p => p.numero === base.numero).map(p => p.revisione || 0)) + 1; }
+  else { c.numero = prossimoNumero(); c.revisione = 0; c.cliente = c.cliente; }
+  c.stato = 'bozza'; c.data = oggi();
+  S.cur = Object.assign({ id: null }, c); S.sel = 0; vistaEditor(); setDirty(true);
+  toast(rev ? `Revisione ${c.revisione} creata: ricordati di salvare` : 'Copia creata: ricordati di salvare');
+}
+async function eliminaPreventivo() {
+  if (!confirm(`Eliminare definitivamente il preventivo ${S.cur.numero}${S.cur.revisione ? ' rev. ' + S.cur.revisione : ''}?`)) return;
+  const { error } = await sb.from('arredi_preventivi').delete().eq('id', S.cur.id);
+  if (error) return dbErr(error, 'eliminazione');
+  S.prevs = S.prevs.filter(p => p.id !== S.cur.id); S.dirty = false; vai('preventivi');
+}
+function stampa() {
+  const c = S.cur, res = calc();
+  $('#stampa').innerHTML = `<h2>Preventivo arredi ${esc(c.numero)}${c.revisione ? ' rev. ' + c.revisione : ''} — USO INTERNO</h2>
+  <p>Cliente: <b>${esc(c.cliente)}</b> · Riferimento: ${esc(c.riferimento)} · Data: ${esc((c.data || '').split('-').reverse().join('/'))} · Stato: ${esc(c.stato)}${c.rilievo ? ' · Rilievo: ' + esc(c.rilievo) : ''}</p>
+  <table><thead><tr><th>Arredo</th><th>Tipo</th><th>Misure (mm)</th><th class="num">Q.tà</th><th class="num">Costo arredo</th><th class="num">Costo pieno un.</th><th class="num">Ricarico</th><th class="num">Imponibile un.</th><th class="num">Imponibile tot.</th><th class="num">Margine</th></tr></thead><tbody>
+  ${c.arredi.map((a, i) => { const r = res.righe[i]; return `<tr><td><b>${esc(a.nome)}</b>${a.descrizione ? '<br>' + esc(a.descrizione) : ''}</td><td>${esc(a.tipo)}</td><td>${[a.lung, a.prof, a.alt].filter(Boolean).join(' × ')}</td><td class="num">${esc(a.qta)}</td>
+    ${r.errori.length ? `<td colspan="6">DA COMPLETARE: ${esc(r.errori.join('; '))}</td>` : `<td class="num">${eur(r.voci.costo_arredo)}</td><td class="num">${eur(r.costo_pieno_un)}</td><td class="num">${nf(r.ricarico, 0)}%</td><td class="num">${eur(r.imponibile_un)}</td><td class="num">${eur(r.imponibile_tot)}</td><td class="num">${pct(r.margine_pct)}</td>`}</tr>`; }).join('')}
+  </tbody></table>
+  <p style="margin-top:10px">Costo pieno: <b>${eur(res.totali.costo_pieno)}</b> · Imponibile: <b>${eur(res.totali.imponibile)}</b> · Margine reale: <b>${pct(res.totali.margine_pct)}</b> · IVA: ${eur(res.totali.iva)} · Totale IVA inclusa: <b>${eur(res.totali.totale)}</b></p>
+  ${c.note ? `<p>Note: ${esc(c.note)}</p>` : ''}`;
+  window.print();
+}
+
+// =================== LISTINI ===================
+const COLS = {
+  materiali: [['tipo', 'Tipo', 'text', 130], ['nome', 'Descrizione materiale', 'text', 330], ['id_tipo', 'Uso', 'sel', 150, ID_MAT], ['sp', 'Sp. mm', 'num', 70], ['eur_m2', '€/m²', 'num', 80], ['bordo', 'Bordo', 'text', 190], ['bordo_eur_ml', 'Bordo €/mL', 'num', 90], ['fornitore', 'Fornitore', 'text', 120], ['note', 'Note', 'text', 160]],
+  accessori: [['nome', 'Accessorio', 'text', 380], ['id_tipo', 'Calcolo', 'sel', 200, ID_ACC], ['um', 'U.M.', 'text', 70], ['prezzo', 'Prezzo €', 'num', 90], ['ferramenta', 'Ferramenta €', 'num', 100], ['montaggio_min', 'Montaggio min', 'num', 100], ['note', 'Note', 'text', 220]],
+  frontali: [['nome', 'Tipo frontale', 'text', 260], ['id_tipo', 'Calcolo', 'sel', 260, ID_FR], ['ferramenta', 'Ferramenta €', 'num', 100], ['montaggio_min', 'Montaggio min', 'num', 100], ['fornitore', 'Fornitore', 'text', 180], ['note', 'Note', 'text', 220]]
+};
+const TAB = { materiali: 'arredi_materiali', accessori: 'arredi_accessori', frontali: 'arredi_frontali' };
+function vistaListini() {
+  const k = S.ltab, cols = COLS[k], f = S.lfiltro.toLowerCase();
+  const rows = S.L[k].filter(r => !f || cols.some(c => String(r[c[0]] ?? '').toLowerCase().includes(f)));
+  $('#app').innerHTML = `<div class="row" style="margin-bottom:12px"><h2>Listini</h2><div class="sp"></div><input id="lcerca" placeholder="Cerca…" style="max-width:280px" value="${esc(S.lfiltro)}"><button class="pri" id="lnuovo">+ Nuova voce</button></div>
+  <div class="subtabs">${Object.keys(COLS).map(t => `<button data-lt="${t}" class="${t === k ? 'on' : ''}">${t[0].toUpperCase() + t.slice(1)} (${S.L[t].length})</button>`).join('')}</div>
+  <div class="avviso" style="margin-bottom:10px">Le modifiche si salvano da sole quando esci dalla cella. I prezzi nuovi valgono per tutti i preventivi quando li riapri. Per non usare più una voce togli la spunta “Attiva” invece di eliminarla.</div>
+  <div class="card" style="overflow:auto"><table class="lt"><thead><tr>${cols.map(c => `<th style="min-width:${c[3]}px">${c[1]}</th>`).join('')}<th>Attiva</th><th></th></tr></thead><tbody>
+  ${rows.map(r => `<tr data-id="${r.id}" class="${r.attivo === false ? 'off' : ''}">${cols.map(c => `<td>${c[2] === 'sel' ? `<select data-c="${c[0]}">${opt(Object.entries(c[4]).map(([v, l]) => [v, v + ' · ' + l]), r[c[0]], '—')}</select>` : `<input data-c="${c[0]}" ${c[2] === 'num' ? 'type="number" step="any"' : ''} value="${esc(r[c[0]])}">`}</td>`).join('')}
+    <td style="text-align:center"><input type="checkbox" data-c="attivo" ${r.attivo !== false ? 'checked' : ''}></td><td><button class="x" data-del="${r.id}" title="Elimina">✕</button></td></tr>`).join('')}
+  </tbody></table></div>`;
+  document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { S.ltab = b.dataset.lt; S.lfiltro = ''; vistaListini(); });
+  $('#lcerca').oninput = e => { S.lfiltro = e.target.value; const p = e.target.selectionStart; vistaListini(); const c = $('#lcerca'); c.focus(); c.setSelectionRange(p, p); };
+  $('#lnuovo').onclick = async () => {
+    const nome = prompt('Nome della nuova voce:'); if (!nome || !nome.trim()) return;
+    if (S.L[k].some(r => r.nome.trim().toLowerCase() === nome.trim().toLowerCase())) return alert('Esiste già una voce con questo nome.');
+    const { data, error } = await sb.from(TAB[k]).insert({ nome: nome.trim(), id_tipo: 1 }).select().single();
+    if (error) return dbErr(error, 'inserimento');
+    S.L[k].push(data); buildMaps(); S.lfiltro = nome.trim(); vistaListini();
+  };
+  document.querySelectorAll('.lt [data-c]').forEach(el => el.onchange = async () => {
+    const id = +el.closest('tr').dataset.id, r = S.L[k].find(x => x.id === id), c = el.dataset.c;
+    let v = el.type === 'checkbox' ? el.checked : el.value;
+    const col = cols.find(x => x[0] === c);
+    if (col && (col[2] === 'num' || col[2] === 'sel')) v = v === '' ? null : parseFloat(String(v).replace(',', '.'));
+    if (c === 'nome') {
+      v = String(v).trim(); if (!v) { el.value = r.nome; return; }
+      if (S.L[k].some(x => x.id !== id && x.nome.trim().toLowerCase() === v.toLowerCase())) { alert('Esiste già una voce con questo nome.'); el.value = r.nome; return; }
+      const usato = S.prevs.filter(p => JSON.stringify(p.arredi || []).includes(JSON.stringify(r.nome.trim()))).length;
+      if (usato && !confirm(`"${r.nome}" è usato in ${usato} preventiv${usato === 1 ? 'o' : 'i'}: in quelli comparirà "non trovato nel listino" finché non lo riscegli. Rinominare lo stesso?`)) { el.value = r.nome; return; }
+    }
+    const { error } = await sb.from(TAB[k]).update({ [c]: v, aggiornato_il: new Date().toISOString() }).eq('id', id);
+    if (error) { el.value = r[c] ?? ''; return dbErr(error, 'salvataggio'); }
+    r[c] = v; buildMaps(); toast('Salvato');
+    if (c === 'attivo') el.closest('tr').classList.toggle('off', !v);
+  });
+  document.querySelectorAll('.lt [data-del]').forEach(b => b.onclick = async () => {
+    const id = +b.dataset.del, r = S.L[k].find(x => x.id === id);
+    if (!confirm(`Eliminare "${r.nome}" dal listino? Se è usato in qualche preventivo conviene invece togliere la spunta “Attiva”.`)) return;
+    const { error } = await sb.from(TAB[k]).delete().eq('id', id);
+    if (error) return dbErr(error, 'eliminazione');
+    S.L[k] = S.L[k].filter(x => x.id !== id); buildMaps(); vistaListini();
+  });
+}
+
+// =================== PARAMETRI ===================
+const PAR_SCALARI = [
+  ['Costi di produzione', [['lavorazione_eur_m2', 'Lavorazione CNC (€/m²)'], ['ferramenta_eur_m2', 'Ferramenta generica di consumo (€/m²)'], ['montaggio_eur_h', 'Costo orario interno montaggio (€/h)'], ['sfrido_struttura_pct', 'Sfrido struttura (%)'], ['fondo_boiserie_eur_m2', 'Fondo boiserie MDF (€/m²)']]],
+  ['Cassetti', [['cassetto_prof_mm', 'Profondità standard cassetto (mm)'], ['cassetto_box_eur_m2', 'Box cassetto nob. bianco 14 mm (€/m²)'], ['cassetto_bordo_eur', 'Bordo bianco standard (€ a riga)'], ['cassetto_lavorazioni_eur', 'Lavorazioni cassetto (€ a riga)'], ['cassetto_xl_box_eur_m2', 'Box cassetto XL (€/m²)'], ['cassetto_xl_doppio_eur_m2', 'Doppio pannello XL 25 mm (€/m²)']]],
+  ['Costi generali e vendita', [['gestione_pct', 'Gestione (% sul costo)'], ['progettazione_pct', 'Progettazione (% sul costo)'], ['progettazione_min', 'Progettazione minima per preventivo (€)'], ['ricarico_default', 'Ricarico proposto per nuovi arredi (%)'], ['provvigione_default', 'Provvigione proposta per nuovi arredi (%)'], ['iva_pct', 'IVA (%)']]],
+  ['Struttura manuale e volumi', [['manuale_ml_per_m2', 'Manuale: mL bordo per m²'], ['manuale_ml_magg_pct', 'Manuale: maggiorazione mL (%)'], ['volume_coeff', 'Volume stimato (m³ per m² di pannello)'], ['volume_magg_pct', 'Maggiorazione volume imballaggio (%)']]]
+];
+const PAR_MAPPE = [['ore_ml', 'Ore di montaggio per metro lineare', 'h/mL', false], ['magg_struttura', 'Maggiorazioni struttura', '%', true], ['verniciatura', 'Verniciatura', '€/m²', true], ['piedini', 'Piedini e ruote', '€/un', true], ['imballaggi', 'Imballaggi', '€', false], ['rilievi', 'Rilievo & collaudo', '€', true]];
+function vistaParametri() {
+  const P = S.paramDraft || (S.paramDraft = clone(S.P));
+  $('#app').innerHTML = `<div class="row" style="margin-bottom:12px"><h2>Parametri di calcolo</h2><div class="sp"></div><button id="pripr">Ripristina valori del file Excel</button><button class="pri" id="psalva">Salva parametri</button></div>
+  <div class="g g2" style="align-items:start">
+   <div class="g">${PAR_SCALARI.map(([t, l]) => `<div class="card" style="padding:14px"><h3>${t}</h3><table class="kv">${l.map(([k, lab]) => `<tr><td>${lab}</td><td style="width:130px"><input type="number" step="any" data-ps="${k}" value="${esc(P[k])}"></td></tr>`).join('')}</table></div>`).join('')}</div>
+   <div class="g">${PAR_MAPPE.map(([k, t, u, libero]) => `<div class="card" style="padding:14px"><h3>${t} (${u})</h3><table class="kv">${Object.entries(P[k]).map(([n, v]) => `<tr><td>${esc(n)}</td><td style="width:130px"><input type="number" step="any" data-pm="${k}" data-pn="${esc(n)}" value="${esc(v)}"></td><td style="width:30px">${libero ? `<button class="x" data-pdel="${k}" data-pn="${esc(n)}">✕</button>` : ''}</td></tr>`).join('')}</table>${libero ? `<button class="mini" data-padd="${k}">+ Aggiungi</button>` : ''}</div>`).join('')}</div>
+  </div>`;
+  document.querySelectorAll('[data-ps]').forEach(el => el.oninput = () => { P[el.dataset.ps] = el.value === '' ? '' : parseFloat(el.value); });
+  document.querySelectorAll('[data-pm]').forEach(el => el.oninput = () => { P[el.dataset.pm][el.dataset.pn] = el.value === '' ? 0 : parseFloat(el.value); });
+  document.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => { delete P[b.dataset.pdel][b.dataset.pn]; vistaParametri(); });
+  document.querySelectorAll('[data-padd]').forEach(b => b.onclick = () => { const n = prompt('Nome della nuova voce:'); if (n && n.trim()) { P[b.dataset.padd][n.trim().toUpperCase()] = 0; vistaParametri(); } });
+  $('#pripr').onclick = () => { if (confirm('Rimettere tutti i parametri ai valori del file Excel? (si salvano solo premendo “Salva parametri”)')) { S.paramDraft = clone(PARAMETRI_DEFAULT); vistaParametri(); } };
+  $('#psalva').onclick = async () => {
+    const { error } = await sb.from('arredi_parametri').upsert({ id: 1, dati: P, aggiornato_il: new Date().toISOString() });
+    if (error) return dbErr(error, 'salvataggio parametri');
+    S.P = mergeParametri(P); S.paramDraft = null; toast('Parametri salvati'); vistaParametri();
+  };
+}
+
+avvio();
+</script>
+</body>
+</html>
