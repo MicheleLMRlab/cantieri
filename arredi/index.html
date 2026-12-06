@@ -114,6 +114,15 @@ tr.click:hover td{background:#f7faf7}
 .pt h4{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#2f7a3e;margin:7px 0 2px}
 .pt .dis{border:1px solid #bbb;border-radius:4px;margin:4px 0 3px;padding:2px;text-align:center}
 .pt .dis svg{max-width:100%;height:auto}
+.pt .imgs{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin:3px 0 4px}
+.pt .imgs figure{margin:0;border:1px solid #bbb;border-radius:4px;padding:2px;text-align:center;break-inside:avoid}
+.pt .imgs img{max-width:100%;max-height:80mm;object-fit:contain}
+.pt .imgs figcaption{font-size:8.5pt;color:#333;margin-top:2px}
+.imgArr{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.imgArr .it{width:150px;border:1px solid #e1e3e6;border-radius:8px;padding:4px;background:#fff;position:relative}
+.imgArr .it img{width:100%;height:100px;object-fit:contain;cursor:zoom-in;background:#f7f7f4;border-radius:4px}
+.imgArr .it input{width:100%;font-size:12px;margin-top:4px;padding:3px 5px}
+.imgArr .it .x{position:absolute;top:2px;right:2px;background:#fff}
 .pt .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .pt table{width:100%;border-collapse:collapse}
 .pt td,.pt th{padding:1.5px 5px!important;line-height:1.25;border-bottom:1px solid #ddd!important;text-align:left;vertical-align:top}
@@ -397,7 +406,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-36';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-37';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -655,6 +664,9 @@ function renderForm() {
       return `<div style="margin-top:10px"><div class="hint" style="margin-bottom:4px"><b>Mobili collegati</b> (es. una cassettiera che va dentro o in parte dentro l'armadio): si preparano come arredo a parte, con il loro costo e la loro scheda. Qui li colleghi: nel disegno compaiono a lato, con la tua descrizione.</div>
       ${(a.inclusi || []).map((li, k) => `<div class="row" style="gap:6px;margin-bottom:4px"><select data-inc="${k}" data-incf="nome" style="flex:2">${opt(alt2, li.nome, '— scegli l\'arredo —')}</select><input data-inc="${k}" data-incf="descr" value="${esc(li.descr || '')}" placeholder="dove va (es. nel vano destro, sporge 10 cm)" style="flex:3"><button class="x" data-incdel="${k}" title="Togli">✕</button></div>`).join('')}
       <button class="mini" id="addInc">+ Mobile collegato</button></div>`; })() : ''}
+    <div style="margin-top:10px"><div class="hint"><b>Immagini</b> per far capire un particolare (schizzo, screenshot di SketchUp, foto): compaiono anche nelle schede tecniche e di produzione. Puoi caricarle o incollarle con <b>Ctrl+V</b>.</div>
+      <div class="imgArr">${(a.immagini || []).map((im, k) => `<div class="it"><img src="${im.src}" data-imgbig="${k}" alt=""><input data-imgcap="${k}" value="${esc(im.didasc || '')}" placeholder="didascalia"><button class="x" data-imgdel="${k}" title="Togli">✕</button></div>`).join('')}</div>
+      <label class="mini" style="display:inline-block;margin-top:6px;cursor:pointer;border:1px solid #d0d4d8;border-radius:6px;padding:3px 8px;font-size:12px">+ Carica immagine<input type="file" id="imgFile" accept="image/*" multiple style="display:none"></label></div>
     <div style="margin-top:10px">${fld('Descrizione / note arredo', `<textarea data-f="descrizione" rows="2">${esc(a.descrizione)}</textarea>`)}</div>
   </div>
   <div class="sez"><h3>Materiali</h3>
@@ -705,6 +717,10 @@ function renderForm() {
   $('#addLav').onclick = () => { a.lavorazioni_extra.push({ descr: '', importo: '' }); setDirty(); renderForm(); aggiorna(); };
   $('#form').querySelectorAll('[data-vanofr]').forEach(b => b.onclick = () => { a.frontali[+b.dataset.vanofr].vano = b.dataset.v === '0' ? '' : b.dataset.v; setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-vano]').forEach(b => b.onclick = () => { a.accessori[+b.dataset.vano].vano = b.dataset.v === '0' ? '' : b.dataset.v; setDirty(); renderForm(); aggiorna(); });
+  { const fI = $('#imgFile'); if (fI) fI.onchange = async () => { for (const f of fI.files) await aggiungiImmagine(a, f); fI.value = ''; }; }
+  $('#form').querySelectorAll('[data-imgcap]').forEach(el => el.oninput = () => { a.immagini[+el.dataset.imgcap].didasc = el.value; setDirty(); });
+  $('#form').querySelectorAll('[data-imgdel]').forEach(b => b.onclick = () => { if (!confirm('Togliere questa immagine?')) return; a.immagini.splice(+b.dataset.imgdel, 1); setDirty(); renderForm(); });
+  $('#form').querySelectorAll('[data-imgbig]').forEach(im => im.onclick = () => { const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:zoom-out'; o.innerHTML = `<img src="${im.src}" style="max-width:94vw;max-height:94vh;background:#fff">`; o.onclick = () => o.remove(); document.body.appendChild(o); });
   $('#form').querySelectorAll('input[data-inc]').forEach(el => el.oninput = () => { a.inclusi[+el.dataset.inc][el.dataset.incf] = el.value; setDirty(); aggiorna(); });
   $('#form').querySelectorAll('select[data-inc]').forEach(el => el.onchange = () => { a.inclusi[+el.dataset.inc][el.dataset.incf] = el.value; setDirty(); aggiorna(); });
   $('#form').querySelectorAll('[data-incdel]').forEach(b => b.onclick = () => { a.inclusi.splice(+b.dataset.incdel, 1); setDirty(); renderForm(); aggiorna(); });
@@ -747,6 +763,24 @@ document.addEventListener('click', e => {
   if (b.dataset.v === 'tieni') { x.altBlocca = true; x.altAuto = false; if (x.altOrig) x.larg = x.altOrig; }
   else { x.altBlocca = false; }
   setDirty(); renderForm(); aggiorna();
+});
+// immagini dell'arredo: ridotte a max 1400 px in JPEG, salvate dentro il preventivo
+function riduciImmagine(file) {
+  return new Promise((ok, ko) => { const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const m = 1400, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .82)); };
+    im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('immagine non leggibile')); }; im.src = u; });
+}
+async function aggiungiImmagine(a, file) {
+  if (!file || !/^image\//.test(file.type)) return;
+  a.immagini = a.immagini || [];
+  if (a.immagini.length >= 6) return alert('Massimo 6 immagini per arredo.');
+  try { const src = await riduciImmagine(file); a.immagini.push({ src, didasc: '' }); setDirty(); renderForm(); } catch (e) { alert('Non riesco a leggere questa immagine.'); }
+}
+document.addEventListener('paste', e => {
+  if (S.view !== 'editor' || !S.cur || !S.cur.arredi[S.sel]) return;
+  const it = [...((e.clipboardData && e.clipboardData.items) || [])].find(x => /^image\//.test(x.type)); if (!it) return;
+  e.preventDefault(); aggiungiImmagine(S.cur.arredi[S.sel], it.getAsFile());
 });
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-ledusa]'); if (!b || S.view !== 'editor' || !S.cur) return;
@@ -1562,6 +1596,7 @@ function stampaSchede(interna) {
       ${a.descrizione ? `<div class="descr">${esc(a.descrizione)}</div>` : ''}
       ${r.errori.length ? `<div class="warn"><b>Arredo da completare:</b> ${esc(r.errori.join(' · '))}</div>` : ''}
       ${dis.svg ? `<div class="dis">${dis.svg}</div>` : ''}${dis.note.length ? `<div class="nota">${dis.note.map(esc).join(' ')} Misure in mm.</div>` : ''}
+      ${(a.immagini || []).length ? `<div class="imgs">${a.immagini.map(im => `<figure><img src="${im.src}" alt="">${im.didasc ? `<figcaption>${esc(im.didasc)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
       <div class="cols"><div><h4>Dati</h4>${dati}</div><div><h4>Quantità calcolate (per pezzo)</h4>${qtCalc}</div></div>
       <h4>Accessori</h4>${accRows ? `<table><tr><th>Accessorio</th><th class="r">Misura</th><th class="r">Q.tà</th>${interna ? '<th class="r">Costo</th>' : ''}</tr>${accRows}</table>` : '<div class="nota">Nessun accessorio.</div>'}
       <h4>Frontali (ante e cassetti)</h4>${frRows ? `<table><tr><th>Frontale</th><th class="r">L × H (mm)</th><th class="r">Q.tà</th><th class="r">m²</th>${interna ? '<th class="r">Ferramenta</th><th class="r">Costo</th>' : ''}</tr>${frRows}</table>` : '<div class="nota">Nessun frontale.</div>'}
