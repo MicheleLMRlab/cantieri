@@ -406,7 +406,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-41';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-44';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -473,7 +473,19 @@ async function dopoAccesso() {
 }
 $('#esci').onclick = async () => { if (S.dirty && !confirm('Ci sono modifiche non salvate. Uscire lo stesso?')) return; S.dirty = false; await sb.auth.signOut(); location.reload(); };
 
+// clienti già presenti nel Gestionale (cantieri e preventivi): per non creare doppioni scritti in modo diverso
+async function caricaClientiGest() {
+  try { const [c, p] = await Promise.all([sb.from('cantieri').select('cliente').limit(5000), sb.from('preventivi').select('cliente').limit(5000)]);
+    S.cliG = { c: (c.data || []).map(x => x.cliente).filter(Boolean), p: (p.data || []).map(x => x.cliente).filter(Boolean) }; } catch (e) { S.cliG = { c: [], p: [] }; }
+}
+function clientiNoti() {
+  const m = new Map(), add = v => { const s = String(v || '').replace(/\s+/g, ' ').trim(); if (s && !m.has(s.toLowerCase())) m.set(s.toLowerCase(), s); };
+  ((S.cliG || {}).c || []).forEach(add); ((S.cliG || {}).p || []).forEach(add); (S.prevs || []).forEach(p => add(p.cliente));
+  return [...m.values()];
+}
+const clienteUguale = v => { const s = String(v || '').replace(/\s+/g, ' ').trim(); return clientiNoti().find(x => x.toLowerCase() === s.toLowerCase()) || s; };
 async function caricaTutto() {
+  caricaClientiGest();
   const [p, m, a, f, pr] = await Promise.all([
     sb.from('arredi_parametri').select('dati').eq('id', 1).maybeSingle(),
     sb.from('arredi_materiali').select('*').order('tipo').order('nome'),
@@ -544,14 +556,14 @@ function vistaEditor() {
     <button id="stProd" title="Una pagina per arredo con disegno, senza prezzi">Scheda produzione</button>
     <button id="stampaBtn">Stampa riepilogo</button><button id="gestBtn" ${c.id ? '' : 'disabled'} title="Manda gli arredi in un preventivo del Gestionale">→ Gestionale</button><button id="revBtn" ${c.id ? '' : 'disabled'}>Nuova revisione</button><button id="duplBtn" ${c.id ? '' : 'disabled'}>Duplica</button><button class="dan" id="elimBtn" ${c.id ? '' : 'disabled'}>Elimina</button><button class="pri" id="salva">${S.dirty ? 'Salva *' : 'Salvato'}</button></div>
   <div class="card edhead">
-    <div class="f"><label>Cliente</label><input data-p="cliente" value="${esc(c.cliente)}" list="dl-clienti"></div>
+    <div class="f"><label>Cliente</label><input data-p="cliente" value="${esc(c.cliente)}" list="dl-clienti" placeholder="scegli un cliente esistente o scrivine uno nuovo" onchange="this.value=clienteUguale(this.value);S.cur.cliente=this.value"></div>
     <div class="f"><label>Riferimento / lavoro</label><input data-p="riferimento" value="${esc(c.riferimento)}"></div>
     <div class="f"><label>Data</label><input type="date" data-p="data" value="${esc(c.data)}"></div>
     <div class="f"><label>Stato</label><select data-p="stato">${opt(STATI, c.stato)}</select></div>
     <div class="f"><label>Rilievo & collaudo</label><select data-p="rilievo">${opt(Object.keys(S.P.rilievi).map(k => [k, `${k} (${eur(S.P.rilievi[k])})`]), c.rilievo, 'Nessuno')}</select></div>
     <div class="f" style="grid-column:1/-1"><label>Note interne</label><input data-p="note" value="${esc(c.note)}"></div>
   </div>
-  <datalist id="dl-clienti">${[...new Set(S.prevs.map(p => p.cliente).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+  <datalist id="dl-clienti">${clientiNoti().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
   <datalist id="dl-mat">${S.L.materiali.filter(x => x.attivo !== false).map(x => `<option value="${esc(x.nome)}">${esc((x.tipo || '') + ' · ' + nf(+x.eur_m2 || 0) + ' €/m²')}</option>`).join('')}</datalist>
   <datalist id="dl-acc">${S.L.accessori.filter(x => x.attivo !== false).map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>
   <datalist id="dl-fr">${S.L.frontali.filter(x => x.attivo !== false).map(x => `<option value="${esc(x.nome)}">${esc(ID_FR[x.id_tipo] || '')}</option>`).join('')}</datalist>
@@ -960,24 +972,24 @@ async function inviaGestionale() {
     <p class="hint" style="margin:6px 0 12px">Va nel preventivo scelto con <b>una riga per arredo</b> (${ok.length} arredi${ko ? `, <span style="color:#b00">${ko} da completare esclusi</span>` : ''}): quantità, <b>costo pieno</b> e <b>prezzo</b>. Totale prezzo ${eur(ok.reduce((s, x) => s + x.r.imponibile_tot, 0))}.</p>
     <div class="f"><label>Nome di questa proposta (compare nel Gestionale)</label><input id="gTit" value="${esc(titolo0)}"></div>
     <div class="f" style="margin-top:6px"><label>Nota per distinguerla (facoltativa)</label><input id="gNota" placeholder="es. interni laccati / interni in nobilitato"></div>
-    <div style="margin-top:10px"><label class="hint"><input type="radio" name="gDove" value="int" checked> <b>Come proposta separata</b> (integrazione): resta fuori dal totale finché non la segni accettata. Consigliato per più proposte degli stessi arredi.</label><br>
-      <label class="hint"><input type="radio" name="gDove" value="base"> <b>Nel preventivo principale</b>: conta subito nel totale.</label></div>
+    <div style="margin-top:10px"><label class="hint" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="radio" name="gDove" value="int" checked style="width:auto;margin-top:3px;flex:none"><span> <b>Come proposta separata</b> (integrazione): resta fuori dal totale finché non la segni accettata. Consigliato per più proposte degli stessi arredi.</span></label>
+      <label class="hint" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:6px"><input type="radio" name="gDove" value="base" style="width:auto;margin-top:3px;flex:none"><span> <b>Nel preventivo principale</b>: conta subito nel totale.</span></label></div>
     <div style="margin-top:12px" class="row"><b>Preventivo del Gestionale</b><div class="sp"></div><input id="gCerca" placeholder="cerca cliente, oggetto o numero" style="width:240px"></div>
     <div id="gLista" style="margin-top:6px;max-height:34vh;overflow:auto;border:1px solid #e1e3e6;border-radius:8px"></div>
-    <div class="row" style="margin-top:12px"><button id="gNuovo">+ Crea un preventivo nuovo per «${esc(c.cliente || 'cliente')}»</button><div class="sp"></div><button class="pri" id="gInvia" disabled>Invia</button></div>
+    <div class="row" style="margin-top:12px"><button id="gNuovo">+ Crea un preventivo nuovo per «${esc(c.cliente || 'cliente')}»</button><div class="sp"></div><span id="gScelto" class="hint" style="margin-right:8px">Clicca un preventivo nell'elenco</span><button class="pri" id="gInvia" disabled>Invia</button></div>
     <div id="gMsg" class="hint" style="margin-top:8px"></div></div>`;
   document.body.appendChild(o);
   let scelto = null;
   const disegna = () => { const q = simile($('#gCerca').value);
-    $('#gLista').innerHTML = lista.filter(p => !q || simile(p.numero + p.cliente + p.oggetto).includes(q)).slice(0, 200).map(p => `<div data-gp="${p.id}" style="padding:7px 10px;border-bottom:1px solid #f0f0f0;cursor:pointer;${scelto === p.id ? 'background:#e7f3ea;font-weight:600' : ''}"><b>${esc(p.numero || '')}</b> · ${esc(p.cliente || '')} — ${esc(p.oggetto || '')} <span class="hint">(${esc(p.stato || '')})</span></div>`).join('') || '<div class="hint" style="padding:10px">Nessun preventivo trovato.</div>';
-    o.querySelectorAll('[data-gp]').forEach(d => d.onclick = () => { scelto = +d.dataset.gp; $('#gInvia').disabled = false; disegna(); }); };
+    $('#gLista').innerHTML = lista.filter(p => !q || simile(p.numero + p.cliente + p.oggetto).includes(q)).slice(0, 200).map(p => `<div data-gp="${p.id}" style="padding:7px 10px;border-bottom:1px solid #f0f0f0;cursor:pointer;${String(scelto) === String(p.id) ? 'background:#e7f3ea;font-weight:600;outline:2px solid #2f7a3e' : ''}"><b>${esc(p.numero || '')}</b> · ${esc(p.cliente || '')} — ${esc(p.oggetto || '')} <span class="hint">(${esc(p.stato || '')})</span></div>`).join('') || '<div class="hint" style="padding:10px">Nessun preventivo trovato.</div>';
+    o.querySelectorAll('[data-gp]').forEach(d => d.onclick = () => { scelto = (lista.find(p => String(p.id) === d.dataset.gp) || {}).id; $('#gInvia').disabled = !scelto; const pp = lista.find(p => String(p.id) === String(scelto)); $('#gScelto').innerHTML = pp ? 'Scelto: <b>' + esc(pp.numero || '') + '</b>' : ''; disegna(); }); };
   disegna(); $('#gCerca').oninput = disegna; $('#gX').onclick = () => o.remove();
   $('#gNuovo').onclick = async () => {
     const y = new Date().getFullYear(), n = prevs.filter(p => String(p.numero || '').startsWith(y + '-')).reduce((m, p) => Math.max(m, parseInt(String(p.numero).split('-')[1]) || 0), 0) + 1;
     const { data: u } = await sb.auth.getUser();
-    const { data: np, error: e2 } = await sb.from('preventivi').insert({ numero: y + '-' + String(n).padStart(3, '0'), cliente: c.cliente || '', oggetto: c.riferimento || 'Arredi su misura', creato_da: u && u.user ? u.user.id : null }).select().single();
+    const { data: np, error: e2 } = await sb.from('preventivi').insert({ numero: y + '-' + String(n).padStart(3, '0'), cliente: clienteUguale(c.cliente) || '', oggetto: (c.riferimento || 'Arredi su misura') + ($('#gNota').value.trim() ? ' — ' + $('#gNota').value.trim() : ''), creato_da: u && u.user ? u.user.id : null }).select().single();
     if (e2) return alert('Non riesco a creare il preventivo: ' + e2.message);
-    lista.unshift(np); prevs.unshift(np); scelto = np.id; $('#gInvia').disabled = false; $('#gCerca').value = ''; disegna();
+    lista.unshift(np); prevs.unshift(np); scelto = np.id; $('#gInvia').disabled = false; $('#gCerca').value = ''; $('#gScelto').innerHTML = 'Scelto: <b>' + esc(np.numero) + '</b>'; disegna();
     $('#gMsg').textContent = `Creato il preventivo ${np.numero} nel Gestionale.`;
   };
   $('#gInvia').onclick = async () => {
@@ -999,7 +1011,7 @@ async function inviaGestionale() {
         return { fase_id: faseId, ordine: k, descrizione: `${a.nome || 'Arredo'}${a.descrizione ? ' — ' + String(a.descrizione).replace(/\s+/g, ' ').trim() : ''}${mis ? ` (${mis} mm)` : ''}`, unita: 'nr', metodo: 'misura',
           quantita: +a.qta || 1, costo_unit: Math.round(x.r.costo_pieno_un * 100) / 100, prezzo_unit: Math.round(x.r.imponibile_un * 100) / 100, ricarico: x.r.ricarico }; });
       const { error: e6 } = await sb.from('prev_righe').insert(righe); if (e6) throw e6;
-      const p = prevs.find(x => x.id === scelto) || {};
+      const p = prevs.find(x => String(x.id) === String(scelto)) || {};
       $('#gMsg').innerHTML = `<b style="color:#2f7a3e">Inviato.</b> Nel Gestionale apri il preventivo <b>${esc(p.numero || '')}</b>: trovi «${esc(tit)}» ${base ? 'nel preventivo principale' : 'tra le integrazioni (proposta: segnala accettata quando il cliente sceglie)'}.`;
     } catch (e) { $('#gMsg').innerHTML = `<span style="color:#b00">Errore: ${esc(e.message || String(e))}</span>`; $('#gInvia').disabled = false; }
   };
