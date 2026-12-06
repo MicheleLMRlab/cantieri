@@ -397,7 +397,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-21';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-23';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -646,7 +646,7 @@ function renderForm() {
     ${a.accessori.map((x, i) => `<tr><td><input list="dl-acc" data-acc="${i}" data-af="nome" data-rr="1" value="${esc(x.nome)}" placeholder="Cerca accessorio…"><div class="hint" data-accinfo="${i}"></div></td>
       <td><input data-acc="${i}" data-af="misura" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(posTipo(x) ? (x.posiz || '') : (x.misura_f || (x.misura === '' || x.misura == null ? '' : Math.round(parseFloat(String(x.misura).replace(',', '.')) * 1000) / 1000)))}" style="text-align:right"><div class="hint" data-accmis="${i}"></div></td>
       <td><input type="number" step="any" data-acc="${i}" data-af="qta" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(x.qta)}"></td>
-      <td>${posTipo(x) === 3 ? `<div class="row" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'dx' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos">${opt(POS_ACC, x.pos || 'auto')}</select>`}<div class="hint" data-accpos="${i}"></div></td>
+      <td>${posTipo(x) === 3 ? `<div class="row" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'dx' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos" data-rr="1">${opt(POS_ACC, x.pos || 'auto')}</select>${/^led_/.test(posizioniAccessori(a)[i]) && nVani(a) > 1 ? '<div style="margin-top:4px">' + barraVani(a, x, i) + '</div>' : ''}`}<div class="hint" data-accpos="${i}"></div></td>
       <td class="num" data-acccost="${i}"></td><td><button class="x" data-delacc="${i}" title="Togli">✕</button></td></tr>`).join('')}
     </tbody></table><button class="mini" id="addAcc">+ Accessorio</button>
   </div>
@@ -717,6 +717,11 @@ document.addEventListener('click', e => {
   else { x.altBlocca = false; }
   setDirty(); renderForm(); aggiorna();
 });
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-ledusa]'); if (!b || S.view !== 'editor' || !S.cur) return;
+  const a = S.cur.arredi[S.sel], x = a && a.accessori[+b.dataset.ledusa]; if (!x) return;
+  x.misura = +b.dataset.v; x.misura_f = ''; x._err = ''; setDirty(); renderForm(); aggiorna();
+});
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && S.view === 'editor') { e.preventDefault(); salvaPreventivo(); } });
 
 // le ante si adattano all'altezza libera sopra i cassetti a vista (salvo che l'utente abbia bloccato la sua misura)
@@ -745,6 +750,7 @@ function aggiorna() {
   // costi riga e info listino
   if (a) {
     const posA = posizioniAccessori(a);
+    const ledLen = (() => { try { return disegnoArredo(a).ledLen || {}; } catch (e) { return {}; } })();
     a.accessori.forEach((x, i) => {
       const c = $(`[data-acccost="${i}"]`); if (c) c.textContent = x._costo != null && x.nome ? eur(x._costo) : '';
       const l = S.maps.accessori.get(String(x.nome || '').trim()); const h = $(`[data-accinfo="${i}"]`);
@@ -755,8 +761,11 @@ function aggiorna() {
         if (pt) { const r = posizioniMM(x.posiz, a, pt === 4 ? +a.alt : +a.lung, x.lato), q = Math.max(0, Math.round(+x.qta || 0));
           hm.textContent = x._err || r.err || (r.v.length ? (pt === 3 ? (x.lato === 'dx' ? 'da destra ' + String(x.posiz).trim() + ' = dal lato sx al centro: ' : 'dal lato sx al centro: ') : 'altezze dal basso: ') + r.v.join(' · ') + ' mm' + (r.v.length !== q ? ` (${r.v.length} su ${q}: gli altri a distanze uguali)` : '') : (pt === 3 ? 'vuoto = fianchi a distanze uguali' : 'vuoto = ripiani a distanze uguali'));
           if (r.err) hm.style.color = 'var(--rosso)'; }
-        else hm.textContent = x._err ? x._err : (x.misura_f ? '= ' + nf(+x.misura || 0, 3) + ' ' + String((l && l.um) || '').replace('€/', '') : ''); }
-      const hp = $(`[data-accpos="${i}"]`); if (hp) { const pp = posA[i]; hp.textContent = pt === 4 ? (nVani(a) > 1 ? (+x.vano ? 'ripiani nel vano evidenziato' : 'clicca un vano per mettere lì i ripiani') : '') : (x.pos || 'auto') === 'auto' && pp && pp !== 'interno' ? '→ ' + (pp === 'no' ? 'non disegnato' : POS_NOME[pp]) : (pp === 'interno' ? 'disegnato dentro il mobile' : ''); }
+        else { hm.textContent = x._err ? x._err : (x.misura_f ? '= ' + nf(+x.misura || 0, 3) + ' ' + String((l && l.um) || '').replace('€/', '') : '');
+          if (/^led_/.test(posA[i]) && !x._err) { const sg = ledLen[i] ? Math.round(ledLen[i] / 10) / 100 : 0;
+            const ug = sg && Math.abs((+x.misura || 0) - sg) < 0.005;
+            hm.insertAdjacentHTML('beforeend', sg ? `<div style="color:#9a6a00">dal disegno: ${nf(sg, 2)} m${ug ? ' ✓' : ` <button type="button" class="mini" data-ledusa="${i}" data-v="${sg}" style="padding:0 6px">usa</button>`}</div>` : '<div style="color:#9a6a00">dal disegno: nessuna striscia</div>'); } } }
+      const hp = $(`[data-accpos="${i}"]`); if (hp) { const pp = posA[i]; hp.textContent = /^led_/.test(posA[i]) && nVani(a) > 1 ? ('→ ' + POS_NOME[posA[i]] + (+x.vano ? ' · nel vano evidenziato' : ' · in tutti i vani (clicca un vano per sceglierlo)')) : pt === 4 ? (nVani(a) > 1 ? (+x.vano ? 'ripiani nel vano evidenziato' : 'clicca un vano per mettere lì i ripiani') : '') : (x.pos || 'auto') === 'auto' && pp && pp !== 'interno' ? '→ ' + (pp === 'no' ? 'non disegnato' : POS_NOME[pp]) : (pp === 'interno' ? 'disegnato dentro il mobile' : ''); }
       const sp2 = $(`[data-acc="${i}"][data-af="pos"]`); if (sp2) sp2.disabled = !!(l && +l.id_tipo >= 3);
     });
     const dis = (() => { try { return disegnoArredo(a); } catch (e) { return { note: [] }; } })();
@@ -882,7 +891,7 @@ function setPagina(size, margin) {
 }
 
 // =================== ACCESSORI: POSIZIONE NEL DISEGNO E FORMULE ===================
-const POS_ACC = [['auto', 'Automatico (dal nome)'], ['no', 'Non disegnare'], ['top', 'Top sopra il mobile'], ['parete', 'Pannello a parete (sopra il mobile)'], ['parete_terra', 'Pannello a parete (da terra)'], ['mensola', 'Mensola a parete'], ['zoccolo', 'Zoccolo sotto il mobile'], ['tamponamento', 'Tamponamento sopra il mobile (fino a soffitto)'], ['appendiabiti', 'Appendiabiti (dentro il mobile)']];
+const POS_ACC = [['auto', 'Automatico (dal nome)'], ['no', 'Non disegnare'], ['top', 'Top sopra il mobile'], ['parete', 'Pannello a parete (sopra il mobile)'], ['parete_terra', 'Pannello a parete (da terra)'], ['mensola', 'Mensola a parete'], ['zoccolo', 'Zoccolo sotto il mobile'], ['tamponamento', 'Tamponamento sopra il mobile (fino a soffitto)'], ['appendiabiti', 'Appendiabiti (dentro il mobile)'], ['led_lati', 'LED verticale ai lati dei vani'], ['led_ripiani', 'LED sotto ripiani e cielo']];
 const POS_NOME = Object.fromEntries(POS_ACC);
 // posizione di ogni accessorio nel disegno: scelta a mano oppure dedotta dal nome
 function posizioniAccessori(a) {
@@ -895,6 +904,7 @@ function posizioniAccessori(a) {
     if (/\btop\b|piano lavoro/i.test(nm)) { if (topVisto) return 'parete'; topVisto = true; return 'top'; }
     if (/appender|appendiabit/i.test(nm)) return 'appendiabiti';
     if (/tamponament/i.test(nm)) return 'tamponamento';
+    if (/\bled\b/i.test(nm)) return 'led_ripiani';
     if (/mensol/i.test(nm)) return 'mensola';
     if (/zoccol/i.test(nm)) return 'zoccolo';
     if (/rivestiment|schienal|pannello/i.test(nm)) return 'parete';
@@ -1003,7 +1013,7 @@ function disegnoArredo(a) {
   // elementi esterni: top, pannelli a parete, mensole, zoccolo
   const spNome = (s2, def) => { const m = String(s2).match(/sp\.?\s*(\d+(?:[.,]\d+)?)\s*mm/i); return m ? n(m[1]) : def; };
   const hNome = (s2, def) => { const m = String(s2).match(/\(h\)\s*(\d+)|\bh\.?\s*(\d+)\s*mm/i); return m ? n(m[1] || m[2]) : def; };
-  const EX = { top: 0, pan: [], mens: [], zoc: 0, tamp: 0, rail: [] };
+  const EX = { top: 0, pan: [], mens: [], zoc: 0, tamp: 0, rail: [], led: [] };
   const posA = posizioniAccessori(a);
   (a.accessori || []).forEach((x, i) => {
     const l = S.maps.accessori.get(String(x.nome || '').trim()); if (!l) return;
@@ -1014,6 +1024,7 @@ function disegnoArredo(a) {
     if (pos === 'zoccolo') EX.zoc = Math.min(hNome(x.nome, 80), 250);
     if (pos === 'tamponamento' && !EX.tamp) EX.tamp = Math.min(spNome(x.nome, 18), 40);
     if (pos === 'appendiabiti') for (let k = 0; k < Math.min(q, 3); k++) EX.rail.push({ len: mis > 0 ? mis * 1000 : 0 });
+    if (pos === 'led_lati' || pos === 'led_ripiani') EX.led.push({ tipo: pos, vano: Math.max(0, Math.round(n(x.vano))), i });
   });
   // appendiabiti sotto il cielo (o sotto una cappelliera in alto); sotto c'è lo spazio per le giacche,
   // quindi i ripiani a distanze uguali vanno nella parte bassa
@@ -1077,6 +1088,21 @@ function disegnoArredo(a) {
   const SUGG = {};
   if (conBox) { const per = {}; vis.col.forEach(c => c.l.forEach(pz => { if (pz.id === 1 && pz.fi >= 0) (per[pz.fi] = per[pz.fi] || new Set()).add(pz.hCassGrp || 0); }));
     Object.entries(per).forEach(([fi, st]) => { if (st.size === 1) SUGG[fi] = [...st][0]; }); }
+  // LED: mai dentro la zona dei cassetti (a vista o interni) del vano; verticali ai lati del vano, oppure sotto ripiani e cielo
+  const LEDV = [], LEDH = [], LEDLEN = {};
+  const ledAdd = (lista, tipo, mm) => lista.filter(e => e.tipo === tipo).forEach(e => { LEDLEN[e.i] = (LEDLEN[e.i] || 0) + mm; });
+  if (conBox && D && t !== 'BOISERIE' && EX.led.length) {
+    const cassTop = v => { let m = sp; [...vis.col, ...int.col].forEach(c => c.l.forEach(pz => { if (!pz.cass) return; const cx = pz.x + pz.w / 2; if (cx > v.x1 - sp && cx < v.x2 + sp) m = Math.max(m, pz.y + pz.h); })); return m; };
+    VANI.forEach((v, k) => {
+      const qui = EX.led.filter(e => !e.vano || e.vano === k + 1 || !VANI[e.vano - 1]); if (!qui.length) return;
+      const y0 = cassTop(v), yc = H - sp;
+      if (qui.some(e => e.tipo === 'led_lati') && yc - y0 > 100) { ledAdd(qui, 'led_lati', 2 * (yc - y0)); LEDV.push({ x: v.x1 + 6, y1: y0 + 10, y2: yc - 10, lato: 'sx' }); LEDV.push({ x: v.x2 - 6, y1: y0 + 10, y2: yc - 10, lato: 'dx' }); }
+      if (qui.some(e => e.tipo === 'led_ripiani')) {
+        const ys = [yc, ...SEG.filter(g => g.x1 >= v.x1 - 1 && g.x2 <= v.x2 + 1).map(g => g.y - sp)].filter(y => y > y0 + 80);
+        [...new Set(ys)].forEach(y => { LEDH.push({ x1: v.x1 + 15, x2: v.x2 - 15, y: y - 4 }); ledAdd(qui, 'led_ripiani', v.x2 - v.x1); });
+      }
+    });
+  }
   const BW = conBox ? W : Math.max(vis.W, int.W), BH = conBox ? H : Math.max(vis.H, int.H);
   if (!(BW > 0 && BH > 0)) return { svg: '', note: ['Disegno non disponibile: mancano le misure dell\'arredo o dei frontali.'], sugg: {} };
   const DD = conBox ? (t === 'BOISERIE' ? sp + 19 : (D || 0)) : 0;
@@ -1106,6 +1132,8 @@ function disegnoArredo(a) {
   if (EX.pan.length) note.push('Altezza dei pannelli a parete ricavata dalla misura (m² ÷ larghezza del mobile).');
   if (EX.mens.length) note.push('Mensole: lunghezza dalla misura, profondità 250 mm, a distanze uguali.');
   if (EX.tamp && !(ySoff > yTop + 10)) note.push('Tamponamento: indica l\'altezza del soffitto nei dati dell\'arredo per disegnarlo fino a soffitto.');
+  if (LEDV.length || LEDH.length) note.push('LED in giallo' + (LEDV.length ? ': strisce verticali sui fianchi del vano' : '') + (LEDH.length ? (LEDV.length ? ' e' : ':') + ' sotto ripiani e cielo' : '') + '. Nella zona dei cassetti non vanno.');
+  if (EX.led.length && !(LEDV.length || LEDH.length) && conBox) note.push('Attenzione: LED non disegnati (non c\'è spazio libero sopra i cassetti).');
   if (EX.rail.length) note.push('Appendiabiti sotto il cielo (o sotto la cappelliera), nel vano di larghezza più vicina alla sua lunghezza, con ' + GIACCHE + ' mm per le giacche. I ripiani senza posizione vanno negli altri vani, oppure in basso se il vano è uno solo.');
   // scala
   // due viste 3D (chiusa e interno) quando c'è una struttura con frontali
@@ -1122,6 +1150,8 @@ function disegnoArredo(a) {
   const quotaO = (x1, x2, y, lab) => { line(x1, y, x2, y, 'stroke="#2f7a3e" stroke-width=".8"'); line(x1, y - 4, x1, y + 4, 'stroke="#2f7a3e" stroke-width=".8"'); line(x2, y - 4, x2, y + 4, 'stroke="#2f7a3e" stroke-width=".8"'); txt((x1 + x2) / 2, y - 4, lab, 'fill="#2f7a3e"'); };
   const quotaV = (y1, y2, x, lab) => { line(x, y1, x, y2, 'stroke="#2f7a3e" stroke-width=".8"'); line(x - 4, y1, x + 4, y1, 'stroke="#2f7a3e" stroke-width=".8"'); line(x - 4, y2, x + 4, y2, 'stroke="#2f7a3e" stroke-width=".8"'); const ym = (y1 + y2) / 2; L.push(`<text x="${f1(x - 5)}" y="${f1(ym)}" font-size="10" font-family="Arial,Helvetica,sans-serif" fill="#2f7a3e" text-anchor="middle" transform="rotate(-90 ${f1(x - 5)} ${f1(ym)})">${esc(lab)}</text>`); };
   const tratt = 'stroke="#777" stroke-width=".8" stroke-dasharray="5 3" fill="none"';
+  const ledL = (x1, y1, x2, y2) => { L.push(`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="#ffd84d" stroke-width="5" stroke-opacity=".55" stroke-linecap="round"/>`); L.push(`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="#e0a100" stroke-width="1.8" stroke-linecap="round"/>`); };
+  
   // --- PROSPETTO ---
   txt(X(BW / 2), 14, 'PROSPETTO', 'font-weight="bold"');
   const stPan = 'fill="#ece7da" stroke="#555" stroke-width=".8"', stTop = 'fill="#d6d0c0" stroke="#111" stroke-width=".9"', stMen = 'fill="#cdc6b4" stroke="#111" stroke-width=".8"', stZoc = 'fill="#bdb9ae" stroke="#111" stroke-width=".7"';
@@ -1145,6 +1175,8 @@ function disegnoArredo(a) {
   // cassetti interni (dietro le ante): tratteggiati sopra il disegno
   const ox = 0;
   int.col.forEach(c => c.l.forEach(p => { rect(X(ox + p.x + 15), Y(p.y + p.h - 10), (p.w - 30) * s, (p.h - 20) * s, 'stroke="#555" stroke-width=".9" stroke-dasharray="3 3" fill="none"'); }));
+  LEDV.forEach(l2 => ledL(X(l2.x), Y(l2.y2), X(l2.x), Y(l2.y1)));
+  LEDH.forEach(l2 => ledL(X(l2.x1), Y(l2.y), X(l2.x2), Y(l2.y)));
   if (EX.top) rect(X(0), Y(yTop), BW * s, EX.top * s, stTop);
   if (EX.tamp) { rect(X(0), Y(EX.tampY2), BW * s, (EX.tampY2 - EX.tampY1) * s, 'fill="#e6e1d3" stroke="#111" stroke-width=".9"'); if ((EX.tampY2 - EX.tampY1) * s > 11) txt(X(BW / 2), Y((EX.tampY1 + EX.tampY2) / 2) + 3, 'tamponamento h ' + Math.round(EX.tampY2 - EX.tampY1), 'font-size="8" fill="#555"'); }
   if (ySoff > 0) { line(X(0) - 30, Y(ySoff), X(BW + gap + DD + tPan) + 10, Y(ySoff), 'stroke="#888" stroke-width=".8" stroke-dasharray="8 3 2 3"'); txt(X(0) - 8, Y(ySoff) - 3, 'soffitto', 'font-size="8" fill="#777" text-anchor="end"'); }
@@ -1173,6 +1205,8 @@ function disegnoArredo(a) {
     if (t !== 'BOISERIE') {
       rect(X(x0 + DD - sp), Y(BH), sp * s, BH * s, 'fill="#e4e4de" stroke="#111" stroke-width=".6"');
       RIPY.forEach(y => { rect(X(x0 + 10), Y(y), (DD - sp - 10) * s, Math.max(sp * s, 1.2), tratt); });
+      LEDV.filter(l2 => l2.lato === 'dx').forEach(l2 => ledL(X(x0 + 40), Y(l2.y2), X(x0 + 40), Y(l2.y1)));
+      LEDH.forEach(l2 => ledL(X(x0 + 25), Y(l2.y), X(x0 + 70), Y(l2.y)));
       if (vis.col.length) rect(X(x0) - spF * s, Y(Math.min(BH, vis.H)), spF * s, Math.min(BH, vis.H) * s, 'fill="#eef5ef" stroke="#111" stroke-width=".8"');
       { const dd = Math.max(120, Math.min(DD - 30, P_CASS_PROF));
         [...vis.col.flatMap(c => c.l.filter(pz => pz.cass)), ...int.col.flatMap(c => c.l)].forEach(pz => { const y1 = pz.y + 20, y2 = pz.y + Math.max(60, pz.h * .72); rect(X(x0 + 5), Y(y2), (dd - 5) * s, (y2 - y1) * s, 'stroke="#555" stroke-width=".8" stroke-dasharray="4 2" fill="#f1f0ea" fill-opacity=".6"'); }); }
@@ -1208,6 +1242,9 @@ function disegnoArredo(a) {
       poly([[sp, 0, 0], [sp, BH, 0], [sp, BH, Z], [sp, 0, Z]], 'fill="#dedcd4" stroke="#999" stroke-width=".4"');
       // da sinistra a destra: i pezzi a destra coprono quelli a sinistra
       [...DIVX.map(x => ({ x: x - sp / 2, d: () => { blocco(x - sp / 2, x + sp / 2, sp, BH - sp, 0, Z - 8, ['#d2d0c6', '#c4c2b8', '#bdbbb1']); if (0) poly([[x, sp, 0], [x, BH - sp, 0], [x, BH - sp, Z - 8], [x, sp, Z - 8]], 'fill="#d9d8cf" stroke="#555" stroke-width=".6"'); } })), ...EX.rail.map(r => ({ x: r.x1 + 1, d: () => { blocco(r.x1, r.x2, r.y - 12, r.y + 12, Z / 2 - 12, Z / 2 + 12, ['#c8c8c8', '#9a9a9a', '#b5b5b5']); } })), ...SEG.map(g => ({ x: g.x1, d: () => { poly([[g.x1, g.y, 0], [g.x2, g.y, 0], [g.x2, g.y, Z - 8], [g.x1, g.y, Z - 8]], 'fill="#cfcdc3" stroke="#444" stroke-width=".7"'); poly([[g.x1, g.y, 0], [g.x2, g.y, 0], [g.x2, g.y - sp, 0], [g.x1, g.y - sp, 0]], 'fill="#bdbbb1" stroke="#444" stroke-width=".5"'); } }))].sort((p2, q2) => p2.x - q2.x).forEach(o => o.d());
+      const led3 = (a3, b3) => { L.push(`<polyline points="${Pt(...a3)} ${Pt(...b3)}" stroke="#ffd84d" stroke-width="4" stroke-opacity=".6" stroke-linecap="round" fill="none"/>`); L.push(`<polyline points="${Pt(...a3)} ${Pt(...b3)}" stroke="#e0a100" stroke-width="1.4" stroke-linecap="round" fill="none"/>`); };
+      LEDV.forEach(l2 => led3([l2.x, l2.y1, 40], [l2.x, l2.y2, 40]));
+      LEDH.forEach(l2 => led3([l2.x1, l2.y, 30], [l2.x2, l2.y, 30]));
 
 
     }
@@ -1261,7 +1298,7 @@ function disegnoArredo(a) {
   else vista3D(AW1b + 10, ISOW, false, 'VISTA 3D');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${AWt} ${HH}" width="${AWt}" height="${HH}">${L.join('')}</svg>`;
   const zone = { pf: [0, AW1b], c3: [AW1b + 10, ISOW], i3: due3D ? [AW1b + 10 + ISOW, ISOW] : null, h: HH };
-  return { svg, note, sugg: SUGG, zone };
+  return { svg, note, sugg: SUGG, zone, ledLen: LEDLEN };
 }
 
 // =================== SCHEDE TECNICHE ===================
