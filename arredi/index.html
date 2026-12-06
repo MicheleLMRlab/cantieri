@@ -395,7 +395,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-7';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-9';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -812,9 +812,13 @@ function disegnoArredo(a) {
   if (pezzi.some(p => p.interno)) note.push('I cassetti interni, dietro le ante, sono disegnati a tratteggio.');
   if (rip || div) note.push('Ripiani e divisori a tratteggio, a distanze uguali.');
   if (pezzi.some(p => p.cass && p.push)) note.push('Cassetti push (apertura a pressione): senza maniglia.');
+  if (conBox && D && t !== 'BOISERIE' && pezzi.some(p => !p.interno)) note.push('«3D interno»: arredo senza ante e frontali, per vedere ripiani, divisori e cassetti interni.');
   // scala
-  const AW = 920, ISOW = 300, AW1 = AW - ISOW - 10, AH = 250, mL = 62, mT = 30, mB = 44, gap = DD ? Math.max(BW * 0.18, 250) : 0;
+  // due viste 3D (chiusa e interno) quando c'è una struttura con frontali
+  const due3D = conBox && DD > 0 && t !== 'BOISERIE' && pezzi.some(p => !p.interno);
+  const ISOW = 280, AW1 = 610, AW = AW1 + 10 + ISOW * (due3D ? 2 : 1), AH = 250, mL = 62, mT = 30, mB = 44, gap = DD ? Math.max(BW * 0.18, 250) : 0;
   const s = Math.min((AW1 - mL - 30) / (BW + gap + DD), (AH - mT - mB) / BH);
+  const AW1b = Math.min(AW1, Math.ceil(mL + (BW + gap + DD) * s + 40)), AWt = AW1b + 10 + ISOW * (due3D ? 2 : 1);
   const X = v => mL + v * s, Y = v => mT + (BH - v) * s;
   const L = [], f1 = v => Math.round(v * 10) / 10;
   const line = (x1, y1, x2, y2, st) => L.push(`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" ${st || 'stroke="#111" stroke-width="1"'}/>`);
@@ -860,37 +864,52 @@ function disegnoArredo(a) {
   }
   const HH = Math.max(Math.ceil(mT + BH * s + mB), 200);
   // --- VISTA 3D (assonometria isometrica: si vedono fronte, fianco destro e cielo) ---
-  {
+  const vista3D = (RX, RW, aperto, titolo) => {
     const c30 = Math.cos(Math.PI / 6), s30 = 0.5, Z = DD || 0;
     const wI = (BW + Z) * c30, hI = BH + (BW + Z) * s30;
-    const si = Math.min((ISOW - 30) / wI, (HH - mT - 14) / hI);
+    const si = Math.min((RW - 20) / wI, (HH - mT - 14) / hI);
     // x = larghezza (verso destra-basso), z = profondità (verso il fondo, destra-alto), y = altezza
-    const u0 = AW1 + 20 + ((ISOW - 30) - wI * si) / 2, v0 = mT + (BH + Z * s30) * si + ((HH - mT - 14) - hI * si) / 2;
+    const u0 = RX + 10 + ((RW - 20) - wI * si) / 2, v0 = mT + (BH + Z * s30) * si + ((HH - mT - 14) - hI * si) / 2;
     const Pt = (x, y, z) => f1(u0 + (x + z) * c30 * si) + ',' + f1(v0 + ((x - z) * s30 - y) * si);
     const poly = (pts, st) => L.push(`<polygon points="${pts.map(q => Pt(q[0], q[1], q[2])).join(' ')}" ${st}/>`);
-    txt(AW1 + 20 + (ISOW - 30) / 2, 14, 'VISTA 3D', 'font-weight="bold"');
+    txt(RX + RW / 2, 14, titolo, 'font-weight="bold"');
     const bordo = 'stroke="#111" stroke-width=".9" stroke-linejoin="round"';
+    const vedeInterno = conBox && Z && t !== 'BOISERIE' && (aperto || !vis.col.length);
+    if (vedeInterno) {
+      // interno visibile: fondo, schienale, divisori e ripiani (le ante sono semitrasparenti)
+      poly([[sp, sp, 0], [BW - sp, sp, 0], [BW - sp, sp, Z], [sp, sp, Z]], 'fill="#e6e5df" stroke="#999" stroke-width=".4"');
+      poly([[sp, 0, Z - 8], [BW - sp, 0, Z - 8], [BW - sp, BH, Z - 8], [sp, BH, Z - 8]], 'fill="#efeee9" stroke="#999" stroke-width=".4"');
+      poly([[sp, 0, 0], [sp, BH, 0], [sp, BH, Z], [sp, 0, Z]], 'fill="#dedcd4" stroke="#999" stroke-width=".4"');
+      for (let k = 1; k <= div; k++) { const x = BW * k / (div + 1); poly([[x, sp, 0], [x, BH - sp, 0], [x, BH - sp, Z - 8], [x, sp, Z - 8]], 'fill="#d9d8cf" stroke="#555" stroke-width=".6"'); }
+      for (let k = 1; k <= rip; k++) { const y = BH * k / (rip + 1); poly([[sp, y, 0], [BW - sp, y, 0], [BW - sp, y, Z - 8], [sp, y, Z - 8]], 'fill="#cfcdc3" stroke="#444" stroke-width=".7"'); poly([[sp, y, 0], [BW - sp, y, 0], [BW - sp, y - sp, 0], [sp, y - sp, 0]], 'fill="#bdbbb1" stroke="#444" stroke-width=".5"'); }
+      // cassetti interni (dietro le ante)
+      const oi = Math.max(0, (BW - int.W) / 2);
+      int.col.forEach(c => c.l.forEach(pz => { poly([[oi + pz.x + 20, pz.y + 15, 40], [oi + pz.x + pz.w - 20, pz.y + 15, 40], [oi + pz.x + pz.w - 20, pz.y + pz.h - 15, 40], [oi + pz.x + 20, pz.y + pz.h - 15, 40]], 'fill="#f4f3ee" stroke="#555" stroke-width=".6"'); }));
+    }
     if (conBox) {
       if (Z) {
         poly([[0, BH, 0], [BW, BH, 0], [BW, BH, Z], [0, BH, Z]], 'fill="#ecebe5" ' + bordo);
         poly([[BW, 0, 0], [BW, 0, Z], [BW, BH, Z], [BW, BH, 0]], 'fill="#d6d5cd" ' + bordo);
       }
-      poly([[0, 0, 0], [BW, 0, 0], [BW, BH, 0], [0, BH, 0]], 'fill="#f7f7f3" ' + bordo);
-      if (t !== 'BOISERIE' && Z) {
+      if (vedeInterno) {
+        poly([[0, 0, 0], [BW, 0, 0], [BW, BH, 0], [0, BH, 0]], 'fill="none" ' + bordo);
         poly([[0, 0, 0], [sp, 0, 0], [sp, BH, 0], [0, BH, 0]], 'fill="#e4e4de" stroke="#111" stroke-width=".5"');
         poly([[BW - sp, 0, 0], [BW, 0, 0], [BW, BH, 0], [BW - sp, BH, 0]], 'fill="#e4e4de" stroke="#111" stroke-width=".5"');
-        if (!vis.col.length) for (let k = 1; k <= rip; k++) { const y = BH * k / (rip + 1); poly([[sp, y, 0], [BW - sp, y, 0], [BW - sp, y, Z * .9], [sp, y, Z * .9]], 'fill="#e9e8e2" stroke="#777" stroke-width=".5"'); }
-      }
+        poly([[sp, BH - sp, 0], [BW - sp, BH - sp, 0], [BW - sp, BH, 0], [sp, BH, 0]], 'fill="#e4e4de" stroke="#111" stroke-width=".5"');
+        poly([[sp, 0, 0], [BW - sp, 0, 0], [BW - sp, sp, 0], [sp, sp, 0]], 'fill="#e4e4de" stroke="#111" stroke-width=".5"');
+      } else poly([[0, 0, 0], [BW, 0, 0], [BW, BH, 0], [0, BH, 0]], 'fill="#f7f7f3" ' + bordo);
     }
     const zf = conBox ? -Math.min(spF, 30) : 0;
-    vis.col.forEach(c => c.l.forEach(pz => {
+    if (!aperto) vis.col.forEach(c => c.l.forEach(pz => {
       const x1 = ox2 + pz.x + 2, x2 = ox2 + pz.x + pz.w - 2, y1 = pz.y + 2, y2 = pz.y + pz.h - 2;
       if (zf) { poly([[x1, y2, zf], [x2, y2, zf], [x2, y2, 0], [x1, y2, 0]], 'fill="#d9e7db" stroke="#111" stroke-width=".4"'); poly([[x2, y1, zf], [x2, y1, 0], [x2, y2, 0], [x2, y2, zf]], 'fill="#c9dccc" stroke="#111" stroke-width=".4"'); }
-      poly([[x1, y1, zf], [x2, y1, zf], [x2, y2, zf], [x1, y2, zf]], 'fill="#eef5ef" stroke="#111" stroke-width=".8"');
+      poly([[x1, y1, zf], [x2, y1, zf], [x2, y2, zf], [x1, y2, zf]], 'fill="#e3efe5" stroke="#111" stroke-width=".8"');
       if (pz.cass && !pz.push) { const ym = y2 - Math.min(60, pz.h * .25), xm = (x1 + x2) / 2, hw = Math.min(pz.w * .15, 120); L.push(`<polyline points="${Pt(xm - hw, ym, zf)} ${Pt(xm + hw, ym, zf)}" stroke="#111" stroke-width="1.6" fill="none"/>`); }
     }));
-  }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${AW} ${HH}" width="${AW}" height="${HH}">${L.join('')}</svg>`;
+    };
+  if (due3D) { vista3D(AW1b + 10, ISOW, false, '3D CHIUSO'); vista3D(AW1b + 10 + ISOW, ISOW, true, '3D INTERNO'); }
+  else vista3D(AW1b + 10, ISOW, false, 'VISTA 3D');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${AWt} ${HH}" width="${AWt}" height="${HH}">${L.join('')}</svg>`;
   return { svg, note };
 }
 
