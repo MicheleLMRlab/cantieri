@@ -406,7 +406,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-49';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-50';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -1064,11 +1064,14 @@ async function stampaCliente(prezzi, solo1) {
       <div class="c s"><span>Rev.</span><b>${c.revisione ? c.revisione : '0'}</b></div>
       <div class="c s"><span>Tavola</span><b>${n} / ${N}</b></div></div>`;
   const cover = () => `<section class="tv"><div class="fr"><div class="corpo"><div class="cov">
-      <div style="width:70mm">${LOGO_LMR}</div><div style="flex:1"></div>
+      <div style="width:58mm;margin-bottom:5mm">${LOGO_LMR}</div>
       <h1>PROGETTO ARREDI SU MISURA</h1><div class="sub">${esc(c.cliente || '')}${c.riferimento ? ' · ' + esc(c.riferimento) : ''}</div><div class="bar"></div>
       <div style="font-size:9.5pt;color:#333;max-width:150mm">Elaborato tecnico a cura dell'ufficio tecnico LMR lab: per ogni elemento prospetto e fianco quotati, viste tridimensionali chiuse e interne, finiture e dotazioni.</div>
-      <table class="rp" style="margin-top:6mm;max-width:190mm"><tr><th>Tavola</th><th>Elemento</th><th>Dimensioni L × P × H (mm)</th><th class="r">Quantità</th></tr>${quali.map((i, k) => { const a = c.arredi[i]; return `<tr><td>${k + 2}</td><td>${esc(a.nome || '')}</td><td>${esc([a.lung, a.prof, a.alt].filter(x => String(x ?? '').trim()).join(' × '))}</td><td class="r">${esc(a.qta)}</td></tr>`; }).join('')}</table>
-      <div style="flex:1"></div></div><aside class="sd"><div class="in">${esc(intest)}</div></aside></div>${cart(1, 'Copertina e indice', '—')}</div></section>`;
+      ${(() => { const im = quali.flatMap(i => (c.arredi[i].immagini || []).map(x => ({ src: x.src, n: c.arredi[i].nome }))).slice(0, 4); return im.length ? `<div style="display:flex;gap:3mm;margin-top:5mm;height:38mm">${im.map(x => `<figure style="margin:0;flex:1;min-width:0;border:1px solid #e3e3df;padding:1mm;display:flex;flex-direction:column"><img src="${x.src}" style="flex:1;min-height:0;width:100%;object-fit:cover"><figcaption style="font-size:6.5pt;color:#555;text-align:center">${esc(x.n || '')}</figcaption></figure>`).join('')}</div>` : ''; })()}
+      ${(() => { const rows = quali.map((i, k) => { const a = c.arredi[i]; return `<tr><td>${k + 2}</td><td>${esc(a.nome || '')}</td><td>${esc([a.lung, a.prof, a.alt].filter(x => String(x ?? '').trim()).join(' × '))}</td><td class="r">${esc(a.qta)}</td></tr>`; });
+        const tb = l => `<table class="rp ix"><tr><th>Tav.</th><th>Elemento</th><th>L × P × H (mm)</th><th class="r">Q.tà</th></tr>${l.join('')}</table>`, m = Math.ceil(rows.length / 2);
+        return `<div class="ixw">${rows.length > 10 ? tb(rows.slice(0, m)) + tb(rows.slice(m)) : tb(rows)}</div>`; })()}
+      </div><aside class="sd"><div class="in">${esc(intest)}</div></aside></div>${cart(1, 'Copertina e indice', '—')}</div></section>`;
   const pag = (i, n) => {
     const a = c.arredi[i], dis = (() => { try { return disegnoArredo(a); } catch (e) { return {}; } })();
     const mis = [a.lung, a.prof, a.alt].map(x => String(x ?? '').trim()).filter(Boolean).join(' × ');
@@ -1077,10 +1080,11 @@ async function stampaCliente(prezzi, solo1) {
     const sez = (k, v) => v ? `<div class="sp"><div class="sk">${k}</div><div class="sv">${v}</div></div>` : '';
     const ims = (a.immagini || []).slice(0, 2);
     const vista = (k, mh) => { const z = dis.zone || {}, zz = z[k]; if (!dis.svg || !zz) return ''; const id = 'cv' + i + k;
-      return dis.svg.replace(/<svg [^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${zz[0]} 0 ${zz[1]} ${z.h}" style="width:100%;height:auto;max-height:${mh}mm"><defs><clipPath id="${id}"><rect x="${zz[0]}" y="0" width="${zz[1]}" height="${z.h}"/></clipPath></defs><g clip-path="url(#${id})">`).replace(/<\/svg>\s*$/, '</g></svg>'); };
-    const v3 = [vista('c3', 62), vista('i3', 62)].filter(Boolean);
+      return dis.svg.replace(/<svg [^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" data-z="${zz[0]},${zz[1]},${z.h}" viewBox="${zz[0]} 0 ${zz[1]} ${z.h}" style="${mh < 0 ? `width:100%;height:${-mh}mm` : `width:100%;height:auto;max-height:${mh}mm`}"><defs><clipPath id="${id}"><rect x="${zz[0]}" y="0" width="${zz[1]}" height="${z.h}"/></clipPath></defs><g clip-path="url(#${id})">`).replace(/<\/svg>\s*$/, '</g></svg>'); };
+    const zz0 = (dis.zone || {}), alto = zz0.pf && zz0.h && zz0.pf[1] / zz0.h < 1.6;
+    const v3 = [vista('c3', alto ? -140 : 62), vista('i3', alto ? -140 : 62)].filter(Boolean);
     return `<section class="tv"><div class="fr">
-      <div class="corpo"><div class="dw">${dis.svg ? `<div class="v1">${vista('pf', 78)}</div>${v3.length ? `<div class="v2">${v3.map(x => `<div>${x}</div>`).join('')}</div>` : ''}` : ((a.immagini || []).length ? `<div class="v1">${a.immagini.slice(0, 2).map(im => `<img src="${im.src}" style="max-width:48%;max-height:120mm;object-fit:contain;margin:0 1%">`).join('')}</div>` : '<div class="nd">Elemento senza disegno automatico: aggiungi un\'immagine all\'arredo per mostrarlo qui.</div>')}</div>
+      <div class="corpo"><div class="dw">${dis.svg ? (alto ? `<div class="vr"><div style="flex:${(zz0.pf[1] / zz0.h).toFixed(2)}">${vista('pf', -140)}</div>${v3.map(x => `<div style="flex:${((zz0.c3 || [0, 1])[1] / zz0.h).toFixed(2)}">${x}</div>`).join('')}</div>` : `<div class="v1">${vista('pf', 78)}</div>${v3.length ? `<div class="v2">${v3.map(x => `<div>${x}</div>`).join('')}</div>` : ''}`) : ((a.immagini || []).length ? `<div class="v1">${a.immagini.slice(0, 2).map(im => `<img src="${im.src}" style="max-width:48%;max-height:120mm;object-fit:contain;margin:0 1%">`).join('')}</div>` : '<div class="nd">Elemento senza disegno automatico: aggiungi un\'immagine all\'arredo per mostrarlo qui.</div>')}</div>
         <aside class="sd"><div class="ti">${esc(a.nome || 'Arredo')}</div>${a.descrizione ? `<div class="de">${esc(a.descrizione)}</div>` : ''}
           ${sez('Dimensioni L × P × H', mis ? esc(mis) + ' mm' : '')}${sez('Tipologia', isScriv(a) ? 'Scrivania' : a.tipo === 'ACCESSORI' ? '' : esc((TIPI_DESC[a.tipo] || '').replace(/\s*\(.*\)/, '')))}${sez('Struttura', esc(pulisciNome(a.mat_struttura)))}${sez('Ante e cassetti', esc(pulisciNome(a.mat_frontali)))}${sez('Verniciatura', a.vern_parti ? esc((a.vern_parti + (a.vern_tipo ? ' · ' + a.vern_tipo : '')).toLowerCase()) : '')}${sez('Frontali', fr.map(esc).join('<br>'))}${sez('Dotazioni', acc.map(esc).join('<br>'))}
           <div class="pg">Progetto e disegno: ufficio tecnico LMR lab</div>
@@ -1101,12 +1105,13 @@ async function stampaCliente(prezzi, solo1) {
     .cl .fr{height:188mm;border:1.2px solid #1d2420;display:flex;flex-direction:column}
     .cl .corpo{flex:1;display:flex;min-height:0}
     .cl .dw{flex:1;display:flex;flex-direction:column;justify-content:space-around;padding:3mm 5mm;min-width:0;border-right:1px solid #1d2420}
+    .cl .vr{display:flex;gap:5mm;align-items:center;justify-content:center;height:100%}.cl .vr>div{min-width:0;text-align:center}.cl .vr svg{max-width:100%}
     .cl .v1{text-align:center}.cl .v1 svg{max-width:100%}.cl .v2{display:flex;gap:4mm;border-top:1px dashed #ccc;padding-top:2mm}.cl .v2>div{flex:1;text-align:center}.cl .nd{color:#888;text-align:center}
     .cl .sd{width:78mm;padding:4mm 5mm;font-size:8.5pt;overflow:hidden}
     .cl .ti{font-size:13pt;font-weight:700;letter-spacing:.02em;border-bottom:2px solid #6fc52d;padding-bottom:2mm;margin-bottom:2mm}
     .cl .de{color:#333;white-space:pre-wrap;margin-bottom:2mm}
     .cl .sp{border-top:1px solid #e3e3df;padding:1.4mm 0}.cl .sk{font-size:6.8pt;color:#6b7570;text-transform:uppercase;letter-spacing:.07em}.cl .sv{font-size:8.5pt}
-    .cl .im{display:grid;grid-template-columns:1fr 1fr;gap:2mm;margin-top:2mm}.cl .im figure{margin:0}.cl .im img{width:100%;max-height:34mm;object-fit:contain}.cl .im figcaption{font-size:6.8pt;color:#555;text-align:center}
+    .cl .im{display:grid;gap:2mm;margin-top:2.5mm}.cl .im figure{margin:0;border:1px solid #e3e3df;padding:1mm}.cl .im img{width:100%;max-height:44mm;object-fit:contain;display:block}.cl .im figcaption{font-size:6.8pt;color:#555;text-align:center}
     .cl .ca{display:grid;grid-template-columns:44mm 1.2fr 1.2fr 1.6fr .55fr .7fr .45fr .45fr .6fr;border-top:1.2px solid #1d2420;height:17mm}
     .cl .ca .c{border-left:1px solid #1d2420;padding:1.5mm 2.5mm;display:flex;flex-direction:column;justify-content:center;overflow:hidden}.cl .ca .c:first-child{border-left:0}
     .cl .ca .c span{font-size:6.3pt;color:#6b7570;text-transform:uppercase;letter-spacing:.07em}.cl .ca .c b{font-size:8.6pt;line-height:1.2}
@@ -1116,9 +1121,20 @@ async function stampaCliente(prezzi, solo1) {
     .cl table.rt{border-collapse:collapse;width:55%;margin:6mm 0 0 auto;font-size:10pt}.cl table.rt td{padding:1.6mm 2.5mm}.cl table.rt tr.f td{background:#1f6f5c;color:#fff;font-weight:700}
     .cl .nt{font-size:8pt;color:#666}
     .cl .pg{margin-top:2mm;font-size:6.8pt;color:#6b7570;text-transform:uppercase;letter-spacing:.06em}
-    .cl .cov{flex:1;display:flex;flex-direction:column;padding:12mm 14mm}.cl .cov h1{font-size:24pt;margin:0;letter-spacing:.02em}.cl .cov .sub{font-size:11pt;color:#444;margin-top:2mm}
+    .cl .cov{flex:1;display:flex;flex-direction:column;padding:8mm 10mm;overflow:hidden;min-width:0}
+    .cl .ixw{display:flex;gap:6mm;margin-top:5mm}.cl table.ix{font-size:8pt}.cl table.ix td,.cl table.ix th{padding:1.1mm 1.6mm}.cl .cov h1{font-size:21pt;margin:0;letter-spacing:.02em}.cl .cov .sub{font-size:11pt;color:#444;margin-top:2mm}
     .cl .cov .bar{height:3px;width:60mm;background:#6fc52d;margin:5mm 0}
   </style><div class="cl">${conCop ? cover() : ''}${quali.map((i, k) => pag(i, k + 1 + (conCop ? 1 : 0))).join('')}${prezzi !== 'no' ? riep(N) : ''}</div>`;
+  // ritaglia ogni vista sul disegno vero (toglie gli spazi vuoti) così i disegni vengono più grandi
+  const stE = $('#stampa'), stOld = stE.getAttribute('style') || ''; stE.setAttribute('style', 'display:block;position:absolute;left:-20000px;top:0;width:280mm');
+  document.querySelectorAll('#stampa svg[data-z]').forEach(sv => { try {
+    const [x0, w, h] = sv.dataset.z.split(',').map(Number); let u = null;
+    sv.querySelectorAll('g[clip-path] > *').forEach(el => { if (el.tagName === 'defs') return; let b; try { b = el.getBBox(); } catch (e) { return; } if (!b || (!b.width && !b.height)) return;
+      const a1 = Math.max(b.x, x0), a2 = Math.min(b.x + b.width, x0 + w), b1 = Math.max(b.y, 0), b2 = Math.min(b.y + b.height, h); if (a2 < a1 || b2 < b1) return;
+      u = u ? { x1: Math.min(u.x1, a1), x2: Math.max(u.x2, a2), y1: Math.min(u.y1, b1), y2: Math.max(u.y2, b2) } : { x1: a1, x2: a2, y1: b1, y2: b2 }; });
+    if (u) { const pd = 6; sv.setAttribute('viewBox', `${u.x1 - pd} ${u.y1 - pd} ${u.x2 - u.x1 + 2 * pd} ${u.y2 - u.y1 + 2 * pd}`); const pr = sv.parentElement; if (pr && pr.parentElement && pr.parentElement.classList.contains('vr')) pr.style.flex = String(((u.x2 - u.x1 + 2 * pd) / (u.y2 - u.y1 + 2 * pd)).toFixed(3)); const r = sv.querySelector('clipPath rect'); if (r) { r.setAttribute('x', u.x1 - pd); r.setAttribute('y', u.y1 - pd); r.setAttribute('width', u.x2 - u.x1 + 2 * pd); r.setAttribute('height', u.y2 - u.y1 + 2 * pd); } }
+  } catch (e) {} });
+  stE.setAttribute('style', stOld);
   setPagina('A4 landscape', '9mm');
   titoloStampa(`${c.numero || 'Preventivo'} - Schede tecniche arredi - ${c.cliente || ''}`.trim());
   window.print();
