@@ -397,7 +397,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-29';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-30';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -813,9 +813,10 @@ function aggiornaAnteprima() {
   let v = S.antView || 'c3'; if (!z[v]) v = disp.length ? disp[0][0] : 'pf';
   $('#antTabs').innerHTML = disp.map(([k, l]) => `<button type="button" data-antv="${k}" class="${k === v ? 'on' : ''}">${l}</button>`).join('');
   $('#antTabs').querySelectorAll('[data-antv]').forEach(b => b.onclick = () => { S.antView = b.dataset.antv; aggiornaAnteprima(); });
-  if (!d.svg) { box.innerHTML = '<div class="hint" style="padding:30px 10px">Inserisci tipo di struttura e misure per vedere il disegno.</div>'; }
+  if (!d.svg) { const msg = !a.tipo ? 'Scegli il tipo di struttura e inserisci le misure per vedere il disegno.' : a.tipo === 'ACCESSORI' && !isScriv(a) ? 'Arredo «Solo accessori»: non ha una struttura da disegnare. Se è una scrivania spunta «Disegna come scrivania» (in alto, vicino alle misure).' : ((d.note || [])[0] || 'Inserisci le misure per vedere il disegno.');
+    box.innerHTML = `<div class="hint" style="padding:30px 10px">${esc(msg)}</div>`; }
   else { const zz = z[v] || [0, 0]; box.innerHTML = d.svg.replace(/<svg [^>]*>/, m => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${zz[0]} 0 ${zz[1]} ${z.h}" style="width:100%;height:auto;max-height:${v === 'pf' ? 300 : 340}px;display:block;margin:auto">`); }
-  $('#antNote').textContent = (d.note || []).filter(x => /^Attenzione/.test(x)).join(' ');
+  $('#antNote').textContent = d.svg ? (d.note || []).filter(x => /^Attenzione/.test(x)).join(' ') : '';
   $('#antNote').style.color = $('#antNote').textContent ? '#b26a00' : '';
   if ($('#antOv') && d.svg) $('#antOvBody').innerHTML = d.svg.replace('<svg ', '<svg style="width:100%;height:auto;max-height:calc(100vh - 120px)" ');
 }
@@ -991,7 +992,7 @@ function disponiRighe(pezzi, larg, H) {
   return { l: out, W: xCol + Wm, H: Math.max(hCol, y), hCass, hAnte };
 }
 // =================== DISEGNO SCRIVANIA ===================
-const isScriv = a => !!a && a.tipo === 'ACCESSORI' && (a.scrivania === true || (a.scrivania !== false && (a.accessori || []).some(x => /scrivania|tavolo_top/i.test(x.nome || ''))));
+const isScriv = a => !!a && a.tipo === 'ACCESSORI' && (a.scrivania === true || (a.scrivania !== false && (/scrivan|tavol|desk/i.test(a.nome || '') || (a.accessori || []).some(x => /scrivania|tavolo_top/i.test(x.nome || '')))));
 function disegnoScrivania(a) {
   const n = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : 0; };
   const W = n(a.lung), D = n(a.prof), H = n(a.alt);
