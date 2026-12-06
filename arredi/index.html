@@ -395,7 +395,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-9';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-10';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -782,6 +782,7 @@ function disponi(pezzi, H) {
 function disegnoArredo(a) {
   const n = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : 0; };
   const t = a.tipo, W = n(a.lung), H = n(a.alt), D = n(a.prof);
+  const P_CASS_PROF = n(S.P && S.P.cassetto_prof_mm) || 600;
   const mS = S.maps.materiali.get(String(a.mat_struttura || '').trim()), mF = S.maps.materiali.get(String(a.mat_frontali || '').trim());
   const sp = n(mS && mS.sp) || 18, spF = n(mF && mF.sp) || 18;
   const pezzi = [];
@@ -812,7 +813,8 @@ function disegnoArredo(a) {
   if (pezzi.some(p => p.interno)) note.push('I cassetti interni, dietro le ante, sono disegnati a tratteggio.');
   if (rip || div) note.push('Ripiani e divisori a tratteggio, a distanze uguali.');
   if (pezzi.some(p => p.cass && p.push)) note.push('Cassetti push (apertura a pressione): senza maniglia.');
-  if (conBox && D && t !== 'BOISERIE' && pezzi.some(p => !p.interno)) note.push('«3D interno»: arredo senza ante e frontali, per vedere ripiani, divisori e cassetti interni.');
+  if (conBox && D && t !== 'BOISERIE' && pezzi.some(p => !p.interno)) note.push('«3D interno»: senza ante, con i cassetti estratti a metà, per vedere ripiani, divisori e cassetti.');
+  if (conBox && D && t !== 'BOISERIE' && pezzi.some(p => p.cass)) note.push('Nel fianco la sagoma dei cassetti è tratteggiata.');
   // scala
   // due viste 3D (chiusa e interno) quando c'è una struttura con frontali
   const due3D = conBox && DD > 0 && t !== 'BOISERIE' && pezzi.some(p => !p.interno);
@@ -858,6 +860,8 @@ function disegnoArredo(a) {
       rect(X(x0 + DD - sp), Y(BH), sp * s, BH * s, 'fill="#e4e4de" stroke="#111" stroke-width=".6"');
       for (let k = 1; k <= rip; k++) { const y = BH * k / (rip + 1); line(X(x0), Y(y), X(x0 + DD - sp), Y(y), tratt); }
       if (vis.col.length) rect(X(x0) - spF * s, Y(Math.min(BH, vis.H)), spF * s, Math.min(BH, vis.H) * s, 'fill="#eef5ef" stroke="#111" stroke-width=".8"');
+      { const dd = Math.max(120, Math.min(DD - 30, P_CASS_PROF));
+        [...vis.col.flatMap(c => c.l.filter(pz => pz.cass)), ...int.col.flatMap(c => c.l)].forEach(pz => { const y1 = pz.y + 20, y2 = pz.y + Math.max(60, pz.h * .72); rect(X(x0 + 5), Y(y2), (dd - 5) * s, (y2 - y1) * s, 'stroke="#555" stroke-width=".8" stroke-dasharray="4 2" fill="#f1f0ea" fill-opacity=".6"'); }); }
       txt(X(x0 + DD / 2), Y(0) + 38, 'fronte ←', 'font-size="9" fill="#777"');
     }
     quotaO(X(x0), X(x0 + DD), Y(0) + 22, Math.round(DD) + '');
@@ -882,9 +886,6 @@ function disegnoArredo(a) {
       poly([[sp, 0, 0], [sp, BH, 0], [sp, BH, Z], [sp, 0, Z]], 'fill="#dedcd4" stroke="#999" stroke-width=".4"');
       for (let k = 1; k <= div; k++) { const x = BW * k / (div + 1); poly([[x, sp, 0], [x, BH - sp, 0], [x, BH - sp, Z - 8], [x, sp, Z - 8]], 'fill="#d9d8cf" stroke="#555" stroke-width=".6"'); }
       for (let k = 1; k <= rip; k++) { const y = BH * k / (rip + 1); poly([[sp, y, 0], [BW - sp, y, 0], [BW - sp, y, Z - 8], [sp, y, Z - 8]], 'fill="#cfcdc3" stroke="#444" stroke-width=".7"'); poly([[sp, y, 0], [BW - sp, y, 0], [BW - sp, y - sp, 0], [sp, y - sp, 0]], 'fill="#bdbbb1" stroke="#444" stroke-width=".5"'); }
-      // cassetti interni (dietro le ante)
-      const oi = Math.max(0, (BW - int.W) / 2);
-      int.col.forEach(c => c.l.forEach(pz => { poly([[oi + pz.x + 20, pz.y + 15, 40], [oi + pz.x + pz.w - 20, pz.y + 15, 40], [oi + pz.x + pz.w - 20, pz.y + pz.h - 15, 40], [oi + pz.x + 20, pz.y + pz.h - 15, 40]], 'fill="#f4f3ee" stroke="#555" stroke-width=".6"'); }));
     }
     if (conBox) {
       if (Z) {
@@ -900,6 +901,28 @@ function disegnoArredo(a) {
       } else poly([[0, 0, 0], [BW, 0, 0], [BW, BH, 0], [0, BH, 0]], 'fill="#f7f7f3" ' + bordo);
     }
     const zf = conBox ? -Math.min(spF, 30) : 0;
+    if (aperto && conBox && Z) {
+      // cassetti e cassettoni disegnati come scatole estratte a metà
+      const dd = Math.max(120, Math.min(Z - 30, P_CASS_PROF)), e = dd * .5;
+      const lista = [];
+      vis.col.forEach(c => c.l.forEach(pz => { if (pz.cass) lista.push({ x: ox2 + pz.x, y: pz.y, w: pz.w, h: pz.h, push: pz.push, int: false }); }));
+      const oi = Math.max(0, (BW - int.W) / 2);
+      int.col.forEach(c => c.l.forEach(pz => lista.push({ x: oi + pz.x, y: pz.y, w: pz.w, h: pz.h, push: pz.push, int: true })));
+      lista.sort((p, q) => (p.y - q.y) || (p.x - q.x)).forEach(k => {
+        const g = k.int ? 25 : 0, fx1 = k.x + 3 + g, fx2 = k.x + k.w - 3 - g, fy1 = k.y + 3 + g * .6, fy2 = k.y + k.h - 3 - g * .6;
+        const bx1 = fx1 + 25, bx2 = fx2 - 25, by1 = fy1 + 20, by2 = fy1 + Math.max(60, (fy2 - fy1) * .72), zf0 = -e, zb = dd - e, th = Math.min(spF, 25);
+        const fl = 'stroke="#333" stroke-width=".6"';
+        poly([[bx1, by1, zb], [bx2, by1, zb], [bx2, by2, zb], [bx1, by2, zb]], 'fill="#e9e8e2" ' + fl);
+        poly([[bx1, by1, zf0], [bx2, by1, zf0], [bx2, by1, zb], [bx1, by1, zb]], 'fill="#dcdad2" ' + fl);
+        poly([[bx1, by1, zf0], [bx1, by2, zf0], [bx1, by2, zb], [bx1, by1, zb]], 'fill="#e2e0d8" ' + fl);
+        poly([[bx2, by1, zf0], [bx2, by2, zf0], [bx2, by2, zb], [bx2, by1, zb]], 'fill="#cfcdc4" ' + fl);
+        poly([[bx1, by2, zf0], [bx2, by2, zf0], [bx2, by2, zb], [bx1, by2, zb]], 'fill="none" stroke="#333" stroke-width=".5"');
+        poly([[fx1, fy2, zf0 - th], [fx2, fy2, zf0 - th], [fx2, fy2, zf0], [fx1, fy2, zf0]], 'fill="#d9e7db" stroke="#111" stroke-width=".4"');
+        poly([[fx2, fy1, zf0 - th], [fx2, fy1, zf0], [fx2, fy2, zf0], [fx2, fy2, zf0 - th]], 'fill="#c9dccc" stroke="#111" stroke-width=".4"');
+        poly([[fx1, fy1, zf0 - th], [fx2, fy1, zf0 - th], [fx2, fy2, zf0 - th], [fx1, fy2, zf0 - th]], 'fill="#e3efe5" stroke="#111" stroke-width=".8"');
+        if (!k.push) { const ym = fy2 - Math.min(60, (fy2 - fy1) * .25), xm = (fx1 + fx2) / 2, hw = Math.min((fx2 - fx1) * .15, 120); L.push(`<polyline points="${Pt(xm - hw, ym, zf0 - th)} ${Pt(xm + hw, ym, zf0 - th)}" stroke="#111" stroke-width="1.6" fill="none"/>`); }
+      });
+    }
     if (!aperto) vis.col.forEach(c => c.l.forEach(pz => {
       const x1 = ox2 + pz.x + 2, x2 = ox2 + pz.x + pz.w - 2, y1 = pz.y + 2, y2 = pz.y + pz.h - 2;
       if (zf) { poly([[x1, y2, zf], [x2, y2, zf], [x2, y2, 0], [x1, y2, 0]], 'fill="#d9e7db" stroke="#111" stroke-width=".4"'); poly([[x2, y1, zf], [x2, y1, 0], [x2, y2, 0], [x2, y2, zf]], 'fill="#c9dccc" stroke="#111" stroke-width=".4"'); }
