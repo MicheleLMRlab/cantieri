@@ -397,7 +397,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-25';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-26';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -646,7 +646,7 @@ function renderForm() {
     ${a.accessori.map((x, i) => `<tr><td><input list="dl-acc" data-acc="${i}" data-af="nome" data-rr="1" value="${esc(x.nome)}" placeholder="Cerca accessorio…"><div class="hint" data-accinfo="${i}"></div></td>
       <td><input data-acc="${i}" data-af="misura" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(posTipo(x) ? (x.posiz || '') : (x.misura_f || (x.misura === '' || x.misura == null ? '' : Math.round(parseFloat(String(x.misura).replace(',', '.')) * 1000) / 1000)))}" style="text-align:right"><div class="hint" data-accmis="${i}"></div></td>
       <td><input type="number" step="any" data-acc="${i}" data-af="qta" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(x.qta)}"></td>
-      <td>${posTipo(x) === 3 ? `<div class="row" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'dx' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos" data-rr="1">${opt(POS_ACC, x.pos || 'auto')}</select>${posizioniAccessori(a)[i] === 'led_lati' ? `<div class="row" style="gap:3px;margin-top:4px">${[['sx', '◀ SX'], ['', 'Entrambi'], ['dx', 'DX ▶']].map(([v, lb]) => `<button type="button" class="mini ${(x.ledLato || '') === v ? 'pri' : ''}" data-ledlato="${i}" data-v="${v}" style="flex:1;padding:3px 2px">${lb}</button>`).join('')}</div>` : ''}${/^led_/.test(posizioniAccessori(a)[i]) && nVani(a) > 1 ? '<div style="margin-top:4px">' + barraVani(a, x, i) + '</div>' : ''}`}<div class="hint" data-accpos="${i}"></div></td>
+      <td>${posTipo(x) === 3 ? `<div class="row" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'dx' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos" data-rr="1">${opt(POS_ACC, x.pos || 'auto')}</select>${['led_lati', 'fianco_term'].includes(posizioniAccessori(a)[i]) ? `<div class="row" style="gap:3px;margin-top:4px">${[['sx', '◀ SX'], ['', 'Entrambi'], ['dx', 'DX ▶']].map(([v, lb]) => `<button type="button" class="mini ${(x.ledLato || '') === v ? 'pri' : ''}" data-ledlato="${i}" data-v="${v}" style="flex:1;padding:3px 2px">${lb}</button>`).join('')}</div>` : ''}${/^led_/.test(posizioniAccessori(a)[i]) && nVani(a) > 1 ? '<div style="margin-top:4px">' + barraVani(a, x, i) + '</div>' : ''}`}<div class="hint" data-accpos="${i}"></div></td>
       <td class="num" data-acccost="${i}"></td><td><button class="x" data-delacc="${i}" title="Togli">✕</button></td></tr>`).join('')}
     </tbody></table><button class="mini" id="addAcc">+ Accessorio</button>
   </div>
@@ -763,10 +763,10 @@ function aggiorna() {
           hm.textContent = x._err || r.err || (r.v.length ? (pt === 3 ? (x.lato === 'dx' ? 'da destra ' + String(x.posiz).trim() + ' = dal lato sx al centro: ' : 'dal lato sx al centro: ') : 'altezze dal basso: ') + r.v.join(' · ') + ' mm' + (r.v.length !== q ? ` (${r.v.length} su ${q}: gli altri a distanze uguali)` : '') : (pt === 3 ? 'vuoto = fianchi a distanze uguali' : 'vuoto = ripiani a distanze uguali'));
           if (r.err) hm.style.color = 'var(--rosso)'; }
         else { hm.textContent = x._err ? x._err : (x.misura_f ? '= ' + nf(+x.misura || 0, 3) + ' ' + String((l && l.um) || '').replace('€/', '') : '');
-          if (/^led_/.test(posA[i]) && !x._err) { const tot = ledLen[i] ? Math.round(ledLen[i] / 10) / 100 : 0, q = Math.max(1, Math.round(+x.qta || 1));
+          if ((/^led_/.test(posA[i]) || posA[i] === 'fianco_term') && !x._err) { const um = posA[i] === 'fianco_term' ? 'm²' : 'm', tot = ledLen[i] ? Math.round(ledLen[i] / (um === 'm²' ? 1e4 : 10)) / 100 : 0, q = Math.max(1, Math.round(+x.qta || 1));
             const sg = Math.round(tot / q * 100) / 100, ug = tot && Math.abs((+x.misura || 0) * q - tot) < 0.02 * q;
-            hm.insertAdjacentHTML('beforeend', tot ? `<div style="color:#9a6a00">dal disegno: ${q > 1 ? `${nf(tot, 2)} m in tutto = ${nf(sg, 2)} m × ${q} pezzi` : nf(tot, 2) + ' m'}${ug ? ' ✓' : ` <button type="button" class="mini" data-ledusa="${i}" data-v="${sg}" style="padding:0 6px">usa ${nf(sg, 2)}</button>`}</div>` : '<div style="color:#9a6a00">dal disegno: nessuna striscia</div>'); } } }
-      const hp = $(`[data-accpos="${i}"]`); if (hp) { const pp = posA[i]; hp.textContent = /^led_/.test(posA[i]) ? ('→ ' + (posA[i] === 'led_lati' ? 'LED verticale ' + (x.ledLato === 'sx' ? 'solo sul lato sinistro' : x.ledLato === 'dx' ? 'solo sul lato destro' : 'sui due lati') + ' del vano' : POS_NOME[posA[i]]) + (nVani(a) > 1 ? (+x.vano ? ' · nel vano evidenziato' : ' · in tutti i vani (clicca un vano per sceglierlo)') : '')) : pt === 4 ? (nVani(a) > 1 ? (+x.vano ? 'ripiani nel vano evidenziato' : 'clicca un vano per mettere lì i ripiani') : '') : (x.pos || 'auto') === 'auto' && pp && pp !== 'interno' ? '→ ' + (pp === 'no' ? 'non disegnato' : POS_NOME[pp]) : (pp === 'interno' ? 'disegnato dentro il mobile' : ''); }
+            hm.insertAdjacentHTML('beforeend', tot ? `<div style="color:#9a6a00">dal disegno: ${q > 1 ? `${nf(tot, 2)} ${um} in tutto = ${nf(sg, 2)} ${um} × ${q} pezzi` : nf(tot, 2) + ' ' + um}${ug ? ' ✓' : ` <button type="button" class="mini" data-ledusa="${i}" data-v="${sg}" style="padding:0 6px">usa ${nf(sg, 2)}</button>`}</div>` : '<div style="color:#9a6a00">dal disegno: nessuna striscia</div>'); } } }
+      const hp = $(`[data-accpos="${i}"]`); if (hp) { const pp = posA[i]; hp.textContent = posA[i] === 'fianco_term' ? '→ fianco terminale ' + (x.ledLato === 'sx' ? 'a sinistra' : x.ledLato === 'dx' ? 'a destra' : 'sui due lati') : /^led_/.test(posA[i]) ? ('→ ' + (posA[i] === 'led_lati' ? 'LED verticale ' + (x.ledLato === 'sx' ? 'solo sul lato sinistro' : x.ledLato === 'dx' ? 'solo sul lato destro' : 'sui due lati') + ' del vano' : POS_NOME[posA[i]]) + (nVani(a) > 1 ? (+x.vano ? ' · nel vano evidenziato' : ' · in tutti i vani (clicca un vano per sceglierlo)') : '')) : pt === 4 ? (nVani(a) > 1 ? (+x.vano ? 'ripiani nel vano evidenziato' : 'clicca un vano per mettere lì i ripiani') : '') : (x.pos || 'auto') === 'auto' && pp && pp !== 'interno' ? '→ ' + (pp === 'no' ? 'non disegnato' : POS_NOME[pp]) : (pp === 'interno' ? 'disegnato dentro il mobile' : ''); }
       const sp2 = $(`[data-acc="${i}"][data-af="pos"]`); if (sp2) sp2.disabled = !!(l && +l.id_tipo >= 3);
     });
     const dis = (() => { try { return disegnoArredo(a); } catch (e) { return { note: [] }; } })();
@@ -892,7 +892,7 @@ function setPagina(size, margin) {
 }
 
 // =================== ACCESSORI: POSIZIONE NEL DISEGNO E FORMULE ===================
-const POS_ACC = [['auto', 'Automatico (dal nome)'], ['no', 'Non disegnare'], ['top', 'Top sopra il mobile'], ['parete', 'Pannello a parete (sopra il mobile)'], ['parete_terra', 'Pannello a parete (da terra)'], ['mensola', 'Mensola a parete'], ['zoccolo', 'Zoccolo sotto il mobile'], ['tamponamento', 'Tamponamento sopra il mobile (fino a soffitto)'], ['appendiabiti', 'Appendiabiti (dentro il mobile)'], ['led_lati', 'LED verticale ai lati dei vani'], ['led_ripiani', 'LED sotto ripiani e cielo']];
+const POS_ACC = [['auto', 'Automatico (dal nome)'], ['no', 'Non disegnare'], ['top', 'Top sopra il mobile'], ['parete', 'Pannello a parete (sopra il mobile)'], ['parete_terra', 'Pannello a parete (da terra)'], ['mensola', 'Mensola a parete'], ['zoccolo', 'Zoccolo sotto il mobile'], ['tamponamento', 'Tamponamento sopra il mobile (fino a soffitto)'], ['appendiabiti', 'Appendiabiti (dentro il mobile)'], ['fianco_term', 'Fianco terminale (esterno)'], ['led_lati', 'LED verticale ai lati dei vani'], ['led_ripiani', 'LED sotto ripiani e cielo']];
 const POS_NOME = Object.fromEntries(POS_ACC);
 // posizione di ogni accessorio nel disegno: scelta a mano oppure dedotta dal nome
 function posizioniAccessori(a) {
@@ -906,6 +906,7 @@ function posizioniAccessori(a) {
     if (/appender|appendiabit/i.test(nm)) return 'appendiabiti';
     if (/tamponament/i.test(nm)) return 'tamponamento';
     if (/\bled\b/i.test(nm)) return 'led_ripiani';
+    if (/fianc\w*\.?\s*term/i.test(nm)) return 'fianco_term';
     if (/mensol/i.test(nm)) return 'mensola';
     if (/zoccol/i.test(nm)) return 'zoccolo';
     if (/rivestiment|schienal|pannello/i.test(nm)) return 'parete';
@@ -1014,7 +1015,7 @@ function disegnoArredo(a) {
   // elementi esterni: top, pannelli a parete, mensole, zoccolo
   const spNome = (s2, def) => { const m = String(s2).match(/sp\.?\s*(\d+(?:[.,]\d+)?)\s*mm/i); return m ? n(m[1]) : def; };
   const hNome = (s2, def) => { const m = String(s2).match(/\(h\)\s*(\d+)|\bh\.?\s*(\d+)\s*mm/i); return m ? n(m[1] || m[2]) : def; };
-  const EX = { top: 0, pan: [], mens: [], zoc: 0, tamp: 0, rail: [], led: [] };
+  const EX = { top: 0, pan: [], mens: [], zoc: 0, tamp: 0, rail: [], led: [], ft: { sx: 0, dx: 0, i: [] } };
   const posA = posizioniAccessori(a);
   (a.accessori || []).forEach((x, i) => {
     const l = S.maps.accessori.get(String(x.nome || '').trim()); if (!l) return;
@@ -1025,6 +1026,7 @@ function disegnoArredo(a) {
     if (pos === 'zoccolo') EX.zoc = Math.min(hNome(x.nome, 80), 250);
     if (pos === 'tamponamento' && !EX.tamp) EX.tamp = Math.min(spNome(x.nome, 18), 40);
     if (pos === 'appendiabiti') for (let k = 0; k < Math.min(q, 3); k++) EX.rail.push({ len: mis > 0 ? mis * 1000 : 0 });
+    if (pos === 'fianco_term') { const lt = x.ledLato || ''; if (lt !== 'dx') EX.ft.sx = Math.min(spNome(x.nome, 20), 60); if (lt !== 'sx') EX.ft.dx = Math.min(spNome(x.nome, 20), 60); EX.ft.i.push({ i, n: lt ? 1 : 2 }); }
     if (pos === 'led_lati' || pos === 'led_ripiani') EX.led.push({ tipo: pos, vano: Math.max(0, Math.round(n(x.vano))), i, lato: x.ledLato || '' });
   });
   // appendiabiti sotto il cielo (o sotto una cappelliera in alto); sotto c'è lo spazio per le giacche,
@@ -1110,7 +1112,10 @@ function disegnoArredo(a) {
   const BW = conBox ? W : Math.max(vis.W, int.W), BH = conBox ? H : Math.max(vis.H, int.H);
   if (!(BW > 0 && BH > 0)) return { svg: '', note: ['Disegno non disponibile: mancano le misure dell\'arredo o dei frontali.'], sugg: {} };
   const DD = conBox ? (t === 'BOISERIE' ? sp + 19 : (D || 0)) : 0;
-  if (!conBox || !DD) { EX.top = 0; EX.pan = []; EX.mens = []; EX.zoc = 0; EX.tamp = 0; EX.rail = []; }
+  if (!conBox || !DD) { EX.top = 0; EX.pan = []; EX.mens = []; EX.zoc = 0; EX.tamp = 0; EX.rail = []; EX.ft = { sx: 0, dx: 0, i: [] }; }
+  // fianchi terminali: da terra (coprono lo zoccolo) fino al cielo, profondi quanto mobile + ante
+  const FT = EX.ft, ftP = DD + (vis.col.length ? spF : 0), ftH = BH + EX.zoc;
+  FT.i.forEach(e => { LEDLEN[e.i] = e.n * ftP * ftH; });
   // quote verticali complessive
   const yTop = BH + EX.top, zoc = EX.zoc;
   EX.pan.forEach(pn => { pn.y1 = pn.terra ? -zoc : yTop; pn.y2 = pn.y1 + pn.h; });
@@ -1136,6 +1141,7 @@ function disegnoArredo(a) {
   if (EX.pan.length) note.push('Altezza dei pannelli a parete ricavata dalla misura (m² ÷ larghezza del mobile).');
   if (EX.mens.length) note.push('Mensole: lunghezza dalla misura, profondità 250 mm, a distanze uguali.');
   if (EX.tamp && !(ySoff > yTop + 10)) note.push('Tamponamento: indica l\'altezza del soffitto nei dati dell\'arredo per disegnarlo fino a soffitto.');
+  if (FT.sx || FT.dx) note.push('Fianco terminale ' + (FT.sx && FT.dx ? 'sui due lati' : FT.sx ? 'a sinistra' : 'a destra') + ': da terra' + (EX.zoc ? ' (copre lo zoccolo)' : '') + ' fino in cima alla struttura, a filo delle ante.');
   if (LEDV.length || LEDH.length) note.push('LED in giallo' + (LEDV.length ? ': strisce verticali sui fianchi del vano' : '') + (LEDH.length ? (LEDV.length ? ' e' : ':') + ' sotto ripiani e cielo' : '') + '. Nella zona dei cassetti non vanno.');
   if (EX.led.length && !(LEDV.length || LEDH.length) && conBox) note.push('Attenzione: LED non disegnati (non c\'è spazio libero sopra i cassetti).');
   if (EX.rail.length) note.push('Appendiabiti sotto il cielo (o sotto la cappelliera), nel vano di larghezza più vicina alla sua lunghezza, con ' + GIACCHE + ' mm per le giacche. I ripiani senza posizione vanno negli altri vani, oppure in basso se il vano è uno solo.');
@@ -1161,6 +1167,9 @@ function disegnoArredo(a) {
   const stPan = 'fill="#ece7da" stroke="#555" stroke-width=".8"', stTop = 'fill="#d6d0c0" stroke="#111" stroke-width=".9"', stMen = 'fill="#cdc6b4" stroke="#111" stroke-width=".8"', stZoc = 'fill="#bdb9ae" stroke="#111" stroke-width=".7"';
   EX.pan.forEach(pn => { rect(X(0), Y(pn.y2), BW * s, pn.h * s, stPan); if (pn.y2 - Math.max(pn.y1, yTop) > 120) txt(X(BW / 2), Y(pn.y2) + 12, 'pannello a parete h ' + Math.round(pn.h), 'font-size="8" fill="#555"'); });
   if (zoc) rect(X(15), Y(0), (BW - 30) * s, zoc * s, stZoc);
+  const stFT = 'fill="#bfb398" stroke="#111" stroke-width=".9"';
+  if (FT.sx) rect(X(-FT.sx), Y(BH), Math.max(FT.sx * s, 2), ftH * s, stFT);
+  if (FT.dx) rect(X(BW), Y(BH), Math.max(FT.dx * s, 2), ftH * s, stFT);
   if (conBox) {
     rect(X(0), Y(BH), BW * s, BH * s, 'fill="#fafaf7" stroke="#111" stroke-width="1.4"');
     if (t !== 'BOISERIE') { rect(X(0), Y(BH), sp * s, BH * s, 'fill="#e4e4de" stroke="#111" stroke-width=".6"'); rect(X(BW - sp), Y(BH), sp * s, BH * s, 'fill="#e4e4de" stroke="#111" stroke-width=".6"'); }
@@ -1214,6 +1223,7 @@ function disegnoArredo(a) {
       if (vis.col.length) rect(X(x0) - spF * s, Y(Math.min(BH, vis.H)), spF * s, Math.min(BH, vis.H) * s, 'fill="#eef5ef" stroke="#111" stroke-width=".8"');
       { const dd = Math.max(120, Math.min(DD - 30, P_CASS_PROF));
         [...vis.col.flatMap(c => c.l.filter(pz => pz.cass)), ...int.col.flatMap(c => c.l)].forEach(pz => { const y1 = pz.y + 20, y2 = pz.y + Math.max(60, pz.h * .72); rect(X(x0 + 5), Y(y2), (dd - 5) * s, (y2 - y1) * s, 'stroke="#555" stroke-width=".8" stroke-dasharray="4 2" fill="#f1f0ea" fill-opacity=".6"'); }); }
+      if (FT.dx || FT.sx) { rect(X(x0) - (ftP - DD) * s, Y(BH), ftP * s, ftH * s, 'fill="#d9d2c0" fill-opacity=".35" stroke="#111" stroke-width="1.1"'); L.push(`<text x="${f1(X(x0 + DD / 2))}" y="${f1(Y(BH * .62))}" font-size="8" font-family="Arial,Helvetica,sans-serif" fill="#555" text-anchor="middle" transform="rotate(-90 ${f1(X(x0 + DD / 2))} ${f1(Y(BH * .62))})">fianco terminale</text>`); }
       txt(X(x0 + DD / 2), Y(yMin) + 38, 'fronte ←', 'font-size="9" fill="#777"');
     }
     quotaO(X(x0), X(x0 + DD), Y(yMin) + 22, Math.round(DD) + '');
@@ -1238,6 +1248,8 @@ function disegnoArredo(a) {
       poly([[x1, y1, z1], [x2, y1, z1], [x2, y2, z1], [x1, y2, z1]], `fill="${c[2]}" ${st}`); };
     EX.pan.forEach(pn => blocco(0, BW, pn.y1, pn.y2, Z, Z + pn.t, ['#e3ded0', '#d2ccbc', '#ece7da']));
     if (zoc) blocco(15, BW - 15, -zoc, 0, 40, Z, ['#cfcbc0', '#aaa69b', '#bdb9ae']);
+    const zFT = -(ftP - Z), colFT = ['#e2dccb', '#c9c1ab', '#d9d2c0'];
+    if (FT.sx && conBox && Z) blocco(-FT.sx, 0, -zoc, BH, zFT, Z, colFT);
     const vedeInterno = conBox && Z && t !== 'BOISERIE' && (aperto || !vis.col.length);
     if (vedeInterno) {
       // interno visibile: fondo, schienale, divisori e ripiani (le ante sono semitrasparenti)
@@ -1288,6 +1300,7 @@ function disegnoArredo(a) {
         if (!k.push) { const ym = fy2 - Math.min(60, (fy2 - fy1) * .25), xm = (fx1 + fx2) / 2, hw = Math.min((fx2 - fx1) * .15, 120); L.push(`<polyline points="${Pt(xm - hw, ym, zf0 - th)} ${Pt(xm + hw, ym, zf0 - th)}" stroke="#111" stroke-width="1.6" fill="none"/>`); }
       });
     }
+    if (FT.dx && conBox && Z) blocco(BW, BW + FT.dx, -zoc, BH, zFT, Z, colFT);
     if (EX.top) blocco(0, BW, BH, yTop, 0, Z, ['#e0dbcc', '#bfb8a6', '#d6d0c0'], aperto ? .3 : 0);
     if (EX.tamp) blocco(0, BW, EX.tampY1, EX.tampY2, 0, EX.tamp, ['#e6e1d3', '#cfc9b8', '#e6e1d3'], aperto ? .25 : 0);
     EX.mens.forEach(m2 => { const x1 = (BW - m2.len) / 2; blocco(x1, x1 + m2.len, m2.y, m2.y + m2.t, Z - m2.d, Z, ['#ddd7c7', '#b9b29f', '#cdc6b4']); });
