@@ -96,11 +96,31 @@ tr.click:hover td{background:#f7faf7}
 .kv td{padding:3px 6px}
 #stampa{display:none}
 @media print{
-  header,main{display:none!important}
+  header,main,.toast{display:none!important}
+  body{background:#fff}
   #stampa{display:block;font-size:11px}
   #stampa table td,#stampa table th{padding:4px 6px;border-bottom:1px solid #ccc}
-  @page{size:A4 landscape;margin:12mm}
 }
+/* schede tecniche */
+.pt{color:#111;font-size:10.5px}
+.pt .pg{break-after:page;page-break-after:always}
+.pt .pg:last-child{break-after:auto;page-break-after:auto}
+.pt .ph{display:flex;justify-content:space-between;border-bottom:2px solid #2f7a3e;padding-bottom:5px;margin-bottom:8px;font-size:10px;color:#444}
+.pt .ph b{color:#2f7a3e;font-size:12px}
+.pt h1{font-size:17px;margin:2px 0 2px}
+.pt h1 span{font-weight:400;color:#555;font-size:14px}
+.pt h4{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#2f7a3e;margin:7px 0 2px}
+.pt .dis{border:1px solid #bbb;border-radius:4px;margin:4px 0 3px;padding:2px;text-align:center}
+.pt .dis svg{max-width:100%;height:auto}
+.pt .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pt table{width:100%;border-collapse:collapse}
+.pt td,.pt th{padding:1.5px 5px!important;line-height:1.25;border-bottom:1px solid #ddd!important;text-align:left;vertical-align:top}
+.pt th{font-size:9.5px;color:#555;border-bottom:1px solid #999!important}
+.pt td.r,.pt th.r{text-align:right;white-space:nowrap}
+.pt tr.tot td{font-weight:700;border-top:1px solid #333!important}
+.pt .warn{background:#fdecea;color:#b42318;padding:5px 8px;border-radius:4px;margin:4px 0}
+.pt .nota{color:#666;font-size:9px}
+.pt .descr{white-space:pre-wrap;color:#333;margin:2px 0 4px}
 </style>
 </head>
 <body>
@@ -505,6 +525,9 @@ function vistaEditor() {
   const c = S.cur;
   $('#app').innerHTML = `
   <div class="edbar"><button id="indietro">← Preventivi</button><div class="tit">${esc(c.numero)}${c.revisione ? ` <span class="muted">rev. ${c.revisione}</span>` : ''}</div><div class="sp"></div>
+    <select id="stQuali" style="width:auto" title="Quali arredi stampare nelle schede"><option value="tutti">Schede: tutti gli arredi</option><option value="questo">Schede: solo l'arredo aperto</option></select>
+    <button id="stTec" title="Una pagina per arredo con disegno e tutti i costi">Scheda tecnica (con costi)</button>
+    <button id="stProd" title="Una pagina per arredo con disegno, senza prezzi">Scheda produzione</button>
     <button id="stampaBtn">Stampa riepilogo</button><button id="revBtn" ${c.id ? '' : 'disabled'}>Nuova revisione</button><button id="duplBtn" ${c.id ? '' : 'disabled'}>Duplica</button><button class="dan" id="elimBtn" ${c.id ? '' : 'disabled'}>Elimina</button><button class="pri" id="salva">${S.dirty ? 'Salva *' : 'Salvato'}</button></div>
   <div class="card edhead">
     <div class="f"><label>Cliente</label><input data-p="cliente" value="${esc(c.cliente)}" list="dl-clienti"></div>
@@ -527,6 +550,8 @@ function vistaEditor() {
   $('#indietro').onclick = () => vai('preventivi');
   $('#salva').onclick = salvaPreventivo;
   $('#stampaBtn').onclick = stampa;
+  $('#stTec').onclick = () => stampaSchede(true);
+  $('#stProd').onclick = () => stampaSchede(false);
   $('#revBtn').onclick = () => copiaPreventivo(true);
   $('#duplBtn').onclick = () => copiaPreventivo(false);
   $('#elimBtn').onclick = eliminaPreventivo;
@@ -725,6 +750,218 @@ function stampa() {
   </tbody></table>
   <p style="margin-top:10px">Costo pieno: <b>${eur(res.totali.costo_pieno)}</b> · Imponibile: <b>${eur(res.totali.imponibile)}</b> · Margine reale: <b>${pct(res.totali.margine_pct)}</b> · IVA: ${eur(res.totali.iva)} · Totale IVA inclusa: <b>${eur(res.totali.totale)}</b></p>
   ${c.note ? `<p>Note: ${esc(c.note)}</p>` : ''}`;
+  setPagina('A4 landscape', '12mm');
+  window.print();
+}
+function setPagina(size, margin) {
+  let s = document.getElementById('stilePagina');
+  if (!s) { s = document.createElement('style'); s.id = 'stilePagina'; document.head.appendChild(s); }
+  s.textContent = `@page{size:${size};margin:${margin}}`;
+}
+
+// =================== DISEGNO AUTOMATICO ===================
+// Disposizione schematica dei frontali: colonne per larghezza uguale, impilate dal basso (cassetti sotto, ante sopra)
+function disponi(pezzi, H) {
+  const gruppi = [];
+  pezzi.forEach(p => { let g = gruppi.find(x => Math.abs(x.w - p.w) <= 5); if (!g) gruppi.push(g = { w: p.w, l: [] }); g.l.push(p); });
+  const col = [];
+  gruppi.forEach(g => {
+    g.l.sort((a, b) => (b.cass - a.cass) || (a.h - b.h));
+    let c = null;
+    g.l.forEach(p => {
+      if (!c || (H && c.h + p.h > H + 5)) { c = { w: g.w, h: 0, l: [] }; col.push(c); }
+      p.y = c.h; c.h += p.h; c.l.push(p);
+    });
+  });
+  let x = 0; col.forEach(c => { c.x = x; c.l.forEach(p => p.x = x); x += c.w; });
+  return { col, W: x, H: col.reduce((m, c) => Math.max(m, c.h), 0) };
+}
+function disegnoArredo(a) {
+  const n = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : 0; };
+  const t = a.tipo, W = n(a.lung), H = n(a.alt), D = n(a.prof);
+  const mS = S.maps.materiali.get(String(a.mat_struttura || '').trim()), mF = S.maps.materiali.get(String(a.mat_frontali || '').trim());
+  const sp = n(mS && mS.sp) || 18, spF = n(mF && mF.sp) || 18;
+  const pezzi = [];
+  (a.frontali || []).forEach(f => {
+    const l = S.maps.frontali.get(String(f.nome || '').trim()); if (!l) return;
+    const id = +l.id_tipo, w = n(f.lung), h = n(f.larg), q = Math.min(40, Math.max(0, Math.round(n(f.qta))));
+    if (!(w > 0 && h > 0)) return;
+    for (let i = 0; i < q; i++) pezzi.push({ w, h, id, cass: id >= 2 && id <= 7 ? 1 : 0, interno: [5, 6, 7].includes(id) });
+  });
+  // i cassetti "interni" stanno dietro le ante; se non ci sono ante sono loro il fronte
+  if (!pezzi.some(p => p.id === 1 || p.id === 8)) pezzi.forEach(p => { p.interno = false; });
+  let rip = 0, div = 0;
+  (a.accessori || []).forEach(x => { const l = S.maps.accessori.get(String(x.nome || '').trim()); if (!l) return; const q = Math.max(0, Math.round(n(x.qta))); if (+l.id_tipo === 4) rip += q; if (+l.id_tipo === 3) div += q; });
+  rip = Math.min(rip, 25); div = Math.min(div, 15);
+  const conBox = W > 0 && H > 0 && !['MANUALE', 'ACCESSORI'].includes(t);
+  const vis = disponi(pezzi.filter(p => !p.interno), conBox ? H : null);
+  const int = disponi(pezzi.filter(p => p.interno).map(p => ({ ...p })), conBox ? H : null);
+  const BW = conBox ? W : Math.max(vis.W, int.W), BH = conBox ? H : Math.max(vis.H, int.H);
+  if (!(BW > 0 && BH > 0)) return { svg: '', note: ['Disegno non disponibile: mancano le misure dell\'arredo o dei frontali.'] };
+  const DD = conBox ? (t === 'BOISERIE' ? sp + 19 : (D || 0)) : 0;
+  const note = [];
+  if (t === 'ELLE' || t === 'PONTE') note.push('Struttura ' + (t === 'ELLE' ? 'a elle' : 'a ponte') + ': disegnato l\'ingombro complessivo (schema semplificato).');
+  if (t === 'MANUALE') note.push('Struttura a m²: disegnati solo i frontali.');
+  if (conBox && vis.W > W + 10) note.push('Attenzione: i frontali sono più larghi della struttura (' + vis.W + ' mm su ' + W + ' mm).');
+  if (conBox && vis.H > H + 10) note.push('Attenzione: i frontali sono più alti della struttura.');
+  if (pezzi.length) note.push('Disposizione di ante e cassetti indicativa, ricavata dalle misure inserite.');
+  if (pezzi.some(p => p.interno)) note.push('I cassetti interni, dietro le ante, sono disegnati a tratteggio.');
+  if (rip || div) note.push('Ripiani e divisori a tratteggio, a distanze uguali.');
+  // scala
+  const AW = 920, ISOW = 300, AW1 = AW - ISOW - 10, AH = 250, mL = 62, mT = 30, mB = 44, gap = DD ? Math.max(BW * 0.18, 250) : 0;
+  const s = Math.min((AW1 - mL - 30) / (BW + gap + DD), (AH - mT - mB) / BH);
+  const X = v => mL + v * s, Y = v => mT + (BH - v) * s;
+  const L = [], f1 = v => Math.round(v * 10) / 10;
+  const line = (x1, y1, x2, y2, st) => L.push(`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" ${st || 'stroke="#111" stroke-width="1"'}/>`);
+  const rect = (x, y, w, h, st) => L.push(`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(w, .5))}" height="${f1(Math.max(h, .5))}" ${st}/>`);
+  const txt = (x, y, s2, ex) => L.push(`<text x="${f1(x)}" y="${f1(y)}" font-size="10" font-family="Arial,Helvetica,sans-serif" fill="#111" text-anchor="middle" ${ex || ''}>${esc(s2)}</text>`);
+  const quotaO = (x1, x2, y, lab) => { line(x1, y, x2, y, 'stroke="#2f7a3e" stroke-width=".8"'); line(x1, y - 4, x1, y + 4, 'stroke="#2f7a3e" stroke-width=".8"'); line(x2, y - 4, x2, y + 4, 'stroke="#2f7a3e" stroke-width=".8"'); txt((x1 + x2) / 2, y - 4, lab, 'fill="#2f7a3e"'); };
+  const quotaV = (y1, y2, x, lab) => { line(x, y1, x, y2, 'stroke="#2f7a3e" stroke-width=".8"'); line(x - 4, y1, x + 4, y1, 'stroke="#2f7a3e" stroke-width=".8"'); line(x - 4, y2, x + 4, y2, 'stroke="#2f7a3e" stroke-width=".8"'); const ym = (y1 + y2) / 2; L.push(`<text x="${f1(x - 5)}" y="${f1(ym)}" font-size="10" font-family="Arial,Helvetica,sans-serif" fill="#2f7a3e" text-anchor="middle" transform="rotate(-90 ${f1(x - 5)} ${f1(ym)})">${esc(lab)}</text>`); };
+  const tratt = 'stroke="#777" stroke-width=".8" stroke-dasharray="5 3" fill="none"';
+  // --- PROSPETTO ---
+  txt(X(BW / 2), 14, 'PROSPETTO', 'font-weight="bold"');
+  if (conBox) {
+    rect(X(0), Y(BH), BW * s, BH * s, 'fill="#fafaf7" stroke="#111" stroke-width="1.4"');
+    if (t !== 'BOISERIE') { rect(X(0), Y(BH), sp * s, BH * s, 'fill="#e4e4de" stroke="#111" stroke-width=".6"'); rect(X(BW - sp), Y(BH), sp * s, BH * s, 'fill="#e4e4de" stroke="#111" stroke-width=".6"'); }
+    for (let k = 1; k <= rip; k++) { const y = BH * k / (rip + 1); line(X(sp), Y(y), X(BW - sp), Y(y), tratt); }
+    for (let k = 1; k <= div; k++) { const x = BW * k / (div + 1); line(X(x), Y(0), X(x), Y(BH), tratt); }
+  }
+  const ox2 = conBox ? Math.max(0, (BW - vis.W) / 2) : 0;
+  let nA = 0;
+  vis.col.forEach(c => c.l.forEach(p => {
+    const x = X(ox2 + p.x), y = Y(p.y + p.h), w = p.w * s, h = p.h * s;
+    rect(x + .8, y + .8, w - 1.6, h - 1.6, 'fill="#eef5ef" stroke="#111" stroke-width="1"');
+    if (p.cass) { line(x + w / 2 - Math.min(w * .15, 30), y + Math.min(10, h * .25), x + w / 2 + Math.min(w * .15, 30), y + Math.min(10, h * .25), 'stroke="#111" stroke-width="2"'); }
+    else { const sx = nA++ % 2 === 0; const xa = sx ? x + 3 : x + w - 3, xb = sx ? x + w - 3 : x + 3; L.push(`<polyline points="${f1(xb)},${f1(y + 3)} ${f1(xa)},${f1(y + h / 2)} ${f1(xb)},${f1(y + h - 3)}" stroke="#999" stroke-width=".7" stroke-dasharray="4 3" fill="none"/>`); }
+    if (w > 46 && h > 14) txt(x + w / 2, y + h / 2 + 4, p.w + '×' + p.h, 'font-size="9" fill="#333"');
+  }));
+  // cassetti interni (dietro le ante): tratteggiati sopra il disegno
+  const ox = conBox ? Math.max(0, (BW - int.W) / 2) : 0;
+  int.col.forEach(c => c.l.forEach(p => { rect(X(ox + p.x + 15), Y(p.y + p.h - 10), (p.w - 30) * s, (p.h - 20) * s, 'stroke="#555" stroke-width=".9" stroke-dasharray="3 3" fill="none"'); }));
+  quotaO(X(0), X(BW), Y(0) + 22, Math.round(BW) + '');
+  quotaV(Y(0), Y(BH), X(0) - 22, Math.round(BH) + '');
+  // --- FIANCO ---
+  if (DD) {
+    const x0 = BW + gap;
+    txt(X(x0 + DD / 2), 14, t === 'BOISERIE' ? 'SEZIONE' : 'FIANCO', 'font-weight="bold"');
+    rect(X(x0), Y(BH), DD * s, BH * s, 'fill="#fafaf7" stroke="#111" stroke-width="1.4"');
+    if (t !== 'BOISERIE') {
+      rect(X(x0 + DD - sp), Y(BH), sp * s, BH * s, 'fill="#e4e4de" stroke="#111" stroke-width=".6"');
+      for (let k = 1; k <= rip; k++) { const y = BH * k / (rip + 1); line(X(x0), Y(y), X(x0 + DD - sp), Y(y), tratt); }
+      if (vis.col.length) rect(X(x0) - spF * s, Y(Math.min(BH, vis.H)), spF * s, Math.min(BH, vis.H) * s, 'fill="#eef5ef" stroke="#111" stroke-width=".8"');
+      txt(X(x0 + DD / 2), Y(0) + 38, 'fronte ←', 'font-size="9" fill="#777"');
+    }
+    quotaO(X(x0), X(x0 + DD), Y(0) + 22, Math.round(DD) + '');
+  }
+  const HH = Math.max(Math.ceil(mT + BH * s + mB), 200);
+  // --- VISTA 3D (assonometria isometrica: si vedono fronte, fianco destro e cielo) ---
+  {
+    const c30 = Math.cos(Math.PI / 6), s30 = 0.5, Z = DD || 0;
+    const wI = (BW + Z) * c30, hI = BH + (BW + Z) * s30;
+    const si = Math.min((ISOW - 30) / wI, (HH - mT - 14) / hI);
+    // x = larghezza (verso destra-basso), z = profondità (verso il fondo, destra-alto), y = altezza
+    const u0 = AW1 + 20 + ((ISOW - 30) - wI * si) / 2, v0 = mT + (BH + Z * s30) * si + ((HH - mT - 14) - hI * si) / 2;
+    const Pt = (x, y, z) => f1(u0 + (x + z) * c30 * si) + ',' + f1(v0 + ((x - z) * s30 - y) * si);
+    const poly = (pts, st) => L.push(`<polygon points="${pts.map(q => Pt(q[0], q[1], q[2])).join(' ')}" ${st}/>`);
+    txt(AW1 + 20 + (ISOW - 30) / 2, 14, 'VISTA 3D', 'font-weight="bold"');
+    const bordo = 'stroke="#111" stroke-width=".9" stroke-linejoin="round"';
+    if (conBox) {
+      if (Z) {
+        poly([[0, BH, 0], [BW, BH, 0], [BW, BH, Z], [0, BH, Z]], 'fill="#ecebe5" ' + bordo);
+        poly([[BW, 0, 0], [BW, 0, Z], [BW, BH, Z], [BW, BH, 0]], 'fill="#d6d5cd" ' + bordo);
+      }
+      poly([[0, 0, 0], [BW, 0, 0], [BW, BH, 0], [0, BH, 0]], 'fill="#f7f7f3" ' + bordo);
+      if (t !== 'BOISERIE' && Z) {
+        poly([[0, 0, 0], [sp, 0, 0], [sp, BH, 0], [0, BH, 0]], 'fill="#e4e4de" stroke="#111" stroke-width=".5"');
+        poly([[BW - sp, 0, 0], [BW, 0, 0], [BW, BH, 0], [BW - sp, BH, 0]], 'fill="#e4e4de" stroke="#111" stroke-width=".5"');
+        if (!vis.col.length) for (let k = 1; k <= rip; k++) { const y = BH * k / (rip + 1); poly([[sp, y, 0], [BW - sp, y, 0], [BW - sp, y, Z * .9], [sp, y, Z * .9]], 'fill="#e9e8e2" stroke="#777" stroke-width=".5"'); }
+      }
+    }
+    const zf = conBox ? -Math.min(spF, 30) : 0;
+    vis.col.forEach(c => c.l.forEach(pz => {
+      const x1 = ox2 + pz.x + 2, x2 = ox2 + pz.x + pz.w - 2, y1 = pz.y + 2, y2 = pz.y + pz.h - 2;
+      if (zf) { poly([[x1, y2, zf], [x2, y2, zf], [x2, y2, 0], [x1, y2, 0]], 'fill="#d9e7db" stroke="#111" stroke-width=".4"'); poly([[x2, y1, zf], [x2, y1, 0], [x2, y2, 0], [x2, y2, zf]], 'fill="#c9dccc" stroke="#111" stroke-width=".4"'); }
+      poly([[x1, y1, zf], [x2, y1, zf], [x2, y2, zf], [x1, y2, zf]], 'fill="#eef5ef" stroke="#111" stroke-width=".8"');
+      if (pz.cass) { const ym = y2 - Math.min(60, pz.h * .25), xm = (x1 + x2) / 2, hw = Math.min(pz.w * .15, 120); L.push(`<polyline points="${Pt(xm - hw, ym, zf)} ${Pt(xm + hw, ym, zf)}" stroke="#111" stroke-width="1.6" fill="none"/>`); }
+    }));
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${AW} ${HH}" width="${AW}" height="${HH}">${L.join('')}</svg>`;
+  return { svg, note };
+}
+
+// =================== SCHEDE TECNICHE ===================
+function stampaSchede(interna) {
+  const c = S.cur, res = calc(), P = S.P;
+  const quali = ($('#stQuali') || {}).value === 'questo' ? [S.sel] : c.arredi.map((_, i) => i);
+  if (!quali.length || !c.arredi[quali[0]]) return alert('Nessun arredo da stampare.');
+  const dt = (c.data || '').split('-').reverse().join('/');
+  const n2 = v => nf(+v || 0), e2 = v => eur(+v || 0);
+  const testa = `<div class="ph"><div><b>LMRlab · Arredi su misura</b><br>${interna ? 'SCHEDA TECNICA — USO INTERNO' : 'SCHEDA DI PRODUZIONE'}</div><div style="text-align:right">Preventivo ${esc(c.numero)}${c.revisione ? ' rev. ' + c.revisione : ''} · ${esc(dt)}<br>${esc(c.cliente || '')}${c.riferimento ? ' · ' + esc(c.riferimento) : ''}</div></div>`;
+  const pagina = i => {
+    const a = c.arredi[i], r = res.righe[i], v = r.voci || {};
+    const mS = S.maps.materiali.get(String(a.mat_struttura || '').trim()), mF = S.maps.materiali.get(String(a.mat_frontali || '').trim());
+    const dis = disegnoArredo(a);
+    const misure = [a.lung, a.prof, a.alt].map(x => String(x ?? '').trim()).filter(Boolean).join(' × ');
+    const kv = rows => `<table>${rows.filter(Boolean).map(([k, val]) => `<tr><td style="width:42%;color:#555">${k}</td><td>${val}</td></tr>`).join('')}</table>`;
+    const dati = kv([
+      ['Tipo struttura', esc(TIPI_DESC[a.tipo] || a.tipo || '—')],
+      ['Misure L × P × H (mm)', esc(misure || '—')],
+      a.tipo === 'MANUALE' ? ['Superficie struttura', n2(a.mq_manuale) + ' m²'] : null,
+      a.magg_struttura ? ['Maggiorazione struttura', esc(a.magg_struttura) + ' +' + (P.magg_struttura[a.magg_struttura] || 0) + '%'] : null,
+      a.senza_schienale ? ['Schienale', 'senza schienale'] : null,
+      ['Materiale struttura', esc(a.mat_struttura || '—') + (mS && mS.sp ? ` <span class="nota">sp. ${mS.sp} mm</span>` : '') + (interna && mS ? ` <span class="nota">${n2(mS.eur_m2)} €/m² · bordo ${n2(mS.bordo_eur_ml)} €/mL</span>` : '')],
+      ['Materiale frontali', esc(a.mat_frontali || '—') + (mF && mF.sp ? ` <span class="nota">sp. ${mF.sp} mm</span>` : '') + (interna && mF ? ` <span class="nota">${n2(mF.eur_m2)} €/m² · bordo ${n2(mF.bordo_eur_ml)} €/mL</span>` : '')],
+      ['Verniciatura', a.vern_parti ? esc(a.vern_parti + ' · ' + (a.vern_tipo || '—')) : 'nessuna'],
+      ['Piedini / ruote', esc(a.piedini || 'nessuno')],
+      ['Imballaggio', esc(a.imballaggio || 'nessuno')],
+      interna ? ['Progettazione', a.progettazione ? 'sì' : 'no'] : null
+    ]);
+    const qtCalc = kv([
+      ['Struttura', `${n2(v.mq_struttura)} m² <span class="nota">(${n2(v.mq_struttura_magg)} con sfrido)</span>`],
+      ['Bordo struttura', `${n2(v.ml_struttura)} mL <span class="nota">(${n2(v.ml_struttura_magg)} con sfrido)</span>`],
+      ['Frontali', `${n2(v.mq_frontali)} m² · bordo ${n2(v.ml_frontali)} mL`],
+      ['Ripiani e fianchi', `${n2(v.mq_accessori)} m²`],
+      a.vern_parti ? ['Verniciatura', `${n2(v.mq_verniciatura)} m²`] : null,
+      ['Ore di montaggio', `${nf(v.ore_montaggio || 0, 1)} h <span class="nota">(calcolate ${nf(v.ore_calcolate || 0, 1)}${+a.ore_extra ? ', extra ' + nf(+a.ore_extra, 1) : ''})</span>`],
+      ['Volume', `${nf(v.volume_m3 || 0, 3)} m³`]
+    ]);
+    const accRows = (a.accessori || []).filter(x => x.nome).map(x => {
+      const l = S.maps.accessori.get(String(x.nome).trim()) || {};
+      const mis = +l.id_tipo === 2 ? `${n2(x.misura)} ${esc(String(l.um || '').replace('€/', ''))}` : '';
+      return `<tr><td>${esc(x.nome)} <span class="nota">· ${esc(ID_ACC[l.id_tipo] || 'non nel listino')}</span></td><td class="r">${mis}</td><td class="r">${esc(x.qta)}</td>${interna ? `<td class="r">${x._costo != null ? e2(x._costo) : ''}</td>` : ''}</tr>`;
+    }).join('');
+    const frRows = (a.frontali || []).filter(x => x.nome).map(x => {
+      const l = S.maps.frontali.get(String(x.nome).trim()) || {};
+      const mq = (+x.lung || 0) * (+x.larg || 0) / 1e6 * (+x.qta || 0);
+      return `<tr><td>${esc(x.nome)} <span class="nota">· ${esc(ID_FR[l.id_tipo] || 'non nel listino')}</span></td><td class="r">${esc(x.lung)} × ${esc(x.larg)}</td><td class="r">${esc(x.qta)}</td><td class="r">${n2(mq)}</td>${interna ? `<td class="r">${e2((+l.ferramenta || 0) * (+x.qta || 0))}</td><td class="r">${x._costo != null ? e2(x._costo) : ''}</td>` : ''}</tr>`;
+    }).join('');
+    const lavRows = (a.lavorazioni_extra || []).filter(x => x && (x.descr || +x.importo)).map(x => `<tr><td>${esc(x.descr || 'Lavorazione')}</td>${interna ? `<td class="r">${e2(x.importo)}</td>` : ''}</tr>`).join('');
+    const riga = (k, val, cls) => `<tr class="${cls || ''}"><td>${k}</td><td class="r">${val}</td></tr>`;
+    const costi = interna ? `<h4>Costi (per pezzo)</h4><div class="cols"><table>
+      ${riga('Materiale struttura', e2(v.materiale_struttura))}${riga('Bordo struttura', e2(v.bordo_struttura))}${riga('Accessori', e2(v.accessori))}${riga('Frontali', e2(v.frontali))}${riga('Verniciatura', e2(v.verniciatura))}${riga('Lavorazioni', e2(v.lavorazioni))}${riga('Ferramenta', e2(v.ferramenta))}${riga(`Montaggio (${nf(v.ore_montaggio || 0, 1)} h × ${n2(P.montaggio_eur_h)} €)`, e2(v.montaggio))}${riga('Costo arredo', e2(v.costo_arredo), 'tot')}</table>
+      ${r.errori.length ? '<div></div>' : `<table>${riga('Progettazione', e2(r.progettazione_un))}${riga('Imballaggio', e2(r.imballaggio_un))}${riga('Rilievo & collaudo', e2(r.rilievo_un))}${riga(`Gestione ${P.gestione_pct}%`, e2(r.gestione_un))}${riga(`Provvigione ${nf(r.provvigione_pct, 1)}%`, e2(r.provvigione_un))}${riga('Costo pieno', e2(r.costo_pieno_un), 'tot')}${riga(`Imponibile (ricarico ${nf(r.ricarico, 0)}%)`, e2(r.imponibile_un), 'tot')}${riga('Margine reale', pct(r.margine_pct))}${riga(`Imponibile × ${esc(r.qta)}`, e2(r.imponibile_tot), 'tot')}</table>`}</div>` : '';
+    return `<section class="pg">${testa}
+      <h1>${i + 1}. ${esc(a.nome || 'Arredo')} <span>× ${esc(a.qta)} ${+a.qta === 1 ? 'pezzo' : 'pezzi'}</span></h1>
+      ${a.descrizione ? `<div class="descr">${esc(a.descrizione)}</div>` : ''}
+      ${r.errori.length ? `<div class="warn"><b>Arredo da completare:</b> ${esc(r.errori.join(' · '))}</div>` : ''}
+      ${dis.svg ? `<div class="dis">${dis.svg}</div>` : ''}${dis.note.length ? `<div class="nota">${dis.note.map(esc).join(' ')} Misure in mm.</div>` : ''}
+      <div class="cols"><div><h4>Dati</h4>${dati}</div><div><h4>Quantità calcolate (per pezzo)</h4>${qtCalc}</div></div>
+      <h4>Accessori</h4>${accRows ? `<table><tr><th>Accessorio</th><th class="r">Misura</th><th class="r">Q.tà</th>${interna ? '<th class="r">Costo</th>' : ''}</tr>${accRows}</table>` : '<div class="nota">Nessun accessorio.</div>'}
+      <h4>Frontali (ante e cassetti)</h4>${frRows ? `<table><tr><th>Frontale</th><th class="r">L × H (mm)</th><th class="r">Q.tà</th><th class="r">m²</th>${interna ? '<th class="r">Ferramenta</th><th class="r">Costo</th>' : ''}</tr>${frRows}</table>` : '<div class="nota">Nessun frontale.</div>'}
+      ${lavRows ? `<h4>Lavorazioni aggiuntive</h4><table>${lavRows}</table>` : ''}
+      ${costi}
+    </section>`;
+  };
+  const fine = (() => {
+    const rows = quali.map(i => { const a = c.arredi[i], r = res.righe[i]; return `<tr><td>${i + 1}. ${esc(a.nome)}</td><td>${esc(a.tipo || '')}</td><td class="r">${esc([a.lung, a.prof, a.alt].filter(x => String(x ?? '').trim()).join(' × '))}</td><td class="r">${esc(a.qta)}</td>${interna ? (r.errori.length ? '<td colspan="4">da completare</td>' : `<td class="r">${eur(r.costo_pieno_un)}</td><td class="r">${eur(r.imponibile_un)}</td><td class="r">${eur(r.imponibile_tot)}</td><td class="r">${pct(r.margine_pct)}</td>`) : `<td>${esc(a.mat_struttura || '')}</td><td>${esc(a.mat_frontali || '')}</td><td class="r">${nf(r.voci ? r.voci.ore_montaggio * (+a.qta || 0) : 0, 1)} h</td>`}</tr>`; }).join('');
+    const t = res.totali;
+    return `<section class="pg">${testa}<h1>Riepilogo</h1><table><tr><th>Arredo</th><th>Tipo</th><th class="r">L × P × H</th><th class="r">Q.tà</th>${interna ? '<th class="r">Costo pieno un.</th><th class="r">Imponibile un.</th><th class="r">Imponibile tot.</th><th class="r">Margine</th>' : '<th>Materiale struttura</th><th>Materiale frontali</th><th class="r">Ore montaggio tot.</th>'}</tr>${rows}</table>
+      ${interna && quali.length === c.arredi.length ? `<h4>Totale preventivo</h4><table style="width:50%">${[['Costo pieno', eur(t.costo_pieno)], ['Imponibile', eur(t.imponibile)], ['Margine reale', pct(t.margine_pct)], [`IVA ${P.iva_pct}%`, eur(t.iva)], ['Totale IVA inclusa', eur(t.totale)]].map(([k, v2]) => `<tr><td>${k}</td><td class="r"><b>${v2}</b></td></tr>`).join('')}</table>${t.errori ? `<div class="warn">${t.errori} arredi da completare esclusi dal totale.</div>` : ''}` : ''}
+      ${c.note && interna ? `<h4>Note</h4><div class="descr">${esc(c.note)}</div>` : ''}
+      <div class="nota" style="margin-top:12px">I disegni sono schemi generati automaticamente dalle misure inserite: non sostituiscono il progetto esecutivo.</div></section>`;
+  })();
+  $('#stampa').innerHTML = `<div class="pt">${quali.map(pagina).join('')}${quali.length > 1 ? fine : ''}</div>`;
+  setPagina('A4 portrait', '10mm');
   window.print();
 }
 
