@@ -397,7 +397,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-24';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-25';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -646,7 +646,7 @@ function renderForm() {
     ${a.accessori.map((x, i) => `<tr><td><input list="dl-acc" data-acc="${i}" data-af="nome" data-rr="1" value="${esc(x.nome)}" placeholder="Cerca accessorio…"><div class="hint" data-accinfo="${i}"></div></td>
       <td><input data-acc="${i}" data-af="misura" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(posTipo(x) ? (x.posiz || '') : (x.misura_f || (x.misura === '' || x.misura == null ? '' : Math.round(parseFloat(String(x.misura).replace(',', '.')) * 1000) / 1000)))}" style="text-align:right"><div class="hint" data-accmis="${i}"></div></td>
       <td><input type="number" step="any" data-acc="${i}" data-af="qta" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(x.qta)}"></td>
-      <td>${posTipo(x) === 3 ? `<div class="row" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'dx' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos" data-rr="1">${opt(POS_ACC, x.pos || 'auto')}</select>${/^led_/.test(posizioniAccessori(a)[i]) && nVani(a) > 1 ? '<div style="margin-top:4px">' + barraVani(a, x, i) + '</div>' : ''}`}<div class="hint" data-accpos="${i}"></div></td>
+      <td>${posTipo(x) === 3 ? `<div class="row" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'dx' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos" data-rr="1">${opt(POS_ACC, x.pos || 'auto')}</select>${posizioniAccessori(a)[i] === 'led_lati' ? `<div class="row" style="gap:3px;margin-top:4px">${[['sx', '◀ SX'], ['', 'Entrambi'], ['dx', 'DX ▶']].map(([v, lb]) => `<button type="button" class="mini ${(x.ledLato || '') === v ? 'pri' : ''}" data-ledlato="${i}" data-v="${v}" style="flex:1;padding:3px 2px">${lb}</button>`).join('')}</div>` : ''}${/^led_/.test(posizioniAccessori(a)[i]) && nVani(a) > 1 ? '<div style="margin-top:4px">' + barraVani(a, x, i) + '</div>' : ''}`}<div class="hint" data-accpos="${i}"></div></td>
       <td class="num" data-acccost="${i}"></td><td><button class="x" data-delacc="${i}" title="Togli">✕</button></td></tr>`).join('')}
     </tbody></table><button class="mini" id="addAcc">+ Accessorio</button>
   </div>
@@ -684,6 +684,7 @@ function renderForm() {
   $('#addLav').onclick = () => { a.lavorazioni_extra.push({ descr: '', importo: '' }); setDirty(); renderForm(); aggiorna(); };
   $('#form').querySelectorAll('[data-vanofr]').forEach(b => b.onclick = () => { a.frontali[+b.dataset.vanofr].vano = b.dataset.v === '0' ? '' : b.dataset.v; setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-vano]').forEach(b => b.onclick = () => { a.accessori[+b.dataset.vano].vano = b.dataset.v === '0' ? '' : b.dataset.v; setDirty(); renderForm(); aggiorna(); });
+  $('#form').querySelectorAll('[data-ledlato]').forEach(b => b.onclick = () => { a.accessori[+b.dataset.ledlato].ledLato = b.dataset.v; setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-lato]').forEach(b => b.onclick = () => { a.accessori[+b.dataset.lato].lato = b.dataset.v; setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-delacc]').forEach(b => b.onclick = () => { a.accessori.splice(+b.dataset.delacc, 1); setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-delfr]').forEach(b => b.onclick = () => { a.frontali.splice(+b.dataset.delfr, 1); setDirty(); renderForm(); aggiorna(); });
@@ -765,7 +766,7 @@ function aggiorna() {
           if (/^led_/.test(posA[i]) && !x._err) { const tot = ledLen[i] ? Math.round(ledLen[i] / 10) / 100 : 0, q = Math.max(1, Math.round(+x.qta || 1));
             const sg = Math.round(tot / q * 100) / 100, ug = tot && Math.abs((+x.misura || 0) * q - tot) < 0.02 * q;
             hm.insertAdjacentHTML('beforeend', tot ? `<div style="color:#9a6a00">dal disegno: ${q > 1 ? `${nf(tot, 2)} m in tutto = ${nf(sg, 2)} m × ${q} pezzi` : nf(tot, 2) + ' m'}${ug ? ' ✓' : ` <button type="button" class="mini" data-ledusa="${i}" data-v="${sg}" style="padding:0 6px">usa ${nf(sg, 2)}</button>`}</div>` : '<div style="color:#9a6a00">dal disegno: nessuna striscia</div>'); } } }
-      const hp = $(`[data-accpos="${i}"]`); if (hp) { const pp = posA[i]; hp.textContent = /^led_/.test(posA[i]) && nVani(a) > 1 ? ('→ ' + POS_NOME[posA[i]] + (+x.vano ? ' · nel vano evidenziato' : ' · in tutti i vani (clicca un vano per sceglierlo)')) : pt === 4 ? (nVani(a) > 1 ? (+x.vano ? 'ripiani nel vano evidenziato' : 'clicca un vano per mettere lì i ripiani') : '') : (x.pos || 'auto') === 'auto' && pp && pp !== 'interno' ? '→ ' + (pp === 'no' ? 'non disegnato' : POS_NOME[pp]) : (pp === 'interno' ? 'disegnato dentro il mobile' : ''); }
+      const hp = $(`[data-accpos="${i}"]`); if (hp) { const pp = posA[i]; hp.textContent = /^led_/.test(posA[i]) ? ('→ ' + (posA[i] === 'led_lati' ? 'LED verticale ' + (x.ledLato === 'sx' ? 'solo sul lato sinistro' : x.ledLato === 'dx' ? 'solo sul lato destro' : 'sui due lati') + ' del vano' : POS_NOME[posA[i]]) + (nVani(a) > 1 ? (+x.vano ? ' · nel vano evidenziato' : ' · in tutti i vani (clicca un vano per sceglierlo)') : '')) : pt === 4 ? (nVani(a) > 1 ? (+x.vano ? 'ripiani nel vano evidenziato' : 'clicca un vano per mettere lì i ripiani') : '') : (x.pos || 'auto') === 'auto' && pp && pp !== 'interno' ? '→ ' + (pp === 'no' ? 'non disegnato' : POS_NOME[pp]) : (pp === 'interno' ? 'disegnato dentro il mobile' : ''); }
       const sp2 = $(`[data-acc="${i}"][data-af="pos"]`); if (sp2) sp2.disabled = !!(l && +l.id_tipo >= 3);
     });
     const dis = (() => { try { return disegnoArredo(a); } catch (e) { return { note: [] }; } })();
@@ -1024,7 +1025,7 @@ function disegnoArredo(a) {
     if (pos === 'zoccolo') EX.zoc = Math.min(hNome(x.nome, 80), 250);
     if (pos === 'tamponamento' && !EX.tamp) EX.tamp = Math.min(spNome(x.nome, 18), 40);
     if (pos === 'appendiabiti') for (let k = 0; k < Math.min(q, 3); k++) EX.rail.push({ len: mis > 0 ? mis * 1000 : 0 });
-    if (pos === 'led_lati' || pos === 'led_ripiani') EX.led.push({ tipo: pos, vano: Math.max(0, Math.round(n(x.vano))), i });
+    if (pos === 'led_lati' || pos === 'led_ripiani') EX.led.push({ tipo: pos, vano: Math.max(0, Math.round(n(x.vano))), i, lato: x.ledLato || '' });
   });
   // appendiabiti sotto il cielo (o sotto una cappelliera in alto); sotto c'è lo spazio per le giacche,
   // quindi i ripiani a distanze uguali vanno nella parte bassa
@@ -1096,7 +1097,10 @@ function disegnoArredo(a) {
     VANI.forEach((v, k) => {
       const qui = EX.led.filter(e => !e.vano || e.vano === k + 1 || !VANI[e.vano - 1]); if (!qui.length) return;
       const y0 = cassTop(v), yc = H - sp;
-      if (qui.some(e => e.tipo === 'led_lati') && yc - y0 > 100) { ledAdd(qui, 'led_lati', 2 * (yc - y0)); LEDV.push({ x: v.x1 + 6, y1: y0 + 10, y2: yc - 10, lato: 'sx' }); LEDV.push({ x: v.x2 - 6, y1: y0 + 10, y2: yc - 10, lato: 'dx' }); }
+      if (yc - y0 > 100) { const fatti = {};
+        qui.filter(e => e.tipo === 'led_lati').forEach(e => ['sx', 'dx'].forEach(ls => { if (e.lato && e.lato !== ls) return;
+          LEDLEN[e.i] = (LEDLEN[e.i] || 0) + (yc - y0);
+          if (!fatti[ls]) { fatti[ls] = 1; LEDV.push({ x: ls === 'sx' ? v.x1 + 6 : v.x2 - 6, y1: y0 + 10, y2: yc - 10, lato: ls }); } })); }
       if (qui.some(e => e.tipo === 'led_ripiani')) {
         const ys = [yc, ...SEG.filter(g => g.x1 >= v.x1 - 1 && g.x2 <= v.x2 + 1).map(g => g.y - sp)].filter(y => y > y0 + 80);
         [...new Set(ys)].forEach(y => { LEDH.push({ x1: v.x1 + 15, x2: v.x2 - 15, y: y - 4 }); ledAdd(qui, 'led_ripiani', v.x2 - v.x1); });
@@ -1205,7 +1209,7 @@ function disegnoArredo(a) {
     if (t !== 'BOISERIE') {
       rect(X(x0 + DD - sp), Y(BH), sp * s, BH * s, 'fill="#e4e4de" stroke="#111" stroke-width=".6"');
       RIPY.forEach(y => { rect(X(x0 + 10), Y(y), (DD - sp - 10) * s, Math.max(sp * s, 1.2), tratt); });
-      LEDV.filter(l2 => l2.lato === 'dx').forEach(l2 => ledL(X(x0 + 40), Y(l2.y2), X(x0 + 40), Y(l2.y1)));
+      LEDV.filter((l2, k, arr) => arr.findIndex(o => o.y1 === l2.y1 && o.y2 === l2.y2) === k).forEach(l2 => ledL(X(x0 + 40), Y(l2.y2), X(x0 + 40), Y(l2.y1)));
       LEDH.forEach(l2 => ledL(X(x0 + 25), Y(l2.y), X(x0 + 70), Y(l2.y)));
       if (vis.col.length) rect(X(x0) - spF * s, Y(Math.min(BH, vis.H)), spF * s, Math.min(BH, vis.H) * s, 'fill="#eef5ef" stroke="#111" stroke-width=".8"');
       { const dd = Math.max(120, Math.min(DD - 30, P_CASS_PROF));
