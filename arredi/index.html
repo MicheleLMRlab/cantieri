@@ -397,7 +397,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-27';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-29';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -622,8 +622,10 @@ function renderForm() {
   const a = S.cur.arredi[S.sel];
   if (!a) { $('#form').innerHTML = `<div class="muted">Nessun arredo. Aggiungine uno con “+ Arredo”.</div>`; return; }
   const P = S.P, t = a.tipo;
-  const usaProf = t !== 'BOISERIE' && t !== 'MANUALE' && t !== 'ACCESSORI';
-  const usaAlt = t !== 'MANUALE' && t !== 'ACCESSORI';
+  const scr = isScriv(a);
+  const usaProf = scr || (t !== 'BOISERIE' && t !== 'MANUALE' && t !== 'ACCESSORI');
+  const usaAlt = scr || (t !== 'MANUALE' && t !== 'ACCESSORI');
+  const altriArr = (S.cur.arredi || []).filter(x => x !== a && x.nome && x.tipo && x.tipo !== 'ACCESSORI').map(x => [x.nome, x.nome + ' (' + (x.lung || '?') + '×' + (x.prof || '?') + '×' + (x.alt || '?') + ')']);
   $('#form').innerHTML = `
   <div class="sez"><h3>Arredo</h3>
     <div class="g g4">${fld('Nome', inp('nome', a), '')}${fld('Quantità', num('qta', a, 'min="1"'))}${fld('Tipo struttura', `<select data-f="tipo" data-rr="1">${opt(TIPI_STRUTTURA.map(k => [k, TIPI_DESC[k]]), t, 'Scegli…')}</select>`)}${fld('Maggiorazione struttura', `<select data-f="magg_struttura">${opt(Object.keys(P.magg_struttura).map(k => [k, `${k} +${P.magg_struttura[k]}%`]), a.magg_struttura, 'Nessuna')}</select>`)}</div>
@@ -631,10 +633,16 @@ function renderForm() {
       ${t === 'MANUALE' ? fld('Superficie struttura (m²)', num('mq_manuale', a)) : ''}
       ${fld('Lunghezza (mm)', num('lung', a, 'data-rr="1"'))}
       ${usaProf ? fld('Profondità (mm)', num('prof', a)) : ''}
-      ${usaAlt ? fld('Altezza (mm)', num('alt', a)) : ''}
+      ${usaAlt ? fld(scr ? 'Altezza con il piano (mm)' : 'Altezza (mm)', num('alt', a, scr ? 'placeholder="es. 750"' : '')) : ''}
       ${t !== 'ACCESSORI' && t !== 'MANUALE' ? fld('Altezza soffitto da terra (mm, facoltativa)', num('h_soffitto', a, 'placeholder="per il disegno"')) : ''}
+      ${t === 'ACCESSORI' ? `<div class="f chk"><input type="checkbox" id="scrv" data-f="scrivania" data-rr="1" ${scr ? 'checked' : ''}><label for="scrv">Disegna come scrivania</label></div>` : ''}
       ${t === 'BUSS.' ? `<div class="f chk"><input type="checkbox" id="sch" data-f="senza_schienale" ${a.senza_schienale ? 'checked' : ''}><label for="sch">Senza schienale</label></div>` : ''}
     </div>
+    ${scr ? `<div class="g g4" style="margin-top:10px">
+      ${fld('Cassetti sotto il piano (frontali di questo arredo)', `<select data-f="scr_cass_lato">${opt([['dx', 'a destra'], ['centro', 'al centro'], ['sx', 'a sinistra']], a.scr_cass_lato || 'dx')}</select>`)}
+      ${fld('Cassettiera a terra (un altro arredo del preventivo)', `<select data-f="scr_cassettiera" data-rr="1">${opt(altriArr, a.scr_cassettiera, 'Nessuna')}</select>`)}
+      ${a.scr_cassettiera ? fld('Lato cassettiera', `<select data-f="scr_cassettiera_lato">${opt([['dx', 'a destra'], ['sx', 'a sinistra']], a.scr_cassettiera_lato || 'dx')}</select>`) : ''}
+    </div><div class="hint" style="margin-top:4px">La cassettiera si fa come arredo a parte (tipo CASSA con i suoi cassetti): così ha il suo costo e la sua scheda. Qui la colleghi solo per il disegno. Se è alta quanto lo spazio sotto il piano, sostiene il piano al posto della gamba.</div>` : ''}
     <div style="margin-top:10px">${fld('Descrizione / note arredo', `<textarea data-f="descrizione" rows="2">${esc(a.descrizione)}</textarea>`)}</div>
   </div>
   <div class="sez"><h3>Materiali</h3>
@@ -647,7 +655,7 @@ function renderForm() {
     ${a.accessori.map((x, i) => `<tr><td><input list="dl-acc" data-acc="${i}" data-af="nome" data-rr="1" value="${esc(x.nome)}" placeholder="Cerca accessorio…"><div class="hint" data-accinfo="${i}"></div></td>
       <td><input data-acc="${i}" data-af="misura" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(posTipo(x) ? (x.posiz || '') : (x.misura_f || (x.misura === '' || x.misura == null ? '' : Math.round(parseFloat(String(x.misura).replace(',', '.')) * 1000) / 1000)))}" style="text-align:right"><div class="hint" data-accmis="${i}"></div></td>
       <td><input type="number" step="any" data-acc="${i}" data-af="qta" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(x.qta)}"></td>
-      <td>${posTipo(x) === 3 ? `<div class="row" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'dx' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos" data-rr="1">${opt(POS_ACC, x.pos || 'auto')}</select>${['led_lati', 'fianco_term'].includes(posizioniAccessori(a)[i]) ? `<div class="row" style="gap:3px;margin-top:4px">${[['sx', '◀ SX'], ['', 'Entrambi'], ['dx', 'DX ▶']].map(([v, lb]) => `<button type="button" class="mini ${(x.ledLato || '') === v ? 'pri' : ''}" data-ledlato="${i}" data-v="${v}" style="flex:1;padding:3px 2px">${lb}</button>`).join('')}</div>` : ''}${posizioniAccessori(a)[i] === 'fianco_term' ? `<div class="row" style="gap:4px;margin-top:4px;align-items:center"><span class="hint" style="flex:none">Sopra la struttura</span><input type="number" step="any" min="0" data-acc="${i}" data-af="ftSopra" value="${esc(x.ftSopra ?? '')}" placeholder="0" style="width:80px;text-align:right"><span class="hint" style="flex:none">mm</span></div>` : ''}${/^led_/.test(posizioniAccessori(a)[i]) && nVani(a) > 1 ? '<div style="margin-top:4px">' + barraVani(a, x, i) + '</div>' : ''}`}<div class="hint" data-accpos="${i}"></div></td>
+      <td>${posTipo(x) === 3 ? `<div class="row" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'dx' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos" data-rr="1">${opt(POS_ACC, x.pos || 'auto')}</select>${['led_lati', 'fianco_term'].includes(posizioniAccessori(a)[i]) ? `<div class="row" style="gap:3px;margin-top:4px">${[['sx', '◀ SX'], ['', 'Entrambi'], ['dx', 'DX ▶']].map(([v, lb]) => `<button type="button" class="mini ${(x.ledLato || '') === v ? 'pri' : ''}" data-ledlato="${i}" data-v="${v}" style="flex:1;padding:3px 2px">${lb}</button>`).join('')}</div>` : ''}${posizioniAccessori(a)[i] === 'fianco_term' && !isScriv(a) ? `<div class="row" style="gap:4px;margin-top:4px;align-items:center"><span class="hint" style="flex:none">Sopra la struttura</span><input type="number" step="any" min="0" data-acc="${i}" data-af="ftSopra" value="${esc(x.ftSopra ?? '')}" placeholder="0" style="width:80px;text-align:right"><span class="hint" style="flex:none">mm</span></div>` : ''}${/^led_/.test(posizioniAccessori(a)[i]) && nVani(a) > 1 ? '<div style="margin-top:4px">' + barraVani(a, x, i) + '</div>' : ''}`}<div class="hint" data-accpos="${i}"></div></td>
       <td class="num" data-acccost="${i}"></td><td><button class="x" data-delacc="${i}" title="Togli">✕</button></td></tr>`).join('')}
     </tbody></table><button class="mini" id="addAcc">+ Accessorio</button>
   </div>
@@ -767,7 +775,7 @@ function aggiorna() {
           if ((/^led_/.test(posA[i]) || posA[i] === 'fianco_term') && !x._err) { const um = posA[i] === 'fianco_term' ? 'm²' : 'm', tot = ledLen[i] ? Math.round(ledLen[i] / (um === 'm²' ? 1e4 : 10)) / 100 : 0, q = Math.max(1, Math.round(+x.qta || 1));
             const sg = Math.round(tot / q * 100) / 100, ug = tot && Math.abs((+x.misura || 0) * q - tot) < 0.02 * q;
             hm.insertAdjacentHTML('beforeend', tot ? `<div style="color:#9a6a00">dal disegno: ${q > 1 ? `${nf(tot, 2)} ${um} in tutto = ${nf(sg, 2)} ${um} × ${q} pezzi` : nf(tot, 2) + ' ' + um}${ug ? ' ✓' : ` <button type="button" class="mini" data-ledusa="${i}" data-v="${sg}" style="padding:0 6px">usa ${nf(sg, 2)}</button>`}</div>` : '<div style="color:#9a6a00">dal disegno: nessuna striscia</div>'); } } }
-      const hp = $(`[data-accpos="${i}"]`); if (hp) { const pp = posA[i]; hp.textContent = posA[i] === 'fianco_term' ? '→ fianco terminale ' + (x.ledLato === 'sx' ? 'a sinistra' : x.ledLato === 'dx' ? 'a destra' : 'sui due lati') + (+x.ftSopra > 0 ? ', ' + (+x.ftSopra) + ' mm sopra la struttura' + (topSp(a) ? (+x.ftSopra === topSp(a) ? ' (a filo del top)' : +x.ftSopra > topSp(a) ? ' (sporge ' + (+x.ftSopra - topSp(a)) + ' mm sopra il top)' : '') : '') : ' (0 = fino alla struttura' + (topSp(a) ? '; a filo del top = ' + topSp(a) : '') + ')') : /^led_/.test(posA[i]) ? ('→ ' + (posA[i] === 'led_lati' ? 'LED verticale ' + (x.ledLato === 'sx' ? 'solo sul lato sinistro' : x.ledLato === 'dx' ? 'solo sul lato destro' : 'sui due lati') + ' del vano' : POS_NOME[posA[i]]) + (nVani(a) > 1 ? (+x.vano ? ' · nel vano evidenziato' : ' · in tutti i vani (clicca un vano per sceglierlo)') : '')) : pt === 4 ? (nVani(a) > 1 ? (+x.vano ? 'ripiani nel vano evidenziato' : 'clicca un vano per mettere lì i ripiani') : '') : (x.pos || 'auto') === 'auto' && pp && pp !== 'interno' ? '→ ' + (pp === 'no' ? 'non disegnato' : POS_NOME[pp]) : (pp === 'interno' ? 'disegnato dentro il mobile' : ''); }
+      const hp = $(`[data-accpos="${i}"]`); if (hp) { const pp = posA[i]; hp.textContent = isScriv(a) && posA[i] !== 'fianco_term' && /top|piano|piede|gamb|canale.*cavi|porta.?cavi|porta\s*cpu/i.test(x.nome || '') ? '→ ' + (/piede|gamb/i.test(x.nome) ? 'gambe della scrivania' : /canale|porta.?cavi/i.test(x.nome) ? 'canale cavi sotto il piano' : /cpu/i.test(x.nome) ? 'porta CPU sotto il piano' : 'piano della scrivania') : posA[i] === 'fianco_term' && isScriv(a) ? '→ fianco della scrivania ' + (x.ledLato === 'sx' ? 'a sinistra' : x.ledLato === 'dx' ? 'a destra' : 'sui due lati') + ' (al posto della gamba)' : posA[i] === 'fianco_term' ? '→ fianco terminale ' + (x.ledLato === 'sx' ? 'a sinistra' : x.ledLato === 'dx' ? 'a destra' : 'sui due lati') + (+x.ftSopra > 0 ? ', ' + (+x.ftSopra) + ' mm sopra la struttura' + (topSp(a) ? (+x.ftSopra === topSp(a) ? ' (a filo del top)' : +x.ftSopra > topSp(a) ? ' (sporge ' + (+x.ftSopra - topSp(a)) + ' mm sopra il top)' : '') : '') : ' (0 = fino alla struttura' + (topSp(a) ? '; a filo del top = ' + topSp(a) : '') + ')') : /^led_/.test(posA[i]) ? ('→ ' + (posA[i] === 'led_lati' ? 'LED verticale ' + (x.ledLato === 'sx' ? 'solo sul lato sinistro' : x.ledLato === 'dx' ? 'solo sul lato destro' : 'sui due lati') + ' del vano' : POS_NOME[posA[i]]) + (nVani(a) > 1 ? (+x.vano ? ' · nel vano evidenziato' : ' · in tutti i vani (clicca un vano per sceglierlo)') : '')) : pt === 4 ? (nVani(a) > 1 ? (+x.vano ? 'ripiani nel vano evidenziato' : 'clicca un vano per mettere lì i ripiani') : '') : (x.pos || 'auto') === 'auto' && pp && pp !== 'interno' ? '→ ' + (pp === 'no' ? 'non disegnato' : POS_NOME[pp]) : (pp === 'interno' ? 'disegnato dentro il mobile' : ''); }
       const sp2 = $(`[data-acc="${i}"][data-af="pos"]`); if (sp2) sp2.disabled = !!(l && +l.id_tipo >= 3);
     });
     const dis = (() => { try { return disegnoArredo(a); } catch (e) { return { note: [] }; } })();
@@ -982,7 +990,127 @@ function disponiRighe(pezzi, larg, H) {
   });
   return { l: out, W: xCol + Wm, H: Math.max(hCol, y), hCass, hAnte };
 }
+// =================== DISEGNO SCRIVANIA ===================
+const isScriv = a => !!a && a.tipo === 'ACCESSORI' && (a.scrivania === true || (a.scrivania !== false && (a.accessori || []).some(x => /scrivania|tavolo_top/i.test(x.nome || ''))));
+function disegnoScrivania(a) {
+  const n = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : 0; };
+  const W = n(a.lung), D = n(a.prof), H = n(a.alt);
+  if (!(W > 0 && D > 0 && H > 0)) return { svg: '', note: ['Per il disegno della scrivania servono lunghezza, profondità e altezza (piano compreso).'], sugg: {}, zone: {}, ledLen: {} };
+  const spNome = (s2, def) => { const m = String(s2).match(/sp\.?\s*(\d+(?:[.,]\d+)?)\s*mm/i); return m ? n(m[1]) : def; };
+  const acc = (a.accessori || []).filter(x => S.maps.accessori.get(String(x.nome || '').trim()));
+  const nm = x => String(x.nome || '');
+  const piano = acc.find(x => /top|piano/i.test(nm(x)) && !/piede|canale|barra|presa/i.test(nm(x)));
+  const topT = Math.min(Math.max(piano ? spNome(nm(piano), 30) : 30, 12), 80);
+  const piede = acc.find(x => /piede|gamb/i.test(nm(x)));
+  const mLeg = piede && nm(piede).match(/mm\s*(\d+)\s*x\s*(\d+)/i);
+  const legD = Math.max(200, Math.min(D - 40, mLeg ? n(mLeg[1]) : D - 100));
+  const canale = acc.some(x => /canale.*cavi|porta.?cavi/i.test(nm(x)));
+  const cpu = acc.some(x => /porta\s*cpu/i.test(nm(x)));
+  const under = H - topT, note = [], LL = {};
+  // fianchi terminali usati come sostegni a pannello (lato scelto nell'accessorio)
+  const posA = posizioniAccessori(a), ftS = {};
+  (a.accessori || []).forEach((x, i) => { if (posA[i] !== 'fianco_term') return; const lt = x.ledLato || '', sd = lt ? [lt] : ['sx', 'dx'];
+    sd.forEach(k => { ftS[k] = Math.min(Math.max(spNome(x.nome, 25), 12), 80); }); LL[i] = sd.length * D * under; });
+  const B = [], add = (x1, x2, y1, y2, z1, z2, c, k) => B.push({ x1, x2, y1, y2, z1, z2, c, k: k || {} });
+  const cTop = ['#e0dbcc', '#bfb8a6', '#d6d0c0'], cLeg = ['#a3a3a3', '#7d7d7d', '#8f8f8f'], cPan = ['#e4e4de', '#cfcfc7', '#dcdcd4'], cCar = ['#ecebe5', '#d6d5cd', '#f2f2ee'], cFr = ['#d9e7db', '#c9dccc', '#e3efe5'];
+  // cassettiera a terra: un altro arredo del preventivo
+  const ca = a.scr_cassettiera ? (S.cur.arredi || []).find(x => x !== a && String(x.nome || '').trim() === String(a.scr_cassettiera).trim()) : null;
+  const caL = a.scr_cassettiera_lato === 'sx' ? 'sx' : 'dx';
+  let cw = 0, cd = 0, ch = 0, portante = false;
+  if (ca) { cw = n(ca.lung) || 420; cd = Math.min(n(ca.prof) || 550, D); ch = n(ca.alt) || 600; portante = Math.abs(ch - under) <= 30; }
+  // sostegni
+  const sost = {};
+  ['sx', 'dx'].forEach(sd => {
+    if (ca && portante && caL === sd) { sost[sd] = 'cass'; return; }
+    if (ftS[sd]) { sost[sd] = 'fianco'; const x1 = sd === 'sx' ? 0 : W - ftS[sd]; add(x1, x1 + ftS[sd], 0, under, 0, D, ['#e2dccb', '#c9c1ab', '#d9d2c0']); return; }
+    if (piede) { sost[sd] = 'gamba'; const px = sd === 'sx' ? 60 : W - 100, zA = (D - legD) / 2;
+      add(px, px + 40, 0, under, zA + legD - 40, zA + legD, cLeg); add(px, px + 40, 0, under, zA, zA + 40, cLeg);
+      add(px, px + 40, 0, 30, zA + 40, zA + legD - 40, cLeg); add(px, px + 40, under - 30, under, zA + 40, zA + legD - 40, cLeg); }
+    else { sost[sd] = 'fianco'; const x1 = sd === 'sx' ? 0 : W - 25; add(x1, x1 + 25, 0, under, 0, D, cPan); }
+  });
+  const ingombro = sd => sost[sd] === 'gamba' ? 100 : sost[sd] === 'fianco' ? (ftS[sd] || 25) : (sost[sd] === 'cass' ? cw : 0);
+  if (canale) add(Math.max(ingombro('sx'), 120), W - Math.max(ingombro('dx'), 120), under - 110, under, D - 140, D - 40, ['#c9c9c9', '#a9a9a9', '#bcbcbc']);
+  // cassettiera
+  if (ca) {
+    const lib = sost[caL] === 'gamba' ? 100 : sost[caL] === 'fianco' ? (ftS[caL] || 25) : 0;
+    const x1 = portante ? (caL === 'sx' ? 0 : W - cw) : (caL === 'sx' ? lib + 15 : W - lib - 15 - cw);
+    const z1 = portante ? 0 : 40, y0 = /ruot/i.test(ca.piedini || '') ? 60 : 0, hc = portante ? under : Math.min(ch, under - 10 - y0);
+    add(x1, x1 + cw, y0, y0 + hc, z1 + 18, z1 + cd, cCar);
+    if (y0) [[x1 + 40, z1 + 60], [x1 + cw - 40, z1 + 60], [x1 + 40, z1 + cd - 60], [x1 + cw - 40, z1 + cd - 60]].forEach(([x, z]) => add(x - 20, x + 20, 0, y0, z - 20, z + 20, ['#555', '#333', '#444']));
+    const fr = [];
+    (ca.frontali || []).forEach(f => { const l = S.maps.frontali.get(String(f.nome || '').trim()); if (!l) return; const q = Math.min(12, Math.max(0, Math.round(n(f.qta)))), h = n(f.larg);
+      for (let i = 0; i < q; i++) if (h > 0) fr.push({ h, push: /push|gola/i.test(f.nome + ' ' + (ca.descrizione || '')) }); });
+    let yt = y0 + hc, tot = 0; fr.forEach(f => { tot += f.h; });
+    fr.sort((p, q) => p.h - q.h).forEach(f => { const yb = Math.max(y0, yt - f.h); add(x1 + 2, x1 + cw - 2, yb + 2, yt - 2, z1, z1 + 18, cFr, { maniglia: !f.push }); yt = yb; });
+    note.push(`Cassettiera «${ca.nome}» ${caL === 'sx' ? 'a sinistra' : 'a destra'}, ${portante ? 'portante (sostiene il piano al posto della gamba)' : 'libera sotto il piano' + (y0 ? ', su ruote' : '')}: ${Math.round(cw)}×${Math.round(cd)}×${Math.round(ch)} mm. Il suo costo è nell'arredo «${ca.nome}».`);
+    if (tot > ch + 5) note.push(`Attenzione: i cassetti della cassettiera (${Math.round(tot)} mm) sono più alti della cassettiera (${Math.round(ch)} mm).`);
+    if (!portante && ch > under - 10) note.push(`Attenzione: la cassettiera (h ${Math.round(ch)}) non sta sotto il piano (spazio ${Math.round(under)} mm). Se deve sostenere il piano mettila alta circa ${Math.round(under)} mm.`);
+  } else if (a.scr_cassettiera) note.push(`Attenzione: non trovo nel preventivo l'arredo «${a.scr_cassettiera}» da usare come cassettiera.`);
+  // cassetti appesi sotto il piano (frontali di questo arredo)
+  const pz = [];
+  (a.frontali || []).forEach(f => { const l = S.maps.frontali.get(String(f.nome || '').trim()); if (!l) return; const w = n(f.lung), h = n(f.larg), q = Math.min(12, Math.max(0, Math.round(n(f.qta))));
+    if (w > 0 && h > 0) for (let i = 0; i < q; i++) pz.push({ w, h, cass: 1, push: /push|gola/i.test(f.nome + ' ' + (a.descrizione || '')) }); });
+  if (pz.length) {
+    const r = disponi(pz, null), bw = r.W, bh = r.H, dd = Math.max(250, Math.min(D - 80, 500)), lato = a.scr_cass_lato || 'dx';
+    const iL = ingombro('sx') + 20, iR = ingombro('dx') + 20;
+    const xs = lato === 'sx' ? iL : lato === 'centro' ? (W - bw) / 2 : W - iR - bw;
+    add(xs - 18, xs + bw + 18, under - bh - 18, under, 38, 20 + dd, cCar);
+    r.col.forEach(c => c.l.forEach(p => { const yt = under - c.h + p.y + p.h, yb = under - c.h + p.y; add(xs + p.x + 1, xs + p.x + p.w - 1, yb + 1, yt - 1, 20, 38, cFr, { maniglia: !p.push }); }));
+    note.push(`Cassetti appesi sotto il piano, ${lato === 'sx' ? 'a sinistra' : lato === 'centro' ? 'al centro' : 'a destra'}: ingombro ${Math.round(bw)}×${Math.round(bh)} mm, profondi ${dd} mm.`);
+    if (bw > W - iL - iR + 5) note.push('Attenzione: i cassetti sotto il piano sono più larghi dello spazio libero tra i sostegni.');
+    if (bh > 300) note.push(`Attenzione: i cassetti sotto il piano sono alti ${Math.round(bh)} mm: per le gambe restano ${Math.round(under - bh - 18)} mm.`);
+  }
+  if (cpu) { const x1 = sost.dx === 'cass' || (ca && caL === 'dx') ? ingombro('sx') + 40 : W - ingombro('dx') - 260; add(x1, x1 + 200, 80, 520, 120, 600 > D ? D - 40 : 600, ['#6d6d6d', '#4f4f4f', '#5e5e5e']); }
+  add(0, W, under, H, 0, D, cTop, { top: 1 });
+  if (['sx', 'dx'].some(k => sost[k] === 'fianco' && !ftS[k])) note.push('Per i fianchi a pannello aggiungi l\'accessorio «Fianco term. …» (lato SX / DX / Entrambi): così sono anche a preventivo. Per le gambe metalliche aggiungi un «piede».');
+  note.unshift(`Scrivania: piano sp. ${Math.round(topT)} mm${piano ? '' : ' (spessore indicativo: aggiungi il top negli accessori)'}, ` + (() => { const d = s2 => sost[s2] === 'gamba' ? 'gamba metallica' : sost[s2] === 'cass' ? 'cassettiera' : ftS[s2] ? 'fianco a pannello' : 'fianco a pannello (non a preventivo)';
+    const sx = d('sx'), dx = d('dx'); return (sx === dx ? (sx === 'gamba metallica' ? 'gambe metalliche' : sx === 'fianco a pannello' ? 'fianchi a pannello sui due lati' : 'sostegni: ' + sx) : `a sinistra ${sx}, a destra ${dx}`) + (piede && (sost.sx === 'gamba' || sost.dx === 'gamba') ? ` (piede da ${Math.round(legD)} mm)` : ''); })() + (canale ? ', canale porta-cavi sul retro' : '') + '.');
+  // --- disegno
+  const ISOW = 340, AW1 = 610, AH = 250, mL = 52, mT = 30, mB = 46, gap = Math.max(W * 0.15, 250);
+  const s = Math.min((AW1 - mL - 30) / (W + gap + D), (AH - mT - mB) / H);
+  const AW1b = Math.min(AW1 + 30, Math.ceil(mL + (W + gap + D) * s + 30)), AWt = AW1b + 10 + ISOW, HH = Math.max(Math.ceil(mT + H * s + mB), 200);
+  const X = v => mL + v * s, Y = v => mT + (H - v) * s, f1 = v => Math.round(v * 10) / 10, L = [];
+  const line = (x1, y1, x2, y2, st) => L.push(`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" ${st || 'stroke="#111" stroke-width="1"'}/>`);
+  const rect = (x, y, w, h, st) => L.push(`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(w, .5))}" height="${f1(Math.max(h, .5))}" ${st}/>`);
+  const txt = (x, y, s2, ex) => L.push(`<text x="${f1(x)}" y="${f1(y)}" font-size="10" font-family="Arial,Helvetica,sans-serif" fill="#111" text-anchor="middle" ${ex || ''}>${esc(s2)}</text>`);
+  const g = 'stroke="#2f7a3e" stroke-width=".8"';
+  const quotaO = (x1, x2, y, lab) => { line(x1, y, x2, y, g); line(x1, y - 4, x1, y + 4, g); line(x2, y - 4, x2, y + 4, g); txt((x1 + x2) / 2, y - 4, lab, 'fill="#2f7a3e"'); };
+  const quotaV = (y1, y2, x, lab) => { line(x, y1, x, y2, g); line(x - 4, y1, x + 4, y1, g); line(x - 4, y2, x + 4, y2, g); const ym = (y1 + y2) / 2; L.push(`<text x="${f1(x - 5)}" y="${f1(ym)}" font-size="10" font-family="Arial,Helvetica,sans-serif" fill="#2f7a3e" text-anchor="middle" transform="rotate(-90 ${f1(x - 5)} ${f1(ym)})">${esc(lab)}</text>`); };
+  const st = c => `fill="${c}" stroke="#111" stroke-width=".7"`;
+  // prospetto (dal fondo verso il fronte)
+  txt(X(W / 2), 14, 'PROSPETTO', 'font-weight="bold"');
+  [...B].sort((p, q) => q.z1 - p.z1).forEach(b => { rect(X(b.x1), Y(b.y2), (b.x2 - b.x1) * s, (b.y2 - b.y1) * s, st(b.c[2]));
+    if (b.k.maniglia) { const xm = X((b.x1 + b.x2) / 2), hw = Math.min((b.x2 - b.x1) * .15, 60) * s, ym = Y(b.y2) + Math.min(8, (b.y2 - b.y1) * s * .3); line(xm - hw, ym, xm + hw, ym, 'stroke="#111" stroke-width="1.8"'); } });
+  line(X(-60), Y(0), X(W + 60), Y(0), 'stroke="#999" stroke-width=".8"');
+  quotaO(X(0), X(W), Y(0) + 22, Math.round(W) + '');
+  quotaV(Y(0), Y(H), X(0) - 20, Math.round(H) + '');
+  quotaV(Y(0), Y(under), X(W) + 16, Math.round(under) + '');
+  // fianco (visto da destra, fronte a sinistra)
+  const x0 = W + gap;
+  txt(X(x0 + D / 2), 14, 'FIANCO', 'font-weight="bold"');
+  [...B].sort((p, q) => p.x2 - q.x2).forEach(b => rect(X(x0 + b.z1), Y(b.y2), (b.z2 - b.z1) * s, (b.y2 - b.y1) * s, st(b.c[1])));
+  line(X(x0 - 60), Y(0), X(x0 + D + 60), Y(0), 'stroke="#999" stroke-width=".8"');
+  quotaO(X(x0), X(x0 + D), Y(0) + 22, Math.round(D) + '');
+  txt(X(x0 + D / 2), Y(0) + 38, 'fronte ←', 'font-size="9" fill="#777"');
+  // 3D
+  const RX = AW1b + 10, c30 = Math.cos(Math.PI / 6), s30 = .5;
+  const wI = (W + D) * c30, hI = H + (W + D) * s30, si = Math.min((ISOW - 20) / wI, (HH - mT - 14) / hI);
+  const u0 = RX + 10 + ((ISOW - 20) - wI * si) / 2, v0 = mT + (H + D * s30) * si + ((HH - mT - 14) - hI * si) / 2;
+  const Pt = (x, y, z) => f1(u0 + (x + z) * c30 * si) + ',' + f1(v0 + ((x - z) * s30 - y) * si);
+  const poly = (pts, st2) => L.push(`<polygon points="${pts.map(q => Pt(q[0], q[1], q[2])).join(' ')}" ${st2}/>`);
+  txt(RX + ISOW / 2, 14, 'VISTA 3D', 'font-weight="bold"');
+  const ord = [...B].sort((p, q) => (p.k.top ? 1 : 0) - (q.k.top ? 1 : 0) || q.z1 - p.z1 || p.x1 - q.x1 || p.y1 - q.y1);
+  ord.forEach(b => { const s3 = 'stroke="#111" stroke-width=".6" stroke-linejoin="round"', { x1, x2, y1, y2, z1, z2, c } = b;
+    poly([[x1, y2, z1], [x2, y2, z1], [x2, y2, z2], [x1, y2, z2]], `fill="${c[0]}" ${s3}`);
+    poly([[x2, y1, z1], [x2, y1, z2], [x2, y2, z2], [x2, y2, z1]], `fill="${c[1]}" ${s3}`);
+    poly([[x1, y1, z1], [x2, y1, z1], [x2, y2, z1], [x1, y2, z1]], `fill="${c[2]}" ${s3}`);
+    if (b.k.maniglia) { const xm = (x1 + x2) / 2, hw = Math.min((x2 - x1) * .15, 60), ym = y2 - Math.min(40, (y2 - y1) * .3); L.push(`<polyline points="${Pt(xm - hw, ym, z1)} ${Pt(xm + hw, ym, z1)}" stroke="#111" stroke-width="1.5" fill="none"/>`); } });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${AWt} ${HH}" width="${AWt}" height="${HH}">${L.join('')}</svg>`;
+  return { svg, note, sugg: {}, zone: { pf: [0, AW1b], c3: [RX, ISOW], i3: null, h: HH }, ledLen: LL };
+}
+
 function disegnoArredo(a) {
+  if (isScriv(a)) return disegnoScrivania(a);
   const n = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : 0; };
   const t = a.tipo, W = n(a.lung), H = n(a.alt), D = n(a.prof);
   const P_CASS_PROF = n(S.P && S.P.cassetto_prof_mm) || 600;
