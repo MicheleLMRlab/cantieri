@@ -397,7 +397,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-30';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-31';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -640,6 +640,7 @@ function renderForm() {
     </div>
     ${scr ? `<div class="g g4" style="margin-top:10px">
       ${fld('Cassetti sotto il piano (frontali di questo arredo)', `<select data-f="scr_cass_lato">${opt([['dx', 'a destra'], ['centro', 'al centro'], ['sx', 'a sinistra']], a.scr_cass_lato || 'dx')}</select>`)}
+      ${fld('Più cassetti sotto il piano', `<select data-f="scr_cass_disp">${opt([['', 'uno sopra l\'altro'], ['affiancati', 'affiancati']], a.scr_cass_disp || '')}</select>`)}
       ${fld('Cassettiera a terra (un altro arredo del preventivo)', `<select data-f="scr_cassettiera" data-rr="1">${opt(altriArr, a.scr_cassettiera, 'Nessuna')}</select>`)}
       ${a.scr_cassettiera ? fld('Lato cassettiera', `<select data-f="scr_cassettiera_lato">${opt([['dx', 'a destra'], ['sx', 'a sinistra']], a.scr_cassettiera_lato || 'dx')}</select>`) : ''}
     </div><div class="hint" style="margin-top:4px">La cassettiera si fa come arredo a parte (tipo CASSA con i suoi cassetti): così ha il suo costo e la sua scheda. Qui la colleghi solo per il disegno. Se è alta quanto lo spazio sotto il piano, sostiene il piano al posto della gamba.</div>` : ''}
@@ -1052,12 +1053,13 @@ function disegnoScrivania(a) {
   (a.frontali || []).forEach(f => { const l = S.maps.frontali.get(String(f.nome || '').trim()); if (!l) return; const w = n(f.lung), h = n(f.larg), q = Math.min(12, Math.max(0, Math.round(n(f.qta))));
     if (w > 0 && h > 0) for (let i = 0; i < q; i++) pz.push({ w, h, cass: 1, push: /push|gola/i.test(f.nome + ' ' + (a.descrizione || '')) }); });
   if (pz.length) {
-    const r = disponi(pz, null), bw = r.W, bh = r.H, dd = Math.max(250, Math.min(D - 80, 500)), lato = a.scr_cass_lato || 'dx';
+    const aff = a.scr_cass_disp === 'affiancati';
+    const r = aff ? (() => { let x = 0; const col = pz.map(p => { p.x = x; p.y = 0; x += p.w; return { w: p.w, h: p.h, l: [p] }; }); return { col, W: x, H: Math.max(...pz.map(p => p.h)) }; })() : disponi(pz, null), bw = r.W, bh = r.H, dd = Math.max(250, Math.min(D - 80, 500)), lato = a.scr_cass_lato || 'dx';
     const iL = ingombro('sx') + 20, iR = ingombro('dx') + 20;
     const xs = lato === 'sx' ? iL : lato === 'centro' ? (W - bw) / 2 : W - iR - bw;
     add(xs - 18, xs + bw + 18, under - bh - 18, under, 38, 20 + dd, cCar);
     r.col.forEach(c => c.l.forEach(p => { const yt = under - c.h + p.y + p.h, yb = under - c.h + p.y; add(xs + p.x + 1, xs + p.x + p.w - 1, yb + 1, yt - 1, 20, 38, cFr, { maniglia: !p.push }); }));
-    note.push(`Cassetti appesi sotto il piano, ${lato === 'sx' ? 'a sinistra' : lato === 'centro' ? 'al centro' : 'a destra'}: ingombro ${Math.round(bw)}×${Math.round(bh)} mm, profondi ${dd} mm.`);
+    note.push(`Cassetti appesi sotto il piano${pz.length > 1 ? (aff ? ', affiancati' : ', uno sopra l\'altro') : ''}, ${lato === 'sx' ? 'a sinistra' : lato === 'centro' ? 'al centro' : 'a destra'}: ingombro ${Math.round(bw)}×${Math.round(bh)} mm, profondi ${dd} mm.`);
     if (bw > W - iL - iR + 5) note.push('Attenzione: i cassetti sotto il piano sono più larghi dello spazio libero tra i sostegni.');
     if (bh > 300) note.push(`Attenzione: i cassetti sotto il piano sono alti ${Math.round(bh)} mm: per le gambe restano ${Math.round(under - bh - 18)} mm.`);
   }
