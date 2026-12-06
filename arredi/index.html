@@ -395,7 +395,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-17';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-19';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -589,12 +589,12 @@ function vaniArredo(a) {
   return out;
 }
 // barra con i vani del mobile visti di fronte: si clicca il vano dove mettere i ripiani
-function barraVani(a, x, i) {
+function barraVani(a, x, i, attr = 'data-vano') {
   const V = vaniArredo(a), sel = +x.vano || 0;
   if (V.length < 2) return `<span class="hint">un solo vano</span>`;
-  const seg = V.map(v => `<button type="button" data-vano="${i}" data-v="${v.n}" title="Vano ${v.n} da sinistra, largo ${v.larg} mm" style="flex:${Math.max(v.larg, 150)} 1 0;min-width:34px;padding:4px 2px;border-radius:0;border:none;border-left:3px solid #555;font-size:11px;line-height:1.15;${sel === v.n ? 'background:var(--verde);color:#fff;font-weight:700' : 'background:#f3f3ef'}">${v.larg}<br><span style="font-size:9px;opacity:.8">mm</span></button>`).join('');
+  const seg = V.map(v => `<button type="button" ${attr}="${i}" data-v="${v.n}" title="Vano ${v.n} da sinistra, largo ${v.larg} mm" style="flex:${Math.max(v.larg, 150)} 1 0;min-width:34px;padding:4px 2px;border-radius:0;border:none;border-left:3px solid #555;font-size:11px;line-height:1.15;${sel === v.n ? 'background:var(--verde);color:#fff;font-weight:700' : 'background:#f3f3ef'}">${v.larg}<br><span style="font-size:9px;opacity:.8">mm</span></button>`).join('');
   return `<div style="display:flex;border:2px solid #555;border-radius:4px;overflow:hidden;height:38px">${seg.replace('border-left:3px solid #555;', 'border-left:none;')}</div>
-    <button type="button" class="mini ${sel ? '' : 'pri'}" data-vano="${i}" data-v="0" style="margin-top:4px;width:100%">${sel ? 'Metti in tutti i vani' : '✓ In tutti i vani'}</button>`;
+    <button type="button" class="mini ${sel ? '' : 'pri'}" ${attr}="${i}" data-v="0" style="margin-top:4px;width:100%">${sel ? (attr === 'data-vano' ? 'Metti in tutti i vani' : 'Disposizione automatica') : (attr === 'data-vano' ? '✓ In tutti i vani' : '✓ Disposizione automatica')}</button>`;
 }
 const nVani = a => 1 + Math.min(15, (a.accessori || []).reduce((s2, x) => s2 + (posTipo(x) === 3 ? Math.max(0, Math.round(+x.qta || 0)) : 0), 0));
 const posTipo = x => { const l = S.maps.accessori.get(String(x.nome || '').trim()); return l && +l.id_tipo >= 3 ? +l.id_tipo : 0; };
@@ -637,7 +637,7 @@ function renderForm() {
   </div>
   <div class="sez"><h3>Frontali (ante e cassetti)</h3>
     <table class="tb"><thead><tr><th style="width:42%">Tipo frontale</th><th>Lung. (mm)</th><th>Alt./Larg. (mm)</th><th style="width:70px">Q.tà</th><th class="num" style="width:100px">Costo</th><th></th></tr></thead><tbody>
-    ${a.frontali.map((x, i) => `<tr><td><input list="dl-fr" data-fr="${i}" data-ff="nome" value="${esc(x.nome)}" placeholder="Cerca frontale…"><div class="hint" data-frinfo="${i}"></div></td>
+    ${a.frontali.map((x, i) => `<tr><td><input list="dl-fr" data-fr="${i}" data-ff="nome" value="${esc(x.nome)}" placeholder="Cerca frontale…"><div class="hint" data-frinfo="${i}"></div>${nVani(a) > 1 ? `<div class="hint" style="margin-top:4px">In quale vano (visto di fronte):</div><div style="max-width:320px">${barraVani(a, x, i, 'data-vanofr')}</div>` : ''}<div class="hint" data-frwarn="${i}" style="color:#b26a00"></div></td>
       <td><input type="number" step="any" data-fr="${i}" data-ff="lung" value="${esc(x.lung)}"></td>
       <td><input type="number" step="any" data-fr="${i}" data-ff="larg" value="${esc(x.larg)}"></td>
       <td><input type="number" step="any" data-fr="${i}" data-ff="qta" value="${esc(x.qta)}"></td>
@@ -667,6 +667,7 @@ function renderForm() {
   $('#addAcc').onclick = () => { a.accessori.push({ nome: '', misura: '', qta: 1 }); setDirty(); renderForm(); aggiorna(); focusLast('[data-af=nome]'); };
   $('#addFr').onclick = () => { a.frontali.push({ nome: '', lung: '', larg: '', qta: 1 }); setDirty(); renderForm(); aggiorna(); focusLast('[data-ff=nome]'); };
   $('#addLav').onclick = () => { a.lavorazioni_extra.push({ descr: '', importo: '' }); setDirty(); renderForm(); aggiorna(); };
+  $('#form').querySelectorAll('[data-vanofr]').forEach(b => b.onclick = () => { a.frontali[+b.dataset.vanofr].vano = b.dataset.v === '0' ? '' : b.dataset.v; setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-vano]').forEach(b => b.onclick = () => { a.accessori[+b.dataset.vano].vano = b.dataset.v === '0' ? '' : b.dataset.v; setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-lato]').forEach(b => b.onclick = () => { a.accessori[+b.dataset.lato].lato = b.dataset.v; setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-delacc]').forEach(b => b.onclick = () => { a.accessori.splice(+b.dataset.delacc, 1); setDirty(); renderForm(); aggiorna(); });
@@ -688,15 +689,41 @@ document.addEventListener('input', e => {
     else { const r = valutaFormula(t.value, a); x._err = r.err || ''; if (!r.err) { x.misura = r.v; x.misura_f = r.f; } }
   }
   else if (d.acc !== undefined) a.accessori[+d.acc][d.af] = val(t);
-  else if (d.fr !== undefined) a.frontali[+d.fr][d.ff] = val(t);
+  else if (d.fr !== undefined) { a.frontali[+d.fr][d.ff] = val(t); if (d.ff === 'larg') { a.frontali[+d.fr].altBlocca = true; a.frontali[+d.fr].altAuto = false; } }
   else if (d.lav !== undefined) a.lavorazioni_extra[+d.lav][d.lf] = val(t);
   else return;
   setDirty(); aggiorna();
 });
 document.addEventListener('change', e => { if (S.view === 'editor' && e.target.dataset.rr) { renderForm(); aggiorna(); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-altfix]'); if (!b || S.view !== 'editor' || !S.cur) return;
+  const a = S.cur.arredi[S.sel], x = a && a.frontali[+b.dataset.altfix]; if (!x) return;
+  if (b.dataset.v === 'tieni') { x.altBlocca = true; x.altAuto = false; if (x.altOrig) x.larg = x.altOrig; }
+  else { x.altBlocca = false; }
+  setDirty(); renderForm(); aggiorna();
+});
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && S.view === 'editor') { e.preventDefault(); salvaPreventivo(); } });
 
+// le ante si adattano all'altezza libera sopra i cassetti a vista (salvo che l'utente abbia bloccato la sua misura)
+function adattaAnte(a, aperto) {
+  if (!a || !(+a.alt > 0)) return;
+  let dis; try { dis = disegnoArredo(a); } catch (e) { return; }
+  const H = Math.round(+a.alt);
+  Object.entries(dis.sugg || {}).forEach(([fi, hc]) => {
+    const x = a.frontali[+fi]; if (!x || x.altBlocca) return;
+    let nuovo = null;
+    if (hc > 0) nuovo = Math.round(H - hc);
+    else if (x.altAuto) nuovo = H;                 // tolti i cassetti: l'anta torna a tutta altezza
+    if (nuovo && nuovo > 50 && Math.abs((+x.larg || 0) - nuovo) > 1) {
+      if (!x.altAuto) x.altOrig = x.larg;
+      x.larg = nuovo; setDirty();
+      if (aperto) { const inp = document.querySelector(`[data-fr="${fi}"][data-ff="larg"]`); if (inp) inp.value = nuovo; }
+    }
+    x.altAuto = hc > 0 ? true : false;
+  });
+}
 function aggiorna() {
+  if (S.cur) S.cur.arredi.forEach((x, k) => adattaAnte(x, k === S.sel));
   const res = calc();
   renderSide(res);
   const r = res.righe[S.sel], a = S.cur.arredi[S.sel];
@@ -717,7 +744,15 @@ function aggiorna() {
       const hp = $(`[data-accpos="${i}"]`); if (hp) { const pp = posA[i]; hp.textContent = pt === 4 ? (nVani(a) > 1 ? (+x.vano ? 'ripiani nel vano evidenziato' : 'clicca un vano per mettere lì i ripiani') : '') : (x.pos || 'auto') === 'auto' && pp && pp !== 'interno' ? '→ ' + (pp === 'no' ? 'non disegnato' : POS_NOME[pp]) : (pp === 'interno' ? 'disegnato dentro il mobile' : ''); }
       const sp2 = $(`[data-acc="${i}"][data-af="pos"]`); if (sp2) sp2.disabled = !!(l && +l.id_tipo >= 3);
     });
+    const dis = (() => { try { return disegnoArredo(a); } catch (e) { return { note: [] }; } })();
     a.frontali.forEach((x, i) => {
+      const fw = $(`[data-frwarn="${i}"]`); if (fw) { const l0 = S.maps.frontali.get(String(x.nome || '').trim()); const anta = l0 && +l0.id_tipo === 1;
+        const av = anta ? (dis.note || []).filter(s2 => /le ante sopra dovrebbero/.test(s2) && (!+x.vano || s2.includes('Vano ' + x.vano + ':'))) : [];
+        const hc = (dis.sugg || {})[i], inpH = $(`[data-fr="${i}"][data-ff="larg"]`);
+        if (inpH) { inpH.style.background = anta && x.altAuto ? '#fff3c4' : ''; inpH.style.fontWeight = anta && x.altAuto ? '700' : ''; }
+        if (anta && x.altAuto) fw.innerHTML = `<span style="color:#8a6100">↕ Altezza adattata ai cassetti a vista: ${esc(x.larg)} = ${esc(a.alt)} − ${hc} mm${x.altOrig ? ` (era ${esc(x.altOrig)})` : ''}</span> <button type="button" class="mini" data-altfix="${i}" data-v="tieni">Usa un'altra misura</button>`;
+        else if (anta && x.altBlocca && av.length) fw.innerHTML = av.map(s2 => esc(s2.replace('Attenzione: ', '⚠ '))).join(' ') + ` <button type="button" class="mini pri" data-altfix="${i}" data-v="adatta">↕ Adatta ai cassetti</button>`;
+        else fw.textContent = av.map(s2 => s2.replace('Attenzione: ', '⚠ ')).join(' ') + (av.length && anta && !(i in (dis.sugg || {})) ? ' Le ante di questa riga finiscono in vani diversi: scegli il vano (o dividile in due righe) e si adattano da sole.' : ''); }
       const c = $(`[data-frcost="${i}"]`); if (c) c.textContent = x._costo != null && x.nome ? eur(x._costo) : '';
       const l = S.maps.frontali.get(String(x.nome || '').trim()); const h = $(`[data-frinfo="${i}"]`);
       if (h) h.textContent = l ? `${ID_FR[l.id_tipo] || ''} · ferramenta ${nf(+l.ferramenta || 0)} € · ${l.montaggio_min || 0} min` : (x.nome ? 'Non trovato nel listino' : '');
@@ -872,6 +907,24 @@ function disponi(pezzi, H) {
   let x = 0; col.forEach(c => { c.x = x; c.l.forEach(p => p.x = x); x += c.w; });
   return { col, W: x, H: col.reduce((m, c) => Math.max(m, c.h), 0) };
 }
+// disposizione a righe dentro una campata larga "larg": cassetti a vista in basso, ante sopra, affiancati finché ci stanno
+function disponiRighe(pezzi, larg, H) {
+  const out = [], ordina = l => l.slice().sort((p, q) => (q.h - p.h) || (q.w - p.w));
+  // 1) cassettiere: cassetti della stessa larghezza che insieme fanno quasi tutta l'altezza = una colonna a parte
+  let xCol = 0, hCol = 0; const usati = new Set();
+  if (H) { const gr = []; pezzi.filter(p => p.cass).forEach(p => { let g = gr.find(x => Math.abs(x.w - p.w) <= 5); if (!g) gr.push(g = { w: p.w, l: [] }); g.l.push(p); });
+    gr.forEach(g => { const tot = g.l.reduce((s2, p) => s2 + p.h, 0); if (tot >= H * .85 && tot <= H * 1.1) { let y = 0; g.l.forEach(p => { p.x = xCol; p.y = y; y += p.h; out.push(p); usati.add(p); }); xCol += g.w; hCol = Math.max(hCol, y); } }); }
+  // 2) nel resto della larghezza: cassetti a vista in basso, ante sopra, affiancati finché ci stanno
+  const largR = Math.max(0, larg - xCol);
+  let y = 0, Wm = 0, hCass = 0, hAnte = 0;
+  [ordina(pezzi.filter(p => p.cass && !usati.has(p))), ordina(pezzi.filter(p => !p.cass))].forEach((gr, gi) => {
+    let x = 0, hr = 0, riga = [];
+    const chiudi = () => { if (!riga.length) return; Wm = Math.max(Wm, x); riga.forEach(p => { p.y = y; }); y += hr; if (gi === 0) hCass += hr; else hAnte += hr; x = 0; hr = 0; riga = []; };
+    gr.forEach(p => { if (riga.length && x + p.w > largR * 1.06 + 5) chiudi(); p.x = xCol + x; x += p.w; hr = Math.max(hr, p.h); riga.push(p); out.push(p); });
+    chiudi();
+  });
+  return { l: out, W: xCol + Wm, H: Math.max(hCol, y), hCass, hAnte };
+}
 function disegnoArredo(a) {
   const n = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : 0; };
   const t = a.tipo, W = n(a.lung), H = n(a.alt), D = n(a.prof);
@@ -884,10 +937,12 @@ function disegnoArredo(a) {
     const id = +l.id_tipo, w = n(f.lung), h = n(f.larg), q = Math.min(40, Math.max(0, Math.round(n(f.qta))));
     if (!(w > 0 && h > 0)) return;
     const push = /push|gola/i.test(f.nome + ' ' + (a.descrizione || ''));
-    for (let i = 0; i < q; i++) pezzi.push({ w, h, id, push, cass: id >= 2 && id <= 7 ? 1 : 0, interno: [5, 6, 7].includes(id) });
+    const vano = Math.max(0, Math.round(n(f.vano))), fi = (a.frontali || []).indexOf(f);
+    for (let i = 0; i < q; i++) pezzi.push({ w, h, id, push, vano, fi, cass: id >= 2 && id <= 8 ? 1 : 0, interno: [5, 6, 7].includes(id) });
   });
-  // i cassetti "interni" stanno dietro le ante; se non ci sono ante sono loro il fronte
-  if (!pezzi.some(p => p.id === 1 || p.id === 8)) pezzi.forEach(p => { p.interno = false; });
+  // i cassetti "interni" stanno dietro le ante (dello stesso vano); se non ci sono ante sono loro il fronte
+  const haAnte = v => pezzi.some(p => p.id === 1 && (!v || !p.vano || p.vano === v));
+  pezzi.forEach(p => { if (p.interno && !haAnte(p.vano)) p.interno = false; });
   let rip = 0, div = 0;
   (a.accessori || []).forEach(x => { const l = S.maps.accessori.get(String(x.nome || '').trim()); if (!l) return; const q = Math.max(0, Math.round(n(x.qta))); if (+l.id_tipo === 4) rip += q; if (+l.id_tipo === 3) div += q; });
   rip = Math.min(rip, 25); div = Math.min(div, 15);
@@ -947,10 +1002,39 @@ function disegnoArredo(a) {
   });
   RIPY.sort((p, q) => p - q);
   const conBox = W > 0 && H > 0 && !['MANUALE', 'ACCESSORI'].includes(t);
-  const vis = disponi(pezzi.filter(p => !p.interno), conBox ? H : null);
-  const int = disponi(pezzi.filter(p => p.interno).map(p => ({ ...p })), conBox ? H : null);
+  // campate dei vani viste di fronte (dal centro di un fianco intermedio all'altro)
+  const CAMP = []; { const b = [0, ...DIVX.filter(x => x > 0 && x < W), W]; for (let k = 0; k < b.length - 1; k++) CAMP.push({ x1: b[k], x2: b[k + 1] }); }
+  const AVVISI = [];
+  const dispVani = (lista, interni) => {
+    if (!conBox) return disponi(lista, null);
+    // con più vani, i pezzi senza vano scelto riempiono i vani da sinistra (cassetti e ante separatamente)
+    if (CAMP.length > 1) {
+      const usato = { 0: CAMP.map(() => 0), 1: CAMP.map(() => 0) };
+      lista.forEach(pz => { if (pz.vano && CAMP[pz.vano - 1]) usato[pz.cass ? 1 : 0][pz.vano - 1] += pz.w; });
+      lista.forEach(pz => { if (pz.vano && CAMP[pz.vano - 1]) return; const u = usato[pz.cass ? 1 : 0];
+        let k = CAMP.findIndex((c, j) => u[j] + pz.w <= (c.x2 - c.x1) * 1.06 + 5); if (k < 0) k = u.indexOf(Math.min(...u));
+        u[k] += pz.w; pz.vanoAuto = k + 1; });
+    }
+    const gruppi = {}; lista.forEach(pz => { const v = pz.vano && CAMP[pz.vano - 1] ? pz.vano : (pz.vanoAuto || 0); (gruppi[v] = gruppi[v] || []).push(pz); });
+    const col = []; let Hm = 0;
+    Object.keys(gruppi).forEach(k => {
+      const v = +k, c = v ? CAMP[v - 1] : { x1: 0, x2: W }, larg = c.x2 - c.x1;
+      const r = disponiRighe(gruppi[k], larg, H);
+      gruppi[k].forEach(pz => { pz.hCassGrp = interni ? 0 : r.hCass; });
+      r.l.forEach(pz => { pz.x += c.x1 + Math.max(0, (larg - r.W) / 2); });
+      col.push({ x: c.x1, w: larg, h: r.H, l: r.l }); Hm = Math.max(Hm, r.H);
+      if (!interni && r.hCass > 0 && r.hAnte > 0 && r.hCass + r.hAnte > H + 5) AVVISI.push(`${v ? 'Vano ' + v + ': c' : 'C'}on i cassetti a vista (${r.hCass} mm) le ante sopra dovrebbero essere alte circa ${Math.round(H - r.hCass)} mm (ora ${r.hAnte} mm).`);
+    });
+    return { col, W, H: Hm, larghe: col.some(c2 => c2.l.some(pz => pz.x + pz.w > W + 10)) };
+  };
+  const vis = dispVani(pezzi.filter(p => !p.interno), false);
+  const int = dispVani(pezzi.filter(p => p.interno).map(p => ({ ...p })), true);
+  // suggerimento per le ante: altezza = altezza mobile − cassetti a vista dello stesso vano (solo se tutte le ante della riga sono nella stessa situazione)
+  const SUGG = {};
+  if (conBox) { const per = {}; vis.col.forEach(c => c.l.forEach(pz => { if (pz.id === 1 && pz.fi >= 0) (per[pz.fi] = per[pz.fi] || new Set()).add(pz.hCassGrp || 0); }));
+    Object.entries(per).forEach(([fi, st]) => { if (st.size === 1) SUGG[fi] = [...st][0]; }); }
   const BW = conBox ? W : Math.max(vis.W, int.W), BH = conBox ? H : Math.max(vis.H, int.H);
-  if (!(BW > 0 && BH > 0)) return { svg: '', note: ['Disegno non disponibile: mancano le misure dell\'arredo o dei frontali.'] };
+  if (!(BW > 0 && BH > 0)) return { svg: '', note: ['Disegno non disponibile: mancano le misure dell\'arredo o dei frontali.'], sugg: {} };
   const DD = conBox ? (t === 'BOISERIE' ? sp + 19 : (D || 0)) : 0;
   if (!conBox || !DD) { EX.top = 0; EX.pan = []; EX.mens = []; EX.zoc = 0; EX.tamp = 0; EX.rail = []; }
   // quote verticali complessive
@@ -966,7 +1050,8 @@ function disegnoArredo(a) {
   const note = [];
   if (t === 'ELLE' || t === 'PONTE') note.push('Struttura ' + (t === 'ELLE' ? 'a elle' : 'a ponte') + ': disegnato l\'ingombro complessivo (schema semplificato).');
   if (t === 'MANUALE') note.push('Struttura a m²: disegnati solo i frontali.');
-  if (conBox && vis.W > W + 10) note.push('Attenzione: i frontali sono più larghi della struttura (' + vis.W + ' mm su ' + W + ' mm).');
+  if (conBox && vis.larghe) note.push('Attenzione: i frontali sono più larghi della struttura (o del vano in cui li hai messi).');
+  AVVISI.forEach(x => note.push('Attenzione: ' + x));
   if (conBox && vis.H > H + 10) note.push('Attenzione: i frontali sono più alti della struttura.');
   if (pezzi.length) note.push('Disposizione di ante e cassetti indicativa, ricavata dalle misure inserite.');
   if (pezzi.some(p => p.interno)) note.push('I cassetti interni, dietro le ante, sono disegnati a tratteggio.');
@@ -1004,7 +1089,7 @@ function disegnoArredo(a) {
     SEG.forEach(g => { rect(X(g.x1), Y(g.y), (g.x2 - g.x1) * s, Math.max(sp * s, 1.2), tratt); });
     DIVX.forEach(x => { rect(X(x - sp / 2), Y(BH - sp), Math.max(sp * s, 1.2), (BH - 2 * sp) * s, tratt); });
   }
-  const ox2 = conBox ? Math.max(0, (BW - vis.W) / 2) : 0;
+  const ox2 = conBox ? 0 : 0;
   let nA = 0;
   vis.col.forEach(c => c.l.forEach(p => {
     const x = X(ox2 + p.x), y = Y(p.y + p.h), w = p.w * s, h = p.h * s;
@@ -1014,7 +1099,7 @@ function disegnoArredo(a) {
     if (w > 46 && h > 14) txt(x + w / 2, y + h / 2 + 4, p.w + '×' + p.h + (p.push ? ' push' : ''), 'font-size="9" fill="#333"');
   }));
   // cassetti interni (dietro le ante): tratteggiati sopra il disegno
-  const ox = conBox ? Math.max(0, (BW - int.W) / 2) : 0;
+  const ox = 0;
   int.col.forEach(c => c.l.forEach(p => { rect(X(ox + p.x + 15), Y(p.y + p.h - 10), (p.w - 30) * s, (p.h - 20) * s, 'stroke="#555" stroke-width=".9" stroke-dasharray="3 3" fill="none"'); }));
   if (EX.top) rect(X(0), Y(yTop), BW * s, EX.top * s, stTop);
   if (EX.tamp) { rect(X(0), Y(EX.tampY2), BW * s, (EX.tampY2 - EX.tampY1) * s, 'fill="#e6e1d3" stroke="#111" stroke-width=".9"'); if ((EX.tampY2 - EX.tampY1) * s > 11) txt(X(BW / 2), Y((EX.tampY1 + EX.tampY2) / 2) + 3, 'tamponamento h ' + Math.round(EX.tampY2 - EX.tampY1), 'font-size="8" fill="#555"'); }
@@ -1101,7 +1186,7 @@ function disegnoArredo(a) {
       const dd = Math.max(120, Math.min(Z - 30, P_CASS_PROF)), e = dd * .5;
       const lista = [];
       vis.col.forEach(c => c.l.forEach(pz => { if (pz.cass) lista.push({ x: ox2 + pz.x, y: pz.y, w: pz.w, h: pz.h, push: pz.push, int: false }); }));
-      const oi = Math.max(0, (BW - int.W) / 2);
+      const oi = 0;
       int.col.forEach(c => c.l.forEach(pz => lista.push({ x: oi + pz.x, y: pz.y, w: pz.w, h: pz.h, push: pz.push, int: true })));
       lista.sort((p, q) => (p.y - q.y) || (p.x - q.x)).forEach(k => {
         const g = k.int ? 25 : 0, fx1 = k.x + 3 + g, fx2 = k.x + k.w - 3 - g, fy1 = k.y + 3 + g * .6, fy2 = k.y + k.h - 3 - g * .6;
@@ -1131,7 +1216,7 @@ function disegnoArredo(a) {
   if (due3D) { vista3D(AW1b + 10, ISOW, false, '3D CHIUSO'); vista3D(AW1b + 10 + ISOW, ISOW, true, '3D INTERNO'); }
   else vista3D(AW1b + 10, ISOW, false, 'VISTA 3D');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${AWt} ${HH}" width="${AWt}" height="${HH}">${L.join('')}</svg>`;
-  return { svg, note };
+  return { svg, note, sugg: SUGG };
 }
 
 // =================== SCHEDE TECNICHE ===================
