@@ -406,7 +406,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-38';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-39';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -1471,7 +1471,10 @@ function disegnoArredo(a) {
     if (zoc) blocco(15, BW - 15, -zoc, 0, 40, Z, ['#cfcbc0', '#aaa69b', '#bdb9ae']);
     const zFT = -(ftP - Z), colFT = ['#e2dccb', '#c9c1ab', '#d9d2c0'];
     if (FT.sx && conBox && Z) blocco(-FT.sx, 0, -zoc, ftY2, zFT, Z, colFT);
-    const vedeInterno = conBox && Z && t !== 'BOISERIE' && (aperto || !vis.col.length);
+    // a mobile chiuso, se le ante non coprono tutto il fronte (vani a giorno) si vede l'interno nei buchi
+    const areaFr = vis.col.reduce((m, c) => m + c.l.reduce((m2, pz) => m2 + pz.w * pz.h, 0), 0);
+    const vuoti = !aperto && conBox && Z && t !== 'BOISERIE' && vis.col.length > 0 && areaFr < BW * BH * 0.9;
+    const vedeInterno = conBox && Z && t !== 'BOISERIE' && (aperto || !vis.col.length || vuoti);
     if (vedeInterno) {
       // interno visibile: fondo, schienale, divisori e ripiani (le ante sono semitrasparenti)
       poly([[sp, sp, 0], [BW - sp, sp, 0], [BW - sp, sp, Z], [sp, sp, Z]], 'fill="#e6e5df" stroke="#999" stroke-width=".4"');
@@ -1487,7 +1490,7 @@ function disegnoArredo(a) {
     }
     if (conBox) {
       if (Z) {
-        poly([[0, BH, 0], [BW, BH, 0], [BW, BH, Z], [0, BH, Z]], (vedeInterno ? 'fill="#ecebe5" fill-opacity=".2" ' : 'fill="#ecebe5" ') + bordo);
+        poly([[0, BH, 0], [BW, BH, 0], [BW, BH, Z], [0, BH, Z]], (vedeInterno && !vuoti ? 'fill="#ecebe5" fill-opacity=".2" ' : 'fill="#ecebe5" ') + bordo);
         poly([[BW, 0, 0], [BW, 0, Z], [BW, BH, Z], [BW, BH, 0]], 'fill="#d6d5cd" ' + bordo);
       }
       if (vedeInterno) {
