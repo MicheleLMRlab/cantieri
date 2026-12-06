@@ -406,7 +406,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-51';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-52';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -1064,7 +1064,6 @@ async function stampaCliente(prezzi, solo1) {
       <div class="c s"><span>Rev.</span><b>${c.revisione ? c.revisione : '0'}</b></div>
       <div class="c s"><span>Tavola</span><b>${n} / ${N}</b></div></div>`;
   const cover = () => {
-    const im = quali.flatMap(i => (c.arredi[i].immagini || []).map(x => ({ src: x.src, n: x.didasc || c.arredi[i].nome }))).slice(0, 4);
     const rows = quali.map((i, k) => { const a = c.arredi[i]; return `<tr><td>${k + 2}</td><td>${esc(a.nome || '')}</td><td class="nw">${esc([a.lung, a.prof, a.alt].filter(x => String(x ?? '').trim()).join(' × '))}</td><td class="r">${esc(a.qta)}</td></tr>`; });
     const tb = l => `<table class="rp ix"><tr><th>Tav.</th><th>Elemento</th><th>L × P × H (mm)</th><th class="r">Q.tà</th></tr>${l.join('')}</table>`, m = Math.ceil(rows.length / 2);
     return `<section class="tv"><div class="fr"><div class="corpo"><div class="cov">
@@ -1073,7 +1072,6 @@ async function stampaCliente(prezzi, solo1) {
         <div style="font-size:9pt;color:#333;max-width:150mm">Elaborato tecnico a cura dell'ufficio tecnico LMR lab: per ogni elemento prospetto e fianco quotati, viste tridimensionali chiuse e interne, finiture e dotazioni.</div></div>
         <div class="in ci">${esc(intest)}</div></div>
       <div class="ixw">${rows.length > 8 ? tb(rows.slice(0, m)) + tb(rows.slice(m)) : tb(rows)}</div>
-      ${im.length ? `<div class="cim">${im.map(x => `<figure><div class="fi"><img src="${x.src}"></div><figcaption>${esc(x.n || '')}</figcaption></figure>`).join('')}</div>` : ''}
       </div></div>${cart(1, 'Copertina e indice', '—')}</div></section>`; };
   const pag = (i, n) => {
     const a = c.arredi[i], dis = (() => { try { return disegnoArredo(a); } catch (e) { return {}; } })();
