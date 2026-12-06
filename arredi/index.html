@@ -397,7 +397,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-23';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-24';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -762,9 +762,9 @@ function aggiorna() {
           hm.textContent = x._err || r.err || (r.v.length ? (pt === 3 ? (x.lato === 'dx' ? 'da destra ' + String(x.posiz).trim() + ' = dal lato sx al centro: ' : 'dal lato sx al centro: ') : 'altezze dal basso: ') + r.v.join(' · ') + ' mm' + (r.v.length !== q ? ` (${r.v.length} su ${q}: gli altri a distanze uguali)` : '') : (pt === 3 ? 'vuoto = fianchi a distanze uguali' : 'vuoto = ripiani a distanze uguali'));
           if (r.err) hm.style.color = 'var(--rosso)'; }
         else { hm.textContent = x._err ? x._err : (x.misura_f ? '= ' + nf(+x.misura || 0, 3) + ' ' + String((l && l.um) || '').replace('€/', '') : '');
-          if (/^led_/.test(posA[i]) && !x._err) { const sg = ledLen[i] ? Math.round(ledLen[i] / 10) / 100 : 0;
-            const ug = sg && Math.abs((+x.misura || 0) - sg) < 0.005;
-            hm.insertAdjacentHTML('beforeend', sg ? `<div style="color:#9a6a00">dal disegno: ${nf(sg, 2)} m${ug ? ' ✓' : ` <button type="button" class="mini" data-ledusa="${i}" data-v="${sg}" style="padding:0 6px">usa</button>`}</div>` : '<div style="color:#9a6a00">dal disegno: nessuna striscia</div>'); } } }
+          if (/^led_/.test(posA[i]) && !x._err) { const tot = ledLen[i] ? Math.round(ledLen[i] / 10) / 100 : 0, q = Math.max(1, Math.round(+x.qta || 1));
+            const sg = Math.round(tot / q * 100) / 100, ug = tot && Math.abs((+x.misura || 0) * q - tot) < 0.02 * q;
+            hm.insertAdjacentHTML('beforeend', tot ? `<div style="color:#9a6a00">dal disegno: ${q > 1 ? `${nf(tot, 2)} m in tutto = ${nf(sg, 2)} m × ${q} pezzi` : nf(tot, 2) + ' m'}${ug ? ' ✓' : ` <button type="button" class="mini" data-ledusa="${i}" data-v="${sg}" style="padding:0 6px">usa ${nf(sg, 2)}</button>`}</div>` : '<div style="color:#9a6a00">dal disegno: nessuna striscia</div>'); } } }
       const hp = $(`[data-accpos="${i}"]`); if (hp) { const pp = posA[i]; hp.textContent = /^led_/.test(posA[i]) && nVani(a) > 1 ? ('→ ' + POS_NOME[posA[i]] + (+x.vano ? ' · nel vano evidenziato' : ' · in tutti i vani (clicca un vano per sceglierlo)')) : pt === 4 ? (nVani(a) > 1 ? (+x.vano ? 'ripiani nel vano evidenziato' : 'clicca un vano per mettere lì i ripiani') : '') : (x.pos || 'auto') === 'auto' && pp && pp !== 'interno' ? '→ ' + (pp === 'no' ? 'non disegnato' : POS_NOME[pp]) : (pp === 'interno' ? 'disegnato dentro il mobile' : ''); }
       const sp2 = $(`[data-acc="${i}"][data-af="pos"]`); if (sp2) sp2.disabled = !!(l && +l.id_tipo >= 3);
     });
