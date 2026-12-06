@@ -406,7 +406,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-37';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-38';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -685,7 +685,7 @@ function renderForm() {
   </div>
   <div class="sez"><h3>Frontali (ante e cassetti)</h3>
     <table class="tb"><thead><tr><th style="width:42%">Tipo frontale</th><th>Lung. (mm)</th><th>Alt./Larg. (mm)</th><th style="width:70px">Q.tà</th><th class="num" style="width:100px">Costo</th><th></th></tr></thead><tbody>
-    ${a.frontali.map((x, i) => `<tr><td><input list="dl-fr" data-fr="${i}" data-ff="nome" value="${esc(x.nome)}" placeholder="Cerca frontale…"><div class="hint" data-frinfo="${i}"></div>${nVani(a) > 1 ? `<div class="hint" style="margin-top:4px">In quale vano (visto di fronte):</div><div style="max-width:320px">${barraVani(a, x, i, 'data-vanofr')}</div>` : ''}${(() => { const l = S.maps.frontali.get(String(x.nome || '').trim()); return l && +l.id_tipo === 1 && a.tipo && !['MANUALE', 'ACCESSORI'].includes(a.tipo) ? `<div class="row" style="gap:3px;margin-top:4px;max-width:320px"><button type="button" class="mini ${x.dalto === '1' ? '' : 'pri'}" data-dalto="${i}" data-v="" style="flex:1">⬇ Parte da terra</button><button type="button" class="mini ${x.dalto === '1' ? 'pri' : ''}" data-dalto="${i}" data-v="1" style="flex:1">⬆ Parte dall'alto</button></div>` : ''; })()}<div class="hint" data-frwarn="${i}" style="color:#b26a00"></div></td>
+    ${a.frontali.map((x, i) => `<tr><td><input list="dl-fr" data-fr="${i}" data-ff="nome" data-rr="1" value="${esc(x.nome)}" placeholder="Cerca frontale…"><div class="hint" data-frinfo="${i}"></div>${nVani(a) > 1 ? `<div class="hint" style="margin-top:4px">In quale vano (visto di fronte):</div><div style="max-width:320px">${barraVani(a, x, i, 'data-vanofr')}</div>` : ''}${(() => { const l = S.maps.frontali.get(String(x.nome || '').trim()); return l && +l.id_tipo === 1 && a.tipo && !['MANUALE', 'ACCESSORI'].includes(a.tipo) ? `<div class="row" style="gap:3px;margin-top:4px;max-width:320px"><button type="button" class="mini ${x.dalto === '1' ? '' : 'pri'}" data-dalto="${i}" data-v="" style="flex:1">⬇ Parte da terra</button><button type="button" class="mini ${x.dalto === '1' ? 'pri' : ''}" data-dalto="${i}" data-v="1" style="flex:1">⬆ Parte dall'alto</button></div>` : ''; })()}<div class="hint" data-frwarn="${i}" style="color:#b26a00"></div></td>
       <td><input type="number" step="any" data-fr="${i}" data-ff="lung" value="${esc(x.lung)}"></td>
       <td><input type="number" step="any" data-fr="${i}" data-ff="larg" value="${esc(x.larg)}"></td>
       <td><input type="number" step="any" data-fr="${i}" data-ff="qta" value="${esc(x.qta)}"></td>
