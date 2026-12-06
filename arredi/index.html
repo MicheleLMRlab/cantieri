@@ -397,7 +397,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-34';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-36';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -651,6 +651,10 @@ function renderForm() {
       ${fld('Cassettiera a terra (un altro arredo del preventivo)', `<select data-f="scr_cassettiera" data-rr="1">${opt(altriArr, a.scr_cassettiera, 'Nessuna')}</select>`)}
       ${a.scr_cassettiera ? fld('Lato cassettiera', `<select data-f="scr_cassettiera_lato">${opt([['dx', 'a destra'], ['sx', 'a sinistra']], a.scr_cassettiera_lato || 'dx')}</select>`) : ''}
     </div><div class="hint" style="margin-top:4px">La cassettiera si fa come arredo a parte (tipo CASSA con i suoi cassetti): così ha il suo costo e la sua scheda. Qui la colleghi solo per il disegno. Se è alta quanto lo spazio sotto il piano, sostiene il piano al posto della gamba.</div>` : ''}
+    ${a.tipo && !['MANUALE', 'ACCESSORI', 'BOISERIE'].includes(a.tipo) ? (() => { const alt2 = (S.cur.arredi || []).filter(x => x !== a && x.nome && x.tipo && x.tipo !== 'ACCESSORI').map(x => [x.nome, x.nome + ' (' + (x.lung || '?') + '×' + (x.prof || '?') + '×' + (x.alt || '?') + ')']);
+      return `<div style="margin-top:10px"><div class="hint" style="margin-bottom:4px"><b>Mobili collegati</b> (es. una cassettiera che va dentro o in parte dentro l'armadio): si preparano come arredo a parte, con il loro costo e la loro scheda. Qui li colleghi: nel disegno compaiono a lato, con la tua descrizione.</div>
+      ${(a.inclusi || []).map((li, k) => `<div class="row" style="gap:6px;margin-bottom:4px"><select data-inc="${k}" data-incf="nome" style="flex:2">${opt(alt2, li.nome, '— scegli l\'arredo —')}</select><input data-inc="${k}" data-incf="descr" value="${esc(li.descr || '')}" placeholder="dove va (es. nel vano destro, sporge 10 cm)" style="flex:3"><button class="x" data-incdel="${k}" title="Togli">✕</button></div>`).join('')}
+      <button class="mini" id="addInc">+ Mobile collegato</button></div>`; })() : ''}
     <div style="margin-top:10px">${fld('Descrizione / note arredo', `<textarea data-f="descrizione" rows="2">${esc(a.descrizione)}</textarea>`)}</div>
   </div>
   <div class="sez"><h3>Materiali</h3>
@@ -701,6 +705,10 @@ function renderForm() {
   $('#addLav').onclick = () => { a.lavorazioni_extra.push({ descr: '', importo: '' }); setDirty(); renderForm(); aggiorna(); };
   $('#form').querySelectorAll('[data-vanofr]').forEach(b => b.onclick = () => { a.frontali[+b.dataset.vanofr].vano = b.dataset.v === '0' ? '' : b.dataset.v; setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-vano]').forEach(b => b.onclick = () => { a.accessori[+b.dataset.vano].vano = b.dataset.v === '0' ? '' : b.dataset.v; setDirty(); renderForm(); aggiorna(); });
+  $('#form').querySelectorAll('input[data-inc]').forEach(el => el.oninput = () => { a.inclusi[+el.dataset.inc][el.dataset.incf] = el.value; setDirty(); aggiorna(); });
+  $('#form').querySelectorAll('select[data-inc]').forEach(el => el.onchange = () => { a.inclusi[+el.dataset.inc][el.dataset.incf] = el.value; setDirty(); aggiorna(); });
+  $('#form').querySelectorAll('[data-incdel]').forEach(b => b.onclick = () => { a.inclusi.splice(+b.dataset.incdel, 1); setDirty(); renderForm(); aggiorna(); });
+  const ai = $('#addInc'); if (ai) ai.onclick = () => { (a.inclusi = a.inclusi || []).push({ nome: '', descr: '' }); setDirty(); renderForm(); aggiorna(); };
   $('#form').querySelectorAll('[data-dalto]').forEach(b => b.onclick = () => { const x = a.frontali[+b.dataset.dalto]; x.dalto = b.dataset.v; x.altBlocca = true; setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-vanim]').forEach(b => b.onclick = () => { const x = a.accessori[+b.dataset.vanim], v = +b.dataset.v;
     let sel = String(x.vani || '').split(',').map(z => +z).filter(z => z > 0);
@@ -1241,6 +1249,19 @@ function disegnoArredo(a) {
   const SUGG = {};
   if (conBox) { const per = {}; vis.col.forEach(c => c.l.forEach(pz => { if (pz.id === 1 && pz.fi >= 0) (per[pz.fi] = per[pz.fi] || new Set()).add(pz.hCassGrp || 0); }));
     Object.entries(per).forEach(([fi, st]) => { if (st.size === 1) SUGG[fi] = [...st][0]; }); }
+  // MOBILI COLLEGATI: altri arredi del preventivo (es. cassettiera) che vanno dentro o accanto; disegnati a lato con la descrizione, costo nel loro arredo
+  const INC = [], INCN = [];
+  if (D && t !== 'BOISERIE') (a.inclusi || []).forEach(li => {
+    if (!li.nome) return;
+    const ca = (S.cur && S.cur.arredi || []).find(x => x !== a && String(x.nome || '').trim() === String(li.nome || '').trim());
+    if (!ca) { INCN.push(`Attenzione: non trovo nel preventivo l'arredo collegato «${li.nome}».`); return; }
+    const cw = n(ca.lung), ch = n(ca.alt);
+    if (!(cw > 0 && ch > 0)) { INCN.push(`Attenzione: all'arredo collegato «${ca.nome}» mancano le misure per disegnarlo.`); return; }
+    const fr = []; (ca.frontali || []).forEach(f => { const l = S.maps.frontali.get(String(f.nome || '').trim()); if (!l) return; const q = Math.min(12, Math.max(0, Math.round(n(f.qta)))), h = n(f.larg); for (let k = 0; k < q; k++) if (h > 0) fr.push(h); });
+    const dove = String(li.descr || '').trim();
+    INC.push({ nome: ca.nome, w: cw, h: ch, d: n(ca.prof), fr: fr.sort((p2, q2) => p2 - q2), dove });
+    INCN.push(`Collegato: «${ca.nome}» ${Math.round(cw)}×${Math.round(n(ca.prof))}×${Math.round(ch)} mm${dove ? ' — ' + dove : ''} (disegnato a lato; il costo è nel suo arredo).`);
+  });
   // LED: mai dentro la zona dei cassetti (a vista o interni) del vano; verticali ai lati del vano, oppure sotto ripiani e cielo
   const LEDV = [], LEDH = [], LEDLEN = {};
   const ledAdd = (lista, tipo, mm) => lista.filter(e => e.tipo === tipo).forEach(e => { LEDLEN[e.i] = (LEDLEN[e.i] || 0) + mm; });
@@ -1291,6 +1312,7 @@ function disegnoArredo(a) {
   if (EX.pan.length) note.push('Altezza dei pannelli a parete ricavata dalla misura (m² ÷ larghezza del mobile).');
   if (EX.mens.length) note.push('Mensole: lunghezza dalla misura, profondità 250 mm, a distanze uguali.');
   if (EX.tamp && !(ySoff > yTop + 10)) note.push('Tamponamento: indica l\'altezza del soffitto nei dati dell\'arredo per disegnarlo fino a soffitto.');
+  note.push(...INCN);
   if (FT.sx || FT.dx) note.push('Fianco terminale ' + (FT.sx && FT.dx ? 'sui due lati' : FT.sx ? 'a sinistra' : 'a destra') + ': da terra' + (EX.zoc ? ' (copre lo zoccolo)' : '') + ' fino ' + (FT.sopra ? Math.round(FT.sopra) + ' mm sopra la struttura' : 'in cima alla struttura') + ', a filo delle ante.');
   if (LEDV.length || LEDH.length) note.push('LED in giallo' + (LEDV.length ? ': strisce verticali sui fianchi del vano' : '') + (LEDH.length ? (LEDV.length ? ' e' : ':') + ' sotto ripiani e cielo' : '') + '. Nella zona dei cassetti non vanno.');
   if (EX.led.length && !(LEDV.length || LEDH.length) && conBox) note.push('Attenzione: LED non disegnati (non c\'è spazio libero sopra i cassetti).');
@@ -1298,10 +1320,11 @@ function disegnoArredo(a) {
   // scala
   // due viste 3D (chiusa e interno) quando c'è una struttura con frontali
   const due3D = conBox && DD > 0 && t !== 'BOISERIE' && pezzi.some(p => !p.interno);
-  const ISOW = 280, AW1 = 610, AW = AW1 + 10 + ISOW * (due3D ? 2 : 1), AH = 250, mL = 62, mT = 30, mB = 44 + (divDati ? 18 : 0), gap = DD ? Math.max(BW * 0.18, 250) : 0;
+  const ISOW = 280, AW1 = 610, AW = AW1 + 10 + ISOW * (due3D ? 2 : 1), AH = 250, mL = 62, mT = 30, mB = 44 + (divDati ? 18 : 0) + ((a.inclusi || []).some(li => li.descr) ? 20 : 0), gap = DD ? Math.max(BW * 0.18, 250) : 0;
   const AHx = AH + Math.min(120, Math.max(0, (yMax - yMin - BH) / BH * 120));
-  const s = Math.min((AW1 - mL - 30) / (BW + gap + DD + tPan), (AHx - mT - mB) / (yMax - yMin));
-  const AW1b = Math.min(AW1 + 30, Math.ceil(mL + (BW + gap + DD + tPan) * s + 40 + (ripDati ? 26 : 0))), AWt = AW1b + 10 + ISOW * (due3D ? 2 : 1);
+  const gI = Math.max(BW * 0.3, 500), tInc = INC.reduce((m, o) => m + gI + o.w, 0);
+  const s = Math.min((AW1 - mL - 30) / (BW + gap + DD + tPan + tInc), (AHx - mT - mB) / (yMax - yMin));
+  const AW1b = Math.min(AW1 + 30, Math.ceil(mL + (BW + gap + DD + tPan + tInc) * s + 40 + (ripDati ? 26 : 0))), AWt = AW1b + 10 + ISOW * (due3D ? 2 : 1);
   const X = v => mL + v * s, Y = v => mT + (yMax - v) * s;
   const L = [], f1 = v => Math.round(v * 10) / 10;
   const line = (x1, y1, x2, y2, st) => L.push(`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" ${st || 'stroke="#111" stroke-width="1"'}/>`);
@@ -1377,6 +1400,18 @@ function disegnoArredo(a) {
         [...vis.col.flatMap(c => c.l.filter(pz => pz.cass)), ...int.col.flatMap(c => c.l)].forEach(pz => { const y1 = pz.y + 20, y2 = pz.y + Math.max(60, pz.h * .72); rect(X(x0 + 5), Y(y2), (dd - 5) * s, (y2 - y1) * s, 'stroke="#555" stroke-width=".8" stroke-dasharray="4 2" fill="#f1f0ea" fill-opacity=".6"'); }); }
       if (FT.dx || FT.sx) { rect(X(x0) - (ftP - DD) * s, Y(ftY2), ftP * s, ftH * s, 'fill="#d9d2c0" fill-opacity=".35" stroke="#111" stroke-width="1.1"'); L.push(`<text x="${f1(X(x0 + DD / 2))}" y="${f1(Y(BH * .62))}" font-size="8" font-family="Arial,Helvetica,sans-serif" fill="#555" text-anchor="middle" transform="rotate(-90 ${f1(X(x0 + DD / 2))} ${f1(Y(BH * .62))})">fianco terminale</text>`); }
       txt(X(x0 + DD / 2), Y(yMin) + 38, 'fronte ←', 'font-size="9" fill="#777"');
+      { let xi = x0 + DD + tPan; const cM = '#7a5a1e';
+        INC.forEach((o, k) => { xi += gI; const xa = X(xi), xb = X(xi + o.w);
+          if (k === 0) txt((xa + X(xi + INC.reduce((m2, q2, j) => m2 + q2.w + (j ? gI : 0), 0))) / 2, 14, 'COLLEGATI', 'font-weight="bold" fill="' + cM + '"');
+          rect(xa, Y(o.h), o.w * s, o.h * s, 'fill="#f6f1e6" stroke="' + cM + '" stroke-width="1"');
+          let yt = o.h; o.fr.forEach(h => { const yb = Math.max(0, yt - h); rect(xa + 1.5, Y(yt) + 1.5, o.w * s - 3, Math.max((yt - yb) * s - 3, .5), 'fill="#ece2cb" stroke="' + cM + '" stroke-width=".6"'); yt = yb; });
+          line(xa - 10, Y(0), xb + 10, Y(0), 'stroke="#999" stroke-width=".8"');
+          const lab = (o.nome.length > 18 ? o.nome.slice(0, 17) + '…' : o.nome);
+          txt((xa + xb) / 2, Y(0) + 12, lab, 'font-size="8.5" font-weight="bold" fill="' + cM + '"');
+          txt((xa + xb) / 2, Y(0) + 23, Math.round(o.w) + '×' + Math.round(o.d) + '×' + Math.round(o.h), 'font-size="8" fill="' + cM + '"');
+          if (o.dove) { const parole = o.dove.split(/\s+/), righe = ['']; parole.forEach(w2 => { if ((righe[righe.length - 1] + ' ' + w2).trim().length > 22 && righe[righe.length - 1]) righe.push(w2); else righe[righe.length - 1] = (righe[righe.length - 1] + ' ' + w2).trim(); });
+            righe.slice(0, 3).forEach((r2, j) => txt((xa + xb) / 2, Y(0) + 34 + j * 10, j === 2 && righe.length > 3 ? r2 + '…' : r2, 'font-size="8" fill="#555"')); }
+          xi += o.w; }); }
     }
     quotaO(X(x0), X(x0 + DD), Y(yMin) + 22, Math.round(DD) + '');
     if (conBox && ripDati && RIPY.length) quoteRip(X(x0 + DD + tPan) + 18);
