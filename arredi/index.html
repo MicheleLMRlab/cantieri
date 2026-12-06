@@ -406,7 +406,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-39';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-40';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -937,17 +937,65 @@ async function eliminaPreventivo() {
   if (error) return dbErr(error, 'eliminazione');
   S.prevs = S.prevs.filter(p => p.id !== S.cur.id); S.dirty = false; vai('preventivi');
 }
+function titoloStampa(t) {
+  const vecchio = document.title; document.title = t.replace(/[\\/:*?"<>|]/g, '-');
+  const rip = () => { document.title = vecchio; window.removeEventListener('afterprint', rip); };
+  window.addEventListener('afterprint', rip); setTimeout(rip, 60000);
+}
 function stampa() {
-  const c = S.cur, res = calc();
-  $('#stampa').innerHTML = `<h2>Preventivo arredi ${esc(c.numero)}${c.revisione ? ' rev. ' + c.revisione : ''} — USO INTERNO</h2>
-  <p>Cliente: <b>${esc(c.cliente)}</b> · Riferimento: ${esc(c.riferimento)} · Data: ${esc((c.data || '').split('-').reverse().join('/'))} · Stato: ${esc(c.stato)}${c.rilievo ? ' · Rilievo: ' + esc(c.rilievo) : ''}</p>
-  <table><thead><tr><th>Arredo</th><th>Tipo</th><th>Misure (mm)</th><th class="num">Q.tà</th><th class="num">Costo arredo</th><th class="num">Costo pieno un.</th><th class="num">Ricarico</th><th class="num">Imponibile un.</th><th class="num">Imponibile tot.</th><th class="num">Margine</th></tr></thead><tbody>
-  ${c.arredi.map((a, i) => { const r = res.righe[i]; return `<tr><td><b>${esc(a.nome)}</b>${a.descrizione ? '<br>' + esc(a.descrizione) : ''}</td><td>${esc(a.tipo)}</td><td>${[a.lung, a.prof, a.alt].filter(Boolean).join(' × ')}</td><td class="num">${esc(a.qta)}</td>
-    ${r.errori.length ? `<td colspan="6">DA COMPLETARE: ${esc(r.errori.join('; '))}</td>` : `<td class="num">${eur(r.voci.costo_arredo)}</td><td class="num">${eur(r.costo_pieno_un)}</td><td class="num">${nf(r.ricarico, 0)}%</td><td class="num">${eur(r.imponibile_un)}</td><td class="num">${eur(r.imponibile_tot)}</td><td class="num">${pct(r.margine_pct)}</td>`}</tr>`; }).join('')}
-  </tbody></table>
-  <p style="margin-top:10px">Costo pieno: <b>${eur(res.totali.costo_pieno)}</b> · Imponibile: <b>${eur(res.totali.imponibile)}</b> · Margine reale: <b>${pct(res.totali.margine_pct)}</b> · IVA: ${eur(res.totali.iva)} · Totale IVA inclusa: <b>${eur(res.totali.totale)}</b></p>
-  ${c.note ? `<p>Note: ${esc(c.note)}</p>` : ''}`;
-  setPagina('A4 landscape', '12mm');
+  const c = S.cur, res = calc(), P = S.P, T = res.totali;
+  const dt = (c.data || '').split('-').reverse().join('/');
+  let qT = 0, prodT = 0, aggT = 0, provT = 0, pienoT = 0, prezzoT = 0, progT = 0, imbT = 0, rilT = 0, gesT = 0;
+  const righe = c.arredi.map((a, i) => {
+    const r = res.righe[i], q = +a.qta || 0;
+    const mis = [a.lung, a.prof, a.alt].map(x => String(x ?? '').trim()).filter(Boolean).join(' × ');
+    const nome = `<b>${i + 1}. ${esc(a.nome || 'Arredo')}</b>${a.descrizione ? `<div class="ds">${esc(String(a.descrizione).split('\n')[0].slice(0, 110))}${String(a.descrizione).length > 110 || /\n/.test(a.descrizione) ? '…' : ''}</div>` : ''}`;
+    if (r.errori.length) return `<tr><td>${nome}</td><td>${esc(a.tipo || '')}<br><span class="ds">${esc(mis)}</span></td><td class="r">${esc(a.qta)}</td><td colspan="8" class="err">DA COMPLETARE: ${esc(r.errori.join('; '))}</td></tr>`;
+    const prod = r.voci.costo_arredo, agg = r.progettazione_un + r.imballaggio_un + r.rilievo_un + r.gestione_un, gu = r.imponibile_un - r.costo_pieno_un;
+    qT += q; prodT += prod * q; aggT += agg * q; provT += r.provvigione_un * q; pienoT += r.costo_pieno_tot; prezzoT += r.imponibile_tot;
+    progT += r.progettazione_un * q; imbT += r.imballaggio_un * q; rilT += r.rilievo_un * q; gesT += r.gestione_un * q;
+    return `<tr><td>${nome}</td><td>${esc(a.tipo || '')}<br><span class="ds">${esc(mis)}</span></td><td class="r">${esc(a.qta)}</td>
+      <td class="r">${eur(prod)}</td><td class="r">${eur(agg)}</td><td class="r">${r.provvigione_un ? eur(r.provvigione_un) + `<div class="ds">${nf(r.provvigione_pct, 1)}%</div>` : '—'}</td>
+      <td class="r">${eur(r.costo_pieno_un)}</td><td class="r">${eur(r.imponibile_un)}<div class="ds">ric. ${nf(r.ricarico, 0)}%</div></td>
+      <td class="r b">${eur(r.imponibile_tot)}</td><td class="r b gu">${eur(gu * q)}</td><td class="r">${pct(r.margine_pct)}</td></tr>`;
+  }).join('');
+  const guT = prezzoT - pienoT;
+  const box = (lab, val, cls) => `<div class="bx ${cls || ''}"><div class="l">${lab}</div><div class="v">${val}</div></div>`;
+  const comp = [['Costo di produzione degli arredi', prodT], ['+ Progettazione', progT], ['+ Imballaggio', imbT], ['+ Rilievo e collaudo', rilT], [`+ Gestione ${P.gestione_pct}%`, gesT],
+    ['= Costo senza agente', prodT + aggT, 's'], ['+ Provvigione agente', provT], ['= Costo pieno', pienoT, 's'], ['+ Guadagno', guT, 'gu'], ['= Prezzo al cliente (imponibile)', prezzoT, 's'], [`+ IVA ${P.iva_pct}%`, T.iva], ['= Totale IVA inclusa', T.totale, 's']];
+  $('#stampa').innerHTML = `<style>
+    .rp{font-size:9.5pt;color:#111;padding:2mm 3mm}
+    .rp .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #2f7a3e;padding-bottom:4px;margin-bottom:8px}
+    .rp .hd h1{font-size:15pt;margin:0}.rp .hd .sx{font-size:9pt;color:#444}.rp .hd .dx{text-align:right;font-size:9pt}
+    .rp .bxs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:10px}
+    .rp .bx{border:1px solid #ccd;border-radius:6px;padding:5px 8px}.rp .bx .l{font-size:8pt;color:#555}.rp .bx .v{font-size:13pt;font-weight:700}
+    .rp .bx.gu{border-color:#2f7a3e;background:#eef6ef}.rp .bx.gu .v{color:#2f7a3e}.rp .bx.a{border-color:#b26a00;background:#fbf3e6}
+    .rp table.t{width:100%;border-collapse:collapse}.rp table.t th{font-size:8pt;color:#444;text-align:left;border-bottom:1.5px solid #333;padding:3px 4px;vertical-align:bottom}
+    .rp table.t td{border-bottom:1px solid #ddd;padding:3px 4px;vertical-align:top}.rp table.t tr{break-inside:avoid}
+    .rp .r{text-align:right;white-space:nowrap}.rp .b{font-weight:700}.rp .gu{color:#2f7a3e}.rp .ds{font-size:7.5pt;color:#666;font-weight:400}.rp .err{color:#b00}
+    .rp tfoot td{border-top:2px solid #333;border-bottom:none;font-weight:700;padding-top:5px}
+    .rp .bas{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-top:12px;break-inside:avoid}
+    .rp table.c{border-collapse:collapse;width:100%}.rp table.c td{padding:2px 6px;border-bottom:1px solid #eee}.rp table.c tr.s td{font-weight:700;border-top:1px solid #999}.rp table.c tr.gu td{color:#2f7a3e;font-weight:700}
+    .rp .leg{font-size:8pt;color:#444;line-height:1.45}.rp h3{font-size:10pt;margin:0 0 4px}
+  </style><div class="rp">
+  <div class="hd"><div><h1>Riepilogo preventivo arredi</h1><div class="sx">LMRlab · USO INTERNO — costi, guadagno e provvigione agente</div></div>
+    <div class="dx"><b>${esc(c.numero)}${c.revisione ? ' rev. ' + c.revisione : ''}</b> · ${esc(dt)}<br>${esc(c.cliente || '')}<br>${esc(c.riferimento || '')}${c.rilievo ? ' · Rilievo: ' + esc(c.rilievo) : ''} · Stato: ${esc(c.stato || '')}</div></div>
+  <div class="bxs">${box('Prezzo al cliente (imponibile)', eur(prezzoT))}${box('Guadagno', eur(guT), 'gu')}${box('Margine sul costo', pct(T.margine_pct), 'gu')}${box('Provvigione agente', eur(provT), 'a')}${box('Costo pieno', eur(pienoT))}${box('Totale IVA inclusa', eur(T.totale))}</div>
+  <table class="t"><thead><tr><th style="width:24%">Arredo</th><th>Tipo · misure (mm)</th><th class="r">Q.tà</th><th class="r">Costo<br>produzione un.</th><th class="r">Costi<br>aggiunti un.</th><th class="r">Agente un.</th><th class="r">Costo<br>pieno un.</th><th class="r">Prezzo un.</th><th class="r">Prezzo totale</th><th class="r">Guadagno totale</th><th class="r">Margine</th></tr></thead>
+  <tbody>${righe}</tbody>
+  <tfoot><tr><td>Totale (${c.arredi.length} arredi)</td><td></td><td class="r">${nf(qT, 0)}</td><td class="r">${eur(prodT)}</td><td class="r">${eur(aggT)}</td><td class="r">${eur(provT)}</td><td class="r">${eur(pienoT)}</td><td></td><td class="r">${eur(prezzoT)}</td><td class="r gu">${eur(guT)}</td><td class="r">${pct(T.margine_pct)}</td></tr></tfoot></table>
+  ${T.errori ? `<p class="err"><b>${T.errori} arredi da completare non sono nei totali.</b></p>` : ''}
+  <div class="bas"><div><h3>Come si compone il prezzo</h3><table class="c">${comp.map(([l, v, cl]) => `<tr class="${cl || ''}"><td>${l}</td><td class="r">${eur(v)}</td></tr>`).join('')}</table></div>
+    <div class="leg"><h3>Legenda</h3>
+      <b>Costo produzione</b>: materiali, accessori, frontali, verniciatura, lavorazioni, ferramenta e montaggio del singolo arredo.<br>
+      <b>Costi aggiunti</b>: progettazione, imballaggio, rilievo e collaudo, gestione ${P.gestione_pct}%.<br>
+      <b>Agente</b>: provvigione calcolata sul prezzo, già compresa nel costo pieno.<br>
+      <b>Costo pieno</b> = produzione + costi aggiunti + agente.<br>
+      <b>Guadagno</b> = prezzo − costo pieno. <b>Margine</b> = guadagno ÷ costo pieno.
+      ${c.note ? `<h3 style="margin-top:8px">Note</h3>${esc(c.note)}` : ''}</div></div>
+  </div>`;
+  setPagina('A4 landscape', '10mm');
+  titoloStampa(`${c.numero || 'Preventivo'} - Riepilogo costi e guadagno - ${c.cliente || ''}`.trim());
   window.print();
 }
 function setPagina(size, margin) {
@@ -1616,6 +1664,7 @@ function stampaSchede(interna) {
       <div class="nota" style="margin-top:12px">I disegni sono schemi generati automaticamente dalle misure inserite: non sostituiscono il progetto esecutivo.</div></section>`;
   })();
   $('#stampa').innerHTML = `<div class="pt">${quali.map(pagina).join('')}${quali.length > 1 ? fine : ''}</div>`;
+  titoloStampa(`${c.numero || 'Preventivo'} - ${interna ? 'Scheda tecnica con costi' : 'Scheda produzione senza prezzi'}${quali.length === 1 ? ' - ' + (c.arredi[quali[0]].nome || '') : ''}`);
   setPagina('A4 portrait', '0');
   window.print();
 }
