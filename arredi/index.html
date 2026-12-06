@@ -103,7 +103,7 @@ tr.click:hover td{background:#f7faf7}
 }
 /* schede tecniche */
 .pt{color:#111;font-size:10.5px}
-.pt .pg{break-after:page;page-break-after:always}
+.pt .pg{break-after:page;page-break-after:always;padding:11mm 13mm 9mm}
 .pt .pg:last-child{break-after:auto;page-break-after:auto}
 .pt .ph{display:flex;justify-content:space-between;border-bottom:2px solid #2f7a3e;padding-bottom:5px;margin-bottom:8px;font-size:10px;color:#444}
 .pt .ph b{color:#2f7a3e;font-size:12px}
@@ -786,7 +786,8 @@ function disegnoArredo(a) {
     const l = S.maps.frontali.get(String(f.nome || '').trim()); if (!l) return;
     const id = +l.id_tipo, w = n(f.lung), h = n(f.larg), q = Math.min(40, Math.max(0, Math.round(n(f.qta))));
     if (!(w > 0 && h > 0)) return;
-    for (let i = 0; i < q; i++) pezzi.push({ w, h, id, cass: id >= 2 && id <= 7 ? 1 : 0, interno: [5, 6, 7].includes(id) });
+    const push = /push|gola/i.test(f.nome + ' ' + (a.descrizione || ''));
+    for (let i = 0; i < q; i++) pezzi.push({ w, h, id, push, cass: id >= 2 && id <= 7 ? 1 : 0, interno: [5, 6, 7].includes(id) });
   });
   // i cassetti "interni" stanno dietro le ante; se non ci sono ante sono loro il fronte
   if (!pezzi.some(p => p.id === 1 || p.id === 8)) pezzi.forEach(p => { p.interno = false; });
@@ -807,6 +808,7 @@ function disegnoArredo(a) {
   if (pezzi.length) note.push('Disposizione di ante e cassetti indicativa, ricavata dalle misure inserite.');
   if (pezzi.some(p => p.interno)) note.push('I cassetti interni, dietro le ante, sono disegnati a tratteggio.');
   if (rip || div) note.push('Ripiani e divisori a tratteggio, a distanze uguali.');
+  if (pezzi.some(p => p.cass && p.push)) note.push('Cassetti push (apertura a pressione): senza maniglia.');
   // scala
   const AW = 920, ISOW = 300, AW1 = AW - ISOW - 10, AH = 250, mL = 62, mT = 30, mB = 44, gap = DD ? Math.max(BW * 0.18, 250) : 0;
   const s = Math.min((AW1 - mL - 30) / (BW + gap + DD), (AH - mT - mB) / BH);
@@ -831,9 +833,9 @@ function disegnoArredo(a) {
   vis.col.forEach(c => c.l.forEach(p => {
     const x = X(ox2 + p.x), y = Y(p.y + p.h), w = p.w * s, h = p.h * s;
     rect(x + .8, y + .8, w - 1.6, h - 1.6, 'fill="#eef5ef" stroke="#111" stroke-width="1"');
-    if (p.cass) { line(x + w / 2 - Math.min(w * .15, 30), y + Math.min(10, h * .25), x + w / 2 + Math.min(w * .15, 30), y + Math.min(10, h * .25), 'stroke="#111" stroke-width="2"'); }
+    if (p.cass) { if (!p.push) line(x + w / 2 - Math.min(w * .15, 30), y + Math.min(10, h * .25), x + w / 2 + Math.min(w * .15, 30), y + Math.min(10, h * .25), 'stroke="#111" stroke-width="2"'); }
     else { const sx = nA++ % 2 === 0; const xa = sx ? x + 3 : x + w - 3, xb = sx ? x + w - 3 : x + 3; L.push(`<polyline points="${f1(xb)},${f1(y + 3)} ${f1(xa)},${f1(y + h / 2)} ${f1(xb)},${f1(y + h - 3)}" stroke="#999" stroke-width=".7" stroke-dasharray="4 3" fill="none"/>`); }
-    if (w > 46 && h > 14) txt(x + w / 2, y + h / 2 + 4, p.w + '×' + p.h, 'font-size="9" fill="#333"');
+    if (w > 46 && h > 14) txt(x + w / 2, y + h / 2 + 4, p.w + '×' + p.h + (p.push ? ' push' : ''), 'font-size="9" fill="#333"');
   }));
   // cassetti interni (dietro le ante): tratteggiati sopra il disegno
   const ox = conBox ? Math.max(0, (BW - int.W) / 2) : 0;
@@ -882,7 +884,7 @@ function disegnoArredo(a) {
       const x1 = ox2 + pz.x + 2, x2 = ox2 + pz.x + pz.w - 2, y1 = pz.y + 2, y2 = pz.y + pz.h - 2;
       if (zf) { poly([[x1, y2, zf], [x2, y2, zf], [x2, y2, 0], [x1, y2, 0]], 'fill="#d9e7db" stroke="#111" stroke-width=".4"'); poly([[x2, y1, zf], [x2, y1, 0], [x2, y2, 0], [x2, y2, zf]], 'fill="#c9dccc" stroke="#111" stroke-width=".4"'); }
       poly([[x1, y1, zf], [x2, y1, zf], [x2, y2, zf], [x1, y2, zf]], 'fill="#eef5ef" stroke="#111" stroke-width=".8"');
-      if (pz.cass) { const ym = y2 - Math.min(60, pz.h * .25), xm = (x1 + x2) / 2, hw = Math.min(pz.w * .15, 120); L.push(`<polyline points="${Pt(xm - hw, ym, zf)} ${Pt(xm + hw, ym, zf)}" stroke="#111" stroke-width="1.6" fill="none"/>`); }
+      if (pz.cass && !pz.push) { const ym = y2 - Math.min(60, pz.h * .25), xm = (x1 + x2) / 2, hw = Math.min(pz.w * .15, 120); L.push(`<polyline points="${Pt(xm - hw, ym, zf)} ${Pt(xm + hw, ym, zf)}" stroke="#111" stroke-width="1.6" fill="none"/>`); }
     }));
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${AW} ${HH}" width="${AW}" height="${HH}">${L.join('')}</svg>`;
@@ -961,7 +963,7 @@ function stampaSchede(interna) {
       <div class="nota" style="margin-top:12px">I disegni sono schemi generati automaticamente dalle misure inserite: non sostituiscono il progetto esecutivo.</div></section>`;
   })();
   $('#stampa').innerHTML = `<div class="pt">${quali.map(pagina).join('')}${quali.length > 1 ? fine : ''}</div>`;
-  setPagina('A4 portrait', '10mm');
+  setPagina('A4 portrait', '0');
   window.print();
 }
 
