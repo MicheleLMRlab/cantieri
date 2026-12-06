@@ -56,7 +56,7 @@ tr.click:hover td{background:#f7faf7}
 .edbar .tit{font-size:18px;font-weight:700}
 .edhead{display:grid;grid-template-columns:2fr 2fr 140px 140px 160px;gap:10px;padding:14px;margin-bottom:14px}
 .edhead label,.f label{font-size:12px;color:var(--grigio);display:block;margin-bottom:3px}
-.edbody{display:grid;grid-template-columns:230px minmax(0,1fr) 330px;gap:14px;align-items:start}
+.edbody{display:grid;grid-template-columns:220px minmax(0,1fr) 400px;gap:14px;align-items:start}
 .side{padding:10px;position:sticky;top:70px}
 .side .it{padding:8px 10px;border-radius:8px;cursor:pointer;margin-bottom:4px;border:1px solid transparent}
 .side .it:hover{background:#f3f5f7}
@@ -75,7 +75,9 @@ tr.click:hover td{background:#f7faf7}
 .tb td{padding:4px 4px;border:none}
 .tb th{padding:4px;border:none}
 .hint{font-size:12px;color:var(--grigio)}
-.ris{padding:14px;position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto}
+.ris{padding:14px}
+.ris-col{position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto}
+#antTabs button{padding:3px 8px;font-size:12px}
 .ris table td{padding:4px 0;border:none}
 .ris tr.sub td{border-top:1px solid var(--bordo);font-weight:700;padding-top:6px}
 .ris tr.big td{font-size:16px;font-weight:700;color:var(--verde-sc)}
@@ -395,7 +397,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-19';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-06-21';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -547,10 +549,23 @@ function vistaEditor() {
   <div class="edbody">
     <aside class="card side" id="side"></aside>
     <section class="card form" id="form"></section>
-    <aside class="card ris" id="ris"></aside>
+    <aside class="ris-col">
+      <div class="card" id="antCard" style="padding:10px 12px;margin-bottom:12px">
+        <div class="row" style="gap:6px"><b id="antTit" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Anteprima</b><div class="sp"></div>
+          <button class="mini" id="antBig" title="Ingrandisci a tutto schermo">⤢</button><button class="mini" id="antToggle"></button></div>
+        <div id="antBody">
+          <div class="subtabs" id="antTabs" style="margin:8px 0 4px;gap:4px"></div>
+          <div id="antSvg" style="text-align:center;background:#fbfbf8;border:1px solid #eef0f2;border-radius:8px"></div>
+          <div id="antNote" class="hint" style="margin-top:4px"></div>
+        </div>
+      </div>
+      <div class="card ris" id="ris"></div>
+    </aside>
   </div>
   <div class="totbar" id="totbar"></div>`;
   $('#indietro').onclick = () => vai('preventivi');
+  $('#antToggle').onclick = () => { antVisibile(!antVisibile()); aggiornaAnteprima(); };
+  $('#antBig').onclick = anteprimaGrande;
   $('#salva').onclick = salvaPreventivo;
   $('#stampaBtn').onclick = stampa;
   $('#stTec').onclick = () => stampaSchede(true);
@@ -763,8 +778,37 @@ function aggiorna() {
   }
   renderRis(r, a, res);
   renderTot(res);
+  aggiornaAnteprima();
 }
 
+// ---------- anteprima dal vivo ----------
+function antVisibile(v) { try { if (v !== undefined) localStorage.setItem('arrediAnteprima', v ? '1' : '0'); return localStorage.getItem('arrediAnteprima') !== '0'; } catch (e) { if (v !== undefined) S.antV = v; return S.antV !== false; } }
+const VISTE_ANT = [['c3', '3D'], ['i3', '3D interno'], ['pf', 'Prospetto e fianco']];
+function aggiornaAnteprima() {
+  const box = $('#antSvg'); if (!box) return;
+  const vis = antVisibile(); $('#antBody').style.display = vis ? '' : 'none'; $('#antToggle').textContent = vis ? 'Nascondi' : 'Mostra'; $('#antBig').style.display = vis ? '' : 'none';
+  const a = S.cur && S.cur.arredi[S.sel]; $('#antTit').textContent = 'Anteprima' + (a ? ' · ' + (a.nome || 'arredo') : '');
+  if (!vis || !a) { box.innerHTML = ''; $('#antNote').textContent = ''; return; }
+  let d; try { d = disegnoArredo(a); } catch (e) { box.innerHTML = '<div class="hint" style="padding:30px">Anteprima non disponibile</div>'; return; }
+  const z = d.zone || {}, disp = VISTE_ANT.filter(([k]) => z[k]);
+  let v = S.antView || 'c3'; if (!z[v]) v = disp.length ? disp[0][0] : 'pf';
+  $('#antTabs').innerHTML = disp.map(([k, l]) => `<button type="button" data-antv="${k}" class="${k === v ? 'on' : ''}">${l}</button>`).join('');
+  $('#antTabs').querySelectorAll('[data-antv]').forEach(b => b.onclick = () => { S.antView = b.dataset.antv; aggiornaAnteprima(); });
+  if (!d.svg) { box.innerHTML = '<div class="hint" style="padding:30px 10px">Inserisci tipo di struttura e misure per vedere il disegno.</div>'; }
+  else { const zz = z[v] || [0, 0]; box.innerHTML = d.svg.replace(/<svg [^>]*>/, m => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${zz[0]} 0 ${zz[1]} ${z.h}" style="width:100%;height:auto;max-height:${v === 'pf' ? 300 : 340}px;display:block;margin:auto">`); }
+  $('#antNote').textContent = (d.note || []).filter(x => /^Attenzione/.test(x)).join(' ');
+  $('#antNote').style.color = $('#antNote').textContent ? '#b26a00' : '';
+  if ($('#antOv') && d.svg) $('#antOvBody').innerHTML = d.svg.replace('<svg ', '<svg style="width:100%;height:auto;max-height:calc(100vh - 120px)" ');
+}
+function anteprimaGrande() {
+  let o = $('#antOv'); if (o) o.remove();
+  o = document.createElement('div'); o.id = 'antOv';
+  o.style.cssText = 'position:fixed;inset:0;z-index:90;background:#fff;padding:16px 22px;overflow:auto';
+  o.innerHTML = `<div class="row" style="margin-bottom:8px"><b>Anteprima</b><span class="hint">tutte le viste · chiudi con Esc</span><div class="sp"></div><button class="pri" id="antOvX">Chiudi</button></div><div id="antOvBody"></div>`;
+  document.body.appendChild(o); $('#antOvX').onclick = () => o.remove();
+  aggiornaAnteprima();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#antOv')) $('#antOv').remove(); });
 function renderRis(r, a, res) {
   const el = $('#ris'); if (!r || !a) { el.innerHTML = ''; return; }
   const v = r.voci || {};
@@ -1216,7 +1260,8 @@ function disegnoArredo(a) {
   if (due3D) { vista3D(AW1b + 10, ISOW, false, '3D CHIUSO'); vista3D(AW1b + 10 + ISOW, ISOW, true, '3D INTERNO'); }
   else vista3D(AW1b + 10, ISOW, false, 'VISTA 3D');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${AWt} ${HH}" width="${AWt}" height="${HH}">${L.join('')}</svg>`;
-  return { svg, note, sugg: SUGG };
+  const zone = { pf: [0, AW1b], c3: [AW1b + 10, ISOW], i3: due3D ? [AW1b + 10 + ISOW, ISOW] : null, h: HH };
+  return { svg, note, sugg: SUGG, zone };
 }
 
 // =================== SCHEDE TECNICHE ===================
