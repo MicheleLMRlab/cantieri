@@ -125,7 +125,7 @@ tr.click:hover td{background:#f7faf7}
 </head>
 <body>
 <header id="hdr" style="display:none">
-  <div class="logo">LMRlab <span>· Arredi su misura</span></div>
+  <div class="logo">LMRlab <span>· Arredi su misura</span> <span id="ver" title="Versione dell'app: clicca per ricaricare" style="font-size:12px;font-weight:600;color:var(--grigio);cursor:pointer;border:1px solid var(--bordo);border-radius:20px;padding:1px 8px;margin-left:4px"></span></div>
   <nav id="nav">
     <button data-view="preventivi">Preventivi</button>
     <button data-view="listini">Listini</button>
@@ -136,6 +136,7 @@ tr.click:hover td{background:#f7faf7}
 <main id="app"><div class="muted">Caricamento…</div></main>
 <div id="stampa"></div>
 <div class="toast" id="toast"></div>
+<div id="nuovaVer" style="display:none;position:fixed;top:62px;right:20px;z-index:50;background:#fff;border:2px solid var(--verde);border-radius:10px;padding:12px 16px;box-shadow:0 6px 24px rgba(0,0,0,.15);max-width:320px"><b>È disponibile una nuova versione dell'app arredi.</b><div class="muted" style="font-size:13px;margin:4px 0 10px">Aggiorna per avere le ultime novità. I dati non si perdono.</div><div class="row"><button class="pri" id="nvAgg">Aggiorna adesso</button><button id="nvDopo">Più tardi</button></div></div>
 
 <script>
 // ===== MOTORE DI CALCOLO ARREDI (replica del foglio "CALCOLO PRG.") =====
@@ -394,6 +395,8 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
+const VER = '2026-12-06-7';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
 const ID_ACC = { 1: 'A corpo (€/un)', 2: 'A misura (€/mL o €/m²)', 3: 'Fianco (prof. × alt., materiale struttura)', 4: 'Ripiano (lung. × prof., materiale struttura)' };
@@ -437,7 +440,7 @@ async function avvio() {
 }
 function vistaLogin(msg) {
   $('#hdr').style.display = 'none';
-  $('#app').innerHTML = `<form class="card login" id="flogin"><h2>Arredi su misura</h2><div class="muted">Accesso riservato ai soci LMRlab</div>
+  $('#app').innerHTML = `<form class="card login" id="flogin"><h2>Arredi su misura</h2><div class="muted">Accesso riservato ai soci LMRlab · versione <b>${VLAB}</b></div>
     <label>Email</label><input type="email" id="lemail" required autocomplete="username">
     <label>Password</label><input type="password" id="lpass" required autocomplete="current-password">
     ${msg ? `<div class="err" style="margin-top:12px">${esc(msg)}</div>` : ''}
@@ -1044,6 +1047,27 @@ function vistaParametri() {
     S.P = mergeParametri(P); S.paramDraft = null; toast('Parametri salvati'); vistaParametri();
   };
 }
+
+// ---------- versione e aggiornamenti ----------
+let verAvvisata = false;
+function ricarica() {
+  if (S.dirty && !confirm('Ci sono modifiche non salvate al preventivo. Ricaricare lo stesso?')) return;
+  S.dirty = false; location.replace(location.pathname + '?v=' + Date.now());
+}
+async function cercaVersione() {
+  if (verAvvisata || document.hidden) return;
+  try {
+    const r = await fetch(location.pathname + '?c=' + Date.now(), { cache: 'no-store' });
+    const m = (await r.text()).match(/const VER = '([^']+)'/);
+    if (m && m[1] !== VER) { verAvvisata = true; $('#nuovaVer').style.display = 'block'; }
+  } catch (e) { }
+}
+$('#ver').textContent = VLAB; $('#ver').onclick = ricarica;
+$('#nvAgg').onclick = ricarica;
+$('#nvDopo').onclick = () => { $('#nuovaVer').style.display = 'none'; setTimeout(() => { verAvvisata = false; }, 30 * 60000); };
+['focus', 'online'].forEach(ev => addEventListener(ev, cercaVersione));
+document.addEventListener('visibilitychange', cercaVersione);
+setInterval(cercaVersione, 60000); setTimeout(cercaVersione, 3000);
 
 avvio();
 </script>
