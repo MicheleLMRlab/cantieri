@@ -57,7 +57,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-07-49';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-07-50';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -583,8 +583,9 @@ async function imLeggi(inp){
     const g=(r,k)=>k<0?null:r[k];
     for(let i=1;i<R.length;i++){
       const r=R[i];if(!r||g(r,ix.id)==null||g(r,ix.id)==='')continue;
-      const ore=+g(r,ix.ore)||0,d=dt(g(r,ix.data));if(!d||ore<=0)continue;
+      const ore=+g(r,ix.ore)||0,d=dt(g(r,ix.data));if(!d)continue;
       const mzn=mz[String(g(r,ix.mez))]||'';
+      if(ore<=0&&!(mzn&&!/NO_MEZZO/i.test(mzn)&&((+g(r,ix.km)||0)>1||(+g(r,ix.rb)||0)>0)))continue;
       rows.push({id:String(g(r,ix.id)),p:dip[String(g(r,ix.dip))]||String(g(r,ix.dip)||'?'),d,ore,c:String(g(r,ix.dest)||'').trim(),m:String(g(r,ix.mot)||'').trim(),mz:(!mzn||/NO_MEZZO/i.test(mzn))?'':mzn,km:+g(r,ix.km)||0,rb:+g(r,ix.rb)||0,note:String(g(r,ix.note)||'').trim(),ex:exc.reduce((s2,k)=>s2+(+g(r,k)||0),0)});
     }
     }
