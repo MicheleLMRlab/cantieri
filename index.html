@@ -57,7 +57,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-07-37';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-07-38';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -186,7 +186,7 @@ const newL=c=>{const n=$('#ln'+c).value.trim();return n&&run(sb.from('lavorazion
 const clC=(id,cur)=>{const n=prompt('Cliente:',cur);return n!==null&&run(sb.from('cantieri').update({cliente:n.trim()||null}).eq('id',id))};
 const stato=(c,s)=>run(sb.from('cantieri').update({stato:s}).eq('id',c));
 
-function persV0(){return `<div class="card"><div class="it" style="border:0;padding:0"><span>Tariffa figurativa dei soci: <b>${FIG>0?fm(FIG)+' €/h':'non impostata'}</b></span><button class="sec sm" onclick="figSet()">Cambia</button></div><div class="mu">Serve solo per analisi: nella scheda cantiere calcola il «costo pieno» con le ore dei soci. Non cambia le tariffe vere né i riepiloghi.</div></div><div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${p.ruolo=='amministrazione'?'selected':''}>Amministrazione</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria oggi: <b>${tarTxt(p.id)}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div>${tarSto(p.id)}<button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')+'<h2 style="margin:18px 0 8px">Mezzi e punti di partenza</h2>'+trSetup()}
+function persV0(){return `<div class="card"><div class="it" style="border:0;padding:0"><span>Tariffa figurativa dei soci: <b>${FIG>0?fm(FIG)+' €/h':'non impostata'}</b></span><button class="sec sm" onclick="figSet()">Cambia</button></div><div class="mu">Serve solo per analisi: nella scheda cantiere calcola il «costo pieno» con le ore dei soci. Non cambia le tariffe vere né i riepiloghi.</div></div><div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${p.ruolo=='amministrazione'?'selected':''}>Amministrazione</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria oggi: <b>${tarTxt(p.id)}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div>${tarSto(p.id)}<button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')+'<h2 style="margin:18px 0 8px">Mezzi e punti di partenza</h2>'+trSetup()+impV()}
 const PL=()=>P.filter(p=>p.attivo&&p.ruolo!='amministrazione');
 const upd=(id,o)=>run(sb.from('profiles').update(o).eq('id',id));
 const ren=id=>{const n=prompt('Nome:',nm(id));return n&&upd(id,{nome:n})};
@@ -342,6 +342,128 @@ async function atDel(id){
   if(!await conferma('Eliminare questa fattura in attesa?'))return;
   const {error}=await sb.from('fatture_attese').delete().eq('id',id);if(error)return alert('Errore: '+error.message);
   if(S.attId==id)S.attId=null;R=null;loadAT();
+}
+/* ===== IMPORTA DAL VECCHIO REGISTRO (ore e trasferte da Excel) ===== */
+let IM=null;
+const imNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+function imLev(a,b){const m=a.length,n=b.length,d=[];for(let i=0;i<=m;i++)d[i]=[i];for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return d[m][n]}
+function imBest(name,list,key){
+  const a=imNorm(name),ta=a.split(' ').filter(w=>w.length>2);let best=null,bs=0;
+  list.forEach(x=>{const b=imNorm(key(x)),tb=b.split(' ').filter(w=>w.length>2);let sc=0;
+    if(a&&a==b)sc=100;else{ta.forEach(w=>{if(tb.some(v=>v==w||(w.length>=4&&imLev(v,w)<=1)))sc+=10});if(!sc&&a&&b&&imLev(a,b)<=2)sc=5}
+    if(sc>bs){bs=sc;best=x}});
+  return bs>=5?best.id:'';
+}
+const imTarga=t=>(String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'').match(/[A-Z]{2}\d{3}[A-Z]{2}/)||[''])[0];
+async function imXlsx(file){
+  await loadZip();const z=await JSZip.loadAsync(file);
+  const rd=async n=>{const f=z.file(n);return f?await f.async('string'):''},px=t=>new DOMParser().parseFromString(t,'text/xml');
+  const ss=[],sx=await rd('xl/sharedStrings.xml');
+  if(sx)[...px(sx).getElementsByTagName('si')].forEach(si=>ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join('')));
+  const wb=px(await rd('xl/workbook.xml')),rel=px(await rd('xl/_rels/workbook.xml.rels')),tg={};
+  [...rel.getElementsByTagName('Relationship')].forEach(r=>{tg[r.getAttribute('Id')]=r.getAttribute('Target')});
+  const out={};
+  for(const sh of [...wb.getElementsByTagName('sheet')]){
+    const rid=sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sh.getAttribute('r:id');
+    const t=String(tg[rid]||'').replace(/^\/?(xl\/)?/,'xl/'),x=await rd(t);if(!x)continue;
+    const rows=[];
+    [...px(x).getElementsByTagName('row')].forEach(r=>{const a=[];
+      [...r.getElementsByTagName('c')].forEach(c=>{
+        const ref=c.getAttribute('r')||'',col=ref.replace(/\d+/g,'').split('').reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0)-1,ty=c.getAttribute('t'),v=c.getElementsByTagName('v')[0],is=c.getElementsByTagName('is')[0];
+        let val=null;
+        if(ty=='s'&&v)val=ss[+v.textContent];
+        else if(ty=='inlineStr'&&is)val=[...is.getElementsByTagName('t')].map(q=>q.textContent).join('');
+        else if(v&&v.textContent!=='')val=(ty=='str'||ty=='e'||ty=='b')?v.textContent:+v.textContent;
+        if(col>=0)a[col]=val});
+      rows[+r.getAttribute('r')-1]=a});
+    out[sh.getAttribute('name')]=rows;
+  }
+  return out;
+}
+async function imLeggi(inp){
+  const f=inp.files[0];if(!f)return;
+  IM={msg:'Leggo il file…'};render();
+  try{
+    const W=await imXlsx(f),R=W.REGISTRO;
+    if(!R)throw new Error('non trovo il foglio REGISTRO: è il file del vecchio registro?');
+    const h=(R[0]||[]).map(x=>imNorm(x)),fx=fn=>h.findIndex(fn);
+    const ix={id:fx(x=>x=='id'),dip:fx(x=>x=='dipendente'),data:fx(x=>x.startsWith('data in')),ore:fx(x=>x.startsWith('tot ore')),dest:fx(x=>x=='destinazione'),mot:fx(x=>x=='motivo'),mez:fx(x=>x=='mezzo'),km:fx(x=>x=='km'),rb:fx(x=>/^ri\w*bor\w* km$/.test(x)),note:fx(x=>x=='note')};
+    const exc=['costo carburante','costo bill','provvigione','costo hotel','costo pasti'].map(n=>fx(x=>x.startsWith(n)));
+    ['id','dip','data','ore','dest'].forEach(k=>{if(ix[k]<0)throw new Error('manca la colonna «'+k+'» nel foglio REGISTRO')});
+    const dip={},mz={};
+    (W.INPOSTAZIONI||[]).slice(1).forEach(r=>{if(r&&r[0]!=null&&r[1]!=null)dip[String(r[1])]=String(r[0]).trim()});
+    (W.MEZZI||[]).slice(1).forEach(r=>{if(r&&r[0]!=null)mz[String(r[0])]=String(r[1]||'').trim()});
+    const dt=v=>{if(v==null||v==='')return '';if(typeof v=='number')return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);const a=String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);if(a)return a[0];const b=String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return b?b[3]+'-'+b[2].padStart(2,'0')+'-'+b[1].padStart(2,'0'):''};
+    const g=(r,k)=>k<0?null:r[k];
+    const rows=[];
+    for(let i=1;i<R.length;i++){
+      const r=R[i];if(!r||g(r,ix.id)==null||g(r,ix.id)==='')continue;
+      const ore=+g(r,ix.ore)||0,d=dt(g(r,ix.data));if(!d||ore<=0)continue;
+      const mzn=mz[String(g(r,ix.mez))]||'';
+      rows.push({id:String(g(r,ix.id)),p:dip[String(g(r,ix.dip))]||String(g(r,ix.dip)||'?'),d,ore,c:String(g(r,ix.dest)||'').trim(),m:String(g(r,ix.mot)||'').trim(),mz:(!mzn||/NO_MEZZO/i.test(mzn))?'':mzn,km:+g(r,ix.km)||0,rb:+g(r,ix.rb)||0,note:String(g(r,ix.note)||'').trim(),ex:exc.reduce((s2,k)=>s2+(+g(r,k)||0),0)});
+    }
+    if(!rows.length)throw new Error('nel foglio REGISTRO non ci sono righe con data e ore');
+    const un=k=>[...new Set(rows.map(r=>r[k]).filter(Boolean))];
+    const pn=un('p'),cn2=un('c'),mn=un('mz');
+    const pm={},cm={},mm={};
+    pn.forEach(n=>{pm[n]=imBest(n,PL(),p=>p.nome)});
+    cn2.forEach(n=>{cm[n]=imBest(n,C,c=>c.nome)});
+    mn.forEach(n=>{const t=imTarga(n);const x=M.find(m=>t&&(imTarga(m.targa)==t||imTarga(m.nome)==t));mm[n]=x?x.id:''});
+    const ds=rows.map(r=>r.d).sort(),from=ds[0],to=ds[ds.length-1];
+    const [eo,et]=await Promise.all([sb.from('ore').select('persona_id,cantiere_id,data,ore').gte('data',from).lte('data',to).limit(10000),sb.from('trasferte').select('persona_id,cantiere_id,data,km,mezzo_id').gte('data',from).lte('data',to).limit(10000)]);
+    const rol=PL().find(p=>/roland/i.test(p.nome));
+    IM={rows,pn,cn:cn2,mn,pm,cm,mm,kmTo:rol?rol.id:'chi',from,to,fmin:from,fmax:to,ex:{ore:eo.data||[],tr:et.data||[]},file:f.name};
+  }catch(e){IM={msg:'Non riesco a leggere il file: '+e.message}}
+  render();
+}
+function imRows(){
+  const q=IM;
+  return q.rows.map(r=>{
+    const pid=q.pm[r.p]||'',cid=q.cm[r.c]||'',mid=r.mz?(q.mm[r.mz]||''):'';
+    const trip=!!r.mz&&(r.km>1||r.rb>0),tp=(q.kmTo&&q.kmTo!='chi')?q.kmTo:pid,fuori=r.d<q.from||r.d>q.to;
+    let os='ok';
+    if(fuori)os='fuori';else if(!pid||!cid)os='manca';else if(q.ex.ore.some(x=>x.persona_id==pid&&x.cantiere_id==cid&&x.data==r.d&&+x.ore==r.ore))os='dup';
+    let ts='no';
+    if(trip){if(fuori)ts='fuori';else if(!cid||!mid||!tp)ts='manca';else if(q.ex.tr.some(x=>x.data==r.d&&x.cantiere_id==cid&&+x.km==r.km&&x.mezzo_id==mid))ts='dup';else ts='ok'}
+    return {...r,pid,cid,mid,tp,os,ts};
+  });
+}
+function impV(){
+  const head=`<details class="card" ${IM?'open':''}><summary><b>Importa dal vecchio registro (ore e trasferte, file Excel)</b></summary>`;
+  if(!IM||!IM.rows)return head+`<label>File del vecchio registro (.xlsx)</label><input type="file" accept=".xlsx" onchange="imLeggi(this)"><p class="mu">${esc(IM&&IM.msg||'Scegli il file Excel esportato dal vecchio programma (con i fogli REGISTRO, INPOSTAZIONI, MEZZI, CANTIERI). Non scrive niente finché non premi Importa, e non crea né persone né cantieri né furgoni: li abbini a quelli già presenti nell\'app.')}</p></details>`;
+  const L=imRows(),f2=n=>fm(n);
+  const oO=L.filter(r=>r.os=='ok'),oT=L.filter(r=>r.ts=='ok');
+  const sel=(list,cur,js,none)=>`<select onchange="${js}"><option value="">${none}</option>${list.map(x=>opt(x.id,x.nome,cur)).join('')}</select>`;
+  const prs=IM.pn.map((n,i)=>`<div class="it"><span><b>${esc(n)}</b> <span class="mu">${L.filter(r=>r.p==n).length} righe</span></span>${sel(PL(),IM.pm[n],`IM.pm[IM.pn[${i}]]=this.value;render()`,'— scegli la persona —')}</div>`).join('');
+  const cts=IM.cn.map((n,i)=>`<div class="it"><span><b>${esc(n)}</b> <span class="mu">${L.filter(r=>r.c==n).length} righe</span></span>${sel(C,IM.cm[n],`IM.cm[IM.cn[${i}]]=this.value;render()`,'— scegli il cantiere —')}</div>`).join('');
+  const mzs=IM.mn.map((n,i)=>`<div class="it"><span><b>${esc(n)}</b> <span class="mu">${L.filter(r=>r.mz==n).length} righe</span></span>${sel(M.map(m=>({id:m.id,nome:m.nome+(m.targa?' · '+m.targa:'')})),IM.mm[n],`IM.mm[IM.mn[${i}]]=this.value;render()`,'— scegli il furgone —')}</div>`).join('');
+  const pers=[...new Set(oO.map(r=>r.pid))].filter(id=>!T.some(x=>x.persona_id==id&&x.valido_dal<=IM.fmax));
+  const ver=L.filter(r=>(r.os=='ok'||r.ts=='ok')&&(r.note||r.ex>0));
+  const st={ok:'<span style="color:var(--ac)">da importare</span>',dup:'<span class="mu">già presente</span>',manca:'<b class="er">da abbinare</b>',fuori:'<span class="mu">fuori periodo</span>',no:''};
+  return head+`<div class="mu">File: ${esc(IM.file||'')} · ${IM.rows.length} righe lette. Abbina i nomi del vecchio registro a quelli dell'app: non creo niente di nuovo.</div>
+  <h2 style="margin-top:12px">Persone</h2>${prs}<h2 style="margin-top:12px">Cantieri</h2>${cts}${IM.mn.length?`<h2 style="margin-top:12px">Furgoni</h2>${mzs}`:''}
+  <label>Rimborso km: a chi lo assegno?</label><select onchange="IM.kmTo=this.value;render()"><option value="chi" ${IM.kmTo=='chi'?'selected':''}>A chi ha guidato (come scritto nel registro)</option>${PL().map(p=>opt(p.id,'Tutti a '+p.nome,IM.kmTo)).join('')}</select>
+  <div class="row" style="margin-top:6px"><div><label>Dal</label><input type="date" value="${IM.from}" min="${IM.fmin}" max="${IM.fmax}" onchange="IM.from=this.value||IM.fmin;render()"></div><div><label>Al</label><input type="date" value="${IM.to}" min="${IM.fmin}" max="${IM.fmax}" onchange="IM.to=this.value||IM.fmax;render()"></div></div>
+  <div class="card" style="margin:12px 0 8px;border-color:var(--ac)"><b>Da importare: ${oO.length} registrazioni di ore (${fm(oO.reduce((s2,r)=>s2+r.ore,0))} ore) e ${oT.length} viaggi (${fm(oT.reduce((s2,r)=>s2+r.km,0))} km, ${fm(oT.reduce((s2,r)=>s2+(r.rb||0),0))} €)</b>
+  <div class="mu">Già presenti nell'app, saltate: ${L.filter(r=>r.os=='dup').length} · da abbinare: ${L.filter(r=>r.os=='manca').length} · fuori dal periodo: ${L.filter(r=>r.os=='fuori').length}</div></div>
+  ${pers.length?`<div class="mu">Senza tariffa oraria (le loro ore costano 0 finché non la imposti): ${pers.map(id=>esc(nm(id))).join(', ')}. I costi si ricalcolano da soli quando la metti.</div>`:''}
+  ${ver.length?`<div class="card" style="margin:8px 0"><b>Da verificare a mano</b><div class="mu">Righe con note o costi extra: l'importazione carica solo ore e km. Se sono costi veri (camion, spese), registrali come fattura o rimborso.</div>${ver.map(r=>`<div class="it"><span>${dm(r.d)} · ${esc(r.p)} · ${esc(r.c)}</span><span class="mu">${esc(r.note)}${r.ex>0?' · costi extra '+fm(r.ex)+' €':''}</span></div>`).join('')}</div>`:''}
+  <details style="margin:8px 0"><summary class="mu" style="cursor:pointer">Elenco delle righe (${L.length})</summary><div style="overflow-x:auto"><table><tr><th>Data</th><th>Persona</th><th>Cantiere</th><th style="text-align:right">Ore</th><th>Ore</th><th>Viaggio</th></tr>${L.map(r=>`<tr><td>${dm(r.d)}</td><td>${esc(r.p)}</td><td>${esc(r.c)}</td><td style="text-align:right">${r.ore}</td><td>${st[r.os]}</td><td>${r.ts=='no'?'':r.km+' km · '+st[r.ts]}</td></tr>`).join('')}</table></div></details>
+  <div class="row"><button onclick="imGo()" ${oO.length||oT.length?'':'disabled'}>Importa ${oO.length} ore e ${oT.length} viaggi</button><button class="sec" onclick="IM=null;render()">Annulla</button></div></details>`;
+}
+async function imGo(){
+  const L=imRows(),O=L.filter(r=>r.os=='ok'),T2=L.filter(r=>r.ts=='ok');
+  if(!O.length&&!T2.length)return;
+  const nm2=L.filter(r=>r.os=='manca').length;
+  if(!confirm('Importo '+O.length+' registrazioni di ore e '+T2.length+' viaggi.'+(nm2?'\n\nAttenzione: '+nm2+' righe non abbinate verranno saltate.':'')))return;
+  let no=0,nt=0;
+  try{
+    const ro=O.map(r=>({persona_id:r.pid,cantiere_id:r.cid,data:r.d,ore:r.ore,note:(r.m+(r.note?' · '+r.note:'')).trim()||null,inserito_da:me.id}));
+    for(let i=0;i<ro.length;i+=100){const {error}=await sb.from('ore').insert(ro.slice(i,i+100));if(error)throw new Error(error.message);no+=Math.min(100,ro.length-i)}
+    const rt=T2.map(r=>{const mz=M.find(m=>m.id==r.mid)||{};return {data:r.d,persona_id:r.tp,mezzo_id:r.mid,cantiere_id:r.cid,km:r.km,autostrada:0,altre_spese:0,importo:r.rb>0?r.rb:+(r.km*(+mz.costo_km||0)).toFixed(2),destinazione:cn(r.cid),andata_ritorno:false,note:r.m||null,inserita_da:me.id}});
+    for(let i=0;i<rt.length;i+=100){const {error}=await sb.from('trasferte').insert(rt.slice(i,i+100));if(error)throw new Error(error.message);nt+=Math.min(100,rt.length-i)}
+  }catch(e){alert('Importazione interrotta: '+e.message+'\n\nGià inserite: '+no+' ore e '+nt+' viaggi. Se rilanci l\'importazione, le righe già presenti vengono riconosciute e saltate.');IM=null;R=null;return render()}
+  IM=null;R=null;await loadH();say('Importate '+no+' registrazioni di ore e '+nt+' viaggi ✓');
 }
 async function arch(id,v){const {error}=await sb.from('fatture').update({archiviata:v}).eq('id',id);if(error)return alert('Errore: '+error.message+' (hai eseguito la riga SQL per «archiviata» su Supabase?)');loadF()}
 async function archP(){
