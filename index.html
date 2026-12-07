@@ -57,7 +57,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-07-42';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-07-43';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -125,7 +125,7 @@ function tabsV(soc){
     if(soc){l.push(b(tab=='cantieri','Cantieri',"tab='cantieri'"));l.push(b(tab=='persone','Persone',"tab='persone'"))}
     return l.length>1?`<div class="tabs">${l.join('')}</div>`:'';
   }
-  return soc?`<div class="tabs">${['ore','cantieri','persone','fatture','scadenze','pagamenti','preventivi','riepilogo'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t=='scadenze'?'Scadenziario':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:'';
+  return soc?`<div class="tabs">${['ore','cantieri','persone','fatture','scadenze','pagamenti','preventivi','riepilogo','report'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t=='scadenze'?'Scadenziario':t=='report'?'Report Roland':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:'';
 }
 function render(){
   if(!me){app.innerHTML=loginV();return}
@@ -139,7 +139,7 @@ function render(){
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
   ${tabsV(soc)}
-  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='preventivi'?pvV():riepV()}${vistaF()}`;
+  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='preventivi'?pvV():tab=='report'?rrV():riepV()}${vistaF()}`;
 }
 
 function oreV(soc){
@@ -403,6 +403,86 @@ async function rcDel(id){
   const {error}=await sb.from('pagamenti_persone').delete().eq('id',id);
   if(error)return alert('Errore: '+error.message);
   rcLoad();
+}
+/* ===== REPORT ROLAND (costi fissi + trasferte - fatture ricevute) ===== */
+const MESI12=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+let RR={anno:new Date().getFullYear()};
+async function rrLoad(){
+  RR.err='';RR.busy=1;render();
+  try{
+    const st=await sb.from('impostazioni').select('*').in('chiave',['report_persona','report_fornitore']);
+    (st.data||[]).forEach(x=>{if(x.chiave=='report_persona')RR.pers=x.valore;if(x.chiave=='report_fornitore')RR.forn=x.valore});
+    if(!RR.pers){const r=PL().find(p=>/roland/i.test(p.nome));RR.pers=r?r.id:''}
+    const [v,t,f,fo]=await Promise.all([
+      sb.from('report_voci').select('*').order('dal'),
+      RR.pers?sb.from('trasferte').select('data,importo,km').eq('persona_id',RR.pers).limit(20000):Promise.resolve({data:[]}),
+      RR.forn?sb.from('fatture').select('id,data,numero,imponibile,pagata,fornitore').eq('tipo','acquisto').eq('fornitore',RR.forn).limit(5000):Promise.resolve({data:[]}),
+      sb.from('fatture').select('fornitore').eq('tipo','acquisto').limit(5000)]);
+    if(v.error)throw new Error(/relation|schema|does not exist/i.test(v.error.message)?'Manca la tabella delle voci: esegui prima lo script SQL «tappa20».':v.error.message);
+    if(t.error)throw new Error(t.error.message);if(f.error)throw new Error(f.error.message);
+    RR.voci=v.data||[];RR.tr=t.data||[];RR.fa=(f.data||[]).sort((a,b)=>a.data.localeCompare(b.data));
+    RR.forns=[...new Set((fo.data||[]).map(x=>x.fornitore).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    RR.rows=1;
+  }catch(e){RR.err=e.message}
+  RR.busy=0;render();
+}
+function rrCalc(){
+  const y=RR.anno,cur=today().slice(0,7),out=[];let prog=0;
+  for(let m=1;m<=12;m++){
+    const ym=y+'-'+String(m).padStart(2,'0');
+    const voci=RR.voci.filter(v=>v.dal<=ym&&(!v.al||ym<=v.al)),fisso=voci.reduce((s2,v)=>s2+(+v.importo),0);
+    const km=RR.tr.filter(x=>x.data.slice(0,7)==ym).reduce((s2,x)=>s2+(+x.importo||0),0);
+    const fa=RR.fa.filter(x=>x.data.slice(0,7)==ym).reduce((s2,x)=>s2+(+x.imponibile||0),0);
+    const tot=fisso+km,diff=tot-fa;prog+=diff;
+    out.push({m,ym,fisso,km,tot,fa,diff,prog,stato:ym<=cur?'MATURATO':'DA MATURARE'});
+  }
+  const mat=out.filter(r=>r.stato=='MATURATO'),S2=(a,k)=>a.reduce((s2,r)=>s2+r[k],0);
+  return {rows:out,cm:S2(mat,'tot'),fm:S2(mat,'fa'),ca:S2(out,'tot'),fa:S2(out,'fa')};
+}
+function rrV(){
+  if(!RR.rows&&!RR.busy&&!RR.err)setTimeout(rrLoad,0);
+  if(!RR.rows)return `<div class="card"><h2>Report Roland</h2>${RR.err?`<p class="er">${esc(RR.err)}</p><button onclick="RR.err='';rrLoad()">Riprova</button>`:'<p class="mu">Carico…</p>'}</div>`;
+  const C2=rrCalc(),y=RR.anno,ye=new Date().getFullYear();
+  const sel=(list,cur,js,none)=>`<select onchange="${js}"><option value="">${none}</option>${list.map(x=>opt(x.id,x.nome,cur)).join('')}</select>`;
+  const kp=(l,v,c)=>`<div class="card" style="flex:1;min-width:150px;margin:4px"><div class="mu">${l}</div><b style="font-size:18px" class="${c||''}">${fm(v)} €</b></div>`;
+  const nota=!RR.forn?'<p class="er">Scegli qui sotto il fornitore con cui sono registrate le fatture di Roland, altrimenti le fatture emesse restano a 0.</p>':'';
+  return `<div class="card"><div class="row" style="align-items:end"><div><h2 style="margin:0">Report Roland</h2><div class="mu">Costi del mese (voci fisse + trasferte) meno le fatture ricevute da lui.</div></div><div style="flex:none"><label>Anno</label><select onchange="RR.anno=+this.value;render()">${[ye-2,ye-1,ye,ye+1].map(a=>`<option ${a==y?'selected':''}>${a}</option>`).join('')}</select></div><button class="sm" style="flex:none;width:auto" onclick="rrStampa()">Salva PDF</button></div>${RR.err?`<p class="er">${esc(RR.err)}</p>`:''}${nota}</div>
+  <div class="row" style="flex-wrap:wrap;margin:0">${kp('Costi maturati a oggi',C2.cm)}${kp('Fatture a oggi',C2.fm)}${kp('Residuo da pagare a oggi',C2.cm-C2.fm,C2.cm-C2.fm>0.005?'er':'')}${kp('Totale previsto anno',C2.ca)}${kp('Fatture totali',C2.fa)}${kp('Residuo previsto anno',C2.ca-C2.fa)}</div>
+  <div class="card"><div style="overflow-x:auto"><table><tr><th>Mese</th><th style="text-align:right">Voci fisse €</th><th style="text-align:right">Trasferte €</th><th style="text-align:right">Totale costo €</th><th style="text-align:right">Fatture emesse €</th><th style="text-align:right">Residuo mese €</th><th style="text-align:right">Residuo progressivo €</th><th>Stato</th></tr>${C2.rows.map(r=>`<tr style="${r.stato=='MATURATO'?'':'opacity:.6'}"><td>${MESI12[r.m-1]}</td><td style="text-align:right">${fm(r.fisso)}</td><td style="text-align:right">${fm(r.km)}</td><td style="text-align:right">${fm(r.tot)}</td><td style="text-align:right">${fm(r.fa)}</td><td style="text-align:right">${fm(r.diff)}</td><td style="text-align:right"><b>${fm(r.prog)}</b></td><td class="mu">${r.stato}</td></tr>`).join('')}<tr><td><b>Totale anno</b></td><td style="text-align:right"><b>${fm(C2.rows.reduce((s2,r)=>s2+r.fisso,0))}</b></td><td style="text-align:right"><b>${fm(C2.rows.reduce((s2,r)=>s2+r.km,0))}</b></td><td style="text-align:right"><b>${fm(C2.ca)}</b></td><td style="text-align:right"><b>${fm(C2.fa)}</b></td><td style="text-align:right"><b>${fm(C2.ca-C2.fa)}</b></td><td></td><td></td></tr></table></div></div>
+  <div class="card"><h2>Voci a costo fisso e costi extra</h2><div class="mu">Ogni voce vale ogni mese da «dal» a «al» (lascia «al» vuoto se continua). Per un costo di un solo mese metti lo stesso mese in «dal» e «al». Per i mesi senza trasferte caricate puoi mettere qui il totale dei km.</div>
+  ${RR.voci.map(v=>`<div class="it"><span><b>${esc(v.descrizione)}</b> <span class="mu">dal ${v.dal.slice(5)}/${v.dal.slice(0,4)}${v.al?' al '+v.al.slice(5)+'/'+v.al.slice(0,4):' (in corso)'}</span></span><span>${fm(v.importo)} € <button class="sec sm" style="margin:0 0 0 6px" onclick="rrDel('${v.id}')">Elimina</button></span></div>`).join('')||'<p class="mu">Nessuna voce.</p>'}
+  <div class="row" style="margin-top:8px;align-items:end;flex-wrap:wrap"><div><label>Descrizione</label><input id="rrd" placeholder="es. Costo fisso mensile"></div><div style="flex:none;width:110px"><label>Importo €</label><input id="rri" inputmode="decimal"></div><div style="flex:none"><label>Dal</label><input id="rrm1" type="month" value="${y}-01"></div><div style="flex:none"><label>Al (facolt.)</label><input id="rrm2" type="month"></div><button class="sm" style="flex:none;width:auto" onclick="rrAdd()">Aggiungi</button></div></div>
+  <div class="card"><h2>Fatture ricevute da Roland (${y})</h2>${RR.fa.filter(x=>x.data.slice(0,4)==y).map(x=>`<div class="it"><span>${dm(x.data)} · n. ${esc(x.numero||'')}</span><span>${fm(x.imponibile)} € <span class="mu">${x.pagata?'pagata':'da pagare'}</span></span></div>`).join('')||'<p class="mu">Nessuna fattura in questo anno.</p>'}<div class="mu">Sono le fatture ricevute dell'app con il fornitore scelto qui sotto, contate per mese di data fattura e al netto dell'IVA.</div></div>
+  <details class="card" ${RR.forn&&RR.pers?'':'open'}><summary><b>Impostazioni del report</b></summary><label>Persona di cui prendo le trasferte</label>${sel(PL(),RR.pers,"rrSet('report_persona',this.value)",'— scegli —')}<label>Fornitore con cui sono registrate le sue fatture</label><select onchange="rrSet('report_fornitore',this.value)"><option value="">— scegli —</option>${RR.forns.map(n=>opt(n,n,RR.forn)).join('')}</select></details>`;
+}
+async function rrSet(k,v){
+  const {error}=await sb.from('impostazioni').upsert({chiave:k,valore:v},{onConflict:'chiave'});
+  if(error)return alert('Errore: '+error.message);
+  if(k=='report_persona')RR.pers=v;else RR.forn=v;RR.rows=0;rrLoad();
+}
+async function rrAdd(){
+  const d=($('#rrd').value||'').trim(),i=parseFloat(($('#rri').value||'').replace(',','.')),m1=$('#rrm1').value,m2=$('#rrm2').value||null;
+  if(!d||!(i>=0)||!m1)return alert('Scrivi descrizione, importo e il mese di inizio.');
+  if(m2&&m2<m1)return alert('Il mese finale è prima di quello iniziale.');
+  const {error}=await sb.from('report_voci').insert({persona_id:RR.pers||null,descrizione:d,importo:i,dal:m1,al:m2,inserito_da:me.id});
+  if(error)return alert('Errore: '+error.message);
+  rrLoad();
+}
+async function rrDel(id){
+  if(!await conferma('Elimino questa voce?'))return;
+  const {error}=await sb.from('report_voci').delete().eq('id',id);
+  if(error)return alert('Errore: '+error.message);
+  rrLoad();
+}
+function rrStampa(){
+  const C2=rrCalc(),y=RR.anno,o2=document.createElement('div');
+  o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
+  const tb=(h,rows)=>`<div style="overflow-x:auto"><table><tr>${h.map((x,i)=>`<th${i&&i<7?' style="text-align:right"':''}>${x}</th>`).join('')}</tr>${rows}</table></div>`;
+  o2.innerHTML=`<div style="max-width:900px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="const t0=document.title;document.title='Report Roland ${y}';window.print();setTimeout(()=>{document.title=t0},1500)">Salva PDF</button></div>
+  <div class="card"><h2>Riepilogo Roland ${y}</h2><div class="mu">Stampato il ${dm(today())}</div>${tb(['Costi maturati a oggi','Fatture a oggi','Residuo da pagare a oggi'],'<tr><td>'+fm(C2.cm)+' €</td><td>'+fm(C2.fm)+' €</td><td><b>'+fm(C2.cm-C2.fm)+' €</b></td></tr>')}${tb(['Totale previsto anno','Fatture totali','Residuo previsto anno'],'<tr><td>'+fm(C2.ca)+' €</td><td>'+fm(C2.fa)+' €</td><td><b>'+fm(C2.ca-C2.fa)+' €</b></td></tr>')}</div>
+  <div class="card">${tb(['Mese','Totale costo €','Fatture emesse €','Residuo mese €','Residuo progressivo €','Stato'],C2.rows.map(r=>'<tr><td>'+MESI12[r.m-1]+'</td><td style="text-align:right">'+fm(r.tot)+'</td><td style="text-align:right">'+fm(r.fa)+'</td><td style="text-align:right">'+fm(r.diff)+'</td><td style="text-align:right">'+fm(r.prog)+'</td><td>'+r.stato+'</td></tr>').join('')+'<tr><td><b>Totale anno</b></td><td style="text-align:right"><b>'+fm(C2.ca)+'</b></td><td style="text-align:right"><b>'+fm(C2.fa)+'</b></td><td style="text-align:right"><b>'+fm(C2.ca-C2.fa)+'</b></td><td></td><td></td></tr>')}</div>
+  <div class="card"><h2>Voci di costo</h2>${RR.voci.map(v=>'<div class="it"><span>'+esc(v.descrizione)+' <span class="mu">dal '+v.dal.slice(5)+'/'+v.dal.slice(0,4)+(v.al?' al '+v.al.slice(5)+'/'+v.al.slice(0,4):' (in corso)')+'</span></span><span>'+fm(v.importo)+' €/mese</span></div>').join('')||'<p class="mu">Nessuna voce.</p>'}</div></div>`;
+  const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);
 }
 /* ===== IMPORTA DAL VECCHIO REGISTRO (ore e trasferte da Excel) ===== */
 let IM=null;
