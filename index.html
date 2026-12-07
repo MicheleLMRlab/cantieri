@@ -57,7 +57,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-07-48';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-07-49';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -527,23 +527,24 @@ function imBest(name,list,key){
 }
 const imTarga=t=>(String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'').match(/[A-Z]{2}\d{3}[A-Z]{2}/)||[''])[0];
 async function imXlsx(file){
+  const T0=(el,n)=>[...el.getElementsByTagNameNS('*',n)];
   await loadZip();const z=await JSZip.loadAsync(file);
   const rd=async n=>{const f=z.file(n);return f?await f.async('string'):''},px=t=>new DOMParser().parseFromString(t,'text/xml');
   const ss=[],sx=await rd('xl/sharedStrings.xml');
-  if(sx)[...px(sx).getElementsByTagName('si')].forEach(si=>ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join('')));
+  if(sx)[...T0(px(sx),'si')].forEach(si=>ss.push([...T0(si,'t')].map(t=>t.textContent).join('')));
   const wb=px(await rd('xl/workbook.xml')),rel=px(await rd('xl/_rels/workbook.xml.rels')),tg={};
-  [...rel.getElementsByTagName('Relationship')].forEach(r=>{tg[r.getAttribute('Id')]=r.getAttribute('Target')});
+  [...T0(rel,'Relationship')].forEach(r=>{tg[r.getAttribute('Id')]=r.getAttribute('Target')});
   const out={};
-  for(const sh of [...wb.getElementsByTagName('sheet')]){
+  for(const sh of [...T0(wb,'sheet')]){
     const rid=sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sh.getAttribute('r:id');
     const t=String(tg[rid]||'').replace(/^\/?(xl\/)?/,'xl/'),x=await rd(t);if(!x)continue;
     const rows=[];
-    [...px(x).getElementsByTagName('row')].forEach(r=>{const a=[];
-      [...r.getElementsByTagName('c')].forEach(c=>{
-        const ref=c.getAttribute('r')||'',col=ref.replace(/\d+/g,'').split('').reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0)-1,ty=c.getAttribute('t'),v=c.getElementsByTagName('v')[0],is=c.getElementsByTagName('is')[0];
+    [...T0(px(x),'row')].forEach(r=>{const a=[];
+      [...T0(r,'c')].forEach(c=>{
+        const ref=c.getAttribute('r')||'',col=ref.replace(/\d+/g,'').split('').reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0)-1,ty=c.getAttribute('t'),v=T0(c,'v')[0],is=T0(c,'is')[0];
         let val=null;
         if(ty=='s'&&v)val=ss[+v.textContent];
-        else if(ty=='inlineStr'&&is)val=[...is.getElementsByTagName('t')].map(q=>q.textContent).join('');
+        else if(ty=='inlineStr'&&is)val=[...T0(is,'t')].map(q=>q.textContent).join('');
         else if(v&&v.textContent!=='')val=(ty=='str'||ty=='e'||ty=='b')?v.textContent:+v.textContent;
         if(col>=0)a[col]=val});
       rows[+r.getAttribute('r')-1]=a});
@@ -555,8 +556,23 @@ async function imLeggi(inp){
   const f=inp.files[0];if(!f)return;
   IM={msg:'Leggo il file…'};render();
   try{
-    const W=await imXlsx(f),R=W.REGISTRO;
-    if(!R)throw new Error('non trovo il foglio REGISTRO: è il file del vecchio registro?');
+    const W=await imXlsx(f),R=W.REGISTRO,D=W.DETTAGLIO_RICALCOLATO;
+    if(!R&&!D)throw new Error('non trovo il foglio REGISTRO né DETTAGLIO_RICALCOLATO: è il file giusto?');
+    const dt=v=>{if(v==null||v==='')return '';if(typeof v=='number')return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);const a=String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);if(a)return a[0];const b=String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return b?b[3]+'-'+b[2].padStart(2,'0')+'-'+b[1].padStart(2,'0'):''};
+    const rows=[];
+    if(!R){
+      const hi=D.findIndex(r=>r&&imNorm(r[0])=='data');
+      if(hi<0)throw new Error('nel foglio DETTAGLIO_RICALCOLATO non trovo la riga di intestazione');
+      const h2=D[hi].map(x=>imNorm(x)),f2=fn=>h2.findIndex(fn);
+      const jx={d:f2(x=>x=='data'),p:f2(x=>x=='collaboratore'),c:f2(x=>x=='destinazione'),m:f2(x=>x.startsWith('motivo')),o:f2(x=>x=='ore'),k:f2(x=>x=='km'),rb:f2(x=>x=='rimborso km'),n:f2(x=>x.startsWith('note')),t:f2(x=>x=='tipo riga'),id:f2(x=>x=='id origine')};
+      ['d','p','c','o'].forEach(k=>{if(jx[k]<0)throw new Error('nel foglio DETTAGLIO_RICALCOLATO manca una colonna necessaria')});
+      for(let i=hi+1;i<D.length;i++){
+        const r=D[i];if(!r)continue;const d=dt(r[jx.d]);if(!d)continue;
+        const ore=+r[jx.o]||0,km=jx.k<0?0:(+r[jx.k]||0),rb=jx.rb<0?0:(+r[jx.rb]||0),tipo=jx.t<0?'':imNorm(r[jx.t]),trip=rb>0;
+        if(ore<=0&&!trip)continue;
+        rows.push({id:String((jx.id<0?null:r[jx.id])||i),p:String(r[jx.p]||'?').trim(),d,ore,c:String(r[jx.c]||'').trim(),m:String(jx.m<0?'':(r[jx.m]||'')).trim(),mz:'',km:trip?km:0,rb:trip?rb:0,trip,note:(tipo.startsWith('trasferta')||jx.n<0)?'':String(r[jx.n]==null?'':r[jx.n]).trim(),ex:0});
+      }
+    }else{
     const h=(R[0]||[]).map(x=>imNorm(x)),fx=fn=>h.findIndex(fn);
     const ix={id:fx(x=>x=='id'),dip:fx(x=>x=='dipendente'),data:fx(x=>x.startsWith('data in')),ore:fx(x=>x.startsWith('tot ore')),dest:fx(x=>x=='destinazione'),mot:fx(x=>x=='motivo'),mez:fx(x=>x=='mezzo'),km:fx(x=>x=='km'),rb:fx(x=>/^ri\w*bor\w* km$/.test(x)),note:fx(x=>x=='note')};
     const exc=['costo carburante','costo bill','provvigione','costo hotel','costo pasti'].map(n=>fx(x=>x.startsWith(n)));
@@ -564,16 +580,15 @@ async function imLeggi(inp){
     const dip={},mz={};
     (W.INPOSTAZIONI||[]).slice(1).forEach(r=>{if(r&&r[0]!=null&&r[1]!=null)dip[String(r[1])]=String(r[0]).trim()});
     (W.MEZZI||[]).slice(1).forEach(r=>{if(r&&r[0]!=null)mz[String(r[0])]=String(r[1]||'').trim()});
-    const dt=v=>{if(v==null||v==='')return '';if(typeof v=='number')return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);const a=String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);if(a)return a[0];const b=String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return b?b[3]+'-'+b[2].padStart(2,'0')+'-'+b[1].padStart(2,'0'):''};
     const g=(r,k)=>k<0?null:r[k];
-    const rows=[];
     for(let i=1;i<R.length;i++){
       const r=R[i];if(!r||g(r,ix.id)==null||g(r,ix.id)==='')continue;
       const ore=+g(r,ix.ore)||0,d=dt(g(r,ix.data));if(!d||ore<=0)continue;
       const mzn=mz[String(g(r,ix.mez))]||'';
       rows.push({id:String(g(r,ix.id)),p:dip[String(g(r,ix.dip))]||String(g(r,ix.dip)||'?'),d,ore,c:String(g(r,ix.dest)||'').trim(),m:String(g(r,ix.mot)||'').trim(),mz:(!mzn||/NO_MEZZO/i.test(mzn))?'':mzn,km:+g(r,ix.km)||0,rb:+g(r,ix.rb)||0,note:String(g(r,ix.note)||'').trim(),ex:exc.reduce((s2,k)=>s2+(+g(r,k)||0),0)});
     }
-    if(!rows.length)throw new Error('nel foglio REGISTRO non ci sono righe con data e ore');
+    }
+    if(!rows.length)throw new Error('non ci sono righe con data e ore');
     const un=k=>[...new Set(rows.map(r=>r[k]).filter(Boolean))];
     const pn=un('p'),cn2=un('c'),mn=un('mz');
     const pm={},cm={},mm={};
@@ -583,17 +598,18 @@ async function imLeggi(inp){
     const ds=rows.map(r=>r.d).sort(),from=ds[0],to=ds[ds.length-1];
     const [eo,et]=await Promise.all([sb.from('ore').select('persona_id,cantiere_id,data,ore').gte('data',from).lte('data',to).limit(10000),sb.from('trasferte').select('persona_id,cantiere_id,data,km,mezzo_id').gte('data',from).lte('data',to).limit(10000)]);
     const rol=PL().find(p=>/roland/i.test(p.nome));
-    IM={rows,pn,cn:cn2,mn,pm,cm,mm,kmTo:rol?rol.id:'chi',from,to,fmin:from,fmax:to,ex:{ore:eo.data||[],tr:et.data||[]},file:f.name};
+    IM={rows,pn,cn:cn2,mn,pm,cm,mm,mzDef:'',kmTo:rol?rol.id:'chi',from,to,fmin:from,fmax:to,ex:{ore:eo.data||[],tr:et.data||[]},file:f.name};
   }catch(e){IM={msg:'Non riesco a leggere il file: '+e.message}}
   render();
 }
 function imRows(){
   const q=IM;
   return q.rows.map(r=>{
-    const pid=q.pm[r.p]||'',cid=q.cm[r.c]||'',mid=r.mz?(q.mm[r.mz]||''):'';
-    const trip=!!r.mz&&(r.km>1||r.rb>0),tp=(q.kmTo&&q.kmTo!='chi')?q.kmTo:pid,fuori=r.d<q.from||r.d>q.to;
+    const pid=q.pm[r.p]||'',cid=q.cm[r.c]||'',mid=r.mz?(q.mm[r.mz]||''):(r.trip?(q.mzDef||''):'');
+    const trip=r.trip!==undefined?r.trip:(!!r.mz&&(r.km>1||r.rb>0)),tp=(q.kmTo&&q.kmTo!='chi')?q.kmTo:pid,fuori=r.d<q.from||r.d>q.to;
     let os='ok';
     if(fuori)os='fuori';else if(!pid||!cid)os='manca';else if(q.ex.ore.some(x=>x.persona_id==pid&&x.cantiere_id==cid&&x.data==r.d&&+x.ore==r.ore))os='dup';
+    if(!(r.ore>0))os='no';
     let ts='no';
     if(trip){if(fuori)ts='fuori';else if(!cid||!mid||!tp)ts='manca';else if(q.ex.tr.some(x=>x.data==r.d&&x.cantiere_id==cid&&+x.km==r.km&&x.mezzo_id==mid))ts='dup';else ts='ok'}
     return {...r,pid,cid,mid,tp,os,ts};
@@ -601,7 +617,7 @@ function imRows(){
 }
 function impV(){
   const head=`<details class="card" ${IM?'open':''}><summary><b>Importa dal vecchio registro (ore e trasferte, file Excel)</b></summary>`;
-  if(!IM||!IM.rows)return head+`<label>File del vecchio registro (.xlsx)</label><input type="file" accept=".xlsx" onchange="imLeggi(this)"><p class="mu">${esc(IM&&IM.msg||'Scegli il file Excel esportato dal vecchio programma (con i fogli REGISTRO, INPOSTAZIONI, MEZZI, CANTIERI). Non scrive niente finché non premi Importa, e non crea né persone né cantieri né furgoni: li abbini a quelli già presenti nell\'app.')}</p></details>`;
+  if(!IM||!IM.rows)return head+`<label>File Excel (vecchio registro, oppure riepilogo con il foglio DETTAGLIO_RICALCOLATO)</label><input type="file" accept=".xlsx" onchange="imLeggi(this)"><p class="mu">${esc(IM&&IM.msg||'Scegli il file Excel esportato dal vecchio programma (fogli REGISTRO, INPOSTAZIONI, MEZZI, CANTIERI) oppure un riepilogo con il foglio DETTAGLIO_RICALCOLATO. Non scrive niente finché non premi Importa, e non crea né persone né cantieri né furgoni: li abbini a quelli già presenti nell\'app.')}</p></details>`;
   const L=imRows(),f2=n=>fm(n);
   const oO=L.filter(r=>r.os=='ok'),oT=L.filter(r=>r.ts=='ok');
   const sel=(list,cur,js,none)=>`<select onchange="${js}"><option value="">${none}</option>${list.map(x=>opt(x.id,x.nome,cur)).join('')}</select>`;
@@ -612,7 +628,7 @@ function impV(){
   const ver=L.filter(r=>(r.os=='ok'||r.ts=='ok')&&(r.note||r.ex>0));
   const st={ok:'<span style="color:var(--ac)">da importare</span>',dup:'<span class="mu">già presente</span>',manca:'<b class="er">da abbinare</b>',fuori:'<span class="mu">fuori periodo</span>',no:''};
   return head+`<div class="mu">File: ${esc(IM.file||'')} · ${IM.rows.length} righe lette. Abbina i nomi del vecchio registro a quelli dell'app: non creo niente di nuovo.</div>
-  <h2 style="margin-top:12px">Persone</h2>${prs}<h2 style="margin-top:12px">Cantieri</h2>${cts}${IM.mn.length?`<h2 style="margin-top:12px">Furgoni</h2>${mzs}`:''}
+  <h2 style="margin-top:12px">Persone</h2>${prs}<h2 style="margin-top:12px">Cantieri</h2>${cts}${IM.mn.length?`<h2 style="margin-top:12px">Furgoni</h2>${mzs}`:''}${IM.rows.some(r=>r.trip&&!r.mz)?`<label style="margin-top:12px">Il file non dice con quale furgone sono stati fatti i viaggi: quale uso?</label>${sel(M.filter(m=>m.attivo!==false).map(m=>({id:m.id,nome:m.nome+(m.targa?' · '+m.targa:'')})),IM.mzDef,'IM.mzDef=this.value;render()','— scegli il furgone —')}`:''}
   <label>Rimborso km: a chi lo assegno?</label><select onchange="IM.kmTo=this.value;render()"><option value="chi" ${IM.kmTo=='chi'?'selected':''}>A chi ha guidato (come scritto nel registro)</option>${PL().map(p=>opt(p.id,'Tutti a '+p.nome,IM.kmTo)).join('')}</select>
   <div class="row" style="margin-top:6px"><div><label>Dal</label><input type="date" value="${IM.from}" min="${IM.fmin}" max="${IM.fmax}" onchange="IM.from=this.value||IM.fmin;render()"></div><div><label>Al</label><input type="date" value="${IM.to}" min="${IM.fmin}" max="${IM.fmax}" onchange="IM.to=this.value||IM.fmax;render()"></div></div>
   <div class="card" style="margin:12px 0 8px;border-color:var(--ac)"><b>Da importare: ${oO.length} registrazioni di ore (${fm(oO.reduce((s2,r)=>s2+r.ore,0))} ore) e ${oT.length} viaggi (${fm(oT.reduce((s2,r)=>s2+r.km,0))} km, ${fm(oT.reduce((s2,r)=>s2+(r.rb||0),0))} €)</b>
