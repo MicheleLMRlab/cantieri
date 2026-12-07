@@ -57,7 +57,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-07-38';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-07-41';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -75,10 +75,10 @@ const S={ore:8,data:today(),cant:'',add:'',lav:'',note:'',pers:'',mese:today().s
 const nm=id=>(P.find(p=>p.id==id)||{}).nome||'?';
 const cn=id=>(C.find(c=>c.id==id)||{}).nome||'';
 const say=(m,go)=>{msg=m;S.go=go||null;render()};
-let FIG=0,INTEST='';
+let FIG=0,INTEST='',FIGC={};
 const INTEST0='LMR LAB SRL\nSede legale: Via Mameli 10 – 24126 Bergamo (BG)\nSede operativa: Via Pietro Nenni 1 – 42019 Scandiano (RE)\nP.IVA/CF 04895770164 · SDI M5UXCR1\ninfo@lmrlab.it · PEC lmr.lab@legalmail.it · www.lmrlab.it';
 async function intestSalva(){const v=$('#intest').value.trim();const {error}=await sb.from('impostazioni').upsert({chiave:'intestazione_stampe',valore:v},{onConflict:'chiave'});if(error)return alert('Errore: '+error.message);INTEST=v;const m=$('#intm');if(m)m.textContent='Salvato ✓'}
-const rate=(p,d)=>{const t=T.filter(x=>x.persona_id==p&&x.valido_dal<=d).sort((a,b)=>b.valido_dal.localeCompare(a.valido_dal)||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];return t?+t.costo_orario:0};
+const rate=(p,d)=>{const t=T.filter(x=>x.persona_id==p&&x.valido_dal<=d).sort((a,b)=>b.valido_dal.localeCompare(a.valido_dal)||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0]||T.filter(x=>x.persona_id==p).sort((a,b)=>a.valido_dal.localeCompare(b.valido_dal))[0];return t?+t.costo_orario:0};
 
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
@@ -91,7 +91,7 @@ async function boot(){
   [C,L,A,P,T,M,PA,TR]=r.map(x=>x.data||[]);
   LOADERR=r.map((x,i)=>x.error&&(s||i<5)?['cantieri','lavorazioni','assegnazioni','persone','tariffe','mezzi','punti di partenza','distanze'][i]+': '+x.error.message:'').filter(Boolean).join(' | ');
   if(!C.some(c=>c.id==S.cant))S.cant=(C.find(c=>c.stato!='chiuso')||{}).id||'';
-  if(s){const f=await sb.from('impostazioni').select('*');FIG=0;if(!f.error)(f.data||[]).forEach(x=>{if(x.chiave=='tariffa_figurativa_soci')FIG=parseFloat(x.valore)||0;if(x.chiave=='intestazione_stampe')INTEST=x.valore||''})}
+  if(s){const f=await sb.from('impostazioni').select('*');FIG=0;FIGC={};if(!f.error)(f.data||[]).forEach(x=>{if(x.chiave=='tariffa_figurativa_soci')FIG=parseFloat(x.valore)||0;if(String(x.chiave).startsWith('tariffa_soci_c_'))FIGC[x.chiave.slice(15)]=parseFloat(x.valore)||0;if(x.chiave=='intestazione_stampe')INTEST=x.valore||''})}
   await loadH();render();
 }
 async function loadH(){
@@ -186,7 +186,7 @@ const newL=c=>{const n=$('#ln'+c).value.trim();return n&&run(sb.from('lavorazion
 const clC=(id,cur)=>{const n=prompt('Cliente:',cur);return n!==null&&run(sb.from('cantieri').update({cliente:n.trim()||null}).eq('id',id))};
 const stato=(c,s)=>run(sb.from('cantieri').update({stato:s}).eq('id',c));
 
-function persV0(){return `<div class="card"><div class="it" style="border:0;padding:0"><span>Tariffa figurativa dei soci: <b>${FIG>0?fm(FIG)+' €/h':'non impostata'}</b></span><button class="sec sm" onclick="figSet()">Cambia</button></div><div class="mu">Serve solo per analisi: nella scheda cantiere calcola il «costo pieno» con le ore dei soci. Non cambia le tariffe vere né i riepiloghi.</div></div><div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${p.ruolo=='amministrazione'?'selected':''}>Amministrazione</option></select></div><div class="mu">${esc(p.email||'')}</div><div class="it"><span>Tariffa oraria oggi: <b>${tarTxt(p.id)}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div>${tarSto(p.id)}<button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')+'<h2 style="margin:18px 0 8px">Mezzi e punti di partenza</h2>'+trSetup()+impV()}
+function persV0(){return `<div class="card mu">Per aggiungere una persona: deve premere Registrati nella pagina di accesso. Poi la trovi qui e imposti ruolo e tariffa.</div>`+P.map(p=>{const t=rate(p.id,today());return `<div class="card"><div class="row"><b>${esc(p.nome)}</b><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${p.ruolo=='amministrazione'?'selected':''}>Amministrazione</option></select></div><div class="mu">${esc(p.email||'')}</div>${me.super?`<div class="it"><span>Tariffa oraria oggi: <b>${tarTxt(p.id)}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button></div>${tarSto(p.id)}`:''}<button class="sec" onclick="ren('${p.id}')">Rinomina</button></div>`}).join('')+'<h2 style="margin:18px 0 8px">Mezzi e punti di partenza</h2>'+trSetup()+(me.super?rcV()+impV():'')}
 const PL=()=>P.filter(p=>p.attivo&&p.ruolo!='amministrazione');
 const upd=(id,o)=>run(sb.from('profiles').update(o).eq('id',id));
 const ren=id=>{const n=prompt('Nome:',nm(id));return n&&upd(id,{nome:n})};
@@ -196,23 +196,23 @@ const figSet=async()=>{
   if(error)return alert('Errore: '+error.message+(/relation|schema/i.test(error.message)?'\n\nHai eseguito lo script SQL della tappa 12?':''));
   msg='Tariffa figurativa salvata ✓';S.go=null;await boot();
 };
-const tarTxt=id=>T.some(x=>x.persona_id==id&&x.valido_dal<=today())?fm(rate(id,today()))+' €':'non impostata';
+const tarTxt=id=>T.some(x=>x.persona_id==id)?fm(rate(id,today()))+' €':'non impostata';
 function tarSto(id){
   const l=T.filter(x=>x.persona_id==id).sort((a,b)=>b.valido_dal.localeCompare(a.valido_dal)||String(b.created_at||'').localeCompare(String(a.created_at||'')));
   if(!l.length)return '';
   const cur=l.find(x=>x.valido_dal<=today());
-  return `<details style="margin-top:6px"><summary class="mu" style="cursor:pointer">Storico tariffe (${l.length})</summary>${l.map(x=>`<div class="it"><span>dal <b>${dm(x.valido_dal)}</b>: ${fm(x.costo_orario)} €${x===cur?' <span class="mu">(quella in uso oggi)</span>':x.valido_dal>today()?' <span class="mu">(futura)</span>':''}</span><button class="sec sm" style="color:#c0392b" onclick="delTar('${x.id}')">Elimina</button></div>`).join('')}<div class="mu">Ogni ora usa la tariffa con la data più recente che non supera il giorno dell'ora stessa. Se una tariffa è sbagliata, eliminala da qui.</div></details>`;
+  return `<details style="margin-top:6px"><summary class="mu" style="cursor:pointer">Storico tariffe (${l.length})</summary>${l.map(x=>`<div class="it"><span>dal <b>${dm(x.valido_dal)}</b>: ${fm(x.costo_orario)} €${x===cur?' <span class="mu">(quella in uso oggi)</span>':x.valido_dal>today()?' <span class="mu">(futura)</span>':''}</span><button class="sec sm" style="color:#c0392b" onclick="delTar('${x.id}')">Elimina</button></div>`).join('')}<div class="mu">La prima tariffa vale fin dall'inizio; le successive valgono dalla loro data in poi. Se una tariffa è sbagliata, eliminala da qui.</div></details>`;
 }
 const delTar=async id=>{if(!await conferma('Eliminare questa tariffa dallo storico?'))return;const {error}=await sb.from('tariffe').delete().eq('id',id);if(error)return alert('Errore: '+error.message);msg='Tariffa eliminata ✓';S.go=null;await boot()};
 const tar=async id=>{
-  const v=parseFloat((prompt('Nuova tariffa oraria in € (per i soci scrivi 0):')||'').replace(',','.'));if(!(v>=0))return;
-  const d=prompt('Valida dal (AAAA-MM-GG).\nLascia la data di oggi per averla subito; una data passata vale anche per le ore già inserite da quel giorno:',today());if(!d)return;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||isNaN(new Date(d)))return alert('Data non valida: scrivila come AAAA-MM-GG, per esempio '+today()+'.');
-  const later=T.filter(x=>x.persona_id==id&&x.valido_dal>d).sort((a,b)=>a.valido_dal.localeCompare(b.valido_dal))[0];
-  const dl=await sb.from('tariffe').delete().eq('persona_id',id).eq('valido_dal',d);if(dl.error)return alert('Errore: '+dl.error.message);
-  const {error}=await sb.from('tariffe').insert({persona_id:id,costo_orario:v,valido_dal:d});if(error)return alert('Errore: '+error.message);
+  const v=parseFloat((prompt('Tariffa oraria di '+nm(id)+' in € (per i soci scrivi 0):')||'').replace(',','.'));if(!(v>=0))return;
+  const ha=T.some(x=>x.persona_id==id);
+  const tutte=!ha||await conferma('Vale anche per le ore già inserite?\n\nOK = sì, la nuova tariffa vale per TUTTE le ore, anche passate.\nAnnulla = no, vale solo da oggi in poi e il passato resta com\'era.');
+  if(tutte){const dl=await sb.from('tariffe').delete().eq('persona_id',id);if(dl.error)return alert('Errore: '+dl.error.message);
+    const {error}=await sb.from('tariffe').insert({persona_id:id,costo_orario:v,valido_dal:'2000-01-01'});if(error)return alert('Errore: '+error.message)}
+  else{const dl=await sb.from('tariffe').delete().eq('persona_id',id).eq('valido_dal',today());if(dl.error)return alert('Errore: '+dl.error.message);
+    const {error}=await sb.from('tariffe').insert({persona_id:id,costo_orario:v,valido_dal:today()});if(error)return alert('Errore: '+error.message)}
   msg='Tariffa salvata ✓';S.go=null;await boot();
-  if(later)alert('Attenzione: esiste anche una tariffa più recente (dal '+dm(later.valido_dal)+': '+fm(later.costo_orario)+' €) che vale dopo quella data. Se non ti serve, eliminala dallo «Storico tariffe».');
 };
 
 function riepV(){
@@ -342,6 +342,67 @@ async function atDel(id){
   if(!await conferma('Eliminare questa fattura in attesa?'))return;
   const {error}=await sb.from('fatture_attese').delete().eq('id',id);if(error)return alert('Errore: '+error.message);
   if(S.attId==id)S.attId=null;R=null;loadAT();
+}
+/* ===== TARIFFA SOCI DAL CANTIERE + REPORT COLLABORATORI (solo super) ===== */
+const figCant=async id=>{
+  const v=parseFloat((prompt('Tariffa oraria dei soci (ore tue e di Roland) per QUESTO cantiere, in €. 0 per non usarla:',FIGC[id]||'')||'').replace(',','.'));if(!(v>=0))return;
+  const {error}=await sb.from('impostazioni').upsert({chiave:'tariffa_soci_c_'+id,valore:String(v)},{onConflict:'chiave'});
+  if(error)return alert('Errore: '+error.message);
+  FIGC[id]=v;schedaC(id);
+};
+let RC=null;
+const rcMese=d=>d.slice(0,7);
+async function rcLoad(){
+  RC=RC||{al:today()};RC.err='';RC.busy=1;render();
+  try{
+    const al=RC.al||today();
+    const [o,t,p]=await Promise.all([sb.from('ore').select('persona_id,data,ore').lte('data',al).limit(20000),sb.from('trasferte').select('persona_id,data,importo').lte('data',al).limit(20000),sb.from('pagamenti_persone').select('*').lte('data',al).order('data',{ascending:false}).limit(5000)]);
+    if(p.error)throw new Error(/relation|schema|does not exist/i.test(p.error.message)?'Manca la tabella dei pagamenti: esegui prima lo script SQL «tappa19».':p.error.message);
+    if(o.error)throw new Error(o.error.message);if(t.error)throw new Error(t.error.message);
+    const rows={};
+    const get=id=>rows[id]||(rows[id]={h:0,co:0,km:0,pg:0,mesi:{},pag:[]});
+    (o.data||[]).forEach(x=>{const r=get(x.persona_id),c=(+x.ore||0)*rate(x.persona_id,x.data),m=r.mesi[rcMese(x.data)]||(r.mesi[rcMese(x.data)]={h:0,co:0,km:0});r.h+=+x.ore||0;r.co+=c;m.h+=+x.ore||0;m.co+=c});
+    (t.data||[]).forEach(x=>{const r=get(x.persona_id),m=r.mesi[rcMese(x.data)]||(r.mesi[rcMese(x.data)]={h:0,co:0,km:0});r.km+=+x.importo||0;m.km+=+x.importo||0});
+    (p.data||[]).forEach(x=>{const r=get(x.persona_id);r.pg+=+x.importo||0;r.pag.push(x)});
+    RC.rows=rows;
+  }catch(e){RC.err=e.message}
+  RC.busy=0;render();
+}
+function rcV(){
+  const head=`<details class="card" ${RC&&RC.rows?'open':''}><summary><b>Report collaboratori: ore, pagato e da pagare</b></summary>`;
+  if(!RC||!RC.rows)return head+`<p class="mu">Per ogni collaboratore (non soci) calcola quanto hai maturato tra ore e rimborsi km, quanto hai già pagato e quanto resta da pagare. Le ore sono valorizzate con la tariffa della persona.</p>${RC&&RC.err?`<p class="er">${esc(RC.err)}</p>`:''}<button onclick="rcLoad()" ${RC&&RC.busy?'disabled':''}>${RC&&RC.busy?'Calcolo…':'Calcola il report'}</button></details>`;
+  const ids=Object.keys(RC.rows).filter(id=>{const p=P.find(x=>x.id==id);return p&&p.ruolo!='socio'||RC.rows[id].pag.length&&!P.find(x=>x.id==id)});
+  const pers=P.filter(p=>p.ruolo=='operaio'&&(p.attivo||RC.rows[p.id])).map(p=>p.id);
+  const all=[...new Set([...pers,...ids])];
+  let T0={h:0,m:0,p:0};
+  const cards=all.map(id=>{
+    const r=RC.rows[id]||{h:0,co:0,km:0,pg:0,mesi:{},pag:[]},mat=r.co+r.km,da=mat-r.pg;T0.m+=mat;T0.p+=r.pg;
+    const noT=!T.some(x=>x.persona_id==id)&&r.h>0;
+    const ms=Object.keys(r.mesi).sort().map(k=>`<tr><td>${k.slice(5)}/${k.slice(0,4)}</td><td style="text-align:right">${fm(r.mesi[k].h)}</td><td style="text-align:right">${fm(r.mesi[k].co)}</td><td style="text-align:right">${fm(r.mesi[k].km)}</td></tr>`).join('');
+    return `<div class="card" style="margin:10px 0"><div class="row" style="align-items:center"><b>${esc(nm(id))}</b><b class="${da>0.005?'er':''}" style="margin-left:auto">${da>0.005?'Da pagare '+fm(da)+' €':(da<-0.005?'Anticipato '+fm(-da)+' €':'In pari')}</b></div>
+    ${noT?'<div class="mu er">Senza tariffa oraria: le sue ore valgono 0.</div>':''}
+    <table><tr><td>Ore lavorate (${fm(r.h)} h)</td><td style="text-align:right">${fm(r.co)}</td></tr><tr><td>Rimborsi km / trasferte</td><td style="text-align:right">${fm(r.km)}</td></tr><tr><td><b>Maturato</b></td><td style="text-align:right"><b>${fm(mat)}</b></td></tr><tr><td>Già pagato</td><td style="text-align:right">− ${fm(r.pg)}</td></tr></table>
+    <div class="row" style="margin-top:6px"><button class="sm" onclick="rcPaga('${id}')">+ Registra un pagamento</button></div>
+    ${r.pag.length?`<details style="margin-top:6px"><summary class="mu" style="cursor:pointer">Pagamenti registrati (${r.pag.length})</summary>${r.pag.map(x=>`<div class="it"><span>${dm(x.data)}${x.nota?' · '+esc(x.nota):''}</span><span>${fm(x.importo)} € <button class="sec sm" style="margin:0 0 0 6px" onclick="rcDel('${x.id}')">Elimina</button></span></div>`).join('')}</details>`:''}
+    ${ms?`<details style="margin-top:4px"><summary class="mu" style="cursor:pointer">Maturato mese per mese</summary><div style="overflow-x:auto"><table><tr><th>Mese</th><th style="text-align:right">Ore</th><th style="text-align:right">Costo ore €</th><th style="text-align:right">Km €</th></tr>${ms}</table></div></details>`:''}</div>`}).join('');
+  return head+`<div class="row" style="align-items:end"><div><label>Calcolato fino al</label><input type="date" value="${RC.al||today()}" onchange="RC.al=this.value||today();rcLoad()"></div><button class="sec sm" onclick="rcLoad()">Aggiorna</button></div>
+  <div class="mu">Il «da pagare» è cumulativo: tutto quello che hai maturato fino a quella data, meno tutto quello che hai pagato fino a quella data.</div>${RC.err?`<p class="er">${esc(RC.err)}</p>`:''}${cards||'<p class="mu">Nessun collaboratore.</p>'}
+  <div class="card" style="border-color:var(--ac)"><b>Totale maturato ${fm(T0.m)} € · pagato ${fm(T0.p)} € · da pagare ${fm(T0.m-T0.p)} €</b></div></details>`;
+}
+async function rcPaga(id){
+  const v=parseFloat((prompt('Quanto hai pagato a '+nm(id)+' (€)?','')||'').replace(',','.'));if(!(v>0))return;
+  const d=(prompt('Data del pagamento (AAAA-MM-GG):',today())||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return alert('Data non valida: scrivila come 2026-12-07');
+  const n=prompt('Nota (facoltativa, es. «acconto ottobre», «bonifico»):','')||'';
+  const {error}=await sb.from('pagamenti_persone').insert({persona_id:id,data:d,importo:v,nota:n.trim()||null,inserito_da:me.id});
+  if(error)return alert('Errore: '+error.message);
+  if(d>(RC.al||today()))RC.al=d;
+  rcLoad();
+}
+async function rcDel(id){
+  if(!confirm('Elimino questo pagamento dal registro?'))return;
+  const {error}=await sb.from('pagamenti_persone').delete().eq('id',id);
+  if(error)return alert('Errore: '+error.message);
+  rcLoad();
 }
 /* ===== IMPORTA DAL VECCHIO REGISTRO (ore e trasferte da Excel) ===== */
 let IM=null;
@@ -1009,7 +1070,8 @@ async function schedaC(id){
   const sm=(arr,f)=>arr.reduce((s,x)=>s+f(x),0);
   const at=(dd&&dd.data)||[],AA=sm(at,x=>+x.importo);
   const H=sm(ore,o=>+o.ore),MO=sm(ore,costo),AC=sm(acq,r=>+r.importo),EM=sm(em,r=>+r.importo),TR=sm(tr,r=>+r.importo),CT=MO+AC+TR+AA,MG=EM-CT;
-  const isS=id=>(P.find(p=>p.id==id)||{}).ruolo=='socio',oS=ore.filter(o=>isS(o.persona_id)),sH=sm(oS,o=>+o.ore),sC=sm(oS,costo),XT=FIG>0?Math.max(0,sH*FIG-sC):0,CP=CT+XT,MGP=EM-CP;
+  const FX=FIGC[id]||0;
+  const isS=id=>(P.find(p=>p.id==id)||{}).ruolo=='socio',oS=ore.filter(o=>isS(o.persona_id)),sH=sm(oS,o=>+o.ore),sC=sm(oS,costo),XT=FX>0?Math.max(0,sH*FX-sC):0,CP=CT+XT,MGP=EM-CP;
   rf.forEach(r=>{SCF[r.fatture.id]=r.fatture});
   const fl=(r,t)=>{const f=r.fatture;return (f.file_path||f.xml_path)?`<span class="fl" onclick="apriF('${f.id}')">${t}</span>`:t},nl=r=>esc(r.fatture.numero||'');
   const sh0=r=>+r.fatture.imponibile>0?(+r.importo)/(+r.fatture.imponibile):0,ivR=r=>{const q=ivF(r.fatture),s=sh0(r);return r.fatture.tipo=='emessa'?q.d*s:q.c*s};
@@ -1017,7 +1079,7 @@ async function schedaC(id){
   const per=all?'Tutto il periodo':'Mese '+dm(S.mese+'-01').slice(3);
   const r2=n=>Math.round(n*100)/100;
   SC={file:'Scheda_'+nome.replace(/[^\w\-]+/g,'_'),sheets:{
-    'Sintesi':[['Cantiere',nome],['Cliente',cx.cliente||''],['Indirizzo',cx.indirizzo||''],['Periodo',per],[],['Ricavi (fatture emesse)',r2(EM)],['Mano d\'opera',r2(MO)],['Acquisti',r2(AC)],['Trasferte',r2(TR)],...(AA>0?[['Fatture da ricevere (previste)',r2(AA)]]:[]),['Costi totali',r2(CT)],['Margine',r2(MG)],['Margine su ricavi %',EM?r2(MG/EM*100):''],...(sH>0?[['Ore dei soci',sH]]:[]),...(sH>0&&FIG>0?[['Tariffa figurativa soci €/h',FIG],['Costo pieno',r2(CP)],['Margine con costo pieno',r2(MGP)],['Margine con costo pieno su ricavi %',EM?r2(MGP/EM*100):'']]:[]),[],['IVA sulle vendite',r2(IV.d-IV.r)],['IVA sugli acquisti',r2(IV.c-IV.r)],['IVA reverse charge (22%)',r2(IV.r)],['Saldo IVA (positivo: da versare)',r2(IV.d-IV.c)]],
+    'Sintesi':[['Cantiere',nome],['Cliente',cx.cliente||''],['Indirizzo',cx.indirizzo||''],['Periodo',per],[],['Ricavi (fatture emesse)',r2(EM)],['Mano d\'opera',r2(MO)],['Acquisti',r2(AC)],['Trasferte',r2(TR)],...(AA>0?[['Fatture da ricevere (previste)',r2(AA)]]:[]),['Costi totali',r2(CT)],['Margine',r2(MG)],['Margine su ricavi %',EM?r2(MG/EM*100):''],...(sH>0?[['Ore dei soci',sH]]:[]),...(sH>0&&FX>0?[['Tariffa figurativa soci €/h',FX],['Costo pieno',r2(CP)],['Margine con costo pieno',r2(MGP)],['Margine con costo pieno su ricavi %',EM?r2(MGP/EM*100):'']]:[]),[],['IVA sulle vendite',r2(IV.d-IV.r)],['IVA sugli acquisti',r2(IV.c-IV.r)],['IVA reverse charge (22%)',r2(IV.r)],['Saldo IVA (positivo: da versare)',r2(IV.d-IV.c)]],
     'Ore per persona':[['Persona','Ore','Costo €'],...Object.entries(pp).map(([k,v])=>[nm(k),v.h,r2(v.c)])],
     'Ore per lavorazione':[['Lavorazione','Ore','Costo €'],...Object.entries(pl).map(([k,v])=>[k,v.h,r2(v.c)])],
     'Dettaglio ore':[['Data','Persona','Ore','Costo €','Note'],...ore.map(o=>[dm(o.data),nm(o.persona_id),+o.ore,r2(costo(o)),o.note||''])],
@@ -1029,7 +1091,7 @@ async function schedaC(id){
   const o2=document.createElement('div');o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
   o2.innerHTML=`<div style="max-width:760px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF</button><button class="sm" style="margin:0" onclick="xlsS()">Scarica Excel</button></div>
   <div class="card"><h2>${esc(nome)}</h2><div class="mu">${cx.cliente?'Cliente: '+esc(cx.cliente)+' · ':''}${esc(per)} · stampata il ${dm(today())}</div>${cx.indirizzo?`<div class="mu">${esc(cx.indirizzo)}</div>`:''}</div>
-  <div class="card"><h2>Sintesi</h2>${tb(['Voce','€'],[['Ricavi (fatture emesse)',EM],['Mano d\'opera ('+H+' ore)',MO],['Acquisti',AC],['Trasferte',TR],...(AA>0?[['Fatture da ricevere (previste)',AA]]:[]),['Costi totali',CT]].map(x=>'<tr>'+td([x[0],fm(x[1])])+'</tr>').join('')+'<tr>'+td(['<b>Margine</b>','<b class="'+(MG<0?'er':'')+'">'+fm(MG)+'</b>'])+'</tr>'+(EM?'<tr>'+td(['Margine sui ricavi',(MG/EM*100).toFixed(1).replace('.',',')+' %'])+'</tr>':'')+(sH>0?'<tr>'+td(['Ore dei soci'+(FIG>0?'':' (non valorizzate)'),sH+' ore'])+'</tr>':'')+(sH>0&&FIG>0?'<tr>'+td(['Costo pieno (ore dei soci a '+fm(FIG)+' €/h)',fm(CP)])+'</tr><tr>'+td(['<b>Margine con costo pieno</b>','<b class="'+(MGP<0?'er':'')+'">'+fm(MGP)+'</b>'])+'</tr>'+(EM?'<tr>'+td(['Margine con costo pieno sui ricavi',(MGP/EM*100).toFixed(1).replace('.',',')+' %'])+'</tr>':''):''))}</div>
+  <div class="card"><h2>Sintesi</h2>${tb(['Voce','€'],[['Ricavi (fatture emesse)',EM],['Mano d\'opera ('+H+' ore)',MO],['Acquisti',AC],['Trasferte',TR],...(AA>0?[['Fatture da ricevere (previste)',AA]]:[]),['Costi totali',CT]].map(x=>'<tr>'+td([x[0],fm(x[1])])+'</tr>').join('')+'<tr>'+td(['<b>Margine</b>','<b class="'+(MG<0?'er':'')+'">'+fm(MG)+'</b>'])+'</tr>'+(EM?'<tr>'+td(['Margine sui ricavi',(MG/EM*100).toFixed(1).replace('.',',')+' %'])+'</tr>':'')+'<tr>'+td(['Ore dei soci'+(FX>0?'':' (non valorizzate)'),sH+' ore'])+'</tr>'+(sH>0&&FX>0?'<tr>'+td(['Costo pieno (ore dei soci a '+fm(FX)+' €/h)',fm(CP)])+'</tr><tr>'+td(['<b>Margine con costo pieno</b>','<b class="'+(MGP<0?'er':'')+'">'+fm(MGP)+'</b>'])+'</tr>'+(EM?'<tr>'+td(['Margine con costo pieno sui ricavi',(MGP/EM*100).toFixed(1).replace('.',',')+' %'])+'</tr>':''):''))}${me.super?`<div class="noprint row" style="margin-top:8px;align-items:center"><span class="mu">Tariffa ore soci: <b>${FX>0?fm(FX)+' €/h':'non impostata'}</b> (solo per questo cantiere)</span><button class="sec sm" style="margin:0" onclick="figCant('${id}')">${FX>0?'Cambia':'Imposta'}</button></div>`:''}</div>
   ${AA>0?`<div class="card"><h2>Fatture ancora da ricevere</h2>${tb(['Fornitore','€ previsti'],at.map(x=>'<tr>'+td([esc(x.fornitore)+(x.descrizione?' · '+esc(x.descrizione):''),fm(x.importo)])+'</tr>').join('')+'<tr>'+td(['<b>Totale previsto</b>','<b>'+fm(AA)+'</b>'])+'</tr>')}<p class="mu">Importi previsti senza IVA: sono già contati nei costi e nel margine qui sopra. Quando arriva la fattura la registri e l'attesa sparisce (il costo diventa quello vero). Contano nel periodo in cui le hai inserite.</p></div>`:''}<div class="card"><h2>IVA del cantiere</h2>${tb(['Voce','€'],'<tr>'+td(['IVA sulle vendite (fatture emesse)',fm(IV.d-IV.r)])+'</tr><tr>'+td(['IVA sugli acquisti (fatture ricevute)',fm(IV.c-IV.r)])+'</tr>'+(IV.r?'<tr>'+td(['IVA reverse charge (22%, a debito e a credito)',fm(IV.r)])+'</tr>':'')+'<tr>'+td(['<b>Saldo IVA</b>','<b>'+fm(IV.d-IV.c)+'</b>'])+'</tr><tr>'+td([IV.d-IV.c>0?'Da versare':'A credito',''])+'</tr>')}<p class="mu">Saldo = IVA sulle vendite meno IVA sugli acquisti, reverse charge incluso (che non cambia il saldo). Conto a occhio, senza IVA indetraibile.</p></div>
   <div class="card"><h2>Ore per persona</h2>${tb(['Persona','Ore','Costo €'],Object.entries(pp).map(([k,v])=>'<tr>'+td([esc(nm(k)),v.h,fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}</div>
   <div class="card"><h2>Ore per lavorazione</h2>${tb(['Lavorazione','Ore','Costo €'],Object.entries(pl).map(([k,v])=>'<tr>'+td([esc(k),v.h,fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}</div>
