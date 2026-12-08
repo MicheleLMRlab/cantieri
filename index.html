@@ -63,7 +63,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-08-67';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-08-68';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -140,7 +140,7 @@ function render(){
   if(adm&&tab!='scadenze'&&tab!='pagamenti'&&tab!='fatture')tab='scadenze';
   if(tab!='fatture')FA.d=null;
   if(phone()&&soc&&tab!='ore'&&tab!='cantieri'&&tab!='persone')tab='ore';
-  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="location.href='arredi/'">🪑 Arredi</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
+  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="location.href='arredi/'">🪑 Arredi</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
@@ -1079,7 +1079,7 @@ function conferma(msg){
   });
 }
 function accV(){
-  const rows=P.map(p=>`<div class="it"><div><b>${esc(p.nome)}</b> <span class="mu">· ${p.ruolo=='socio'?'Socio':p.ruolo=='amministrazione'?'Amministrazione':p.ruolo=='dipendente'?'Dipendente':'Collaboratore'}${p.attivo?'':' · disattivato'}</span><div style="word-break:break-all">${esc(p.email||'')}</div></div><button class="sec sm" style="flex:none" onclick="cpy(this,'${esc(p.email||'').replace(/'/g,'')}')">Copia</button><button class="sec sm" style="flex:none" onclick="newPw('${p.id}')">Nuova password</button></div>`).join('');
+  const rows=P.map(p=>`<div class="it"><div><b>${esc(p.nome)}</b> <span class="mu">· ${p.ruolo=='socio'?'Socio':p.ruolo=='amministrazione'?'Amministrazione':p.ruolo=='dipendente'?'Dipendente':'Collaboratore'}${p.attivo?'':' · disattivato'}</span><div style="word-break:break-all">${esc(p.email||'')}</div></div><button class="sec sm" style="flex:none" onclick="cpy(this,'${esc(p.email||'').replace(/'/g,'')}')">Copia</button><button class="sec sm" style="flex:none" onclick="newEm('${p.id}')">Cambia email</button><button class="sec sm" style="flex:none" onclick="newPw('${p.id}')">Nuova password</button></div>`).join('');
   const N=S.nuovo?`<div class="card" style="border:2px solid var(--ac)"><h2>Persona creata ✓</h2><p class="mu">Dai a ${esc(S.nuovo.nome)} questi dati di accesso (la password non si potrà più rivedere):</p><div style="word-break:break-all"><b>Email:</b> ${esc(S.nuovo.email)}<br><b>Password:</b> ${esc(S.nuovo.pw)}</div><button onclick="cpy(this,'Email: ${esc(S.nuovo.email)}  Password: ${esc(S.nuovo.pw)}')">Copia email e password</button></div>`:'';
   const F=`<div class="card"><h2>Nuova persona</h2><label>Nome</label><input value="${esc(AC.n)}" oninput="AC.n=this.value" placeholder="Es. Mario Rossi"><label>Email (facoltativa)</label><input type="email" value="${esc(AC.e)}" oninput="AC.e=this.value" placeholder="Se vuota la creo io: mario.rossi@lmrlab.it"><label>Password (almeno 6 caratteri)</label><input value="${esc(AC.p)}" oninput="AC.p=this.value"><label>Ruolo</label><select onchange="AC.r=this.value"><option value="operaio" ${AC.r=='operaio'?'selected':''}>Collaboratore</option><option value="dipendente" ${AC.r=='dipendente'?'selected':''}>Dipendente</option><option value="socio" ${AC.r=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${AC.r=='amministrazione'?'selected':''}>Amministrazione</option></select><button onclick="creaU()">Crea persona</button></div>`;
   return N+F+`<div class="card"><h2>Accessi</h2><p class="mu">Nome e email con cui ogni persona entra nell'app. La password non si può vedere, perché viene salvata cifrata: se serve, con «Nuova password» ne imposti una nuova.</p>${rows||'<div class="mu">Nessuna persona.</div>'}</div>`;
@@ -1111,6 +1111,24 @@ async function creaU(){
     if(e3)return say('Persona creata come Collaboratore, ma non riesco a cambiarle il ruolo (esegui prima lo script SQL della tappa 23): '+e3.message)}
   S.nuovo={nome,email,pw};AC={n:'',e:'',p:'',r:'operaio'};
   await boot();
+}
+async function myPw(){
+  const a=prompt('Scegli la tua nuova password (almeno 6 caratteri):');if(a===null||a==='')return;
+  if(a.length<6)return alert('La password deve avere almeno 6 caratteri.');
+  const b=prompt('Riscrivi la nuova password per conferma:');if(b===null)return;
+  if(a!==b)return alert('Le due password non coincidono: non ho cambiato niente.');
+  const {error}=await sb.auth.updateUser({password:a});
+  if(error)return alert('Non riesco a cambiarla: '+error.message);
+  say('La tua password è stata cambiata ✓');
+}
+async function newEm(id){
+  const p=P.find(x=>x.id==id)||{};
+  const e=(prompt('Nuova email di '+nm(id)+' (con questa email entrerà nell\'app):',p.email||'')||'').trim().toLowerCase();
+  if(!e||e==(p.email||'').toLowerCase())return;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return alert('Email non valida.');
+  const er=await admU({azione:'email',id,email:e});
+  if(er)return say('Errore: '+er+(/non valida|azione/i.test(er)?'\n\nHai aggiornato la funzione admin-utenti su Supabase?':''));
+  msg='Email cambiata ✓ Da ora '+nm(id)+' entra con '+e;S.go=null;await boot();
 }
 async function newPw(id){
   const pw=prompt('Nuova password per '+nm(id)+' (almeno 6 caratteri):');
