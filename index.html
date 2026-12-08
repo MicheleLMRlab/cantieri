@@ -1619,7 +1619,7 @@ async function pvOff(id,v){
 }
 async function pvFc(id,k,el){const f=PV.D.f.find(x=>x.id==id),v=el.value.trim();if(k=='nome'&&!v){el.value=f.nome;return}if(await pvU('prev_fasi',id,{[k]:v||null})){f[k]=v||(k=='nome'?'Sottocapitolo':null);if(k=='capitolo'&&v&&!(PV.cap||[]).includes(v)){PV.cap=[...(PV.cap||[]),v].sort();pvSgFill()}if(k=='capitolo')render()}}
 async function pvAddF(ig){
-  const D=PV.D,ord=Math.max(-1,...D.f.map(f=>f.ordine||0))+1,last=pvS(D.f.filter(f=>(f.integrazione_id||null)==ig)).pop();
+  const D=PV.D,ord=Math.max(-1,...D.f.map(f=>f.ordine||0))+1,last=pvSG(D.f.filter(f=>(f.integrazione_id||null)==ig)).pop();
   const {error}=await sb.from('prev_fasi').insert({preventivo_id:PV.cur,integrazione_id:ig,nome:'Nuovo sottocapitolo',capitolo:last?last.capitolo:null,ordine:ord});
   if(error)return alert('Errore: '+error.message+(/column|schema/i.test(error.message)?'\n\nHai eseguito lo script SQL della tappa 11?':''));await pvLoad();
 }
