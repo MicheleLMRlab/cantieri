@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-08-72';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-08-73';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -141,11 +141,12 @@ function render(){
   if(tab!='persone')S.nuovo=null;
   const soc=me.ruolo=='socio',adm=me.ruolo=='amministrazione';
   if(soc&&!S.cruInit){S.cruInit=1;if(!phone())tab='cruscotto'}
-  if(tab=='cruscotto'&&(!soc||phone()))tab='ore';
+  if(tab=='cruscotto'&&!soc)tab='ore';
   if(adm&&tab!='scadenze'&&tab!='pagamenti'&&tab!='fatture')tab='scadenze';
   if(tab!='fatture')FA.d=null;
-  if(phone()&&soc&&tab!='ore'&&tab!='cantieri'&&tab!='persone')tab='ore';
+  if(phone()&&soc&&tab!='ore'&&tab!='cantieri'&&tab!='persone'&&tab!='cruscotto')tab='ore';
   app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="location.href='arredi/'">🪑 Arredi</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
+  ${soc&&phone()?(tab=='cruscotto'?`<button class="sec" style="min-height:46px;margin:0 0 10px" onclick="tab='ore';msg='';render()">← Torna alle ore</button>`:`<button class="sec" style="min-height:46px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center" onclick="tab='cruscotto';msg='';render()"><span>📊 Situazione</span><span class="mu" style="font-weight:400">saldo e scadenze ›</span></button>`):''}
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
@@ -320,6 +321,10 @@ function cruV(){
   const ck=Object.keys(d.cant).sort((a,b)=>(d.cant[b].mo+d.cant[b].ac+d.cant[b].tr)-(d.cant[a].mo+d.cant[a].ac+d.cant[a].tr));
   const cst=q=>q.mo+q.ac+q.tr;
   const cs2=`<details class="mm card full" ${TGS['ccant']?'open':''} ontoggle="TGS['ccant']=this.open"><summary><b>Cantieri del mese</b><span>${ck.length} ${ck.length==1?'voce':'voci'} · costi ${fm(d.mo+d.ac+d.tr)} € ▾</span></summary><div style="overflow-x:auto"><table><tr><th>Cantiere</th><th style="text-align:right">Ore</th><th style="text-align:right">Mano d'opera €</th><th style="text-align:right">Acquisti €</th><th style="text-align:right">Trasferte €</th><th style="text-align:right">Costi €</th><th style="text-align:right">Fatturato €</th></tr>${ck.map(k=>{const q=d.cant[k];return `<tr><td>${k=='-'?'Costi generali della società':esc(cn(k))}</td><td style="text-align:right">${fm(q.h).replace(',00','')}</td><td style="text-align:right">${fm(q.mo)}</td><td style="text-align:right">${fm(q.ac)}</td><td style="text-align:right">${fm(q.tr)}</td><td style="text-align:right"><b>${fm(cst(q))}</b></td><td style="text-align:right">${fm(q.ri)}</td></tr>`}).join('')||'<tr><td colspan="7" class="mu">Niente in questo mese.</td></tr>'}<tr style="font-weight:600"><td>Totale</td><td style="text-align:right">${fm(d.h).replace(',00','')}</td><td style="text-align:right">${fm(d.mo)}</td><td style="text-align:right">${fm(d.ac)}</td><td style="text-align:right">${fm(d.tr)}</td><td style="text-align:right">${fm(d.mo+d.ac+d.tr)}</td><td style="text-align:right">${fm(d.ri)}</td></tr></table></div></details>`;
+  if(phone()){
+    const rw=(l,v)=>`<div class="it" style="padding:10px 0"><span>${l}</span><b>${v}</b></div>`,mn=crMn(km).split(' ')[0].toLowerCase();
+    return `${riga}<div class="card">${rw('Saldo stimato oggi',stim==null?'—':fm(stim)+' €')}${rw('Da pagare a '+mn,fm(pay[km]?pay[km].tot:0)+' €')}${rw('Da incassare a '+mn,fm(inc[km]?inc[km].tot:0)+' €')}${rw('Ore lavorate a '+mn,fm(d.h).replace(',00','')+' h')}${rw('Costi di '+mn,fm(d.mo+d.ac+d.tr)+' €')}<button class="sec" style="margin-top:8px" onclick="crSaldo()">${s.v==null?'Inserisci il saldo':'Aggiorna saldo'}</button></div><div class="mu" style="text-align:center">Per il dettaglio, i mesi e le fatture apri la vista Computer.</div>`;
+  }
   return cassa+riga+glob+pagB+incB+mese+ps+cs2;
 }
 function riepV(){
