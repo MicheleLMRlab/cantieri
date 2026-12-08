@@ -63,7 +63,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-08-69';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-08-70';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -136,6 +136,7 @@ function tabsV(soc){
 function render(){
   if(!me){app.innerHTML=loginV();return}
   if(tab!='scadenze')SD.f=null;
+  if(tab!='persone')S.nuovo=null;
   const soc=me.ruolo=='socio',adm=me.ruolo=='amministrazione';
   if(adm&&tab!='scadenze'&&tab!='pagamenti'&&tab!='fatture')tab='scadenze';
   if(tab!='fatture')FA.d=null;
@@ -1080,7 +1081,7 @@ function conferma(msg){
 }
 function accV(){
   const rows=P.map(p=>`<div class="it" style="display:block;padding:12px 0"><div><b>${esc(p.nome)}</b> <span class="mu">· ${p.ruolo=='socio'?'Socio':p.ruolo=='amministrazione'?'Amministrazione':p.ruolo=='dipendente'?'Dipendente':'Collaboratore'}${p.attivo?'':' · disattivato'}</span><div style="word-break:break-all">${esc(p.email||'')}</div></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><button class="sec sm" style="flex:none;margin:0" onclick="cpy(this,'${esc(p.email||'').replace(/'/g,'')}')">Copia</button><button class="sec sm" style="flex:none;margin:0" onclick="newEm('${p.id}')">Cambia email</button><button class="sec sm" style="flex:none;margin:0" onclick="newPw('${p.id}')">Nuova password</button></div></div>`).join('');
-  const N=S.nuovo?`<div class="card" style="border:2px solid var(--ac)"><h2>Persona creata ✓</h2><p class="mu">Dai a ${esc(S.nuovo.nome)} questi dati di accesso (la password non si potrà più rivedere):</p><div style="word-break:break-all"><b>Email:</b> ${esc(S.nuovo.email)}<br><b>Password:</b> ${esc(S.nuovo.pw)}</div><button onclick="cpy(this,'Email: ${esc(S.nuovo.email)}  Password: ${esc(S.nuovo.pw)}')">Copia email e password</button></div>`:'';
+  const N=S.nuovo?`<div class="card" style="border:2px solid var(--ac)"><h2>${S.nuovo.t||'Persona creata ✓'}</h2><p class="mu">Comunica a ${esc(S.nuovo.nome)} questi dati di accesso. La password che vedi è quella che hai appena scritto tu: dopo aver chiuso questo riquadro non si potrà più rivedere, e se la persona la cambia non la vedrà nessuno.</p><div style="word-break:break-all"><b>Email:</b> ${esc(S.nuovo.email)}<br><b>Password:</b> ${esc(S.nuovo.pw)}</div><button onclick="cpy(this,'Email: ${esc(S.nuovo.email)}  Password: ${esc(S.nuovo.pw)}')">Copia email e password</button><button class="sec" style="margin-top:8px" onclick="S.nuovo=null;render()">Chiudi</button></div>`:'';
   const F=`<div class="card"><h2>Nuova persona</h2><label>Nome</label><input value="${esc(AC.n)}" oninput="AC.n=this.value" placeholder="Es. Mario Rossi"><label>Email (facoltativa)</label><input type="email" value="${esc(AC.e)}" oninput="AC.e=this.value" placeholder="Se vuota la creo io: mario.rossi@lmrlab.it"><label>Password (almeno 6 caratteri)</label><input value="${esc(AC.p)}" oninput="AC.p=this.value"><label>Ruolo</label><select onchange="AC.r=this.value"><option value="operaio" ${AC.r=='operaio'?'selected':''}>Collaboratore</option><option value="dipendente" ${AC.r=='dipendente'?'selected':''}>Dipendente</option><option value="socio" ${AC.r=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${AC.r=='amministrazione'?'selected':''}>Amministrazione</option></select><button onclick="creaU()">Crea persona</button></div>`;
   return N+F+`<div class="card"><h2>Accessi</h2><p class="mu">Nome e email con cui ogni persona entra nell'app. La password non si può vedere, perché viene salvata cifrata: se serve, con «Nuova password» ne imposti una nuova.</p>${rows||'<div class="mu">Nessuna persona.</div>'}</div>`;
 }
@@ -1136,7 +1137,7 @@ async function newPw(id){
   if(pw.length<6)return say('La password deve avere almeno 6 caratteri');
   const er=await admU({azione:'password',id,password:pw});
   if(er)return say('Errore: '+er);
-  S.nuovo={nome:nm(id),email:(P.find(p=>p.id==id)||{}).email||'',pw};say('Password cambiata ✓');
+  S.nuovo={nome:nm(id),email:(P.find(p=>p.id==id)||{}).email||'',pw,t:'Nuova password impostata ✓'};say('Password cambiata ✓');
 }
 let ZIPL=null;
 function loadZip(){return ZIPL||(ZIPL=new Promise((ok,ko)=>{if(window.JSZip)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';s.onload=ok;s.onerror=()=>{ZIPL=null;ko(new Error('libreria zip non raggiungibile'))};document.head.appendChild(s)}))}
