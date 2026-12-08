@@ -57,7 +57,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-07-50';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-08-51';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -280,12 +280,12 @@ async function salvaF(){
   let fp=null,xp=null;
   const up=async fl=>{const k=crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');const {error}=await sb.storage.from('fatture').upload(k,fl);if(error)throw new Error(error.message);return k};
   try{const fl=$('#fx').files[0];if(fl)fp=await up(fl);if(S.xml)xp=await up(S.xml)}catch(e){return alert('Errore file: '+e.message)}
-  const {data:f,error}=await insF({fornitore:fo,ritenuta:S.xr||0,pagamento:S.xmp||null,rate:S.xml?(S.xrate||[]):null,tipo:S.ft||'acquisto',numero:$('#fn').value||null,data:$('#fd').value,imponibile:t,regime:$('#fg').value,iva:$('#fg').value=='ordinaria'?nv($('#fv').value):0,file_path:fp,xml_path:xp,scadenza:($('#fsc')||{}).value||null,pagata:!!($('#fpg')||{}).checked,inserita_da:me.id});
+  const {data:f,error}=await insF({fornitore:fo,ritenuta:S.xr||0,pagamento:S.xmp||null,rate:S.xml?(S.xrate||[]):null,iban:S.xib||'',banca:S.xbn||'',tipo:S.ft||'acquisto',numero:$('#fn').value||null,data:$('#fd').value,imponibile:t,regime:$('#fg').value,iva:$('#fg').value=='ordinaria'?nv($('#fv').value):0,file_path:fp,xml_path:xp,scadenza:($('#fsc')||{}).value||null,pagata:!!($('#fpg')||{}).checked,inserita_da:me.id});
   if(error)return alert('Errore: '+error.message);
   const {error:e2}=await sb.from('fatture_righe').insert(S.rip.map(r=>({fattura_id:f.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i)})));
   if(e2){await sb.from('fatture').delete().eq('id',f.id);return alert('Errore ripartizione: '+e2.message)}
   if(S.attId){await sb.from('fatture_attese').delete().eq('id',S.attId);S.attId=null;AT=null}
-  const gp=!!($('#fpg')||{}).checked;S.rip=S.xml=null;S.xr=S.xmp=S.xrate=null;R=null;say(gp?'Fattura salvata ✓ · è già pagata, la trovi in «Archivio»':'Fattura salvata ✓');
+  const gp=!!($('#fpg')||{}).checked;S.rip=S.xml=null;S.xr=S.xmp=S.xrate=S.xib=S.xbn=null;R=null;say(gp?'Fattura salvata ✓ · è già pagata, la trovi in «Archivio»':'Fattura salvata ✓');
 }
 let FD=[],AT=null;
 async function loadF(){
@@ -676,7 +676,7 @@ async function leggiXml(inp){
   $('#fg').value=x.reg;
   $('#fv').value=x.iva?x.iva.toFixed(2):'';$('#fv').disabled=$('#fg').value!='ordinaria';
   const sc=$('#fsc');if(sc&&x.sc)sc.value=x.sc;
-  S.xr=x.rit||0;S.xmp=pgL(x.mp);S.xrate=x.rate;
+  S.xr=x.rit||0;S.xmp=pgL(x.mp);S.xrate=x.rate;S.xib=x.iban||'';S.xbn=x.banca||'';
   const l=document.getElementById('fscl');if(l)l.textContent='Scadenza pagamento'+(x.sc||S.xmp?' (letta dal file'+(S.xmp?': '+S.xmp:'')+(x.rate.length>1?' · '+x.rate.length+' rate, qui la prima':'')+')':' (facoltativa)');
   S.xml=f;if(S.rip.length==1&&(!S.rip[0].i||S.attId)){S.rip[0].i=x.imp.toFixed(2);drawRip()}else chk();
 }
@@ -896,14 +896,16 @@ function drawSD(){
   el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">${kp('Scaduto',sc,1)}${kp('Entro 7 giorni',s7)}${kp('Entro 30 giorni',s30)}${kp('Senza scadenza',no)}${kp(SD.v=='emessa'?'Totale da incassare':'Totale da pagare',ap)}</div>
   <div class="card"><div class="row" style="margin-bottom:8px;gap:6px"><b style="flex:1">${list.length} ${list.length==1?'scadenza':'scadenze'} · residuo ${fm(sm(list))} €</b><button class="sec sm" style="flex:none" onclick="sdXls()">Excel</button><button class="sec sm" style="flex:none" onclick="sdPrint()">Stampa / PDF</button></div>
   <table><tr><th>Scadenza</th><th>${SD.v=='emessa'?'Cliente':'Fornitore'}</th><th>Fattura</th><th style="text-align:right">Dovuto €</th><th style="text-align:right">Residuo €</th><th>Stato</th><th></th></tr>
-  ${list.map(r=>`<tr><td><input type="date" value="${r.f.scadenza||''}" style="padding:6px;width:auto" onchange="sdSc('${r.f.id}',this.value${r.f._n?','+r.f._i:''})"></td><td><b>${esc(r.f.fornitore)}</b></td><td>${esc(r.f.numero||'')}${r.f._n?' <b>· rata '+(r.f._i+1)+'/'+r.f._n+'</b>':''}<div class="mu">${r.f.data.split('-').reverse().join('/')}${r.f.pagamento?' · <b>'+esc(r.f.pagamento)+'</b>':''}</div></td><td style="text-align:right">${fm(r.dov)}${r.f.ritenuta>0&&!r.f._n?'<div class="mu">rit. '+fm(r.f.ritenuta)+'</div>':''}</td><td style="text-align:right"><b>${fm(r.res)}</b>${r.pag>0&&r.res>0.005?'<div class="mu">pagati '+fm(r.pag)+'</div>':''}</td><td>${badge(r)}</td><td style="white-space:nowrap">${op(r)?`<button class="sm" onclick="pagaV('${r.f.id}'${r.f._n?','+r.res.toFixed(2):''})">${r.f.tipo=='emessa'?'Incassa':'Paga'}</button> <button class="sec sm" onclick="${r.f._n?'giaPagR(\''+r.f.id+'\','+r.f._i+')':'giaPag(\''+r.f.id+'\')'}">${r.f.tipo=='emessa'?'Già incassata':'Già pagata'}</button>`:''}${r.f.xml_path||r.f.file_path?` <button class="sec sm" onclick="apriFat('${esc(r.f.xml_path||'')}','${esc(r.f.file_path||'')}')">Fattura</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">Nessuna fattura con questo filtro.</td></tr>'}</table></div>
+  ${list.map(r=>`<tr><td><input type="date" value="${r.f.scadenza||''}" style="padding:6px;width:auto" onchange="sdSc('${r.f.id}',this.value${r.f._n?','+r.f._i:''})"></td><td><b>${esc(r.f.fornitore)}</b>${ibV(r.f)}</td><td>${esc(r.f.numero||'')}${r.f._n?' <b>· rata '+(r.f._i+1)+'/'+r.f._n+'</b>':''}<div class="mu">${r.f.data.split('-').reverse().join('/')}${r.f.pagamento?' · <b>'+esc(r.f.pagamento)+'</b>':''}</div></td><td style="text-align:right">${fm(r.dov)}${r.f.ritenuta>0&&!r.f._n?'<div class="mu">rit. '+fm(r.f.ritenuta)+'</div>':''}</td><td style="text-align:right"><b>${fm(r.res)}</b>${r.pag>0&&r.res>0.005?'<div class="mu">pagati '+fm(r.pag)+'</div>':''}</td><td>${badge(r)}</td><td style="white-space:nowrap">${op(r)?`<button class="sm" onclick="pagaV('${r.f.id}'${r.f._n?','+r.res.toFixed(2):''})">${r.f.tipo=='emessa'?'Incassa':'Paga'}</button> <button class="sec sm" onclick="${r.f._n?'giaPagR(\''+r.f.id+'\','+r.f._i+')':'giaPag(\''+r.f.id+'\')'}">${r.f.tipo=='emessa'?'Già incassata':'Già pagata'}</button>`:''}${r.f.xml_path||r.f.file_path?` <button class="sec sm" onclick="apriFat('${esc(r.f.xml_path||'')}','${esc(r.f.file_path||'')}')">Fattura</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="mu">Nessuna fattura con questo filtro.</td></tr>'}</table></div>
   <div class="card"><h2>${SD.v=='emessa'?'Da incassare':'Da pagare'} per mese di scadenza</h2><table>${Object.keys(mesi).sort().map(k=>`<tr><td>${esc(mn(k))}</td><td style="text-align:right"><b>${fm(mesi[k])} €</b></td></tr>`).join('')||'<tr><td class="mu">Niente da pagare.</td></tr>'}</table></div>`;
 }
-const bfN=f=>f.xml_path&&(!f.scadenza||!f.pagamento||('rate' in f&&f.rate==null));
+const ibV=f=>f.tipo=='emessa'?'':(f.iban?`<div class="mu" style="font-size:11px">${esc(f.iban.replace(/(.{4})/g,'$1 ').trim())}${f.banca?' · '+esc(f.banca):''} <a href="#" onclick="sdIban('${f.id}');return false">modifica</a></div>`:`<div class="mu" style="font-size:11px"><a href="#" onclick="sdIban('${f.id}');return false">+ IBAN</a></div>`);
+async function sdIban(id){const f=SD.f.find(x=>x.id==id);if(!f)return;const i=prompt('IBAN del fornitore (lascia vuoto per cancellare):',f.iban||'');if(i===null)return;const iv=i.replace(/\s+/g,'').toUpperCase();const b=prompt('Banca del fornitore (facoltativa):',f.banca||'');if(b===null)return;const {error}=await sb.from('fatture').update({iban:iv,banca:b.trim()}).eq('id',id);if(error)return alert('Non salvato: '+error.message+(/iban|banca|column|schema/i.test(error.message)?'\n\nHai eseguito lo script SQL della tappa 21?':''));f.iban=iv;f.banca=b.trim();drawSD()}
+const bfN=f=>f.xml_path&&(!f.scadenza||!f.pagamento||('rate' in f&&f.rate==null)||('iban' in f&&f.iban==null));
 async function sdBackfill(){
   const L=SD.f.filter(bfN);if(!L.length)return;
-  if(!await conferma('Leggo i file XML di '+L.length+' fatture e completo scadenza, modalità di pagamento e ritenuta dove mancano (non tocco ciò che hai già scritto).'))return;
-  let ok=0,sc=0,pg=0,rt=0,rs=0,ko=0,er='';
+  if(!await conferma('Leggo i file XML di '+L.length+' fatture e completo scadenza, modalità di pagamento, IBAN e ritenuta dove mancano (non tocco ciò che hai già scritto).'))return;
+  let ok=0,sc=0,pg=0,rt=0,rs=0,ib=0,ko=0,er='';
   for(const f of L){
     const b=document.getElementById('bfb');if(b)b.textContent='Leggo '+(ok+ko+1)+' di '+L.length+'…';
     try{
@@ -914,11 +916,12 @@ async function sdBackfill(){
       if(!f.pagamento&&x.mp){o.pagamento=pgL(x.mp);pg++}
       if(!(+f.ritenuta)&&x.rit>0){o.ritenuta=x.rit;rt++}
       if('rate' in f&&f.rate==null){o.rate=x.rate;if(x.rate.length>1)rs++}
+      if('iban' in f&&f.iban==null){o.iban=x.iban||'';o.banca=x.banca||'';if(x.iban)ib++}
       if(Object.keys(o).length){const {error:e}=await sb.from('fatture').update(o).eq('id',f.id);if(e)throw e}
       ok++;
     }catch(e){ko++;if(!er)er=(e&&e.message)||String(e)}
   }
-  alert('Fatture lette: '+ok+'\nScadenze aggiunte: '+sc+'\nModalità di pagamento aggiunte: '+pg+'\nRitenute aggiunte: '+rt+'\nFatture a più rate: '+rs+(ko?'\nNon leggibili: '+ko+' ('+er+')'+(/pagamento|column|schema/i.test(er)?'\n\nHai eseguito lo script SQL della tappa 13?':''):''));
+  alert('Fatture lette: '+ok+'\nScadenze aggiunte: '+sc+'\nModalità di pagamento aggiunte: '+pg+'\nRitenute aggiunte: '+rt+'\nFatture a più rate: '+rs+'\nIBAN trovati: '+ib+(ko?'\nNon leggibili: '+ko+' ('+er+')'+(/pagamento|column|schema/i.test(er)?'\n\nHai eseguito lo script SQL della tappa 13?':''):''));
   SD.f=null;render();
 }
 async function giaPag(id){
@@ -951,16 +954,16 @@ async function apriC(pdf,xml){
   if(error)return alert('Non riesco ad aprire il file: '+error.message);
   window.open(data.signedUrl,'_blank');
 }
-function sdData(){const {list}=sdRows();return list.map(r=>[r.f.scadenza?r.f.scadenza.split('-').reverse().join('/'):'',r.f.fornitore,(r.f.numero||'')+(r.f._n?' rata '+(r.f._i+1)+'/'+r.f._n:''),r.f.data.split('-').reverse().join('/'),+r.dov.toFixed(2),+r.res.toFixed(2),r.f.pagamento||''])}
+function sdData(){const {list}=sdRows();return list.map(r=>[r.f.scadenza?r.f.scadenza.split('-').reverse().join('/'):'',r.f.fornitore,(r.f.numero||'')+(r.f._n?' rata '+(r.f._i+1)+'/'+r.f._n:''),r.f.data.split('-').reverse().join('/'),+r.dov.toFixed(2),+r.res.toFixed(2),r.f.pagamento||'',r.f.tipo=='emessa'?'':(r.f.iban||''),r.f.tipo=='emessa'?'':(r.f.banca||'')])}
 async function sdXls(){
-  const a=[['Scadenza','Fornitore','Fattura n.','Data fattura','Dovuto €','Residuo €','Pagamento'],...sdData()];
+  const a=[['Scadenza','Fornitore','Fattura n.','Data fattura','Dovuto €','Residuo €','Pagamento','IBAN fornitore','Banca fornitore'],...sdData()];
   try{await loadXlsx();const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),'Scadenziario');XLSX.writeFile(wb,'scadenziario_'+today()+'.xlsx')}
   catch(e){const cell=v=>{v=typeof v=='number'?String(v).replace('.',','):String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+a.map(r=>r.map(cell).join(';')).join('\n')],{type:'text/csv'}));l.download='scadenziario_'+today()+'.csv';l.click();alert('Non riesco a creare il file Excel: ho scaricato un CSV, che si apre comunque con Excel.')}
 }
 function sdPrint(){
   const d=sdData(),tot=d.reduce((s,r)=>s+r[5],0),fl={aperte:'Da pagare',scadute:'Scadute','7':'Entro 7 giorni','30':'Entro 30 giorni',senza:'Senza scadenza',pagate:'Pagate',tutte:'Tutte'}[SD.fl];
   const o=document.createElement('div');o.id='ov';o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
-  o.innerHTML=`<div style="max-width:900px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="window.print()">Salva PDF</button></div><div class="card"><h2>Scadenziario${SD.v=='emessa'?' clienti':''} · ${fl}</h2><div class="mu">LMR LAB SRL · stampato il ${today().split('-').reverse().join('/')}${SD.q?' · ricerca: '+esc(SD.q):''}</div></div><div class="card"><table><tr><th>Scadenza</th><th>Fornitore</th><th>Fattura</th><th>Data</th><th style="text-align:right">Dovuto €</th><th style="text-align:right">Residuo €</th></tr>${d.map(r=>`<tr><td>${r[0]||'—'}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${r[3]}</td><td style="text-align:right">${fm(r[4])}</td><td style="text-align:right">${fm(r[5])}</td></tr>`).join('')}<tr><td colspan="5"><b>Totale residuo</b></td><td style="text-align:right"><b>${fm(tot)}</b></td></tr></table></div></div>`;
+  o.innerHTML=`<div style="max-width:900px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="window.print()">Salva PDF</button></div><div class="card"><h2>Scadenziario${SD.v=='emessa'?' clienti':''} · ${fl}</h2><div class="mu">LMR LAB SRL · stampato il ${today().split('-').reverse().join('/')}${SD.q?' · ricerca: '+esc(SD.q):''}</div></div><div class="card"><table><tr><th>Scadenza</th><th>Fornitore</th><th>Fattura</th><th>Data</th><th style="text-align:right">Dovuto €</th><th style="text-align:right">Residuo €</th></tr>${d.map(r=>`<tr><td>${r[0]||'—'}</td><td>${esc(r[1])}${r[7]?'<div class="mu" style="font-size:11px">'+esc(r[7].replace(/(.{4})/g,'$1 ').trim())+(r[8]?' · '+esc(r[8]):'')+'</div>':''}</td><td>${esc(r[2])}</td><td>${r[3]}</td><td style="text-align:right">${fm(r[4])}</td><td style="text-align:right">${fm(r[5])}</td></tr>`).join('')}<tr><td colspan="5"><b>Totale residuo</b></td><td style="text-align:right"><b>${fm(tot)}</b></td></tr></table></div></div>`;
   const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o);
 }
 function pagaV(fid,amt){
@@ -1100,7 +1103,7 @@ let ZIPL=null;
 function loadZip(){return ZIPL||(ZIPL=new Promise((ok,ko)=>{if(window.JSZip)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';s.onload=ok;s.onerror=()=>{ZIPL=null;ko(new Error('libreria zip non raggiungibile'))};document.head.appendChild(s)}))}
 const PGM={MP01:'Contanti',MP02:'Assegno',MP03:'Assegno circolare',MP04:'Contanti in tesoreria',MP05:'Bonifico',MP06:'Vaglia cambiario',MP07:'Bollettino bancario',MP08:'Carta di pagamento',MP09:'RID',MP10:'RID utenze',MP11:'RID veloce',MP12:'RiBa',MP13:'MAV',MP14:'Quietanza erario',MP15:'Giroconto',MP16:'Domiciliazione bancaria',MP17:'Domiciliazione postale',MP18:'Bollettino postale',MP19:'Addebito SEPA',MP20:'Addebito SEPA Core',MP21:'Addebito SEPA B2B',MP22:'Trattenuta',MP23:'PagoPA'};
 const pgL=c=>c?(PGM[c]||c):'';
-async function insF(o){let r=await sb.from('fatture').insert(o).select().single();if(r.error&&/pagamento|rate/i.test(r.error.message)){const o2={...o};delete o2.pagamento;delete o2.rate;r=await sb.from('fatture').insert(o2).select().single()}return r}
+async function insF(o){let r=await sb.from('fatture').insert(o).select().single();if(r.error&&/pagamento|rate|iban|banca/i.test(r.error.message)){const o2={...o};delete o2.pagamento;delete o2.rate;delete o2.iban;delete o2.banca;r=await sb.from('fatture').insert(o2).select().single()}return r}
 function parseX(s,tipo){
   const a=s.search(/<(\w+:)?FatturaElettronica[\s>]/),z=[...s.matchAll(/<\/(\w+:)?FatturaElettronica>/g)].pop();
   if(a<0||!z)return null;
@@ -1110,7 +1113,7 @@ function parseX(s,tipo){
   const dg=g('DatiGeneraliDocumento')[0]||d;
   let imp=0,iva=0,nat='';g('DatiRiepilogo').forEach(r=>{imp+=+tx('ImponibileImporto',r)||0;iva+=+tx('Imposta',r)||0;nat+=tx('Natura',r)});
   const rate=g('DettaglioPagamento').map(p=>({sc:tx('DataScadenzaPagamento',p),imp:+tx('ImportoPagamento',p)||0,mp:tx('ModalitaPagamento',p)})).filter(r=>r.sc).sort((a,b)=>a.sc.localeCompare(b.sc));
-  return {rate:rate.length>1?rate:[],fo:par(tipo=='emessa'?'CessionarioCommittente':'CedentePrestatore'),num:tx('Numero',dg),data:tx('Data',dg)||today(),imp:+imp.toFixed(2),iva:+iva.toFixed(2),reg:(/N6/.test(nat)||/^TD1[6-9]$/.test(tx('TipoDocumento',dg)))?'reverse':iva>0?'ordinaria':'senza_iva',nc:tx('TipoDocumento',dg)=='TD04',sc:rate.length?rate[0].sc:tx('DataScadenzaPagamento'),mp:tx('ModalitaPagamento'),rit:+tx('ImportoRitenuta')||0};
+  return {rate:rate.length>1?rate:[],fo:par(tipo=='emessa'?'CessionarioCommittente':'CedentePrestatore'),num:tx('Numero',dg),data:tx('Data',dg)||today(),imp:+imp.toFixed(2),iva:+iva.toFixed(2),reg:(/N6/.test(nat)||/^TD1[6-9]$/.test(tx('TipoDocumento',dg)))?'reverse':iva>0?'ordinaria':'senza_iva',nc:tx('TipoDocumento',dg)=='TD04',sc:rate.length?rate[0].sc:tx('DataScadenzaPagamento'),mp:tx('ModalitaPagamento'),rit:+tx('ImportoRitenuta')||0,iban:(tx('IBAN')||'').replace(/\s+/g,'').toUpperCase(),banca:tx('IstitutoFinanziario')};
 }
 function bulkV(){
   const tp=S.bt=='emessa'?'emessa':'acquisto',B=S.bulk;
@@ -1161,7 +1164,7 @@ async function bulkSave(){
     try{
       const k=crypto.randomUUID()+'/'+r.name.replace(/[^\w.\-]/g,'_');
       const u=await sb.storage.from('fatture').upload(k,r.blob);if(u.error)throw new Error(u.error.message);
-      const {data:f,error}=await insF({fornitore:r.fo,pagamento:pgL(r.mp)||null,rate:r.rate||[],tipo:tp,numero:r.num||null,data:r.data,imponibile:r.imp,regime:r.reg,iva:r.reg=='ordinaria'?r.iva:0,xml_path:k,scadenza:r.sc||null,ritenuta:r.rit||0,pagata:tp=='acquisto'&&r.pg===true,inserita_da:me.id});
+      const {data:f,error}=await insF({fornitore:r.fo,pagamento:pgL(r.mp)||null,rate:r.rate||[],iban:r.iban||'',banca:r.banca||'',tipo:tp,numero:r.num||null,data:r.data,imponibile:r.imp,regime:r.reg,iva:r.reg=='ordinaria'?r.iva:0,xml_path:k,scadenza:r.sc||null,ritenuta:r.rit||0,pagata:tp=='acquisto'&&r.pg===true,inserita_da:me.id});
       if(error)throw new Error(error.message);
       const {error:e2}=await sb.from('fatture_righe').insert({fattura_id:f.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:r.imp});
       if(e2){await sb.from('fatture').delete().eq('id',f.id);throw new Error(e2.message)}
