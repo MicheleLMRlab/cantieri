@@ -16,6 +16,7 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 80px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:0 0 12px}
 h1{font-size:22px;margin:10px 0 14px}h2{font-size:16px;margin:0 0 8px}
 label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+details.ab{margin:12px 0}details.ab>summary{list-style:none;cursor:pointer;display:block;padding:14px;border:1px solid var(--ac);border-radius:10px;color:var(--ac);font-weight:600;text-align:center;font-size:16px}details.ab>summary::-webkit-details-marker{display:none}details.ab[open]>summary{margin-bottom:8px;background:var(--bg)}
 input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box;min-height:46px;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 input,select,textarea,button{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
@@ -59,7 +60,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-08-57';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-08-58';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -154,7 +155,7 @@ function oreV(soc){
   <label>Data</label>${dqV('dqo',S.data,'S.data=this.value')}
   <label>Cantiere</label><select onchange="S.cant=this.value;S.lav='';S.add='';fillKm();render()"><option value="">— Seleziona il cantiere —</option>${cs.map(c=>opt(c.id,isGen(c.nome)?c.nome+' (sede produttiva, ufficio, magazzino)':c.nome,S.cant)).join('')}</select>${isGen(cn(S.cant))?`<div class="card mu" style="margin:8px 0 0;background:var(--bg)">${GEN_NOTE}</div><label>Addebita a un cantiere (facoltativo)</label><select onchange="S.add=this.value"><option value="">Nessuno: resta costo generale</option>${cs.filter(c=>!isGen(c.nome)).map(c=>opt(c.id,c.nome,S.add)).join('')}</select>`:''}
   <div class="step"><button onclick="st(-.5)">−</button><b id="nore">${S.ore}</b><button onclick="st(.5)">+</button></div><div class="mu" style="text-align:center">ore</div>
-  <details><summary class="mu">Lavorazione e note (facoltativo)</summary><label>Lavorazione</label><select onchange="S.lav=this.value"><option value="">—</option>${ls.map(l=>opt(l.id,l.nome,S.lav)).join('')}</select><label>Note</label><textarea rows="2" oninput="S.note=this.value">${esc(S.note)}</textarea></details>
+  <details class="ab" ${S.lav||S.note?'open':''}><summary>＋ Aggiungi lavorazione o note <span class="mu">(facoltativo)</span></summary><label>Lavorazione</label><select onchange="S.lav=this.value"><option value="">—</option>${ls.map(l=>opt(l.id,l.nome,S.lav)).join('')}</select><label>Note</label><textarea rows="2" oninput="S.note=this.value">${esc(S.note)}</textarea></details>
   
   <button onclick="salva()">Salva</button></div>
   <div class="card"><h2>Ultime registrazioni · 3 giorni</h2>${soc?`<label>Mostra le ore di</label><select onchange="S.vf=this.value;loadH().then(render)"><option value="">Tutti</option>${PL().map(p=>opt(p.id,p.nome,S.vf||'')).join('')}</select><div style="height:6px"></div>`:''}${H.filter(h=>h.data>=dAgo(3)).map(h=>`<div class="it"><div>${h.data.split('-').reverse().join('/')} · <b>${h.ore} h</b>${soc?' · '+esc(nm(h.persona_id)):''}<div class="mu">${esc(cn(h.cantiere_id))}${h.addebita_cantiere_id?' → addebitate a '+esc(cn(h.addebita_cantiere_id)):''}${h.inserito_da!=h.persona_id?' · inserite da un socio':''}</div></div><button class="sec sm" onclick="del('${h.id}')">Elimina</button></div>`).join('')||'<div class="mu">Nessuna ora negli ultimi 3 giorni.</div>'}<div style="margin-top:10px">${archBtn()}</div></div>`}`;
