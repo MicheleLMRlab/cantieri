@@ -16,6 +16,8 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 80px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:0 0 12px}
 h1{font-size:22px;margin:10px 0 14px}h2{font-size:16px;margin:0 0 8px}
 label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box;min-height:46px;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 input,select,textarea,button{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
 button{background:var(--ac);color:#fff;border:0;font-weight:600;margin-top:10px;cursor:pointer}
 button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}
@@ -57,7 +59,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-08-54';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-08-56';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -90,7 +92,7 @@ async function boot(){
   const r=await Promise.all([q('cantieri').order('nome'),q('lavorazioni').order('nome'),q('assegnazioni'),q('profiles').order('nome'),s?q('tariffe'):Promise.resolve({data:[]}),s?q('mezzi').order('nome'):sb.rpc('mezzi_elenco'),q('partenze').order('nome'),q('tratte')]);
   [C,L,A,P,T,M,PA,TR]=r.map(x=>x.data||[]);
   LOADERR=r.map((x,i)=>x.error&&(s||i<5)?['cantieri','lavorazioni','assegnazioni','persone','tariffe','mezzi','punti di partenza','distanze'][i]+': '+x.error.message:'').filter(Boolean).join(' | ');
-  if(!C.some(c=>c.id==S.cant))S.cant=(C.find(c=>c.stato!='chiuso')||{}).id||'';
+  if(!C.some(c=>c.id==S.cant))S.cant='';
   if(s){const f=await sb.from('impostazioni').select('*');FIG=0;FIGC={};if(!f.error)(f.data||[]).forEach(x=>{if(x.chiave=='tariffa_figurativa_soci')FIG=parseFloat(x.valore)||0;if(String(x.chiave).startsWith('tariffa_soci_c_'))FIGC[x.chiave.slice(15)]=parseFloat(x.valore)||0;if(x.chiave=='intestazione_stampe')INTEST=x.valore||''})}
   await loadH();render();
 }
@@ -149,8 +151,8 @@ function oreV(soc){
   if(!cs.length)return `<div class="card">${soc?'Crea prima un cantiere nella scheda Cantieri.':'Non hai ancora cantieri assegnati. Chiedi a un socio.'}</div>`;
   return `${kmOk&&!phone()?`<div class="row" style="margin-bottom:12px"><button style="margin:0" class="${km?'sec':''}" onclick="S.vista='ore';S.go=null;msg='';render()">Ore lavorate</button><button style="margin:0" class="${km?'':'sec'}" onclick="S.vista='km';S.go=null;msg='';render()">Rimborso km</button></div>`:''}${km?`${trForm()}${trasfV()}`:`<div class="card"><h2>Segna le ore</h2>
   ${soc?`<label>Per conto di</label><select onchange="S.pers=this.value;loadH().then(render)">${PL().map(p=>opt(p.id,p.nome,S.pers||me.id)).join('')}</select>`:''}
-  <label>Data</label><input type="date" value="${S.data}" onchange="S.data=this.value">
-  <label>Cantiere</label><select onchange="S.cant=this.value;S.lav='';S.add='';fillKm();render()">${cs.map(c=>opt(c.id,isGen(c.nome)?c.nome+' (sede produttiva, ufficio, magazzino)':c.nome,S.cant)).join('')}</select>${isGen(cn(S.cant))?`<div class="card mu" style="margin:8px 0 0;background:var(--bg)">${GEN_NOTE}</div><label>Addebita a un cantiere (facoltativo)</label><select onchange="S.add=this.value"><option value="">Nessuno: resta costo generale</option>${cs.filter(c=>!isGen(c.nome)).map(c=>opt(c.id,c.nome,S.add)).join('')}</select>`:''}
+  <label>Data</label>${dqV('dqo',S.data,'S.data=this.value')}
+  <label>Cantiere</label><select onchange="S.cant=this.value;S.lav='';S.add='';fillKm();render()"><option value="">— Seleziona il cantiere —</option>${cs.map(c=>opt(c.id,isGen(c.nome)?c.nome+' (sede produttiva, ufficio, magazzino)':c.nome,S.cant)).join('')}</select>${isGen(cn(S.cant))?`<div class="card mu" style="margin:8px 0 0;background:var(--bg)">${GEN_NOTE}</div><label>Addebita a un cantiere (facoltativo)</label><select onchange="S.add=this.value"><option value="">Nessuno: resta costo generale</option>${cs.filter(c=>!isGen(c.nome)).map(c=>opt(c.id,c.nome,S.add)).join('')}</select>`:''}
   <div class="step"><button onclick="st(-.5)">−</button><b id="nore">${S.ore}</b><button onclick="st(.5)">+</button></div><div class="mu" style="text-align:center">ore</div>
   <details><summary class="mu">Lavorazione e note (facoltativo)</summary><label>Lavorazione</label><select onchange="S.lav=this.value"><option value="">—</option>${ls.map(l=>opt(l.id,l.nome,S.lav)).join('')}</select><label>Note</label><textarea rows="2" oninput="S.note=this.value">${esc(S.note)}</textarea></details>
   
@@ -159,9 +161,10 @@ function oreV(soc){
 }
 const st=d=>{S.ore=Math.max(.5,Math.min(24,S.ore+d));$('#nore').textContent=S.ore};
 async function salva(){
+  if(!S.cant)return say('Scegli prima il cantiere');
   const {error}=await sb.from('ore').insert({persona_id:S.pers||me.id,cantiere_id:S.cant,lavorazione_id:S.lav||null,data:S.data,ore:S.ore,note:S.note||null,addebita_cantiere_id:(isGen(cn(S.cant))&&S.add)?S.add:null,inserito_da:me.id});
   if(error)return say('Errore: '+error.message);
-  S.note='';S.lav='';S.add='';R=null;await loadH();say('Ore salvate ✓');if(M.some(m=>m.attivo))popKm();
+  S.note='';S.lav='';S.add='';S.cant='';R=null;await loadH();say('Ore salvate ✓');if(M.some(m=>m.attivo))popKm();
 }
 async function del(id){
   if(!await conferma('Eliminare questa registrazione?'))return;
@@ -762,7 +765,7 @@ function trForm(){
   const mz=M.filter(m=>m.attivo),cs=C.filter(c=>c.stato!='chiuso'),pa=PA.find(p=>p.id==ST.pa);
   if(!mz.length)return '<div class="card"><h2>Rimborso km</h2><p class="mu">'+(me.ruolo=='socio'?'Aggiungi prima un mezzo nella scheda Persone e mezzi.':'Nessun mezzo disponibile. Chiedi a un socio.')+'</p></div>';
   return `<div class="card"><h2>Rimborso km</h2><div class="mu">Anche per commissioni e ritiro materiale, senza legarlo a delle ore.</div>
-  <label>Data</label><input type="date" value="${ST.d||S.data}" onchange="ST.d=this.value">
+  <label>Data</label>${dqV('dqk',ST.d||S.data,'ST.d=this.value')}
   <label>Mezzo</label><select onchange="ST.m=this.value;prevS()">${mz.map(m=>opt(m.id,m.nome+(m.targa?' · '+m.targa:'')+(me.ruolo=='socio'?' ('+(m.proprietario_id?nm(m.proprietario_id):'Aziendale')+')':''),ST.m)).join('')}</select>
   ${me.ruolo=='socio'?`<label>Chi ha guidato</label><select onchange="ST.p=this.value">${PL().map(p=>opt(p.id,p.nome,ST.p||S.pers||me.id)).join('')}</select>`:''}
   <label>Partenza</label><select onchange="ST.pa=this.value;fillS();render()"><option value="">— scrivo io i km —</option>${PA.map(p=>opt(p.id,p.nome,ST.pa)).join('')}</select>
@@ -1102,6 +1105,8 @@ async function newPw(id){
 let ZIPL=null;
 function loadZip(){return ZIPL||(ZIPL=new Promise((ok,ko)=>{if(window.JSZip)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';s.onload=ok;s.onerror=()=>{ZIPL=null;ko(new Error('libreria zip non raggiungibile'))};document.head.appendChild(s)}))}
 const PGM={MP01:'Contanti',MP02:'Assegno',MP03:'Assegno circolare',MP04:'Contanti in tesoreria',MP05:'Bonifico',MP06:'Vaglia cambiario',MP07:'Bollettino bancario',MP08:'Carta di pagamento',MP09:'RID',MP10:'RID utenze',MP11:'RID veloce',MP12:'RiBa',MP13:'MAV',MP14:'Quietanza erario',MP15:'Giroconto',MP16:'Domiciliazione bancaria',MP17:'Domiciliazione postale',MP18:'Bollettino postale',MP19:'Addebito SEPA',MP20:'Addebito SEPA Core',MP21:'Addebito SEPA B2B',MP22:'Trattenuta',MP23:'PagoPA'};
+const dqV=(id,v,set)=>`<div style="display:flex;gap:6px;align-items:stretch"><button type="button" class="sec" style="margin:0;width:52px;flex:none;font-size:20px;padding:0" onclick="dq('${id}',-1)">‹</button><input id="${id}" type="date" value="${v}" onchange="${set}" style="flex:1;min-width:0"><button type="button" class="sec" style="margin:0;width:52px;flex:none;font-size:20px;padding:0" onclick="dq('${id}',1)">›</button></div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="sec sm" style="margin:0;width:auto" onclick="dq('${id}',0)">Oggi</button><button type="button" class="sec sm" style="margin:0;width:auto" onclick="dq('${id}',-2)">Ieri</button></div>`;
+function dq(id,n){const i=document.getElementById(id);if(!i)return;let v;if(n===0)v=today();else if(n===-2){const d=new Date(today()+'T12:00:00');d.setDate(d.getDate()-1);v=new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}else{const d=new Date((i.value||today())+'T12:00:00');d.setDate(d.getDate()+n);v=new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}i.value=v;i.dispatchEvent(new Event('change'))}
 const pgL=c=>c?(PGM[c]||c):'';
 async function insF(o){let r=await sb.from('fatture').insert(o).select().single();if(r.error&&/pagamento|rate|iban|banca/i.test(r.error.message)){const o2={...o};delete o2.pagamento;delete o2.rate;delete o2.iban;delete o2.banca;r=await sb.from('fatture').insert(o2).select().single()}return r}
 function parseX(s,tipo){
