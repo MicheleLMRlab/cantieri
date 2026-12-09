@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-09-76';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-09-77';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -269,8 +269,9 @@ async function crLoad(){
   if(CR.s.v!=null&&CR.s.d){const pg=await sb.from('pagamenti').select('data,verso,importo').gt('data',CR.s.d).limit(20000);
     if(pg.error)throw new Error(pg.error.message);(pg.data||[]).forEach(x=>{if(x.verso=='entrata')CR.s.e+=+x.importo||0;else CR.s.u+=+x.importo||0})}
 }
+function crNum(t){t=String(t||'').replace(/[€\s]/g,'');if(!t)return NaN;if(t.includes(','))return nz(t);if(/^-?\d+\.\d{1,2}$/.test(t))return parseFloat(t);return nz(t)}
 async function crSaldo(){
-  const v=nz(prompt('Saldo che leggi oggi in banca, in € (per esempio 12.400):')||'');if(isNaN(v))return;
+  const v=crNum(prompt('Saldo che leggi oggi in banca, in € (puoi scrivere 12400,50 oppure 12400.50):')||'');if(isNaN(v))return;
   const s=CR.s||{},stim=s.v!=null?s.v-(s.u||0)+(s.e||0):null,df=stim==null?null:Math.round((v-stim)*100)/100;
   if(df!=null&&Math.abs(df)>Math.max(10000,Math.abs(stim)*0.5)&&!confirm('Hai scritto '+fm(v)+' €, ma la stima era '+fm(stim)+' €. È giusto?\n\nOK = confermo, Annulla = ricomincio'))return;
   const n=(prompt(df==null?'Nota (facoltativa):':'Differenza dalla stima: '+fm(df)+' €. Vuoi scrivere una nota? (facoltativa, per esempio "spese carta non registrate")')||'').trim();
