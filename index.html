@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-09-80';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-11-82';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -250,11 +250,12 @@ const crMn=k=>{if(k=='senza')return 'Senza scadenza';const t=new Date(k+'-15').t
 function crMv(n){const [y,m]=crMese().split('-').map(Number);const d=new Date(y,m-1+n,1);CR.mese=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');CR.d=null;CR.ld=0;render()}
 async function crLoad(){
   const m=crMese(),a=m+'-01',z=crFine(m);
-  const [o,t,r,i]=await Promise.all([
+  const [o,t,r,i,cc]=await Promise.all([
     sb.from('ore').select('persona_id,cantiere_id,data,ore').gte('data',a).lt('data',z).limit(20000),
     sb.from('trasferte').select('importo,cantiere_id').gte('data',a).lt('data',z).limit(20000),
     sb.from('fatture_righe').select('importo,cantiere_id,generale,fatture!inner(data,tipo)').gte('fatture.data',a).lt('fatture.data',z).limit(20000),
-    sb.from('impostazioni').select('*')]);
+    sb.from('impostazioni').select('*'),
+    sb.from('pagamenti').select('data,importo,riferimento,pagamenti_fatture(fatture(fornitore,numero))').eq('metodo','carta').gte('data',a).lt('data',z).order('data').limit(2000)]);
   const er=[o,t,r].find(x=>x.error);if(er)throw new Error(er.error.message);
   const isS=id=>(P.find(p=>p.id==id)||{}).ruolo=='socio',pers={},cant={};let h=0,hs=0,mo=0,ac=0,tr=0,ri=0;
   const gc=k=>cant[k]=cant[k]||{h:0,mo:0,ac:0,tr:0,ri:0};
@@ -262,17 +263,27 @@ async function crLoad(){
     const p=pers[x.persona_id]=pers[x.persona_id]||{h:0,c:0};p.h+=hh;p.c+=c;const q=gc(x.cantiere_id||'-');q.h+=hh;q.mo+=c});
   (r.data||[]).forEach(x=>{const k=x.generale?'-':(x.cantiere_id||'-'),v=+x.importo||0,q=gc(k);if(x.fatture&&x.fatture.tipo=='emessa'){q.ri+=v;ri+=v}else{q.ac+=v;ac+=v}});
   (t.data||[]).forEach(x=>{const q=gc(x.cantiere_id||'-'),v=+x.importo||0;q.tr+=v;tr+=v});
-  CR.d={h,hs,mo,ac,tr,ri,pers,cant};
+  CR.d={h,hs,mo,ac,tr,ri,pers,cant,cd:cc.error?[]:(cc.data||[])};
   const im={};(i.data||[]).forEach(x=>{im[x.chiave]=x.valore});
   const v=im.saldo_banca!=null&&im.saldo_banca!==''?parseFloat(im.saldo_banca):null;
-  CR.s={v:isNaN(v)?null:v,d:im.saldo_banca_data||null,diff:im.saldo_diff!=null&&im.saldo_diff!==''?parseFloat(im.saldo_diff):null,u:0,e:0,h:(()=>{try{const a=JSON.parse(im.saldo_storico||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}})()};
+  CR.s={v:isNaN(v)?null:v,d:im.saldo_banca_data||null,diff:im.saldo_diff!=null&&im.saldo_diff!==''?parseFloat(im.saldo_diff):null,u:0,e:0,sf:(()=>{try{const a=JSON.parse(im.spese_fisse||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}})(),h:(()=>{try{const a=JSON.parse(im.saldo_storico||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}})()};
   if(CR.s.v!=null&&CR.s.d){const pg=await sb.from('pagamenti').select('data,verso,importo').gt('data',CR.s.d).limit(20000);
     if(pg.error)throw new Error(pg.error.message);(pg.data||[]).forEach(x=>{if(x.verso=='entrata')CR.s.e+=+x.importo||0;else CR.s.u+=+x.importo||0})}
 }
+function crAm(m,n){const [y,mm]=m.split('-').map(Number),d=new Date(y,mm-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function sfIn(lo,hi){const sf=(CR.s&&CR.s.sf)||[];if(!sf.length||!lo||!hi)return 0;let t=0;for(let m=lo.slice(0,7);m<=hi.slice(0,7);m=crAm(m,1)){const [y,mm]=m.split('-').map(Number),ul=new Date(y,mm,0).getDate();sf.forEach(x=>{const dt=m+'-'+String(Math.min(Math.max(+x.g||1,1),ul)).padStart(2,'0');if(dt>lo&&dt<=hi)t+=+x.v||0})}return Math.round(t*100)/100}
+async function crSfSave(a,ok){const {error}=await sb.from('impostazioni').upsert([{chiave:'spese_fisse',valore:JSON.stringify(a)}],{onConflict:'chiave'});if(error)return alert('Non salvato: '+error.message);CR.s.sf=a;msg=ok;render()}
+async function crSfAdd(){
+  const n=(prompt('Che spesa è? (per esempio "Compenso amministratore", "Rata auto", "F24")')||'').trim();if(!n)return;
+  const v=crNum(prompt('Importo ogni mese, in €:')||'');if(isNaN(v)||v<=0)return alert('Importo non valido.');
+  const g=parseInt(prompt('Che giorno del mese si paga? (da 1 a 31)')||'',10);if(!(g>=1&&g<=31))return alert('Giorno non valido.');
+  crSfSave([...((CR.s||{}).sf||[]),{n,v,g}],'Spesa fissa aggiunta ✓');
+}
+async function crSfDel(i){const a=((CR.s||{}).sf||[]).slice();if(!a[i])return;if(!await conferma('Togliere "'+a[i].n+'" dalle spese fisse?'))return;a.splice(i,1);crSfSave(a,'Spesa fissa tolta ✓')}
 function crNum(t){t=String(t||'').replace(/[€\s]/g,'');if(!t)return NaN;if(t.includes(','))return nz(t);if(/^-?\d+\.\d{1,2}$/.test(t))return parseFloat(t);return nz(t)}
 async function crSaldo(){
   const v=crNum(prompt('Saldo che leggi oggi in banca, in € (puoi scrivere 12400,50 oppure 12400.50):')||'');if(isNaN(v))return;
-  const s=CR.s||{},stim=s.v!=null?s.v-(s.u||0)+(s.e||0):null,df=stim==null?null:Math.round((v-stim)*100)/100;
+  const s=CR.s||{},stim=s.v!=null?s.v-(s.u||0)+(s.e||0)-sfIn(s.d,today()):null,df=stim==null?null:Math.round((v-stim)*100)/100;
   if(df!=null&&Math.abs(df)>Math.max(10000,Math.abs(stim)*0.5)&&!confirm('Hai scritto '+fm(v)+' €, ma la stima era '+fm(stim)+' €. È giusto?\n\nOK = confermo, Annulla = ricomincio'))return;
   const n=(prompt(df==null?'Nota (facoltativa):':'Differenza dalla stima: '+fm(df)+' €. Vuoi scrivere una nota? (facoltativa, per esempio "spese carta non registrate")')||'').trim();
   const h=[{d:today(),v,df,n},...(s.h||[])].slice(0,60);
@@ -306,7 +317,7 @@ function cruV(){
   if(!SD.f&&!SD.ld){SD.ld=1;loadSD().finally(()=>{SD.ld=0})}
   if(SD.f&&!CR.d&&!CR.ld){CR.ld=1;crLoad().then(()=>{CR.ld=0;CR.err='';render()}).catch(e=>{CR.ld=0;CR.err=e.message||String(e);CR.d={h:0,hs:0,mo:0,ac:0,tr:0,ri:0,pers:{},cant:{}};CR.s={v:null,d:null,diff:null,u:0,e:0};render()})}
   if(!SD.f||!CR.d)return '<div class="full card mu">Carico il cruscotto…</div>';
-  const s=CR.s||{v:null},d=CR.d,cm=today().slice(0,7),stim=s.v!=null?s.v-(s.u||0)+(s.e||0):null;
+  const s=CR.s||{v:null},d=CR.d,cm=today().slice(0,7),stim=s.v!=null?Math.round((s.v-(s.u||0)+(s.e||0)-sfIn(s.d,today()))*100)/100:null;
   const pay=crGrp(crRows('acquisto')),inc=crGrp(crRows('emessa'));
   const sum=g=>Object.values(g).reduce((a,x)=>a+x.tot,0),cnt=g=>Object.values(g).reduce((a,x)=>a+x.rows.length,0);
   const am=(m,n)=>{const [y,mm]=m.split('-').map(Number),d=new Date(y,mm-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
@@ -315,11 +326,13 @@ function cruV(){
   const nw=Math.ceil(mesi.length/4);if(CR.w>=nw)CR.w=nw-1;if(CR.w<0)CR.w=0;
   const win=mesi.slice(CR.w*4,CR.w*4+4),gw=g=>{const o={};Object.keys(g).forEach(k=>{if(k=='senza'||win.includes(k))o[k]=g[k]});return o};
   let run=stim;const SM={};
-  const righe=mesi.map(k=>{const i=inc[k]?inc[k].tot:0,u=pay[k]?pay[k].tot:0;if(run!=null)run=Math.round((run+i-u)*100)/100;SM[k]=run;
+  const righe=mesi.map(k=>{const i=inc[k]?inc[k].tot:0,u=(pay[k]?pay[k].tot:0)+sfIn(k==cm?today():k+'-00',k+'-99');if(run!=null)run=Math.round((run+i-u)*100)/100;SM[k]=run;
     if(!win.includes(k))return '';return `<tr><td>${crMn(k)}</td><td style="text-align:right">${fm(i)}</td><td style="text-align:right">${fm(u)}</td><td style="text-align:right">${run==null?'—':`<b class="${run<0?'er':''}">${fm(run)}</b>`}</td></tr>`}).join('');
   const sen=`<tr><td>Senza scadenza</td><td style="text-align:right">${fm(inc.senza?inc.senza.tot:0)}</td><td style="text-align:right">${fm(pay.senza?pay.senza.tot:0)}</td><td class="mu" style="text-align:right">non contato</td></tr>`;
   const cassa=`<div class="card full"><div class="it" style="border:0;padding:0 0 8px"><h2 style="margin:0">Cassa</h2><button class="sec sm" onclick="crSaldo()">${s.v==null?'Inserisci il saldo':'Aggiorna saldo'}</button></div>${CR.err?`<div class="er" style="margin-bottom:8px">Problema nel leggere i dati: ${esc(CR.err)}</div>`:''}${s.v==null?'<div class="mu">Scrivi il saldo che leggi in banca: da quel momento l\'app lo aggiorna da sola con i pagamenti e gli incassi che registri.</div>':`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><div class="card" style="margin:0;background:var(--bg)"><div class="mu">Saldo in banca (inserito il ${dm(s.d)})</div><b style="font-size:22px">${fm(s.v)} €</b></div><div class="card" style="margin:0;background:var(--bg)"><div class="mu">Stimato oggi</div><b style="font-size:22px">${fm(stim)} €</b></div></div><div class="mu" style="margin-top:8px">Dopo il saldo: pagati ${fm(s.u)} €, incassati ${fm(s.e)} €.${s.diff!=null?' Differenza dell\'ultimo controllo: '+fm(s.diff)+' €, cioè movimenti non registrati.':''} Contano i pagamenti con data successiva al saldo.</div>`}${s.h&&s.h.length?`<details class="mm" style="margin-top:8px" ${TGS['csto']?'open':''} ontoggle="TGS['csto']=this.open"><summary><b>Storico dei saldi</b><span>${s.h.length} ${s.h.length==1?'inserimento':'inserimenti'} ▾</span></summary><div style="overflow-x:auto"><table><tr><th>Data</th><th style="text-align:right">Saldo €</th><th style="text-align:right">Differenza €</th><th>Nota</th><th></th></tr>${s.h.map((x,i)=>`<tr><td>${dm(x.d)}</td><td style="text-align:right">${fm(x.v)}</td><td style="text-align:right">${x.df==null?'—':`<span class="${x.df<0?'er':''}">${fm(x.df)}</span>`}</td><td>${esc(x.n||'')}</td><td style="text-align:right"><button class="sec sm" onclick="crDelSto(${i})" title="Elimina questa riga">✕</button></td></tr>`).join('')}</table></div></details>`:''}</div>`;
-  const glob=`<div class="card full"><div class="it" style="border:0;padding:0 0 6px"><h2 style="margin:0">Vista globale dei mesi</h2><span style="display:flex;gap:8px;align-items:center"><button class="sec sm" ${CR.w<=0?'disabled':''} onclick="CR.w--;render()">‹</button><b>${crMn(win[0]).split(' ')[0]} – ${crMn(win[win.length-1])}</b><button class="sec sm" ${CR.w>=nw-1?'disabled':''} onclick="CR.w++;render()">›</button></span></div><table><tr><th>Mese</th><th style="text-align:right">Da incassare €</th><th style="text-align:right">Da pagare €</th><th style="text-align:right">Saldo a fine mese €</th></tr>${righe}${sen}<tr style="font-weight:600"><td>Totale dei 4 mesi</td><td style="text-align:right">${fm(win.reduce((a,k)=>a+(inc[k]?inc[k].tot:0),0))}</td><td style="text-align:right">${fm(win.reduce((a,k)=>a+(pay[k]?pay[k].tot:0),0))}</td><td></td></tr></table><div class="mu" style="margin-top:6px">Si vedono 4 mesi alla volta, con le frecce passi ai successivi; vale anche per le liste sotto. Ogni saldo parte da quello del mese prima. Le fatture scadute contano nel mese in corso. Non include stipendi, tasse e rate, che non sono nell'app. Il rosso segna i mesi in cui il saldo va sotto zero.</div></div>`;
+  const sf=s.sf||[],sft=sf.reduce((a,x)=>a+(+x.v||0),0);
+  const sfB=`<details class="mm card full" ${TGS['csf']?'open':''} ontoggle="TGS['csf']=this.open"><summary><b>Spese fisse mensili</b><span>${fm(sft)} € al mese · ${sf.length} ${sf.length==1?'voce':'voci'} ▾</span></summary><table><tr><th>Spesa</th><th>Giorno</th><th style="text-align:right">Importo €</th><th></th></tr>${sf.map((x,i)=>`<tr><td>${esc(x.n)}</td><td>il ${x.g}</td><td style="text-align:right">${fm(+x.v||0)}</td><td style="text-align:right"><button class="sec sm" onclick="crSfDel(${i})">✕</button></td></tr>`).join('')||'<tr><td colspan="4" class="mu">Nessuna. Aggiungi compenso, rate, F24: l\'app li toglie da sola dal saldo previsto ogni mese.</td></tr>'}</table><button class="sec sm" style="margin-top:8px" onclick="crSfAdd()">+ Aggiungi spesa fissa</button></details>`;
+  const glob=`<div class="card full"><div class="it" style="border:0;padding:0 0 6px"><h2 style="margin:0">Vista globale dei mesi</h2><span style="display:flex;gap:8px;align-items:center"><button class="sec sm" ${CR.w<=0?'disabled':''} onclick="CR.w--;render()">‹</button><b>${crMn(win[0]).split(' ')[0]} – ${crMn(win[win.length-1])}</b><button class="sec sm" ${CR.w>=nw-1?'disabled':''} onclick="CR.w++;render()">›</button></span></div><table><tr><th>Mese</th><th style="text-align:right">Da incassare €</th><th style="text-align:right">Da pagare €</th><th style="text-align:right">Saldo a fine mese €</th></tr>${righe}${sen}<tr style="font-weight:600"><td>Totale dei 4 mesi</td><td style="text-align:right">${fm(win.reduce((a,k)=>a+(inc[k]?inc[k].tot:0),0))}</td><td style="text-align:right">${fm(win.reduce((a,k)=>a+(pay[k]?pay[k].tot:0)+sfIn(k==cm?today():k+'-00',k+'-99'),0))}</td><td></td></tr></table><div class="mu" style="margin-top:6px">Si vedono 4 mesi alla volta, con le frecce passi ai successivi; vale anche per le liste sotto. Ogni saldo parte da quello del mese prima. Le fatture scadute contano nel mese in corso. In «Da pagare» ci sono anche le spese fisse mensili che scrivi qui sotto la Cassa; non ci sono invece stipendi, tasse e rate che non hai inserito. Il rosso segna i mesi in cui il saldo va sotto zero.</div></div>`;
   const pagB=`<details class="mm card full" ${TGS['cpall']?'open':''} ontoggle="TGS['cpall']=this.open"><summary><b>Da pagare nei prossimi mesi</b><span><b>${fm(sum(pay))} €</b> · ${cnt(pay)} fatture ▾</span></summary>${crBlk('cp',gw(pay),'Niente da pagare in questi mesi.')}</details>`;
   const incB=`<div class="card full"><div class="it" style="border:0;padding:0 0 6px"><h2 style="margin:0">Da incassare nei prossimi mesi</h2><span class="mu"><b>${fm(sum(inc))} €</b> · ${cnt(inc)} fatture</span></div>${crBlk('ci',gw(inc),'Niente da incassare in questi mesi.')}</div>`;
   const km=crMese();let sp=SM[km];if(sp===undefined&&km>cm){const pr=mesi.filter(x=>x<=km);sp=pr.length?SM[pr[pr.length-1]]:undefined}
@@ -329,6 +342,8 @@ function cruV(){
   const prev='';
   const kk=(l,v)=>`<div class="card" style="margin:0;background:var(--bg)"><div class="mu">${l}</div><b style="font-size:20px">${v}</b></div>`;
   const mese=`<div class="card full"><div class="it" style="border:0;padding:0 0 8px"><h2 style="margin:0">Il mese</h2><span style="display:flex;gap:8px;align-items:center"><button class="sec sm" onclick="crMv(-1)">‹</button><b>${crMn(km)}</b><button class="sec sm" onclick="crMv(1)">›</button></span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">${kk('Ore lavorate',fm(d.h).replace(',00','')+' h')}${kk('Mano d\'opera',fm(d.mo)+' €')}${kk('Acquisti',fm(d.ac)+' €')}${kk('Trasferte',fm(d.tr)+' €')}${kk('Fatturato emesso',fm(d.ri)+' €')}</div>${prev}</div>`;
+  const cd=d.cd||[],ctot=cd.reduce((a,x)=>a+(+x.importo||0),0);
+  const carta=`<details class="mm card full" ${TGS['ccarta']?'open':''} ontoggle="TGS['ccarta']=this.open"><summary><b>Spese con carta aziendale</b><span>${fm(ctot)} € · ${cd.length} ${cd.length==1?'spesa':'spese'} ▾</span></summary><table><tr><th>Data</th><th>Fornitore</th><th>Fattura</th><th style="text-align:right">Importo €</th></tr>${cd.map(x=>{const f=((x.pagamenti_fatture||[])[0]||{}).fatture||{};return `<tr><td>${dm(x.data)}</td><td>${esc(f.fornitore||x.riferimento||'')}</td><td>${esc(f.numero||'')}</td><td style="text-align:right">${fm(+x.importo||0)}</td></tr>`}).join('')||'<tr><td colspan="4" class="mu">Nessuna spesa con carta in questo mese.</td></tr>'}</table><div class="mu" style="margin-top:6px">Mese scelto in alto in "Il mese". Sono le fatture caricate come già pagate con carta: il saldo stimato le ha già scalate.</div></details>`;
   const pk=Object.keys(d.pers).sort((a,b)=>d.pers[b].h-d.pers[a].h);
   const ps=`<details class="mm card full" ${TGS['cpers']?'open':''} ontoggle="TGS['cpers']=this.open"><summary><b>Ore per persona</b><span>${pk.length} ${pk.length==1?'persona':'persone'} · ${fm(d.h).replace(',00','')} h ▾</span></summary><table><tr><th>Persona</th><th style="text-align:right">Ore</th><th style="text-align:right">Costo €</th></tr>${pk.map(id=>{const p=d.pers[id],so=(P.find(x=>x.id==id)||{}).ruolo=='socio';return `<tr><td>${esc(nm(id))}${so?' <span class="mu">(socio)</span>':''}</td><td style="text-align:right">${fm(p.h).replace(',00','')}</td><td style="text-align:right">${so?'<span class="mu">non contato</span>':fm(p.c)}</td></tr>`}).join('')||'<tr><td colspan="3" class="mu">Nessuna ora in questo mese.</td></tr>'}</table></details>`;
   const ck=Object.keys(d.cant).sort((a,b)=>(d.cant[b].mo+d.cant[b].ac+d.cant[b].tr)-(d.cant[a].mo+d.cant[a].ac+d.cant[a].tr));
@@ -338,7 +353,7 @@ function cruV(){
     const rw=(l,v,sub)=>`<div class="it" style="padding:9px 0;gap:8px"><span style="font-size:14px;min-width:0">${l}${sub?`<div class="mu" style="font-size:11px">${sub}</div>`:''}</span><b style="font-size:15px;white-space:nowrap;flex:none">${v}</b></div>`,mn=crMn(km).split(' ')[0].toLowerCase();
     return `${riga}<div class="card">${rw('Saldo stimato oggi',stim==null?'—':fm(stim)+' €')}${rw('Da pagare',fm(pay[km]?pay[km].tot:0)+' €','fatture in scadenza a '+mn)}${rw('Da incassare',fm(inc[km]?inc[km].tot:0)+' €','fatture in scadenza a '+mn)}${rw('Ore lavorate',fm(d.h).replace(',00','')+' h','a '+mn)}${rw('Costi del mese',fm(d.mo+d.ac+d.tr)+' €','mano d\'opera, acquisti e trasferte di '+mn)}<button class="sec" style="margin-top:8px" onclick="crSaldo()">${s.v==null?'Inserisci il saldo':'Aggiorna saldo'}</button></div><div class="mu" style="text-align:center">Per il dettaglio, i mesi e le fatture apri la vista Computer.</div>`;
   }
-  return cassa+riga+glob+pagB+incB+mese+ps+cs2;
+  return cassa+sfB+riga+glob+pagB+incB+mese+carta+ps+cs2;
 }
 function riepV(){
   const all=S.mese=='tutto',[y,m]=(all?'2000-01':S.mese).split('-'),fine=m=='12'?(+y+1)+'-01-01':y+'-'+String(+m+1).padStart(2,'0')+'-01';
