@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-11-82';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-11-84';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1506,7 +1506,8 @@ function pvV(){
   const bd=s=>({bozza:'var(--mu)',inviato:'#b26a00',accettato:'var(--ac)',perso:'var(--er)'})[s];
   return `<div class="full">
   ${PV.err?`<div class="card er">Errore: ${esc(PV.err)}${/does not exist|relation|schema/i.test(PV.err)?' — hai eseguito lo script SQL della tappa 10?':''}</div>`:''}
-  ${pvCliDl()}<div class="card"><h2>Nuovo preventivo</h2><div class="row" style="gap:8px;flex-wrap:wrap"><input id="pvc" list="pvcli" placeholder="Cliente (esistente o nuovo)" style="min-width:260px" onchange="pvCliInd(this)"><input id="pvo" placeholder="Oggetto (es. Ristrutturazione showroom)" style="min-width:240px"><input id="pvi" placeholder="Indirizzo del cantiere (si può scrivere dopo)" style="min-width:240px"><button class="sm" style="flex:none" onclick="pvNew()">Crea preventivo</button></div><div id="pvch" class="mu" style="margin-top:6px"></div></div>
+  ${pvCliDl()}<div class="card"><h2>Nuovo preventivo</h2><div class="row" style="gap:8px;flex-wrap:wrap"><input id="pvc" list="pvcli" placeholder="Cliente (esistente o nuovo)" style="min-width:260px" onchange="pvCliInd(this)"><input id="pvo" placeholder="Oggetto (es. Ristrutturazione showroom)" style="min-width:240px"><input id="pvi" placeholder="Indirizzo del cantiere (si può scrivere dopo)" style="min-width:240px"><button class="sm" style="flex:none" onclick="pvNew()">Crea preventivo</button></div><div id="pvch" class="mu" style="margin-top:6px"></div>
+  <details class="mm" style="margin-top:8px" ${TGS['pvx']?'open':''} ontoggle="TGS['pvx']=this.open"><summary><b>Oppure crea da un file Excel</b><span class="mu">preventivo preparato da Claude ▾</span></summary><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><input type="file" id="pvxf" accept=".xlsx" style="max-width:280px"><label style="margin:0;display:flex;gap:6px;align-items:center;font-size:14px;color:var(--tx)">Se il file ha un prezzo minimo e uno massimo:<select id="pvxp" style="width:auto"><option value="due">due preventivi: uno minimo e uno massimo</option><option value="med">prezzo medio</option><option value="min">prezzo minimo</option><option value="max">prezzo massimo</option></select></label><button class="sm" style="flex:none" onclick="pvImp()">Crea dal file</button></div><div class="mu" style="margin-top:6px">Cliente e oggetto si leggono dal file; se li scrivi qui sopra hanno la precedenza. Il preventivo nasce con capitoli e voci già pronti, poi lo modifichi come gli altri.</div><div id="pvxm" class="mu" style="margin-top:6px"></div></details></div>
   <details class="card"><summary><b>Dati dell'azienda nelle stampe</b> <span class="mu">(sedi, P.IVA, contatti: compaiono sotto il logo nei preventivi)</span></summary><textarea id="intest" rows="7" style="margin-top:10px;font-size:14px">${esc(INTEST||INTEST0)}</textarea><div class="row" style="gap:8px;margin-top:6px"><button class="sm" style="flex:none" onclick="intestSalva()">Salva</button><span id="intm" class="mu">${INTEST?'':'Questi sono i dati che uso finché non li cambi e premi Salva.'}</span></div></details>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">${kp('Bozze',cnt('bozza'),sm('bozza'))}${kp('Inviati',cnt('inviato'),sm('inviato'))}${kp('Accettati',ac,sm('accettato'))}${kp('Persi',pe,sm('perso'))}${kp('Tasso di successo',ac+pe?Math.round(ac/(ac+pe)*100)+' %':'—',null)}</div>
   <div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${fl.map(([k,l])=>`<button class="sm ${PV.fl==k?'':'sec'}" style="flex:none" onclick="PV.fl='${k}';render()">${l}</button>`).join('')}<input id="pvq" placeholder="Cerca cliente, oggetto o numero" value="${esc(PV.q||'')}" style="min-width:220px;max-width:320px;padding:7px 10px" oninput="PV.q=this.value;clearTimeout(PV.qt);PV.qt=setTimeout(()=>{render();const e=document.getElementById('pvq');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)"><label style="display:flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--tx);flex:none"><input type="checkbox" style="width:auto" ${PV.gr?'checked':''} onchange="PV.gr=this.checked;render()"> Raggruppa per cliente</label></div>
@@ -1522,6 +1523,56 @@ async function pvNew(){
   if(error)return alert('Errore: '+error.message);
   await sb.from('prev_fasi').insert({preventivo_id:data.id,nome:'Fase 1',ordine:0});
   PV.all=null;pvOpen(data.id);
+}
+async function pvImp(){
+  const m=document.getElementById('pvxm'),say=t=>{if(m)m.innerHTML=t},fi=document.getElementById('pvxf'),f=fi&&fi.files&&fi.files[0];
+  if(!f)return alert('Scegli prima il file Excel.');
+  try{
+    say('Leggo il file…');await loadXlsx();
+    const wb=XLSX.read(await f.arrayBuffer()),nn=t=>String(t==null?'':t).toLowerCase().replace(/[^a-z0-9àèéìòù ]/g,' ').replace(/\s+/g,' ').trim();
+    const sh=wb.SheetNames.map(n=>({n,a:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true})}));
+    const dsh=sh.find(x=>/^(dati|intestazione|testata)/.test(nn(x.n))),vsh=sh.find(x=>x!==dsh&&x.a.some(r=>r.some(c=>nn(c)=='descrizione')));
+    if(!vsh)return say('<span class="er">Non trovo la colonna «Descrizione»: il file non è nel formato giusto.</span>');
+    const dt={};if(dsh)dsh.a.forEach(r=>{const k=nn(r[0]);if(k&&r[1]!=='')dt[k]=r[1]});
+    const hi=vsh.a.findIndex(r=>r.some(c=>nn(c)=='descrizione')),H=vsh.a[hi].map(nn);
+    const ci=(...ks)=>H.findIndex(h=>ks.some(k=>h==k));
+    const C={cap:ci('capitolo'),sub:ci('sottocapitolo'),cod:ci('codice'),des:ci('descrizione'),um:ci('um','u m','unita','unità'),q:ci('quantita','quantità','q ta','qta'),p:ci('prezzo','prezzo unitario','prezzo unit'),pmin:ci('prezzo min','prezzo minimo'),pmax:ci('prezzo max','prezzo massimo'),co:ci('costo','costo unitario','costo unit'),no:ci('nota','note')};
+    const num=x=>typeof x=='number'?x:(x===''||x==null?NaN:crNum(x)),sc=document.getElementById('pvxp').value;
+    const R=[];let cap='';
+    vsh.a.slice(hi+1).forEach(r=>{const d=String(r[C.des]==null?'':r[C.des]).trim();if(!d)return;
+      if(C.cap>=0&&String(r[C.cap]||'').trim())cap=pvCn(String(r[C.cap]).trim());
+      const um=C.um>=0?String(r[C.um]||'').trim():'',corpo=/corpo/i.test(um);
+      let pr=C.p>=0?num(r[C.p]):NaN,mn=C.pmin>=0?num(r[C.pmin]):NaN,mx=C.pmax>=0?num(r[C.pmax]):NaN,fascia='';
+      if(isNaN(pr)){if(!isNaN(mn)&&!isNaN(mx)){pr=(mn+mx)/2;fascia='Fascia di prezzo: '+fm(mn)+' – '+fm(mx)+' €'+(corpo?'':' per '+(um||'unità'))}else{pr=!isNaN(mn)?mn:!isNaN(mx)?mx:0;mn=mx=NaN}}else{mn=mx=NaN}
+      let q=corpo?1:(C.q>=0?num(r[C.q]):1);if(isNaN(q))q=1;const co=C.co>=0?num(r[C.co]):0,no=[C.no>=0?String(r[C.no]||'').trim():'',fascia].filter(Boolean).join(' · ');
+      R.push({cap,sub:C.sub>=0?String(r[C.sub]||'').trim():'',cod:C.cod>=0?String(r[C.cod]==null?'':r[C.cod]).trim():'',d,um,corpo,q,pr:pvR2(pr),mn,mx,fa:fascia,no0:C.no>=0?String(r[C.no]||'').trim():'',co:isNaN(co)?0:co,no})});
+    if(!R.length)return say('<span class="er">Nel file non ci sono voci.</span>');
+    const cli=pvCliUguale((document.getElementById('pvc').value||'').trim()||String(dt['cliente']||'').trim()),og=(document.getElementById('pvo').value||'').trim()||String(dt['oggetto']||'').trim();
+    if(!cli||!og)return say('<span class="er">Manca cliente o oggetto: scrivili qui sopra oppure mettili nel foglio «Dati» del file.</span>');
+    const ind=(document.getElementById('pvi').value||'').trim()||String(dt['indirizzo']||dt['indirizzo cantiere']||'').trim()||null,iv=num(dt['iva']),va=num(dt['validita']!=null?dt['validita']:dt['validità']);
+    const ins={numero:pvNum(),cliente:cli,oggetto:og,indirizzo:ind,creato_da:me.id};if(!isNaN(iv))ins.iva_perc=iv;if(!isNaN(va))ins.validita_giorni=va;
+    say('Creo il preventivo…');
+    const base=pvNum(),bn=parseInt(base.split('-')[1])||1,yy=base.split('-')[0],due=sc=='due'&&R.some(r=>!isNaN(r.mn));
+    const gen=async(mode,numero,og2)=>{
+      const pz=r=>mode=='min'&&!isNaN(r.mn)?r.mn:mode=='max'&&!isNaN(r.mx)?r.mx:r.pr;
+      const i2={...ins,numero,oggetto:og2};
+      const {data:pv,error:e1}=await sb.from('preventivi').insert(i2).select().single();if(e1)throw new Error(e1.message);
+      const ks=[];R.forEach(r=>{const k=r.cap+'|'+(r.sub||r.cap||'Voci');if(!ks.includes(k))ks.push(k)});
+      const {data:fs,error:e2}=await sb.from('prev_fasi').insert(ks.map((k,i)=>{const [c,n]=k.split('|');return {preventivo_id:pv.id,nome:n||'Voci',capitolo:c||null,ordine:i}})).select();if(e2)throw new Error(e2.message);
+      const fm2={};fs.forEach(x=>{fm2[(x.capitolo||'')+'|'+x.nome]=x.id});
+      const cnt={},rows=R.map(r=>{const k=r.cap+'|'+(r.sub||r.cap||'Voci'),fid=fm2[k];cnt[fid]=(cnt[fid]||0)+1;
+        return {fase_id:fid,ordine:cnt[fid]-1,descrizione:r.d,codice:r.cod||null,unita:r.um||null,metodo:r.corpo?'corpo':'misura',quantita:r.q,costo_unit:r.co,prezzo_unit:pvR2(pz(r)),ricarico:0,note:(mode?r.no0:r.no)||null}});
+      const {error:e3}=await sb.from('prev_righe').insert(rows);if(e3)throw new Error(e3.message);
+      return pv;
+    };
+    if(due){
+      await gen('min',yy+'-'+String(bn).padStart(3,'0'),og+' (prezzo minimo)');
+      await gen('max',yy+'-'+String(bn+1).padStart(3,'0'),og+' (prezzo massimo)');
+      msg='Creati due preventivi: '+yy+'-'+String(bn).padStart(3,'0')+' (minimo) e '+yy+'-'+String(bn+1).padStart(3,'0')+' (massimo) ✓';PV.all=null;PV.cur=null;render();return;
+    }
+    const pv=await gen(null,base,og);
+    PV.all=null;pvOpen(pv.id);
+  }catch(e){say('<span class="er">Non riuscito: '+esc(e.message||String(e))+'</span>')}
 }
 function pvNum(){const y=new Date().getFullYear(),n=(PV.all||[]).filter(x=>(x.p.numero||'').startsWith(y+'-')).reduce((m,x)=>Math.max(m,parseInt(x.p.numero.split('-')[1])||0),0)+1;return y+'-'+String(n).padStart(3,'0')}
 function pvOpen(id){PV.cur=id;PV.D=null;PV.fresh=new Set();render();window.scrollTo(0,0)}
