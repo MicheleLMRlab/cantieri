@@ -714,7 +714,7 @@ function blCalc(){
   D.f.forEach(x=>{const q=M[mi(x.data)],v=ivF(x);q.ivd+=v.d;q.ivc+=v.c});
   const sfm=(D.sf||[]).reduce((s,x)=>s+(+x.v||0),0);
   const sv=RR.anno;RR.anno=y;const rc=RR.rows?rrCalc():{rows:[],ci:0,cn:''};RR.anno=sv;
-  M.forEach((q,k)=>{const fut=q.ym>cur;if(!fut)q.sf=sfm;const rr=rc.rows[k];if(rr&&rr.stato=='MATURATO'){q.ro=rr.tot-rr.fa;q.rc=rr.tot;q.rf=rr.fa}else{q.rc=0;q.rf=0}
+  M.forEach((q,k)=>{const fut=q.ym>cur;const rr=rc.rows[k];if(rr&&rr.stato=='MATURATO'){q.ro=rr.tot-rr.fa;q.rc=rr.tot;q.rf=rr.fa}else{q.rc=0;q.rf=0}
     q.co=q.ac+q.se+q.mo+q.tr+q.ro+q.sf;q.g=q.ri-q.co;q.fut=fut});
   return {M,ci:(rc.ci||0),cn:rc.cn||'',sfm,sfl:(D.sf||[]).map(x=>x.n).filter(Boolean),fo:RR.forn||''};
 }
@@ -742,7 +742,6 @@ function blV(){
     ${riga('Spese della sede e della società',se,'fatture ricevute per la sede di Scandiano e i costi della società')}
     ${riga("Persone: ore e rimborsi km",mo+tr,"ore lavorate per il costo orario ("+fm(mo)+" €) e km rimborsati ("+fm(tr)+" €). Roland escluso: è nella riga sotto")}
     ${riga('Roland: costi non ancora fatturati',ro,'dal suo report: costi '+fm(rcT)+' € meno le sue fatture già ricevute '+fm(rfT)+' € (quelle sono già negli acquisti)')}
-    ${riga('Spese fisse mensili',sf,K.sfm?fm(K.sfm)+' € al mese dal Cruscotto'+(K.sfl.length?' ('+K.sfl.map(esc).join(', ')+')':''):'nessuna inserita nel Cruscotto')}
     <tr style="background:var(--bg)"><td><b>Totale costi</b></td><td style="text-align:right"><b>${fm(co)} €</b></td><td></td></tr></table></div>
   <div class="card" style="flex:1;min-width:240px;margin:4px"><h2>Soldi</h2><div class="mu" style="font-size:12px;margin-bottom:4px">Gli stessi numeri dello Scadenziario, a oggi (non dipendono dall'anno scelto). Pagamenti parziali e acconti già tolti.</div>
     <div class="it" style="cursor:pointer" onclick="SD.v='emessa';SD.fl='aperte';tab='scadenze';render()"><span>Da incassare dai clienti<div class="mu" style="font-size:12px">${din0.n} ${din0.n==1?'fattura emessa non ancora incassata':'fatture emesse non ancora incassate'}, con IVA · tocca per vederle</div></span><b>${fm(din)} €</b></div>
@@ -752,7 +751,7 @@ function blV(){
     ${K.M.filter(q=>!q.fut||q.ri||q.co).map(q=>`<tr style="${BL.mese==q.m?'background:#fff8e6;':''}cursor:pointer" onclick="BL.mese=${BL.mese==q.m?0:q.m};render()"><td>${MESI12[q.m-1]}</td><td style="text-align:right">${fm(q.ri)}</td><td style="text-align:right">${fm(q.co)}</td><td style="text-align:right"><b style="color:${q.g<0?'#c0392b':'#1e7a5a'}">${fm(q.g)}</b></td><td>${bar(q.ri,'#1e7a5a')}<div style="height:2px"></div>${bar(q.co,'#c98a8a')}</td></tr>`).join('')}
     ${K.ci?`<tr><td>Correzione Roland${K.cn?` <span class="mu">${esc(K.cn)}</span>`:''}</td><td></td><td style="text-align:right">${fm(K.ci)}</td><td style="text-align:right">${fm(-K.ci)}</td><td class="mu">solo sul totale anno</td></tr>`:''}
     ${(()=>{const T=k=>K.M.reduce((s,q)=>s+q[k],0),tc=T('co')+K.ci,tg=T('ri')-tc;return `<tr style="background:var(--bg)"><td><b>Totale ${y}</b></td><td style="text-align:right"><b>${fm(T('ri'))}</b></td><td style="text-align:right"><b>${fm(tc)}</b></td><td style="text-align:right"><b style="color:${tg<0?'#c0392b':'#1e7a5a'}">${fm(tg)}</b></td><td class="mu" style="font-size:12px"><span style="color:#1e7a5a">■</span> ricavi <span style="color:#c98a8a">■</span> costi</td></tr>`})()}
-  </table></div><p class="mu">Tocca un mese per vederlo da solo in alto. Ricavi e acquisti contano per data della fattura, sia quelle già incassate o pagate sia quelle ancora aperte. Ogni euro è contato una volta sola: le fatture di Roland sono negli acquisti, e nella riga Roland c'è solo la parte dei suoi costi che non ha ancora fatturato (le sue trasferte non sono contate di nuovo). Le spese fisse del Cruscotto non hanno una data di inizio: le conto in ogni mese fino a oggi. Le fatture ancora da ricevere non sono contate.</p></div>`;
+  </table></div><p class="mu">Tocca un mese per vederlo da solo in alto. Ricavi e acquisti contano per data della fattura, sia quelle già incassate o pagate sia quelle ancora aperte. Ogni euro è contato una volta sola: le fatture di Roland sono negli acquisti, e nella riga Roland c'è solo la parte dei suoi costi che non ha ancora fatturato (le sue trasferte non sono contate di nuovo). Le spese fisse del Cruscotto (per esempio il compenso amministratore) non sono contate: qui ci sono solo i costi registrati davvero. Le fatture ancora da ricevere non sono contate.</p></div>`;
 }
 function rrStampa(){
   const C2=rrCalc(),y=RR.anno,o2=document.createElement('div');
