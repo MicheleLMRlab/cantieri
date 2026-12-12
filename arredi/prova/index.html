@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arredi su misura · LMRlab</title>
+<title>Calcolo costo arredi · LMRlab</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--verde:#2f7a3e;--verde-sc:#235c2f;--verde-ch:#e8f3ea;--grigio:#6b7280;--bordo:#dde1e6;--sfondo:#f5f6f8;--rosso:#b42318;--rosso-ch:#fdecea;--giallo-ch:#fff7e0;--testo:#1f2933}
@@ -137,13 +137,13 @@ tr.click:hover td{background:#f7faf7}
 <body>
 <div style="background:#fff4d6;color:#8a5a00;text-align:center;padding:6px;font-size:13px;font-weight:600">COPIA DI PROVA di Arredi · i dati sono quelli veri: per le prove usa un preventivo di prova</div>
 <header id="hdr" style="display:none">
-  <div class="logo">LMRlab <span>· Arredi su misura</span> <span id="ver" title="Versione dell'app: clicca per ricaricare" style="font-size:12px;font-weight:600;color:var(--grigio);cursor:pointer;border:1px solid var(--bordo);border-radius:20px;padding:1px 8px;margin-left:4px"></span></div>
+  <div class="logo">LMRlab <span>· Calcolo costo arredi</span> <span id="ver" title="Versione dell'app: clicca per ricaricare" style="font-size:12px;font-weight:600;color:var(--grigio);cursor:pointer;border:1px solid var(--bordo);border-radius:20px;padding:1px 8px;margin-left:4px"></span></div>
   <nav id="nav">
     <button data-view="preventivi">Preventivi</button>
     <button data-view="listini">Listini</button>
     <button data-view="parametri">Parametri</button>
   </nav>
-  <div class="utente"><button class="mini" onclick="location.href='../'">← Gestionale</button><span id="uemail"></span><button class="mini" id="esci">Esci</button></div>
+  <div class="utente"><button class="mini" onclick="location.href='../../prova/'">← Gestionale (prova)</button><span id="uemail"></span><button class="mini" id="esci">Esci</button></div>
 </header>
 <main id="app"><div class="muted">Caricamento…</div></main>
 <div id="stampa"></div>
@@ -407,7 +407,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-12-53';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-12-54';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -452,7 +452,7 @@ async function avvio() {
 }
 function vistaLogin(msg) {
   $('#hdr').style.display = 'none';
-  $('#app').innerHTML = `<form class="card login" id="flogin"><h2>Arredi su misura</h2><div class="muted">Accesso riservato ai soci LMRlab · versione <b>${VLAB}</b></div>
+  $('#app').innerHTML = `<form class="card login" id="flogin"><h2>Calcolo costo arredi</h2><div class="muted">Accesso riservato ai soci LMRlab · versione <b>${VLAB}</b></div>
     <label>Email</label><input type="email" id="lemail" required autocomplete="username">
     <label>Password</label><input type="password" id="lpass" required autocomplete="current-password">
     ${msg ? `<div class="err" style="margin-top:12px">${esc(msg)}</div>` : ''}
@@ -1866,7 +1866,7 @@ function stampaSchede(interna) {
   if (!quali.length || !c.arredi[quali[0]]) return alert('Nessun arredo da stampare.');
   const dt = (c.data || '').split('-').reverse().join('/');
   const n2 = v => nf(+v || 0), e2 = v => eur(+v || 0);
-  const testa = `<div class="ph"><div><b>LMRlab · Arredi su misura</b><br>${interna ? 'SCHEDA TECNICA — USO INTERNO' : 'SCHEDA DI PRODUZIONE'}</div><div style="text-align:right">Preventivo ${esc(c.numero)}${c.revisione ? ' rev. ' + c.revisione : ''} · ${esc(dt)}<br>${esc(c.cliente || '')}${c.riferimento ? ' · ' + esc(c.riferimento) : ''}</div></div>`;
+  const testa = `<div class="ph"><div><b>LMRlab · Calcolo costo arredi</b><br>${interna ? 'SCHEDA TECNICA — USO INTERNO' : 'SCHEDA DI PRODUZIONE'}</div><div style="text-align:right">Preventivo ${esc(c.numero)}${c.revisione ? ' rev. ' + c.revisione : ''} · ${esc(dt)}<br>${esc(c.cliente || '')}${c.riferimento ? ' · ' + esc(c.riferimento) : ''}</div></div>`;
   const pagina = i => {
     const a = c.arredi[i], r = res.righe[i], v = r.voci || {};
     const mS = S.maps.materiali.get(String(a.mat_struttura || '').trim()), mF = S.maps.materiali.get(String(a.mat_frontali || '').trim());
