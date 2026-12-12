@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-12-114';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-12-115';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -135,7 +135,7 @@ function tabsV(soc){
     if(soc){l.push(b(tab=='cantieri','Cantieri',"tab='cantieri'"));l.push(b(tab=='persone','Persone',"tab='persone'"))}
     return l.length>1?`<div class="tabs">${l.join('')}</div>`:'';
   }
-  return soc?`<div class="tabs">${['cruscotto','ore','cantieri','persone','fatture','scadenze','pagamenti','riepilogo','report'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t=='scadenze'?'Scadenziario':t=='report'?'Report Roland':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:'';
+  return soc?`<div class="tabs">${['cruscotto','ore','cantieri','persone','fatture','scadenze','pagamenti','riepilogo','report','bilancio'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t=='scadenze'?'Scadenziario':t=='report'?'Report Roland':t=='bilancio'?'Bilancio':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:'';
 }
 function render(){
   if(!me){app.innerHTML=loginV();return}
@@ -157,7 +157,7 @@ function render(){
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
   ${tabsV(soc)}
-  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='preventivi'?pvV():tab=='report'?rrV():riepV()}${vistaF()}`;
+  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='preventivi'?pvV():tab=='report'?rrV():tab=='bilancio'?blV():riepV()}${vistaF()}`;
 }
 
 function oreV(soc){
@@ -684,6 +684,76 @@ async function rrDel(id){
   const {error}=await sb.from('report_voci').delete().eq('id',id);
   if(error)return alert('Errore: '+error.message);
   rrLoad();
+}
+let BL={anno:new Date().getFullYear(),mese:0,d:null,ld:0,err:''};
+async function blLoad(){
+  const y=BL.anno,a=y+'-01-01',z=(y+1)+'-01-01';BL.ld=1;BL.err='';
+  try{
+    if(!RR.rows)await rrLoad();
+    if(!SD.f)await loadSD();
+    const [o,r,t,f,i]=await Promise.all([
+      sb.from('ore').select('persona_id,data,ore').gte('data',a).lt('data',z).limit(20000),
+      sb.from('fatture_righe').select('importo,cantiere_id,generale,fatture!inner(data,tipo,fornitore)').gte('fatture.data',a).lt('fatture.data',z).limit(20000),
+      sb.from('trasferte').select('persona_id,data,importo').gte('data',a).lt('data',z).limit(20000),
+      sb.from('fatture').select('tipo,data,iva,imponibile,regime').gte('data',a).lt('data',z).limit(5000),
+      sb.from('impostazioni').select('*').eq('chiave','spese_fisse')]);
+    const er=[o,r,t,f].find(x=>x.error);if(er)throw new Error(er.error.message);
+    let sf=[];try{const x=JSON.parse(((i.data||[])[0]||{}).valore||'[]');if(Array.isArray(x))sf=x}catch(e){}
+    BL.d={y,o:o.data||[],r:r.data||[],t:t.data||[],f:f.data||[],sf};
+  }catch(e){BL.err=e.message}
+  BL.ld=0;render();
+}
+function blCalc(){
+  const D=BL.d,y=D.y,cur=today().slice(0,7),M=[];
+  for(let m=1;m<=12;m++)M.push({m,ym:y+'-'+String(m).padStart(2,'0'),ri:0,ac:0,se:0,mo:0,tr:0,ro:0,sf:0,ivd:0,ivc:0});
+  const mi=d=>+String(d).slice(5,7)-1,rp=RR.pers||'',rf=RR.forn||'';
+  D.o.forEach(x=>{if(rp&&x.persona_id==rp)return;M[mi(x.data)].mo+=(+x.ore||0)*rate(x.persona_id,x.data)});
+  D.t.forEach(x=>{if(rp&&x.persona_id==rp)return;M[mi(x.data)].tr+=+x.importo||0});
+  D.r.forEach(x=>{const fx=x.fatture||{},q=M[mi(fx.data)],v=+x.importo||0;if(fx.tipo=='emessa'){q.ri+=v;return}if(rf&&fx.fornitore==rf)return;
+    if(x.generale||isGen(cn(x.cantiere_id)))q.se+=v;else q.ac+=v});
+  D.f.forEach(x=>{const q=M[mi(x.data)],v=ivF(x);q.ivd+=v.d;q.ivc+=v.c});
+  const sfm=(D.sf||[]).reduce((s,x)=>s+(+x.v||0),0);
+  const sv=RR.anno;RR.anno=y;const rc=RR.rows?rrCalc():{rows:[],ci:0,cn:''};RR.anno=sv;
+  M.forEach((q,k)=>{const fut=q.ym>cur;if(!fut)q.sf=sfm;const rr=rc.rows[k];if(rr&&rr.stato=='MATURATO')q.ro=rr.tot;
+    q.co=q.ac+q.se+q.mo+q.tr+q.ro+q.sf;q.g=q.ri-q.co;q.fut=fut});
+  return {M,ci:(rc.ci||0),cn:rc.cn||'',sfm};
+}
+function blV(){
+  if(!BL.d&&!BL.ld&&!BL.err)setTimeout(blLoad,0);
+  const ye=new Date().getFullYear(),y=BL.anno;
+  const head=`<div class="card"><div class="row" style="align-items:end;flex-wrap:wrap"><div><h2 style="margin:0">Bilancio</h2><div class="mu">Un'idea veloce di come sta andando. Importi senza IVA.</div></div>
+    <div style="flex:none"><label>Anno</label><select onchange="BL.anno=+this.value;BL.d=null;render()">${[ye-2,ye-1,ye].map(a=>`<option ${a==y?'selected':''}>${a}</option>`).join('')}</select></div>
+    <div style="flex:none"><label>Periodo</label><select onchange="BL.mese=+this.value;render()"><option value="0">Tutto l'anno</option>${MESI12.map((n,i)=>`<option value="${i+1}" ${BL.mese==i+1?'selected':''}>${n}</option>`).join('')}</select></div></div></div>`;
+  if(BL.err)return head+`<div class="card"><p class="er">${esc(BL.err)}</p><button onclick="BL.err='';blLoad()">Riprova</button></div>`;
+  if(!BL.d||BL.d.y!=y)return head+'<div class="card mu">Carico…</div>';
+  const K=blCalc(),sel=BL.mese?K.M.filter(q=>q.m==BL.mese):K.M,ci=BL.mese?0:K.ci;
+  const S3=k=>sel.reduce((s,q)=>s+q[k],0),ri=S3('ri'),ac=S3('ac'),se=S3('se'),mo=S3('mo'),tr=S3('tr'),ro=S3('ro')+ci,sf=S3('sf'),co=ac+se+mo+tr+ro+sf,g=ri-co,pc=ri>0?Math.round(g/ri*100):null,iv=S3('ivd')-S3('ivc');
+  const big=(l,v,c,sub)=>`<div class="card" style="flex:1;min-width:190px;margin:4px"><div class="mu">${l}</div><b style="font-size:26px;color:${c||'inherit'}">${fm(v)} €</b>${sub?`<div class="mu" style="margin-top:2px">${sub}</div>`:''}</div>`;
+  const gc=g<0?'#c0392b':'#1e7a5a';
+  const riga=(l,v,n)=>`<tr><td>${l}${n?`<div class="mu" style="font-size:12px">${n}</div>`:''}</td><td style="text-align:right">${fm(v)} €</td><td style="text-align:right;width:70px" class="mu">${co>0?Math.round(v/co*100)+'%':''}</td></tr>`;
+  const din=SD.f?SD.f.filter(f=>f.tipo=='emessa').reduce((s,f)=>s+scInfo(f).res,0):0,dpa=SD.f?SD.f.filter(f=>f.tipo=='acquisto').reduce((s,f)=>s+scInfo(f).res,0):0;
+  const per=BL.mese?MESI12[BL.mese-1]+' '+y:'Anno '+y;
+  const mx=Math.max(1,...K.M.map(q=>Math.max(q.ri,q.co)));
+  const bar=(v,c)=>`<div style="height:7px;width:${Math.round(v/mx*100)}%;background:${c};border-radius:3px"></div>`;
+  return head+`<div class="row" style="flex-wrap:wrap;margin:0">${big('Ricavi · '+per,ri,'','fatture emesse')}${big('Costi · '+per,co,'','tutto quello che è stato speso')}${big('Guadagno · '+per,g,gc,pc==null?'':pc+'% dei ricavi')}</div>
+  <div class="row" style="flex-wrap:wrap;margin:0;align-items:flex-start">
+  <div class="card" style="flex:2;min-width:300px;margin:4px"><h2>Dove vanno i costi</h2><table>
+    ${riga('Acquisti per i cantieri',ac,'fatture ricevute assegnate ai cantieri')}
+    ${riga('Spese della sede e della società',se,'sede di Scandiano e costi della società')}
+    ${riga("Mano d'opera",mo,'ore lavorate per il costo orario')}
+    ${riga('Trasferte',tr)}
+    ${riga('Roland',ro,ci?'come nel suo report, con la correzione':'come nel suo report')}
+    ${riga('Spese fisse mensili',sf,K.sfm?fm(K.sfm)+' € al mese, dal Cruscotto':'nessuna inserita nel Cruscotto')}
+    <tr style="background:var(--bg)"><td><b>Totale costi</b></td><td style="text-align:right"><b>${fm(co)} €</b></td><td></td></tr></table></div>
+  <div class="card" style="flex:1;min-width:240px;margin:4px"><h2>Soldi</h2>
+    <div class="it"><span>Da incassare dai clienti<div class="mu" style="font-size:12px">oggi, con IVA</div></span><b>${fm(din)} €</b></div>
+    <div class="it"><span>Da pagare ai fornitori<div class="mu" style="font-size:12px">oggi, con IVA</div></span><b>${fm(dpa)} €</b></div>
+    <div class="it"><span>IVA · ${per}<div class="mu" style="font-size:12px">stima, la fa il commercialista</div></span><b class="${iv>0?'er':''}">${fm(Math.abs(iv))} € ${iv>0?'da versare':'a credito'}</b></div></div></div>
+  <div class="card"><h2>Mese per mese · ${y}</h2><div style="overflow-x:auto"><table><tr><th>Mese</th><th style="text-align:right">Ricavi €</th><th style="text-align:right">Costi €</th><th style="text-align:right">Guadagno €</th><th style="width:30%"></th></tr>
+    ${K.M.filter(q=>!q.fut||q.ri||q.co).map(q=>`<tr style="${BL.mese==q.m?'background:#fff8e6;':''}cursor:pointer" onclick="BL.mese=${BL.mese==q.m?0:q.m};render()"><td>${MESI12[q.m-1]}</td><td style="text-align:right">${fm(q.ri)}</td><td style="text-align:right">${fm(q.co)}</td><td style="text-align:right"><b style="color:${q.g<0?'#c0392b':'#1e7a5a'}">${fm(q.g)}</b></td><td>${bar(q.ri,'#1e7a5a')}<div style="height:2px"></div>${bar(q.co,'#c98a8a')}</td></tr>`).join('')}
+    ${K.ci?`<tr><td>Correzione Roland${K.cn?` <span class="mu">${esc(K.cn)}</span>`:''}</td><td></td><td style="text-align:right">${fm(K.ci)}</td><td style="text-align:right">${fm(-K.ci)}</td><td class="mu">solo sul totale anno</td></tr>`:''}
+    ${(()=>{const T=k=>K.M.reduce((s,q)=>s+q[k],0),tc=T('co')+K.ci,tg=T('ri')-tc;return `<tr style="background:var(--bg)"><td><b>Totale ${y}</b></td><td style="text-align:right"><b>${fm(T('ri'))}</b></td><td style="text-align:right"><b>${fm(tc)}</b></td><td style="text-align:right"><b style="color:${tg<0?'#c0392b':'#1e7a5a'}">${fm(tg)}</b></td><td class="mu" style="font-size:12px"><span style="color:#1e7a5a">■</span> ricavi <span style="color:#c98a8a">■</span> costi</td></tr>`})()}
+  </table></div><p class="mu">Tocca un mese per vederlo da solo in alto. Ricavi e acquisti contano per data della fattura. Roland conta una volta sola (voci fisse, trasferte e correzione del suo report), quindi le sue fatture e le sue trasferte non sono contate di nuovo. Le spese fisse del Cruscotto non hanno una data di inizio: le conto in ogni mese fino a oggi. Le fatture ancora da ricevere non sono contate.</p></div>`;
 }
 function rrStampa(){
   const C2=rrCalc(),y=RR.anno,o2=document.createElement('div');
