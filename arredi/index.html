@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arredi su misura · LMRlab</title>
+<title>Calcolo costo arredi · LMRlab</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--verde:#2f7a3e;--verde-sc:#235c2f;--verde-ch:#e8f3ea;--grigio:#6b7280;--bordo:#dde1e6;--sfondo:#f5f6f8;--rosso:#b42318;--rosso-ch:#fdecea;--giallo-ch:#fff7e0;--testo:#1f2933}
@@ -136,7 +136,7 @@ tr.click:hover td{background:#f7faf7}
 </head>
 <body>
 <header id="hdr" style="display:none">
-  <div class="logo">LMRlab <span>· Arredi su misura</span> <span id="ver" title="Versione dell'app: clicca per ricaricare" style="font-size:12px;font-weight:600;color:var(--grigio);cursor:pointer;border:1px solid var(--bordo);border-radius:20px;padding:1px 8px;margin-left:4px"></span></div>
+  <div class="logo">LMRlab <span>· Calcolo costo arredi</span> <span id="ver" title="Versione dell'app: clicca per ricaricare" style="font-size:12px;font-weight:600;color:var(--grigio);cursor:pointer;border:1px solid var(--bordo);border-radius:20px;padding:1px 8px;margin-left:4px"></span></div>
   <nav id="nav">
     <button data-view="preventivi">Preventivi</button>
     <button data-view="listini">Listini</button>
@@ -406,7 +406,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-06-52';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-12-54';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -451,7 +451,7 @@ async function avvio() {
 }
 function vistaLogin(msg) {
   $('#hdr').style.display = 'none';
-  $('#app').innerHTML = `<form class="card login" id="flogin"><h2>Arredi su misura</h2><div class="muted">Accesso riservato ai soci LMRlab · versione <b>${VLAB}</b></div>
+  $('#app').innerHTML = `<form class="card login" id="flogin"><h2>Calcolo costo arredi</h2><div class="muted">Accesso riservato ai soci LMRlab · versione <b>${VLAB}</b></div>
     <label>Email</label><input type="email" id="lemail" required autocomplete="username">
     <label>Password</label><input type="password" id="lpass" required autocomplete="current-password">
     ${msg ? `<div class="err" style="margin-top:12px">${esc(msg)}</div>` : ''}
@@ -953,6 +953,33 @@ async function eliminaPreventivo() {
 }
 // =================== INVIO AL GESTIONALE (preventivi) ===================
 // ogni invio = un blocco con una riga per arredo (costo pieno e prezzo); di solito come integrazione separata, così più proposte non si sommano
+// elenco fisso capitoli/sottocapitoli dei preventivi (lo stesso del Gestionale; quello salvato in impostazioni ha la precedenza)
+const CAP_DEF=[['Costi di trasferta',['Allestimento e Sicurezza','Ponteggi e Noli','Trasporti e Pulizie','Costi di trasferta','Pernottamento']],
+['Demolizioni e rimozioni',['Demolizioni Murarie','Rimozione Pavim. e Rivestimenti','Rimozione Infissi e Impianti','Trasporto a Discarica']],
+['Opere murarie',['Tramezzature Interne','Murature Strutturali','Opere in C.A. e Architravi','Assistenza Muraria Generica']],
+['Impermeabilizzazioni e Isolamenti',['Impermeabilizzazioni','Isolamenti Termici (Cappotti)','Isolamenti Acustici']],
+['Cartongessi e Controsoffitti',['Controsoffitti','Pareti e Contropareti','Velette e Arredi']],
+['Intonaci e rasature',['Intonaci Civili','Rasature e Stuccature','Intonaci Speciali']],
+['Sottofondi e Massetti',['Massetti Tradizionali','Autolivellanti e Speciali','Reti e Accessori']],
+['Pavimenti e rivestimenti',['Pavimenti Ceramici/Gres','Pavimenti Legno/Parquet','Rivestimenti Verticali','Lavorazioni Accessorie','Pavimento LVT/SPC','Posa pavimento']],
+['Falegnameria',['Finestre e Portefinestre','Porte Interne','Porte Blindate','Oscuranti (Tapparelle)','Materiale','Installazione e posa','Preparazione in falegnameria','Accessori','Mobili cucina','Arredo']],
+['Opere da Fabbro e Carpenteria',['Inferriate e Cancelli','Scale e Soppalchi','Carpenteria Metallica','Lattoneria e Varie']],
+['Impianto elettrico',['Tubazioni e Cablaggi','Frutti e Placche','Quadro e Distribuzione','Impianti Speciali (TV/Dati)']],
+['Illuminazione',['Corpi illuminanti','Strip LED e Profili','Alimentatori e accessori']],
+['Idrico sanitario',['Tubazioni Carico/Scarico','Sanitari e Rubinetterie','Componenti Tecnici (Caldaie)','Servizi igienici']],
+['Climatizzazione / VMC',['Predisposizioni','Macchine e Split','Impianti Radianti/VMC']],
+['Assistenze murarie agli impianti',['Assistenze Elettriche','Assistenze Idrauliche','Chiusura Tracce']],
+['Tinteggiature e Finiture',['Tinteggiature Interne','Tinteggiature Esterne','Decorativi e Carte']],
+['Opere finali e Collaudi',['Pulizie Finali','Montaggi Accessori','Collaudi']],
+['Oneri / sicurezza',['Oneri Sicurezza (PSC)','DPI e Procedure']],
+['Progettazione e prestazioni prof.',['Progettazione e Pratiche','Direzione Lavori e Sicurezza','Catasto e APE']],
+['Pratiche edilizie e autorizzazioni',['Tasse e Diritti','Oneri Occupazione Suolo']],
+['Immagine coordinata',['Render e Grafica','Foto e Pubblicità','Vetrofanie','Insegne']]];
+
+const capNorm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+async function capitoliPrev() { try { const { data } = await sb.from('impostazioni').select('valore').eq('chiave', 'capitoli_preventivi').maybeSingle(); if (data && data.valore) { const a = JSON.parse(data.valore); if (Array.isArray(a) && a.length) return a; } } catch (e) {} return CAP_DEF; }
+function capOpts(L, cur) { return L.map((x, i) => x[2] && capNorm(x[0]) !== capNorm(cur) ? '' : `<option value="${esc(x[0])}"${capNorm(x[0]) === capNorm(cur) ? ' selected' : ''}>${String(i + 1).padStart(2, '0')}. ${esc(x[0])}</option>`).join(''); }
+function subOpts(L, cap, cur) { const c = L.find(x => capNorm(x[0]) === capNorm(cap)), hid = c ? (c[3] || []).map(capNorm) : []; return '<option value="">— nessuno —</option>' + (c ? c[1] : []).map(x => hid.includes(capNorm(x)) && capNorm(x) !== capNorm(cur) ? '' : `<option value="${esc(x)}"${capNorm(x) === capNorm(cur) ? ' selected' : ''}>${esc(x)}</option>`).join(''); }
 async function inviaGestionale() {
   const c = S.cur; if (!c) return;
   if (S.dirty || !c.id) return alert('Prima salva il preventivo arredi.');
@@ -961,6 +988,9 @@ async function inviaGestionale() {
   if (!ok.length) return alert('Nessun arredo completo da inviare.');
   const { data: prevs, error } = await sb.from('preventivi').select('id,numero,cliente,oggetto,stato,created_at').order('created_at', { ascending: false }).limit(2000);
   if (error) return alert('Non riesco a leggere i preventivi del Gestionale: ' + error.message);
+  const CAPL = await capitoliPrev();
+  const cap0 = (CAPL.find(x => capNorm(x[0]) === 'falegnameria') || CAPL.find(x => !x[2]) || CAPL[0] || [''])[0];
+  const capI0 = CAPL.find(x => capNorm(x[0]) === capNorm(cap0)), sub0 = capI0 && capI0[1].find(x => capNorm(x) === 'arredo') || '';
   const titolo0 = `Arredi su misura — ${c.numero}${c.revisione ? ' rev.' + c.revisione : ''}`;
   let o = $('#gestOv'); if (o) o.remove();
   o = document.createElement('div'); o.id = 'gestOv';
@@ -973,6 +1003,7 @@ async function inviaGestionale() {
     <p class="hint" style="margin:6px 0 12px">Va nel preventivo scelto con <b>una riga per arredo</b> (${ok.length} arredi${ko ? `, <span style="color:#b00">${ko} da completare esclusi</span>` : ''}): quantità, <b>costo pieno</b> e <b>prezzo</b>. Totale prezzo ${eur(ok.reduce((s, x) => s + x.r.imponibile_tot, 0))}.</p>
     <div class="f"><label>Nome di questa proposta (compare nel Gestionale)</label><input id="gTit" value="${esc(titolo0)}"></div>
     <div class="f" style="margin-top:6px"><label>Nota per distinguerla (facoltativa)</label><input id="gNota" placeholder="es. interni laccati / interni in nobilitato"></div>
+    <div class="row" style="gap:10px;margin-top:6px"><div class="f" style="flex:1"><label>Capitolo del preventivo</label><select id="gCap">${capOpts(CAPL, cap0)}</select></div><div class="f" style="flex:1"><label>Sottocapitolo</label><select id="gSub">${subOpts(CAPL, cap0, sub0)}</select></div></div>
     <div style="margin-top:10px"><label class="hint" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="radio" name="gDove" value="int" checked style="width:auto;margin-top:3px;flex:none"><span> <b>Come proposta separata</b> (integrazione): resta fuori dal totale finché non la segni accettata. Consigliato per più proposte degli stessi arredi.</span></label>
       <label class="hint" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:6px"><input type="radio" name="gDove" value="base" style="width:auto;margin-top:3px;flex:none"><span> <b>Nel preventivo principale</b>: conta subito nel totale.</span></label></div>
     <div style="margin-top:12px" class="row"><b>Preventivo del Gestionale</b><div class="sp"></div><input id="gCerca" placeholder="cerca cliente, oggetto o numero" style="width:240px"></div>
@@ -985,6 +1016,7 @@ async function inviaGestionale() {
     $('#gLista').innerHTML = lista.filter(p => !q || simile(p.numero + p.cliente + p.oggetto).includes(q)).slice(0, 200).map(p => `<div data-gp="${p.id}" style="padding:7px 10px;border-bottom:1px solid #f0f0f0;cursor:pointer;${String(scelto) === String(p.id) ? 'background:#e7f3ea;font-weight:600;outline:2px solid #2f7a3e' : ''}"><b>${esc(p.numero || '')}</b> · ${esc(p.cliente || '')} — ${esc(p.oggetto || '')} <span class="hint">(${esc(p.stato || '')})</span></div>`).join('') || '<div class="hint" style="padding:10px">Nessun preventivo trovato.</div>';
     o.querySelectorAll('[data-gp]').forEach(d => d.onclick = () => { scelto = (lista.find(p => String(p.id) === d.dataset.gp) || {}).id; $('#gInvia').disabled = !scelto; const pp = lista.find(p => String(p.id) === String(scelto)); $('#gScelto').innerHTML = pp ? 'Scelto: <b>' + esc(pp.numero || '') + '</b>' : ''; disegna(); }); };
   disegna(); $('#gCerca').oninput = disegna; $('#gX').onclick = () => o.remove();
+  $('#gCap').onchange = () => { $('#gSub').innerHTML = subOpts(CAPL, $('#gCap').value, ''); };
   $('#gNuovo').onclick = async () => {
     const y = new Date().getFullYear(), n = prevs.filter(p => String(p.numero || '').startsWith(y + '-')).reduce((m, p) => Math.max(m, parseInt(String(p.numero).split('-')[1]) || 0), 0) + 1;
     const { data: u } = await sb.auth.getUser();
@@ -995,33 +1027,40 @@ async function inviaGestionale() {
   };
   $('#gInvia').onclick = async () => {
     const nota = $('#gNota').value.trim(); let tit = ($('#gTit').value.trim() || titolo0) + (nota ? ' · ' + nota : ''); const base = o.querySelector('[name=gDove]:checked').value === 'base';
+    const cap = $('#gCap').value || 'Falegnameria', sub = $('#gSub').value, nomeF = sub || cap;
+    let tag = 'ARREDI ' + c.numero + (c.revisione ? ' rev.' + c.revisione : '');   // segno sulle righe: serve per ritrovarle e sostituirle
     $('#gInvia').disabled = true; $('#gMsg').textContent = 'Invio in corso…';
     try {
       let integrId = null, faseId = null;
       const { data: fasi } = await sb.from('prev_fasi').select('id,nome,integrazione_id,ordine').eq('preventivo_id', scelto);
-      if (base) { const f = (fasi || []).find(x => !x.integrazione_id && x.nome === tit); if (f) faseId = f.id; }
+      let vecchie = [];   // nel principale: righe già mandate da questo preventivo arredi
+      if (base) { const ids = (fasi || []).filter(x => !x.integrazione_id).map(x => x.id); if (ids.length) { const { data: rr } = await sb.from('prev_righe').select('id,codice').in('fase_id', ids); vecchie = (rr || []).filter(r => r.codice === tag); } }
       else { const { data: ig } = await sb.from('prev_integrazioni').select('id,titolo').eq('preventivo_id', scelto); const g = (ig || []).find(x => x.titolo === tit); if (g) { integrId = g.id; const f = (fasi || []).find(x => x.integrazione_id === g.id); if (f) faseId = f.id; } }
-      if (faseId || integrId) {
+      if (faseId || integrId || vecchie.length) {
         // c'è già una proposta con questo nome: di serie se ne aggiunge una nuova accanto; sostituire solo se lo scegli
-        const scelta = await new Promise(res => { $('#gMsg').innerHTML = `<div style="border:1px solid #e0b25a;background:#fff8ea;border-radius:8px;padding:10px"><b>Nel preventivo c'è già «${esc(tit)}».</b><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="pri" id="gSc1">Aggiungi come nuova proposta (tieni anche la vecchia)</button><button id="gSc2">Sostituisci la vecchia</button><button id="gSc3">Annulla</button></div></div>`;
+        const scelta = await new Promise(res => { $('#gMsg').innerHTML = `<div style="border:1px solid #e0b25a;background:#fff8ea;border-radius:8px;padding:10px"><b>Nel preventivo c'è già «${esc(base ? tag : tit)}».</b><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="pri" id="gSc1">Aggiungi come nuova proposta (tieni anche la vecchia)</button><button id="gSc2">Sostituisci la vecchia</button><button id="gSc3">Annulla</button></div></div>`;
           $('#gSc1').onclick = () => res('nuova'); $('#gSc2').onclick = () => res('sostituisci'); $('#gSc3').onclick = () => res(null); });
         if (!scelta) { $('#gInvia').disabled = false; $('#gMsg').textContent = ''; return; }
         if (scelta === 'nuova') {
           const { data: ig2 } = await sb.from('prev_integrazioni').select('titolo').eq('preventivo_id', scelto);
           const usati = new Set([...(ig2 || []).map(x => x.titolo), ...(fasi || []).map(x => x.nome)]); let k = 2; while (usati.has(tit + ' (' + k + ')')) k++;
-          tit = tit + ' (' + k + ')'; faseId = null; integrId = null;
+          tit = tit + ' (' + k + ')'; faseId = null; integrId = null; if (base) tag = tag + ' (' + k + ')';
+        } else if (base) { if (vecchie.length) { const { error: e3 } = await sb.from('prev_righe').delete().in('id', vecchie.map(r => r.id)); if (e3) throw e3; } faseId = null;
         } else if (faseId) { const { error: e3 } = await sb.from('prev_righe').delete().eq('fase_id', faseId); if (e3) throw e3; }
         $('#gMsg').textContent = 'Invio in corso…';
       }
       const ord = Math.max(-1, ...(fasi || []).map(f => f.ordine || 0)) + 1;
       if (!base && !integrId) { const { data: ig, error: e4 } = await sb.from('prev_integrazioni').insert({ preventivo_id: scelto, titolo: tit }).select().single(); if (e4) throw e4; integrId = ig.id; }
-      if (!faseId) { const { data: f, error: e5 } = await sb.from('prev_fasi').insert({ preventivo_id: scelto, integrazione_id: base ? null : integrId, nome: base ? tit : 'Arredi su misura', capitolo: 'ARREDI SU MISURA', ordine: ord }).select().single(); if (e5) throw e5; faseId = f.id; }
+      if (base) { const f = (fasi || []).find(x => !x.integrazione_id && capNorm(x.capitolo) === capNorm(cap) && capNorm(x.nome) === capNorm(nomeF)); if (f) faseId = f.id; }   // nel principale va nel capitolo/sottocapitolo scelto, se c'è già
+      else if (faseId) { const { error: e7 } = await sb.from('prev_fasi').update({ capitolo: cap, nome: nomeF }).eq('id', faseId); if (e7) throw e7; }
+      if (!faseId) { const { data: f, error: e5 } = await sb.from('prev_fasi').insert({ preventivo_id: scelto, integrazione_id: base ? null : integrId, nome: nomeF, capitolo: cap, ordine: ord }).select().single(); if (e5) throw e5; faseId = f.id; }
+      const { data: gia } = await sb.from('prev_righe').select('ordine').eq('fase_id', faseId); const ord0 = Math.max(-1, ...(gia || []).map(r => r.ordine || 0)) + 1;
       const righe = ok.map((x, k) => { const a = x.a, mis = [a.lung, a.prof, a.alt].map(v => String(v ?? '').trim()).filter(Boolean).join(' × ');
-        return { fase_id: faseId, ordine: k, descrizione: `${a.nome || 'Arredo'}${a.descrizione ? ' — ' + String(a.descrizione).replace(/\s+/g, ' ').trim() : ''}${mis ? ` (${mis} mm)` : ''}`, unita: 'nr', metodo: 'misura',
+        return { fase_id: faseId, ordine: ord0 + k, codice: tag, descrizione: `${a.nome || 'Arredo'}${a.descrizione ? ' — ' + String(a.descrizione).replace(/\s+/g, ' ').trim() : ''}${mis ? ` (${mis} mm)` : ''}`, unita: 'cad', metodo: 'misura',
           quantita: +a.qta || 1, costo_unit: Math.round(x.r.costo_pieno_un * 100) / 100, prezzo_unit: Math.round(x.r.imponibile_un * 100) / 100, ricarico: x.r.ricarico }; });
       const { error: e6 } = await sb.from('prev_righe').insert(righe); if (e6) throw e6;
       const p = prevs.find(x => String(x.id) === String(scelto)) || {};
-      $('#gMsg').innerHTML = `<b style="color:#2f7a3e">Inviato.</b> Nel Gestionale apri il preventivo <b>${esc(p.numero || '')}</b>: trovi «${esc(tit)}» ${base ? 'nel preventivo principale' : 'tra le integrazioni (proposta: segnala accettata quando il cliente sceglie)'}.`;
+      $('#gMsg').innerHTML = `<b style="color:#2f7a3e">Inviato.</b> Nel Gestionale apri il preventivo <b>${esc(p.numero || '')}</b>: trovi ${base ? `le righe nel capitolo <b>${esc(cap)}${sub ? ' › ' + esc(sub) : ''}</b> del preventivo principale (codice ${esc(tag)})` : `«${esc(tit)}», capitolo <b>${esc(cap)}${sub ? ' › ' + esc(sub) : ''}</b>,`}${base ? '' : ' tra le integrazioni (proposta: segnala accettata quando il cliente sceglie)'}.`;
     } catch (e) { $('#gMsg').innerHTML = `<span style="color:#b00">Errore: ${esc(e.message || String(e))}</span>`; $('#gInvia').disabled = false; }
   };
 }
@@ -1826,7 +1865,7 @@ function stampaSchede(interna) {
   if (!quali.length || !c.arredi[quali[0]]) return alert('Nessun arredo da stampare.');
   const dt = (c.data || '').split('-').reverse().join('/');
   const n2 = v => nf(+v || 0), e2 = v => eur(+v || 0);
-  const testa = `<div class="ph"><div><b>LMRlab · Arredi su misura</b><br>${interna ? 'SCHEDA TECNICA — USO INTERNO' : 'SCHEDA DI PRODUZIONE'}</div><div style="text-align:right">Preventivo ${esc(c.numero)}${c.revisione ? ' rev. ' + c.revisione : ''} · ${esc(dt)}<br>${esc(c.cliente || '')}${c.riferimento ? ' · ' + esc(c.riferimento) : ''}</div></div>`;
+  const testa = `<div class="ph"><div><b>LMRlab · Calcolo costo arredi</b><br>${interna ? 'SCHEDA TECNICA — USO INTERNO' : 'SCHEDA DI PRODUZIONE'}</div><div style="text-align:right">Preventivo ${esc(c.numero)}${c.revisione ? ' rev. ' + c.revisione : ''} · ${esc(dt)}<br>${esc(c.cliente || '')}${c.riferimento ? ' · ' + esc(c.riferimento) : ''}</div></div>`;
   const pagina = i => {
     const a = c.arredi[i], r = res.righe[i], v = r.voci || {};
     const mS = S.maps.materiali.get(String(a.mat_struttura || '').trim()), mF = S.maps.materiali.get(String(a.mat_frontali || '').trim());
