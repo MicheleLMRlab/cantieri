@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-12-94';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-12-95';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -362,10 +362,11 @@ function cruV(){
 }
 function rqF(){const q=(S.rq||'').toLowerCase();document.querySelectorAll('#rqT [data-q]').forEach(tr=>{tr.style.display=!q||tr.dataset.q.includes(q)?'':'none'})}
 function riepV(){
+  S.mese='tutto';
   const all=S.mese=='tutto',[y,m]=(all?'2000-01':S.mese).split('-'),fine=m=='12'?(+y+1)+'-01-01':y+'-'+String(+m+1).padStart(2,'0')+'-01';
   const rg=(q,c)=>all?q:q.gte(c,S.mese+'-01').lt(c,fine);
   if(!R||R.mese!=S.mese){R={mese:S.mese,d:null};Promise.all([rg(sb.from('ore').select('*'),'data'),rg(sb.from('fatture_righe').select('importo,cantiere_id,generale,fatture!inner(data,tipo,iva,imponibile,regime)'),'fatture.data'),rg(sb.from('trasferte').select('importo,cantiere_id'),'data'),sb.from('fatture').select('tipo,data,iva,imponibile,regime').limit(5000),rg(sb.from('fatture_attese').select('importo,cantiere_id'),'created_at')]).then(([a,b,c,d,e])=>{R.f=b.data||[];R.d=a.data||[];R.tr=c.data||[];R.iv=d.data||[];R.at=(e&&e.data)||[];render()})}
-  const mesi=`<div class="card"><label>Periodo</label><div class="row"><input type="month" value="${all?'':S.mese}" onchange="if(this.value){S.mese=this.value;render()}"><button class="${all?'':'sec'}" style="margin:0;flex:none;width:auto" onclick="S.mese='tutto';render()">Tutto</button></div></div>`;
+  const mesi='';
   if(!R.d)return mesi+'<div class="card mu">Carico…</div>';
   const sum=(key,name)=>{const t={};R.d.forEach(o=>{const k=o[key];t[k]=t[k]||{h:0,c:0};t[k].h+=+o.ore;t[k].c+=o.ore*rate(o.persona_id,o.data)});return `<table><tr><th></th><th>Ore</th><th>Costo €</th></tr>${Object.entries(t).map(([k,v])=>`<tr><td>${esc(name(k))}</td><td>${v.h}</td><td>${v.c.toFixed(0)}</td></tr>`).join('')}</table>`};
   const t={},a={},v={},w={},at={};
@@ -395,7 +396,7 @@ function riepV(){
     o.c+=x.c+(a[k]||0)+(w[k]||0)+(at[k]||0);o.r+=v[k]||0;if(k!='gen'){o.l++;o.ns.push(cn(k))}
   });
   const pc=`<div style="overflow-x:auto"><table><tr><th>Cliente</th><th>Lavori</th><th>Ricavi €</th><th>Costi €</th><th>Margine €</th></tr>${Object.values(cl).sort((p,q)=>(q.r-q.c)-(p.r-p.c)).map(o=>{const g=o.r-o.c;return `<tr><td>${esc(o.n)}${o.ns.length?`<div class="mu">${o.ns.map(esc).join(' · ')}</div>`:(o.n=='Costi della società'?'<div class="mu">fatture non assegnate a un cantiere</div>':'')}</td><td>${o.l||''}</td><td>${fm(o.r)}</td><td>${fm(o.c)}</td><td><b class="${g<0?'er':''}">${fm(g)}</b></td></tr>`}).join('')}</table></div>`;
-  return mesi+`<div class="card full"><h2>Per cantiere</h2>${ct}<p class="mu">Margine = ricavi (fatture emesse) meno mano d'opera, acquisti, trasferte e fatture ancora da ricevere (previste), tutto senza IVA. L'IVA del singolo cantiere la trovi nella sua Scheda / PDF.</p></div>${ivC}<div class="card"><h2>Per cliente</h2>${pc}<p class="mu">Tutti i lavori dello stesso cliente sommati. Il cliente si scrive nella scheda Cantieri; le maiuscole non contano.</p></div><div class="card"><h2>Per persona</h2>${sum('persona_id',nm)}</div>`;
+  return mesi+`<div class="card full"><h2>Per cantiere</h2>${ct}<p class="mu">Margine = ricavi (fatture emesse) meno mano d'opera, acquisti, trasferte e fatture ancora da ricevere (previste), tutto senza IVA. L'IVA del singolo cantiere la trovi nella sua Scheda / PDF.</p></div>${ivC}<details class="card full" ${TGS['rcl']?'open':''} ontoggle="TGS['rcl']=this.open"><summary style="cursor:pointer;font-weight:700;font-size:16px">Per cliente <span class="mu" style="font-weight:400;font-size:13px">(tocca per aprire o chiudere)</span></summary>${pc}<p class="mu">Tutti i lavori dello stesso cliente sommati. Il cliente si scrive nella scheda Cantieri; le maiuscole non contano.</p></details><div class="card"><h2>Per persona</h2>${sum('persona_id',nm)}</div>`;
 }
 const nv=x=>parseFloat(String(x||'').replace(',','.'))||0;
 function fattV(){
