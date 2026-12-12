@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-12-97';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-12-98';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -189,7 +189,7 @@ async function del(id){
 }
 
 const run=async p=>{const {error}=await p;if(error)return say('Errore: '+error.message);msg='Salvato ✓';S.go=null;await boot()};
-function cantV(){return `<details class="card ab" ${TGS['new']?'open':''} ontoggle="TGS['new']=this.open" style="padding:0"><summary style="border:0">＋ Nuovo cantiere</summary><div style="padding:0 14px 14px"><label>Nome</label><input id="cn"><label>Cliente</label>${pvCliDl()}<input id="cc" list="pvcli" placeholder="Scegli un cliente esistente o scrivine uno nuovo" onchange="this.value=pvCliUguale(this.value)"><label>Indirizzo (obbligatorio)</label><input id="ci" placeholder="Via, numero, CAP, città"><button onclick="newC()">Crea cantiere</button></div></details>`+C.slice().sort((a,b)=>(a.stato=='chiuso')-(b.stato=='chiuso')).map(c=>{const as=A.filter(a=>a.cantiere_id==c.id);return `<details class="card cc${c.stato=='chiuso'?' chiuso':''}" ${TGS['c'+c.id]?'open':''} ontoggle="TGS['c${c.id}']=this.open"><summary><div style="min-width:0;flex:1"><b style="font-size:16px">${esc(c.nome)}</b>${c.stato=='chiuso'?' <span class="pill-ch">🔒 CHIUSO</span>':''}<div class="mu" style="font-size:13px">Cliente: ${c.cliente?esc(c.cliente):'non inserito'}</div><div class="mu" style="font-size:13px">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</div></div><span class="ccb"><span class="o">Modifica</span><span class="x">Chiudi</span></span></summary><button class="sm" style="margin:4px 0 8px" onclick="schedaC('${c.id}')">📊 Scheda / PDF (sintesi, previsto e speso)</button><div class="it" style="border:0;padding:8px 0"><span class="mu">Nome del cantiere</span><button class="sec sm" onclick="nomC('${c.id}',${JSON.stringify(c.nome||'').replace(/"/g,'&quot;')})">Rinomina</button></div><div class="it"><span class="mu">Cliente: ${c.cliente?esc(c.cliente):'non inserito'} · ${c.stato}</span><button class="sec sm" onclick="clC('${c.id}',${JSON.stringify(c.cliente||'').replace(/"/g,'&quot;')})">Cliente</button></div><div class="it"><span class="mu">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</span><button class="sec sm" onclick="indC('${c.id}',${JSON.stringify(c.indirizzo||'').replace(/"/g,'&quot;')})">Indirizzo</button></div>
+function cantV(){return `<details class="card ab" ${TGS['new']?'open':''} ontoggle="TGS['new']=this.open" style="padding:0"><summary style="border:0">＋ Nuovo cantiere</summary><div style="padding:0 14px 14px"><label>Nome</label><input id="cn"><label>Cliente</label>${pvCliDl()}<input id="cc" list="pvcli" placeholder="Scegli un cliente esistente o scrivine uno nuovo" onchange="this.value=pvCliUguale(this.value)"><label>Indirizzo (obbligatorio)</label><input id="ci" placeholder="Via, numero, CAP, città"><button onclick="newC()">Crea cantiere</button></div></details>`+C.slice().sort((a,b)=>(a.stato=='chiuso')-(b.stato=='chiuso')).map(c=>{const as=A.filter(a=>a.cantiere_id==c.id);return `<details class="card cc${c.stato=='chiuso'?' chiuso':''}" ${TGS['c'+c.id]?'open':''} ontoggle="TGS['c${c.id}']=this.open"><summary><div style="min-width:0;flex:1"><b style="font-size:16px">${esc(c.nome)}</b>${c.stato=='chiuso'?' <span class="pill-ch">🔒 CHIUSO</span>':''}<div class="mu" style="font-size:13px">Cliente: ${c.cliente?esc(c.cliente):'non inserito'}</div><div class="mu" style="font-size:13px">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</div></div><span class="ccb"><span class="o">Modifica</span><span class="x">Chiudi</span></span></summary><button class="sm" style="margin:4px 0 8px" onclick="schedaC('${c.id}')">📊 Scheda / PDF (sintesi, previsto e speso)</button><button class="sm" style="margin:4px 0 8px 6px" onclick="docC('${c.id}')">📁 Documenti e ordini</button><div class="it" style="border:0;padding:8px 0"><span class="mu">Nome del cantiere</span><button class="sec sm" onclick="nomC('${c.id}',${JSON.stringify(c.nome||'').replace(/"/g,'&quot;')})">Rinomina</button></div><div class="it"><span class="mu">Cliente: ${c.cliente?esc(c.cliente):'non inserito'} · ${c.stato}</span><button class="sec sm" onclick="clC('${c.id}',${JSON.stringify(c.cliente||'').replace(/"/g,'&quot;')})">Cliente</button></div><div class="it"><span class="mu">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</span><button class="sec sm" onclick="indC('${c.id}',${JSON.stringify(c.indirizzo||'').replace(/"/g,'&quot;')})">Indirizzo</button></div>
   <details class="ab" ${TGS['p'+c.id]?'open':''} ontoggle="TGS['p${c.id}']=this.open"><summary>👥 Persone assegnate (${as.length})</summary>${as.map(a=>`<div class="it"><span>${esc(nm(a.persona_id))}</span><button class="sec sm" onclick="unas('${c.id}','${a.persona_id}')">Togli</button></div>`).join('')}
   <div class="row"><select id="as${c.id}">${P.filter(p=>p.attivo&&!as.some(a=>a.persona_id==p.id)).map(p=>opt(p.id,p.nome,'')).join('')}</select><button class="sm" style="flex:none" onclick="asg('${c.id}')">Assegna</button></div></details>
   <details class="ab" ${TGS['l'+c.id]?'open':''} ontoggle="TGS['l${c.id}']=this.open"><summary>🛠 Lavorazioni (${L.filter(l=>l.cantiere_id==c.id).length})</summary>${L.filter(l=>l.cantiere_id==c.id).map(l=>`<div class="it"><span>${esc(l.nome)}</span><span class="mu">${l.pagamento=='corpo'?'a corpo':'a ore'}</span></div>`).join('')}
@@ -1444,6 +1444,142 @@ async function xlsS(){
     alert('Non riesco a creare il file Excel (.xlsx): ho scaricato un file CSV, che si apre comunque con Excel.');
   }
 }
+/* ===== DOCUMENTI E ORDINI DEL CANTIERE (solo soci) ===== */
+const DOCT=['Richiesta preventivo','Preventivo fornitore','Ordine','Conferma d\'ordine','Appunto'];
+const DOCS=['','Inviata','Da decidere','Ordinato','Arrivato','Annullato'];
+let DOC={cid:null,rows:[],ff:'',forn:[],err:''};
+const docMiss=e=>e&&(/cantiere_documenti/.test(e.message||'')||e.code=='42P01'||e.code=='PGRST205');
+async function docC(cid){
+  DOC={cid,rows:[],ff:'',forn:[],err:''};
+  const [r,f]=await Promise.all([sb.from('cantiere_documenti').select('*').eq('cantiere_id',cid),sb.from('cantiere_documenti').select('fornitore')]);
+  if(r.error)DOC.err=docMiss(r.error)?'manca':r.error.message;
+  DOC.rows=r.data||[];DOC.forn=[...new Set((f.data||[]).map(x=>String(x.fornitore||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  docR();
+}
+function docR(){
+  const cx=C.find(x=>x.id==DOC.cid)||{},ff=DOC.ff.trim().toLowerCase();
+  const rows=DOC.rows.filter(r=>!ff||String(r.fornitore||'').toLowerCase().includes(ff)).sort((a,b)=>String(a.data||'').localeCompare(String(b.data||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
+  const ord=rows.filter(r=>(r.tipo=='Ordine'||r.tipo=='Conferma d\'ordine')&&r.stato!='Annullato').reduce((s,r)=>s+(+r.importo||0),0);
+  const sel=(id,k,list,v)=>`<select onchange="docSet('${id}','${k}',this.value)">${list.map(x=>`<option value="${esc(x)}"${x==(v||'')?' selected':''}>${x?esc(x):'—'}</option>`).join('')}</select>`;
+  const tr=r=>`<tr><td><input type="date" value="${esc(r.data||'')}" onchange="docSet('${r.id}','data',this.value)" style="width:140px"></td>
+    <td><input list="docforn" value="${esc(r.fornitore||'')}" onchange="docSet('${r.id}','fornitore',this.value.trim())" placeholder="Fornitore" style="min-width:160px"></td>
+    <td>${sel(r.id,'tipo',DOCT,r.tipo)}</td>
+    <td><input class="n" inputmode="decimal" value="${r.importo==null?'':pvFmt(r.importo)}" onchange="docSet('${r.id}','importo',this.value)" style="width:110px" placeholder="€"></td>
+    <td>${sel(r.id,'stato',DOCS,r.stato)}</td>
+    <td style="white-space:nowrap">${r.file_path?`<span class="fl" onclick="docApri('${r.id}')">📎 ${esc((r.file_nome||'file').slice(0,28))}</span>`:`<label class="fl" style="margin:0">📎 Allega<input type="file" style="display:none" onchange="docAllega('${r.id}',this.files[0])"></label>`}</td>
+    <td><input value="${esc(r.nota||'')}" onchange="docSet('${r.id}','nota',this.value)" placeholder="Nota" style="min-width:220px"></td>
+    <td style="width:1%"><button class="sec sm" title="Elimina" onclick="docDel('${r.id}')">🗑</button></td></tr>`;
+  const body=DOC.err=='manca'?`<div class="card"><h2>Manca un passaggio su Supabase</h2><p>Per usare questa sezione bisogna fare una volta sola il passaggio che ti ha spiegato Claude (il file <b>tappa_documenti_cantiere.sql</b>). Dopo, ricarica la pagina.</p></div>`
+   :DOC.err?`<div class="card er">Errore: ${esc(DOC.err)}</div>`
+   :`<div class="card" id="docdz" ondragover="event.preventDefault();this.style.background='#eef6ff'" ondragleave="this.style.background=''" ondrop="event.preventDefault();this.style.background='';docFiles(event.dataTransfer.files)" style="border:2px dashed var(--bd);text-align:center;padding:22px">
+      <b>Trascina qui la mail scaricata da Gmail, un PDF o una foto</b>
+      <div class="mu">In Gmail: apri la mail, premi i tre puntini ⋮ in alto a destra, poi «Scarica messaggio». La riga si compila da sola.</div>
+      <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><label class="sm" style="display:inline-block;background:var(--ac);color:#fff;padding:7px 12px;border-radius:10px;cursor:pointer;margin:0;flex:none;font-weight:600">Scegli file<input type="file" multiple style="display:none" onchange="docFiles(this.files)"></label><button class="sec sm" style="flex:none;width:auto" onclick="docNuova()">＋ Riga vuota (appunto)</button></div></div>
+    <div class="card"><div class="row" style="align-items:center;gap:10px;margin-bottom:8px"><input placeholder="Cerca fornitore…" value="${esc(DOC.ff)}" oninput="DOC.ff=this.value;clearTimeout(DOC.t);DOC.t=setTimeout(()=>{docR();const i=document.querySelector('#ov .docff');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)" class="docff" style="max-width:280px;margin:0"><span class="mu">${rows.length} documenti${ord?' · totale ordinato: <b>'+fm(ord)+' €</b>':''}</span></div>
+    <div style="overflow-x:auto"><table class="doct"><tr><th>Data</th><th>Fornitore</th><th>Tipo</th><th>Importo €</th><th>Stato</th><th>File</th><th>Nota</th><th></th></tr>${rows.map(tr).join('')||'<tr><td colspan=8 class="mu">Ancora nessun documento. Trascina una mail o un file qui sopra.</td></tr>'}</table></div></div>`;
+  const o2=document.createElement('div');o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
+  o2.innerHTML=`<style>.doct input,.doct select{padding:6px 7px;border-radius:8px;font-size:14px;margin:0}.doct td{vertical-align:middle}.doct input.n{text-align:right}.doct select{min-width:180px}.doct td:nth-child(5) select{min-width:130px}.doct button{width:auto}</style><datalist id="docforn">${DOC.forn.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  <div style="max-width:1400px;margin:0 auto"><div class="row" style="margin-bottom:12px;align-items:center"><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="document.getElementById('ov').remove()">← Chiudi</button><div style="flex:1"><h2 style="margin:0">📁 Documenti e ordini · ${esc(cx.nome||'Cantiere')}</h2><div class="mu">Richieste di preventivo, preventivi dei fornitori, ordini, conferme d'ordine e appunti.</div></div></div>${body}</div>`;
+  const sy=(document.getElementById('ov')||{}).scrollTop||0;const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);o2.scrollTop=sy;
+}
+function docNum(v){v=String(v||'').trim().replace(/[€\s]/g,'');if(!v)return null;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=parseFloat(v);return isFinite(n)?Math.round(n*100)/100:null}
+async function docSet(id,k,v){
+  const r=DOC.rows.find(x=>x.id==id);if(!r)return;
+  const val=k=='importo'?docNum(v):(v===''&&k!='nota'&&k!='fornitore'?null:v);
+  if(k=='data'&&!val)return docR();
+  const {error}=await sb.from('cantiere_documenti').update({[k]:val}).eq('id',id);
+  if(error)return alert('Errore nel salvare: '+error.message);
+  r[k]=val;if(k=='fornitore'&&val&&!DOC.forn.includes(val))DOC.forn.push(val);
+  if(k=='importo'||k=='data'||k=='tipo'||k=='stato')docR();
+}
+async function docIns(o){
+  const {data,error}=await sb.from('cantiere_documenti').insert({cantiere_id:DOC.cid,data:today(),tipo:'Appunto',...o}).select().single();
+  if(error){alert('Errore: '+error.message);return null}
+  DOC.rows.push(data);if(data.fornitore&&!DOC.forn.includes(data.fornitore))DOC.forn.push(data.fornitore);return data;
+}
+async function docNuova(){if(await docIns({}))docR()}
+async function docUp(fl){
+  const k='documenti/'+DOC.cid+'/'+crypto.randomUUID()+'_'+fl.name.replace(/[^\w.\-]/g,'_');
+  const {error}=await sb.storage.from('fatture').upload(k,fl,{contentType:fl.type||(/\.eml$/i.test(fl.name)?'message/rfc822':'application/octet-stream')});
+  if(error){alert('Non riesco a caricare «'+fl.name+'»: '+error.message);return null}return k;
+}
+async function docFiles(fs){
+  fs=[...(fs||[])];if(!fs.length)return;
+  const dz=document.getElementById('docdz');if(dz)dz.innerHTML='<b>Sto caricando '+fs.length+' file…</b>';
+  let me2='';try{const u=await sb.auth.getUser();me2=String(((u.data||{}).user||{}).email||'').toLowerCase()}catch(e){}
+  for(const fl of fs){
+    let o={};
+    if(/\.eml$/i.test(fl.name)||fl.type=='message/rfc822'){try{o=docDaMail(await fl.arrayBuffer(),me2)}catch(e){o={}}}
+    else o={tipo:/preventiv/i.test(fl.name)?'Preventivo fornitore':/conferm/i.test(fl.name)?'Conferma d\'ordine':/ordin/i.test(fl.name)?'Ordine':'Preventivo fornitore',nota:fl.name.replace(/\.[^.]+$/,'')};
+    const k=await docUp(fl);if(!k)continue;
+    await docIns({...o,file_path:k,file_nome:fl.name});
+  }
+  docR();
+}
+async function docAllega(id,fl){
+  if(!fl)return;const k=await docUp(fl);if(!k)return;
+  const {error}=await sb.from('cantiere_documenti').update({file_path:k,file_nome:fl.name}).eq('id',id);
+  if(error)return alert('Errore: '+error.message);
+  const r=DOC.rows.find(x=>x.id==id);if(r){r.file_path=k;r.file_nome=fl.name}docR();
+}
+async function docDel(id){
+  const r=DOC.rows.find(x=>x.id==id);if(!r)return;
+  if(!confirm('Elimino questa riga'+(r.file_path?' e il file allegato':'')+'?'))return;
+  const {error}=await sb.from('cantiere_documenti').delete().eq('id',id);
+  if(error)return alert('Errore: '+error.message);
+  if(r.file_path)await sb.storage.from('fatture').remove([r.file_path]);
+  DOC.rows=DOC.rows.filter(x=>x.id!=id);docR();
+}
+/* --- lettura delle mail (.eml) --- */
+const mlBin=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return s};
+const mlBytes=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
+const mlDec=(bin,cs)=>{try{return new TextDecoder((cs||'utf-8').toLowerCase()).decode(mlBytes(bin))}catch(e){return bin}};
+const mlQP=s=>s.replace(/=\r?\n/g,'').replace(/=([0-9A-Fa-f]{2})/g,(m,h)=>String.fromCharCode(parseInt(h,16)));
+const mlB64=s=>{try{return atob(s.replace(/[^A-Za-z0-9+/=]/g,''))}catch(e){return ''}};
+const mlWord=s=>String(s||'').replace(/\?=\s+=\?/g,'?==?').replace(/=\?([^?]+)\?([bBqQ])\?([^?]*)\?=/g,(m,cs,e,t)=>mlDec(e.toUpperCase()=='B'?mlB64(t):mlQP(t.replace(/_/g,' ')),cs));
+function mlHead(txt){const h={};txt.replace(/\r?\n[ \t]+/g,' ').split(/\r?\n/).forEach(l=>{const i=l.indexOf(':');if(i>0){const k=l.slice(0,i).trim().toLowerCase();if(!(k in h))h[k]=l.slice(i+1).trim()}});return h}
+const mlPar=(v,p)=>{const m=String(v||'').match(new RegExp(p+'\\*?=\\s*"?([^";]+)"?','i'));return m?m[1]:''};
+function mlPart(bin,out){
+  const i=bin.search(/\r?\n\r?\n/),hd=mlHead(i<0?bin:bin.slice(0,i)),body=i<0?'':bin.slice(i).replace(/^\r?\n\r?\n/,'');
+  const ct=hd['content-type']||'text/plain',typ=ct.split(';')[0].trim().toLowerCase(),te=(hd['content-transfer-encoding']||'').toLowerCase();
+  if(typ.startsWith('multipart/')){const b=mlPar(ct,'boundary');if(b)body.split('--'+b).slice(1).forEach(p=>{if(!/^--/.test(p))mlPart(p.replace(/^\r?\n/,''),out)});return hd}
+  const raw=te=='base64'?mlB64(body):te=='quoted-printable'?mlQP(body):body;
+  const fn=mlWord(mlPar(hd['content-disposition'],'filename')||mlPar(ct,'name'));
+  if(fn||/attachment/i.test(hd['content-disposition']||''))out.att.push({n:fn||'allegato',t:typ,b:raw});
+  else if(typ=='text/plain'&&!out.txt)out.txt=mlDec(raw,mlPar(ct,'charset'));
+  else if(typ=='text/html'&&!out.html)out.html=mlDec(raw,mlPar(ct,'charset'));
+  return hd;
+}
+function mlLeggi(buf){const out={txt:'',html:'',att:[]};const hd=mlPart(mlBin(buf),out);
+  if(!out.txt&&out.html){const d=document.createElement('div');d.innerHTML=out.html.replace(/<(style|script)[\s\S]*?<\/\1>/gi,'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|tr|li)>/gi,'\n');out.txt=d.textContent.replace(/\n{3,}/g,'\n\n')}
+  return {da:mlWord(hd.from),a:mlWord(hd.to),cc:mlWord(hd.cc),ogg:mlWord(hd.subject),data:hd.date,dt:String(hd['delivered-to']||'').trim().toLowerCase(),...out}}
+const mlAddr=s=>{const m=String(s||'').match(/<([^>]+)>/);return (m?m[1]:String(s||'').split(',')[0]).trim().toLowerCase()};
+const mlNome=s=>{s=String(s||'').split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)[0];const n=s.replace(/<[^>]*>/,'').replace(/"/g,'').trim();if(n&&!n.includes('@'))return n;const a=mlAddr(s),dom=(a.split('@')[1]||'').split('.');const p=dom.length>1?dom[dom.length-2]:a;return p?p.charAt(0).toUpperCase()+p.slice(1):''};
+function docDaMail(buf,me2){
+  const m=mlLeggi(buf),da=mlAddr(m.da);let mine=JSON.parse(localStorage.getItem('doc_mie')||'[]');
+    if(m.dt&&m.dt!=da&&!mine.includes(m.dt)){mine.push(m.dt);localStorage.setItem('doc_mie',JSON.stringify(mine.slice(-5)))}
+  // mail ricevuta: Gmail aggiunge «Delivered-To» con il tuo indirizzo; una mail inviata da te di solito non ce l'ha
+  const inviata=!!da&&(da==me2||mine.includes(da)||!m.dt);
+  const d=new Date(m.data),iso=isNaN(d)?today():new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const ogg=m.ogg.replace(/^((re|r|i|fw|fwd|inoltro)\s*:\s*)+/i,'').trim();
+  const t=/conferm/i.test(ogg)?'Conferma d\'ordine':/ordin/i.test(ogg)?'Ordine':inviata?'Richiesta preventivo':'Preventivo fornitore';
+  return {data:iso,fornitore:mlNome(inviata?m.a:m.da),tipo:t,stato:t=='Richiesta preventivo'?'Inviata':null,nota:ogg};
+}
+async function docApri(id){
+  const r=DOC.rows.find(x=>x.id==id);if(!r||!r.file_path)return;
+  if(!/\.eml$/i.test(r.file_path))return apriC(r.file_path);
+  const {data,error}=await sb.storage.from('fatture').download(r.file_path);if(error)return alert('Non riesco ad aprire la mail: '+error.message);
+  const m=mlLeggi(await data.arrayBuffer());DOC.att=m.att;
+  const o=document.createElement('div');o.id='ovm';o.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.35);overflow:auto;padding:20px';
+  o.onclick=e=>{if(e.target==o)o.remove()};
+  o.innerHTML=`<div class="card" style="max-width:900px;margin:0 auto"><div class="row" style="margin-bottom:8px;align-items:center"><button class="sec sm" style="margin:0" onclick="document.getElementById('ovm').remove()">← Chiudi</button><div style="flex:1"></div><button class="sm" style="margin:0" onclick="docScarica('${r.id}')">Scarica la mail</button></div>
+   <h2 style="margin:4px 0">${esc(m.ogg||'(senza oggetto)')}</h2><div class="mu">Da: ${esc(m.da)}</div><div class="mu">A: ${esc(m.a)}${m.cc?' · Cc: '+esc(m.cc):''}</div><div class="mu">${esc(m.data||'')}</div>
+   ${m.att.length?`<div style="margin:8px 0">Allegati: ${m.att.map((a,i)=>`<span class="fl" onclick="docAtt(${i})">📎 ${esc(a.n)}</span>`).join(' · ')}</div>`:''}
+   <div style="white-space:pre-wrap;border-top:1px solid var(--bd);margin-top:8px;padding-top:10px;font-size:14px">${esc(m.txt||'')}</div></div>`;
+  document.body.appendChild(o);
+}
+function docAtt(i){const a=(DOC.att||[])[i];if(!a)return;const u=URL.createObjectURL(new Blob([mlBytes(a.b)],{type:a.t||'application/octet-stream'}));if(/pdf|image/.test(a.t))window.open(u,'_blank');else{const l=document.createElement('a');l.href=u;l.download=a.n;l.click()}}
+async function docScarica(id){const r=DOC.rows.find(x=>x.id==id);if(!r)return;const {data,error}=await sb.storage.from('fatture').download(r.file_path);if(error)return alert(error.message);const l=document.createElement('a');l.href=URL.createObjectURL(data);l.download=r.file_nome||'mail.eml';l.click()}
 /* ===== PREVENTIVI (solo soci, solo computer) ===== */
 let PV={all:null,ld:0,ldD:0,fl:'tutti',cur:null,D:null,sg:[],cp:{p:'',f:[]}};
 const pvNorm=t=>String(t||'').replace(/\s+/g,' ').trim().toLowerCase();
