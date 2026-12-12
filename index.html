@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-12-94';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-12-104';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -91,7 +91,8 @@ let LAVF=false;
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){me=null;return render()}
-  try{const lf=await sb.from('fatture_righe').select('lavorazione_id').limit(1);LAVF=!lf.error}catch(e){LAVF=false}
+  try{const lf=await sb.from('fatture_righe').select('capitolo').limit(1);LAVF=!lf.error}catch(e){LAVF=false}
+  pvFixLoad();
   const q=t=>sb.from(t).select('*'),soc=x=>x;
   const {data:m}=await q('profiles').eq('id',session.user.id).single();
   me=m;if(!me)return render();
@@ -150,7 +151,7 @@ function render(){
   const pvP=soc&&tab=='preventivi'&&!phone();document.body.classList.toggle('pvfull',pvP);
   if(pvP){app.innerHTML=`<div class="row" style="margin-bottom:12px;align-items:center"><button class="sec sm" style="flex:none;width:auto;margin:0" onclick="tab='cruscotto';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">← Gestionale</button><div style="flex:1"><b style="font-size:20px">📄 Preventivi</b> <span class="mu">· ${esc(me.nome)} · <b>${VLAB}</b></span></div></div>
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}${msg?`<div class="card">${esc(msg)}</div>`:''}${pvV()}`;return}
-  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="tab='preventivi';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">📄 Preventivi</button><button class="sm" style="flex:none;width:auto" onclick="location.href='${location.pathname.includes('/prova/')?'../':''}arredi/'">🪑 Arredi</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
+  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="tab='preventivi';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">📄 Preventivi</button><button class="sm" style="flex:none;width:auto" onclick="location.href='arredi/'">🪑 Calcolo costo arredi</button><button class="sm" style="flex:none;width:auto" onclick="docC('')">📁 Documenti</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
   ${soc&&phone()?(tab=='cruscotto'?`<button class="sec" style="min-height:46px;margin:0 0 10px" onclick="tab='ore';msg='';render()">← Torna alle ore</button>`:`<button class="sec" style="min-height:46px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center" onclick="tab='cruscotto';msg='';render()"><span>📊 Situazione</span><span class="mu" style="font-weight:400">saldo e scadenze ›</span></button>`):''}
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
@@ -189,7 +190,7 @@ async function del(id){
 }
 
 const run=async p=>{const {error}=await p;if(error)return say('Errore: '+error.message);msg='Salvato ✓';S.go=null;await boot()};
-function cantV(){return `<details class="card ab" ${TGS['new']?'open':''} ontoggle="TGS['new']=this.open" style="padding:0"><summary style="border:0">＋ Nuovo cantiere</summary><div style="padding:0 14px 14px"><label>Nome</label><input id="cn"><label>Cliente</label>${pvCliDl()}<input id="cc" list="pvcli" placeholder="Scegli un cliente esistente o scrivine uno nuovo" onchange="this.value=pvCliUguale(this.value)"><label>Indirizzo (obbligatorio)</label><input id="ci" placeholder="Via, numero, CAP, città"><button onclick="newC()">Crea cantiere</button></div></details>`+C.slice().sort((a,b)=>(a.stato=='chiuso')-(b.stato=='chiuso')).map(c=>{const as=A.filter(a=>a.cantiere_id==c.id);return `<details class="card cc${c.stato=='chiuso'?' chiuso':''}" ${TGS['c'+c.id]?'open':''} ontoggle="TGS['c${c.id}']=this.open"><summary><div style="min-width:0;flex:1"><b style="font-size:16px">${esc(c.nome)}</b>${c.stato=='chiuso'?' <span class="pill-ch">🔒 CHIUSO</span>':''}<div class="mu" style="font-size:13px">Cliente: ${c.cliente?esc(c.cliente):'non inserito'}</div><div class="mu" style="font-size:13px">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</div></div><span class="ccb"><span class="o">Modifica</span><span class="x">Chiudi</span></span></summary><button class="sm" style="margin:4px 0 8px" onclick="schedaC('${c.id}')">📊 Scheda / PDF (sintesi, previsto e speso)</button><div class="it" style="border:0;padding:8px 0"><span class="mu">Nome del cantiere</span><button class="sec sm" onclick="nomC('${c.id}',${JSON.stringify(c.nome||'').replace(/"/g,'&quot;')})">Rinomina</button></div><div class="it"><span class="mu">Cliente: ${c.cliente?esc(c.cliente):'non inserito'} · ${c.stato}</span><button class="sec sm" onclick="clC('${c.id}',${JSON.stringify(c.cliente||'').replace(/"/g,'&quot;')})">Cliente</button></div><div class="it"><span class="mu">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</span><button class="sec sm" onclick="indC('${c.id}',${JSON.stringify(c.indirizzo||'').replace(/"/g,'&quot;')})">Indirizzo</button></div>
+function cantV(){return `<details class="card ab" ${TGS['new']?'open':''} ontoggle="TGS['new']=this.open" style="padding:0"><summary style="border:0">＋ Nuovo cantiere</summary><div style="padding:0 14px 14px"><label>Nome</label><input id="cn"><label>Cliente</label>${pvCliDl()}<input id="cc" list="pvcli" placeholder="Scegli un cliente esistente o scrivine uno nuovo" onchange="this.value=pvCliUguale(this.value)"><label>Indirizzo (obbligatorio)</label><input id="ci" placeholder="Via, numero, CAP, città"><button onclick="newC()">Crea cantiere</button></div></details>`+C.slice().sort((a,b)=>(a.stato=='chiuso')-(b.stato=='chiuso')).map(c=>{const as=A.filter(a=>a.cantiere_id==c.id);return `<details class="card cc${c.stato=='chiuso'?' chiuso':''}" ${TGS['c'+c.id]?'open':''} ontoggle="TGS['c${c.id}']=this.open"><summary><div style="min-width:0;flex:1"><b style="font-size:16px">${esc(c.nome)}</b>${c.stato=='chiuso'?' <span class="pill-ch">🔒 CHIUSO</span>':''}<div class="mu" style="font-size:13px">Cliente: ${c.cliente?esc(c.cliente):'non inserito'}</div><div class="mu" style="font-size:13px">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</div></div><span class="ccb"><span class="o">Modifica</span><span class="x">Chiudi</span></span></summary><div class="it" style="border:0;padding:8px 0"><span class="mu">Nome del cantiere</span><button class="sec sm" onclick="nomC('${c.id}',${JSON.stringify(c.nome||'').replace(/"/g,'&quot;')})">Rinomina</button></div><div class="it"><span class="mu">Cliente: ${c.cliente?esc(c.cliente):'non inserito'} · ${c.stato}</span><button class="sec sm" onclick="clC('${c.id}',${JSON.stringify(c.cliente||'').replace(/"/g,'&quot;')})">Cliente</button></div><div class="it"><span class="mu">${c.indirizzo?esc(c.indirizzo):'Indirizzo non inserito'}</span><button class="sec sm" onclick="indC('${c.id}',${JSON.stringify(c.indirizzo||'').replace(/"/g,'&quot;')})">Indirizzo</button></div>
   <details class="ab" ${TGS['p'+c.id]?'open':''} ontoggle="TGS['p${c.id}']=this.open"><summary>👥 Persone assegnate (${as.length})</summary>${as.map(a=>`<div class="it"><span>${esc(nm(a.persona_id))}</span><button class="sec sm" onclick="unas('${c.id}','${a.persona_id}')">Togli</button></div>`).join('')}
   <div class="row"><select id="as${c.id}">${P.filter(p=>p.attivo&&!as.some(a=>a.persona_id==p.id)).map(p=>opt(p.id,p.nome,'')).join('')}</select><button class="sm" style="flex:none" onclick="asg('${c.id}')">Assegna</button></div></details>
   <details class="ab" ${TGS['l'+c.id]?'open':''} ontoggle="TGS['l${c.id}']=this.open"><summary>🛠 Lavorazioni (${L.filter(l=>l.cantiere_id==c.id).length})</summary>${L.filter(l=>l.cantiere_id==c.id).map(l=>`<div class="it"><span>${esc(l.nome)}</span><span class="mu">${l.pagamento=='corpo'?'a corpo':'a ore'}</span></div>`).join('')}
@@ -362,10 +363,11 @@ function cruV(){
 }
 function rqF(){const q=(S.rq||'').toLowerCase();document.querySelectorAll('#rqT [data-q]').forEach(tr=>{tr.style.display=!q||tr.dataset.q.includes(q)?'':'none'})}
 function riepV(){
+  S.mese='tutto';
   const all=S.mese=='tutto',[y,m]=(all?'2000-01':S.mese).split('-'),fine=m=='12'?(+y+1)+'-01-01':y+'-'+String(+m+1).padStart(2,'0')+'-01';
   const rg=(q,c)=>all?q:q.gte(c,S.mese+'-01').lt(c,fine);
   if(!R||R.mese!=S.mese){R={mese:S.mese,d:null};Promise.all([rg(sb.from('ore').select('*'),'data'),rg(sb.from('fatture_righe').select('importo,cantiere_id,generale,fatture!inner(data,tipo,iva,imponibile,regime)'),'fatture.data'),rg(sb.from('trasferte').select('importo,cantiere_id'),'data'),sb.from('fatture').select('tipo,data,iva,imponibile,regime').limit(5000),rg(sb.from('fatture_attese').select('importo,cantiere_id'),'created_at')]).then(([a,b,c,d,e])=>{R.f=b.data||[];R.d=a.data||[];R.tr=c.data||[];R.iv=d.data||[];R.at=(e&&e.data)||[];render()})}
-  const mesi=`<div class="card"><label>Periodo</label><div class="row"><input type="month" value="${all?'':S.mese}" onchange="if(this.value){S.mese=this.value;render()}"><button class="${all?'':'sec'}" style="margin:0;flex:none;width:auto" onclick="S.mese='tutto';render()">Tutto</button></div></div>`;
+  const mesi='';
   if(!R.d)return mesi+'<div class="card mu">Carico…</div>';
   const sum=(key,name)=>{const t={};R.d.forEach(o=>{const k=o[key];t[k]=t[k]||{h:0,c:0};t[k].h+=+o.ore;t[k].c+=o.ore*rate(o.persona_id,o.data)});return `<table><tr><th></th><th>Ore</th><th>Costo €</th></tr>${Object.entries(t).map(([k,v])=>`<tr><td>${esc(name(k))}</td><td>${v.h}</td><td>${v.c.toFixed(0)}</td></tr>`).join('')}</table>`};
   const t={},a={},v={},w={},at={};
@@ -395,7 +397,7 @@ function riepV(){
     o.c+=x.c+(a[k]||0)+(w[k]||0)+(at[k]||0);o.r+=v[k]||0;if(k!='gen'){o.l++;o.ns.push(cn(k))}
   });
   const pc=`<div style="overflow-x:auto"><table><tr><th>Cliente</th><th>Lavori</th><th>Ricavi €</th><th>Costi €</th><th>Margine €</th></tr>${Object.values(cl).sort((p,q)=>(q.r-q.c)-(p.r-p.c)).map(o=>{const g=o.r-o.c;return `<tr><td>${esc(o.n)}${o.ns.length?`<div class="mu">${o.ns.map(esc).join(' · ')}</div>`:(o.n=='Costi della società'?'<div class="mu">fatture non assegnate a un cantiere</div>':'')}</td><td>${o.l||''}</td><td>${fm(o.r)}</td><td>${fm(o.c)}</td><td><b class="${g<0?'er':''}">${fm(g)}</b></td></tr>`}).join('')}</table></div>`;
-  return mesi+`<div class="card full"><h2>Per cantiere</h2>${ct}<p class="mu">Margine = ricavi (fatture emesse) meno mano d'opera, acquisti, trasferte e fatture ancora da ricevere (previste), tutto senza IVA. L'IVA del singolo cantiere la trovi nella sua Scheda / PDF.</p></div>${ivC}<div class="card"><h2>Per cliente</h2>${pc}<p class="mu">Tutti i lavori dello stesso cliente sommati. Il cliente si scrive nella scheda Cantieri; le maiuscole non contano.</p></div><div class="card"><h2>Per persona</h2>${sum('persona_id',nm)}</div>`;
+  return mesi+`<div class="card full"><h2>Per cantiere</h2>${ct}<p class="mu">Margine = ricavi (fatture emesse) meno mano d'opera, acquisti, trasferte e fatture ancora da ricevere (previste), tutto senza IVA. L'IVA del singolo cantiere la trovi nella sua Scheda / PDF.</p></div>${ivC}<details class="card full" ${TGS['rcl']?'open':''} ontoggle="TGS['rcl']=this.open"><summary style="cursor:pointer;font-weight:700;font-size:16px">Per cliente <span class="mu" style="font-weight:400;font-size:13px">(tocca per aprire o chiudere)</span></summary>${pc}<p class="mu">Tutti i lavori dello stesso cliente sommati. Il cliente si scrive nella scheda Cantieri; le maiuscole non contano.</p></details><div class="card"><h2>Per persona</h2>${sum('persona_id',nm)}</div>`;
 }
 const nv=x=>parseFloat(String(x||'').replace(',','.'))||0;
 function fattV(){
@@ -417,7 +419,7 @@ function fattV(){
   <button class="sec" onclick="S.rip.push({c:'',i:''});drawRip()">+ Aggiungi riga</button>
   <p id="chk" class="mu"></p><button onclick="salvaF()">Salva fattura</button></details>`;
 }
-function lavSel(cid,cur,js){const ls=L.filter(l=>l.cantiere_id==cid);if(!LAVF||!cid||cid=='gen'||!ls.length)return '';return `<select style="max-width:190px" onchange="${js}=this.value"><option value="">Lavorazione (facoltativo)</option>${ls.map(l=>opt(l.id,l.nome,cur)).join('')}</select>`}
+function lavSel(cid,cur,js){if(!LAVF||cid=='gen')return '';const cs=(PVFIX||[]).filter(x=>!x[2]).map(x=>x[0]);if(cur&&!cs.some(x=>pvNorm(x)==pvNorm(cur)))cs.push(cur);return `<select style="max-width:210px" title="Capitolo del preventivo (facoltativo)" onchange="${js}=this.value"><option value="">Capitolo (facoltativo)</option>${cs.map((x,n)=>opt(x,x,cur)).join('')}</select>`}
 function drawRip(){
   const e=$('#rip');if(!e)return;
   e.innerHTML=S.rip.map((r,k)=>`<div class="row" style="margin-bottom:6px"><select onchange="S.rip[${k}].c=this.value;S.rip[${k}].l='';drawRip()"><option value="">Scegli…</option>${C.filter(c=>c.stato!='chiuso').map(c=>opt(c.id,c.nome,r.c)).join('')}${S.ft=='emessa'?'':`<option value="gen" ${r.c=='gen'?'selected':''}>Costi della società (PC, software, materiali non di una sede)</option>`}</select>${S.ft=='emessa'?'':lavSel(r.c,r.l,'S.rip['+k+'].l')}<input value="${esc(r.i)}" inputmode="decimal" placeholder="€" style="flex:none;width:100px" oninput="S.rip[${k}].i=this.value;chk()">${S.rip.length>1?`<button class="sec sm" style="flex:none" onclick="S.rip.splice(${k},1);drawRip()">×</button>`:''}</div>`).join('');
@@ -440,9 +442,13 @@ async function salvaF(){
   try{const fl=$('#fx').files[0];if(fl)fp=await up(fl);if(S.xml)xp=await up(S.xml)}catch(e){return alert('Errore file: '+e.message)}
   const {data:f,error}=await insF({fornitore:fo,ritenuta:S.xr||0,pagamento:S.xmp||null,rate:S.xml?(S.xrate||[]):null,iban:S.xib||'',banca:S.xbn||'',tipo:S.ft||'acquisto',numero:$('#fn').value||null,data:$('#fd').value,imponibile:t,regime:$('#fg').value,iva:$('#fg').value=='ordinaria'?nv($('#fv').value):0,file_path:fp,xml_path:xp,scadenza:($('#fsc')||{}).value||null,pagata:!!($('#fpg')||{}).checked,inserita_da:me.id});
   if(error)return alert('Errore: '+error.message);
-  const {error:e2}=await sb.from('fatture_righe').insert(S.rip.map(r=>({fattura_id:f.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i),...(LAVF?{lavorazione_id:(r.c!='gen'&&r.l)||null}:{})})));
+  const {error:e2}=await sb.from('fatture_righe').insert(S.rip.map(r=>({fattura_id:f.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i),...(LAVF?{capitolo:(r.c!='gen'&&r.l)||null}:{})})));
   if(e2){await sb.from('fatture').delete().eq('id',f.id);return alert('Errore ripartizione: '+e2.message)}
-  if(S.attId){await sb.from('fatture_attese').delete().eq('id',S.attId);S.attId=null;AT=null}
+  if(S.attId){const at=(AT||[]).find(a=>a.id==S.attId);
+    if(at&&at.pagamento_id&&(S.ft||'acquisto')!='emessa'){const {data:pg}=await sb.from('pagamenti').select('importo').eq('id',at.pagamento_id).single();
+      if(pg){const dv=Math.round(dovF(f)*100)/100,v=Math.min(+pg.importo,dv);const {error:e3}=await sb.from('pagamenti_fatture').insert({pagamento_id:at.pagamento_id,fattura_id:f.id,importo:v});
+        if(e3)alert('La fattura è salvata, ma non sono riuscito a collegarla al pagamento anticipato ('+e3.message+'). Segnala a Claude.');else if(v>=dv-0.005){await sb.from('fatture').update({pagata:true}).eq('id',f.id);f.pagata=true}}}
+    await sb.from('fatture_attese').delete().eq('id',S.attId);S.attId=null;AT=null}
   const gp=!!($('#fpg')||{}).checked,carta=gp&&($('#fcs')||{}).value=='si'&&(S.ft||'acquisto')!='emessa';let cok=false;
   if(carta){const dv=Math.round(dovF(f)*100)/100,dc=($('#fcd')||{}).value||today(),ko=m=>alert('La fattura è salvata, ma il pagamento con carta NON è stato registrato ('+m+'). Registralo da Scadenziario → Paga.');
     const {data:pp,error:e3}=await sb.from('pagamenti').insert({data:dc,metodo:'carta',riferimento:'Carta aziendale',importo:dv,inserito_da:me.id}).select().single();
@@ -451,7 +457,7 @@ async function salvaF(){
 }
 let FD=[],AT=null;
 async function loadF(){
-  const {data,error}=await sb.from('fatture').select('*,fatture_righe(importo,cantiere_id,generale'+(LAVF?',lavorazione_id':'')+')').order('data',{ascending:false}).limit(1000);
+  const {data,error}=await sb.from('fatture').select('*,fatture_righe(importo,cantiere_id,generale'+(LAVF?',capitolo':'')+')').order('data',{ascending:false}).limit(1000);
   if(error&&$('#fl'))$('#fl').textContent='Errore: '+error.message;
   FD=data||[];drawF();
 }
@@ -466,7 +472,7 @@ function drawF(){
 let FE=null;
 function fEdit(id){
   const f=FD.find(x=>x.id==id);if(!f)return;
-  FE={id,imp:+f.imponibile,em:f.tipo=='emessa',t:f.fornitore+(f.numero?' · n. '+f.numero:''),r:(f.fatture_righe||[]).map(r=>({c:r.generale?'gen':(r.cantiere_id||''),l:r.lavorazione_id||'',i:String(+r.importo)}))};
+  FE={id,imp:+f.imponibile,em:f.tipo=='emessa',t:f.fornitore+(f.numero?' · n. '+f.numero:''),r:(f.fatture_righe||[]).map(r=>({c:r.generale?'gen':(r.cantiere_id||''),l:r.capitolo||'',i:String(+r.importo)}))};
   if(!FE.r.length)FE.r=[{c:'',i:String(f.imponibile)}];
   feDraw();
 }
@@ -484,12 +490,12 @@ async function feSave(){
   const q=FE;if(!q)return;
   const tot=q.r.reduce((s2,r)=>s2+nv(r.i),0);
   if(Math.abs(q.imp-tot)>0.01&&!await conferma('Le righe non sommano all\'imponibile ('+fm(tot)+' invece di '+fm(q.imp)+'). Salvo lo stesso?'))return;
-  const rows=q.r.map(r=>({fattura_id:q.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i),...(LAVF?{lavorazione_id:(r.c!='gen'&&r.l)||null}:{})}));
+  const rows=q.r.map(r=>({fattura_id:q.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i),...(LAVF?{capitolo:(r.c!='gen'&&r.l)||null}:{})}));
   const old=(FD.find(x=>x.id==q.id)||{}).fatture_righe||[];
   const dl=await sb.from('fatture_righe').delete().eq('fattura_id',q.id);
   if(dl.error)return alert('Errore: '+dl.error.message);
   const {error}=await sb.from('fatture_righe').insert(rows);
-  if(error){await sb.from('fatture_righe').insert(old.map(r=>({fattura_id:q.id,cantiere_id:r.cantiere_id,generale:!!r.generale,importo:+r.importo,...(LAVF?{lavorazione_id:r.lavorazione_id||null}:{})})));return alert('Errore: '+error.message+'\n\nHo rimesso la ripartizione com\'era.')}
+  if(error){await sb.from('fatture_righe').insert(old.map(r=>({fattura_id:q.id,cantiere_id:r.cantiere_id,generale:!!r.generale,importo:+r.importo,...(LAVF?{capitolo:r.capitolo||null}:{})})));return alert('Errore: '+error.message+'\n\nHo rimesso la ripartizione com\'era.')}
   document.getElementById('ov').remove();FE=null;R=null;await loadF();say('Cantieri della fattura aggiornati ✓');
 }
 /* ===== FATTURE IN ATTESA DI RICEZIONE ===== */
@@ -508,7 +514,7 @@ function drawAT(er){
   const e=$('#atl');if(!e)return;
   if(er){e.innerHTML='<span class="er">Errore: '+esc(er.message)+(/relation|schema|exist/i.test(er.message)?' — hai eseguito lo script SQL della tappa 17?':'')+'</span>';return}
   const t=AT.reduce((s,x)=>s+ +x.importo,0),n=$('#atn');if(n)n.textContent=AT.length?'· '+AT.length+' · '+fm(t)+' € previsti':'';
-  e.innerHTML=AT.map(x=>`<div class="it"><div style="color:var(--tx)"><b>${esc(x.fornitore)}</b> · ${fm(x.importo)} € <span class="mu">previsti, senza IVA</span><div class="mu">${esc(x.descrizione||'')}${x.descrizione?' · ':''}${esc(cn(x.cantiere_id))} · inserita il ${dm(String(x.created_at||'').slice(0,10))}</div></div><div style="display:flex;gap:6px"><button class="sm" onclick="atRic('${x.id}')">Ricevuta</button><button class="sec sm" onclick="atDel('${x.id}')">×</button></div></div>`).join('')||'Nessuna fattura in attesa.';
+  e.innerHTML=AT.map(x=>`<div class="it"><div style="color:var(--tx)"><b>${esc(x.fornitore)}</b> · ${fm(x.importo)} € <span class="mu">previsti, senza IVA</span>${x.pagamento_id?' <b style="color:var(--ac)">· 💶 già pagata in anticipo</b>':''}<div class="mu">${esc(x.descrizione||'')}${x.descrizione?' · ':''}${esc(cn(x.cantiere_id))} · inserita il ${dm(String(x.created_at||'').slice(0,10))}</div></div><div style="display:flex;gap:6px"><button class="sm" onclick="atRic('${x.id}')">Ricevuta</button><button class="sec sm" onclick="atDel('${x.id}')">×</button></div></div>`).join('')||'Nessuna fattura in attesa.';
 }
 async function atAdd(){
   const f=$('#atf').value.trim(),c=$('#atc').value,i=nv($('#ati').value);
@@ -528,7 +534,7 @@ function preAT(){
 }
 function attNote(){
   const x=(AT||[]).find(a=>a.id==S.attId);
-  return `<div class="card" style="border-color:var(--ac);margin:8px 0"><b>Compilata dall'attesa</b>${x?': '+esc(x.fornitore)+(x.descrizione?' · '+esc(x.descrizione):''):''}. Controlla importi e IVA con la fattura vera (o carica l'XML). Quando salvi, l'attesa sparisce.<button class="sec sm" style="margin-top:8px" onclick="S.attId=null;render()">Scollega dall'attesa</button></div>`;
+  return `<div class="card" style="border-color:var(--ac);margin:8px 0"><b>Compilata dall'attesa</b>${x?': '+esc(x.fornitore)+(x.descrizione?' · '+esc(x.descrizione):''):''}. Controlla importi e IVA con la fattura vera (o carica l'XML). Quando salvi, l'attesa sparisce.${x&&x.pagamento_id?' <b>Era già pagata in anticipo: la fattura risulterà pagata con quel bonifico (non spuntare «Già pagata», il saldo non scende di nuovo).</b>':''}<button class="sec sm" style="margin-top:8px" onclick="S.attId=null;render()">Scollega dall'attesa</button></div>`;
 }
 async function atDel(id){
   if(!await conferma('Eliminare questa fattura in attesa?'))return;
@@ -1371,7 +1377,7 @@ const dm=d=>String(d||'').split('-').reverse().join('/');
 async function schedaC(id){
   const all=S.mese=='tutto',[y,m]=(all?'2000-01':S.mese).split('-'),fine=m=='12'?(+y+1)+'-01-01':y+'-'+String(+m+1).padStart(2,'0')+'-01';
   const rg=(q,c)=>all?q:q.gte(c,S.mese+'-01').lt(c,fine);
-  const G=id=='gen';const [a,b,c,dd]=await Promise.all([G?{data:[]}:rg(sb.from('ore').select('*').or('cantiere_id.eq.'+id+',addebita_cantiere_id.eq.'+id),'data'),rg((q=>G?q.eq('generale',true):q.eq('cantiere_id',id))(sb.from('fatture_righe').select('importo,'+(LAVF?'lavorazione_id,':'')+'fatture!inner(id,data,tipo,fornitore,numero,regime,pagata,iva,imponibile,file_path,xml_path)')),'fatture.data'),rg((q=>G?q.is('cantiere_id',null):q.eq('cantiere_id',id))(sb.from('trasferte').select('*')),'data'),G?{data:[]}:rg(sb.from('fatture_attese').select('*').eq('cantiere_id',id),'created_at')]);
+  const G=id=='gen';const [a,b,c,dd]=await Promise.all([G?{data:[]}:rg(sb.from('ore').select('*').or('cantiere_id.eq.'+id+',addebita_cantiere_id.eq.'+id),'data'),rg((q=>G?q.eq('generale',true):q.eq('cantiere_id',id))(sb.from('fatture_righe').select('importo,'+(LAVF?'capitolo,':'')+'fatture!inner(id,data,tipo,fornitore,numero,regime,pagata,iva,imponibile,file_path,xml_path)')),'fatture.data'),rg((q=>G?q.is('cantiere_id',null):q.eq('cantiere_id',id))(sb.from('trasferte').select('*')),'data'),G?{data:[]}:rg(sb.from('fatture_attese').select('*').eq('cantiere_id',id),'created_at')]);
   const er=a.error||b.error||c.error;if(er)return alert('Errore: '+er.message);
   let PS=null;
   if(!G){try{const pv=await sb.from('preventivi').select('id,numero,sconto,sconto_tipo').eq('cantiere_id',id);
@@ -1381,7 +1387,7 @@ async function schedaC(id){
       const rr=fs.length?await sb.from('prev_righe').select('*').in('fase_id',fs.map(f=>f.id)):{data:[]};
       PS={n:pv.data.map(x=>x.numero).filter(Boolean).join(', '),m:{},v:0};
       pv.data.forEach(pp=>{const fids=new Set(fs.filter(f=>f.preventivo_id==pp.id).map(f=>f.id));const lordo=(rr.data||[]).filter(r=>fids.has(r.fase_id)).reduce((s,r)=>s+pvCalcR(r,oo.data||[]).prezzo,0);PS.v+=pvR2(lordo-pvScE(pp,lordo))});
-      fs.forEach(f=>{const c=(rr.data||[]).filter(r=>r.fase_id==f.id).reduce((s,r)=>s+pvCalcR(r,oo.data||[]).costo,0);const lvN=new Set(L.filter(l=>l.cantiere_id==id).map(l=>pvNorm(l.nome))),cp=pvCn(f.capitolo),kk=(cp&&lvN.has(pvNorm(cp)))||!lvN.has(pvNorm(f.nome))?(cp||f.nome):f.nome;PS.m[kk]=(PS.m[kk]||0)+c});
+      fs.forEach(f=>{const c=(rr.data||[]).filter(r=>r.fase_id==f.id).reduce((s,r)=>s+pvCalcR(r,oo.data||[]).costo,0);const kk=pvCn(f.capitolo)||f.nome;PS.m[kk]=(PS.m[kk]||0)+c});
     }}catch(e){PS=null}}
   const cx=G?{}:(C.find(x=>x.id==id)||{}),nome=G?'Costi della società (PC, software, materiali non di una sede)':(cx.nome||'Cantiere');
   const ore=(a.data||[]).filter(o=>o.addebita_cantiere_id?o.addebita_cantiere_id==id:o.cantiere_id==id).sort((p,q)=>p.data.localeCompare(q.data));
@@ -1417,11 +1423,11 @@ async function schedaC(id){
   ${AA>0?`<div class="card"><h2>Fatture ancora da ricevere</h2>${tb(['Fornitore','€ previsti'],at.map(x=>'<tr>'+td([esc(x.fornitore)+(x.descrizione?' · '+esc(x.descrizione):''),fm(x.importo)])+'</tr>').join('')+'<tr>'+td(['<b>Totale previsto</b>','<b>'+fm(AA)+'</b>'])+'</tr>')}<p class="mu">Importi previsti senza IVA: sono già contati nei costi e nel margine qui sopra. Quando arriva la fattura la registri e l'attesa sparisce (il costo diventa quello vero). Contano nel periodo in cui le hai inserite.</p></div>`:''}<div class="card"><h2>IVA del cantiere</h2>${tb(['Voce','€'],'<tr>'+td(['IVA sulle vendite (fatture emesse)',fm(IV.d-IV.r)])+'</tr><tr>'+td(['IVA sugli acquisti (fatture ricevute)',fm(IV.c-IV.r)])+'</tr>'+(IV.r?'<tr>'+td(['IVA reverse charge (22%, a debito e a credito)',fm(IV.r)])+'</tr>':'')+'<tr>'+td(['<b>Saldo IVA</b>','<b>'+fm(IV.d-IV.c)+'</b>'])+'</tr><tr>'+td([IV.d-IV.c>0?'Da versare':'A credito',''])+'</tr>')}<p class="mu">Saldo = IVA sulle vendite meno IVA sugli acquisti, reverse charge incluso (che non cambia il saldo). Conto a occhio, senza IVA indetraibile.</p></div>
   ${PS?(()=>{const lv={},nn=x=>String(x||'').trim().toLowerCase(),key={};const k0=n=>{const k=nn(n);if(!key[k])key[k]=n;return k};
     Object.entries(PS.m).forEach(([n,v])=>{const k=k0(n);lv[k]=lv[k]||{p:0,o:0,a:0};lv[k].p+=v});
-    let nonO=0,nonA=0;Object.entries(pl).forEach(([n,v])=>{if(n=='Senza lavorazione'||n=='?'){nonO+=v.c;return}const k=k0(n);lv[k]=lv[k]||{p:0,o:0,a:0};lv[k].o+=v.c});
-    acq.forEach(r=>{const l=r.lavorazione_id&&L.find(x=>x.id==r.lavorazione_id);if(!l){nonA+=+r.importo;return}const k=k0(l.nome);lv[k]=lv[k]||{p:0,o:0,a:0};lv[k].a+=+r.importo});
+    let nonO=Object.values(pl).reduce((s,v)=>s+v.c,0),nonA=0;
+    acq.forEach(r=>{const cp=pvCn(r.capitolo||'');if(!cp){nonA+=+r.importo;return}const k=k0(cp);lv[k]=lv[k]||{p:0,o:0,a:0};lv[k].a+=+r.importo});
     const P=Object.values(lv).reduce((s,x)=>s+x.p,0),rest=nonO+nonA+TR+AA;
     const row=(n,p,s,b)=>{const d=p-s,u=p>0?Math.round(s/p*100)+' %':'—',bad=p>0?s>p:s>0&&b;return '<tr>'+td([b?'<b>'+n+'</b>':esc(n),p?fm(p):'—',fm(s),'<span class="'+(d<0&&p?'er':'')+'">'+(p?fm(d):'—')+'</span>','<span class="'+(p>0&&s>p?'er':'')+'">'+u+'</span>'])+'</tr>'};
-    return `<div class="card"><h2>Previsto e speso per capitolo</h2><div class="mu">Previsto = costo delle voci del preventivo ${esc(PS.n)}. Speso = ore (mano d'opera) + fatture di acquisto assegnate a quella lavorazione.${all?'':' <b>Stai guardando solo il mese scelto: per il confronto completo scegli «tutto».</b>'}</div>${tb(['Lavorazione','Previsto €','Speso €','Differenza €','Usato'],Object.keys(lv).map(k=>row(key[k],lv[k].p,lv[k].o+lv[k].a)).join('')+(rest>0?row('Costi non assegnati a una lavorazione',0,rest):'')+row('Totale',P,CT,true))}<p class="mu">${rest>0?'«Costi non assegnati» comprende ore senza lavorazione, fatture senza lavorazione, trasferte e fatture ancora da ricevere. ':''}${LAVF?'Per assegnare una fattura a una lavorazione: in Fatture scegli il cantiere e poi la lavorazione.':'Per assegnare le fatture alle lavorazioni va eseguito una volta lo script «tappa_lavorazioni_fatture.sql» nel database.'}</p></div>`})():''}
+    return `<div class="card"><h2>Previsto e speso per capitolo</h2><div class="mu">Previsto = costo delle voci del preventivo ${esc(PS.n)}. Speso = fatture di acquisto assegnate a quel capitolo.${all?'':' <b>Stai guardando solo il mese scelto: per il confronto completo scegli «tutto».</b>'}</div>${tb(['Capitolo','Previsto €','Speso €','Differenza €','Usato'],Object.keys(lv).map(k=>row(key[k],lv[k].p,lv[k].o+lv[k].a)).join('')+(rest>0?row('Costi non assegnati a un capitolo',0,rest):'')+row('Totale',P,CT,true))}<p class="mu">${rest>0?'«Costi non assegnati» comprende la mano d\'opera (le ore restano sulle lavorazioni), le fatture senza capitolo, le trasferte e le fatture ancora da ricevere. ':''}${LAVF?'Per assegnare una fattura a un capitolo: quando inserisci la fattura, accanto al cantiere scegli il capitolo (facoltativo).':'Per assegnare le fatture ai capitoli va eseguito una volta lo script «tappa_capitoli_fatture.sql» nel database.'}</p></div>`})():''}
   <div class="card"><h2>Ore per persona</h2>${tb(['Persona','Ore','Costo €'],Object.entries(pp).map(([k,v])=>'<tr>'+td([esc(nm(k)),v.h,isS(k)&&FX>0?fm(v.h*FX)+' *':fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}${FX>0&&oS.length?'<p class="mu">* Ore dei soci valorizzate a '+fm(FX)+' €/h (tariffa del cantiere): sono il costo pieno, non sono comprese nei costi vivi della Sintesi.</p>':''}</div>
   <div class="card"><h2>Ore per lavorazione</h2>${tb(['Lavorazione','Ore','Costo €'],Object.entries(pl).map(([k,v])=>'<tr>'+td([esc(k),v.h,fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}</div>
   <div class="card"><h2>Acquisti (fatture ricevute)</h2><div class="mu noprint">Clicca su una fattura per aprirla.</div>${tb(['Data · Fornitore','N.','Imponibile €','IVA €'],acq.map(r=>'<tr>'+td([fl(r,dm(r.fatture.data)+' · '+esc(r.fatture.fornitore)),nl(r),fm(r.importo),fm(ivR(r))+(r.fatture.regime=='reverse'?' (rev.)':'')])+'</tr>').join('')||'<tr><td colspan=4 class="mu">Nessuna fattura</td></tr>')}</div>
@@ -1443,6 +1449,217 @@ async function xlsS(){
     alert('Non riesco a creare il file Excel (.xlsx): ho scaricato un file CSV, che si apre comunque con Excel.');
   }
 }
+/* ===== DOCUMENTI E ORDINI DEL CANTIERE (solo soci) ===== */
+const DOCT=['Richiesta preventivo','Preventivo fornitore','Ordine','Conferma d\'ordine','Appunto'];
+const DOCS=['','Inviata','Da decidere','Ordinato','Pagata in anticipo','Arrivato','Annullato'];
+let DOC={cid:'',rows:[],ff:'',forn:[],err:'',op:{}},DOCD=false;
+const DK=()=>DOCD?'descrizione':'nota';
+const docMiss=e=>e&&(/cantiere_documenti/.test(e.message||'')||e.code=='42P01'||e.code=='PGRST205');
+async function docC(cid){
+  if(cid&&!C.some(x=>x.id==cid))cid='';
+  const op=DOC.op||{};DOC={cid,rows:[],ff:'',forn:[],err:'',op};localStorage.setItem('doc_cant',cid||'');if(cid)op[cid]=true;
+  const [r,pd]=await Promise.all([sb.from('cantiere_documenti').select('*'),sb.from('cantiere_documenti').select('descrizione').limit(1)]);DOCD=!pd.error;
+  if(r.error)DOC.err=docMiss(r.error)?'manca':r.error.message;
+  DOC.rows=r.data||[];DOC.forn=[...new Set(DOC.rows.map(x=>String(x.fornitore||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  docR();
+}
+function docTab(cid){
+  const ff=DOC.ff.trim().toLowerCase();
+  const rows=DOC.rows.filter(r=>r.cantiere_id==cid&&(!ff||(String(r.fornitore||'')+' '+String(r.nota||'')+' '+String(r.descrizione||'')).toLowerCase().includes(ff))).sort((a,b)=>String(a.data||'').localeCompare(String(b.data||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
+  const ord=rows.filter(r=>(r.tipo=='Ordine'||r.tipo=='Conferma d\'ordine')&&r.stato!='Annullato').reduce((s,r)=>s+(+r.importo||0),0);
+  const sel=(id,k,list,v)=>`<select onchange="docSet('${id}','${k}',this.value)">${list.map(x=>`<option value="${esc(x)}"${x==(v||'')?' selected':''}>${x?esc(x):'—'}</option>`).join('')}</select>`;
+  const tr=r=>`<tr><td><input type="date" value="${esc(r.data||'')}" onchange="docSet('${r.id}','data',this.value)" style="width:132px"></td>
+    <td><input list="docforn" value="${esc(r.fornitore||'')}" onchange="docSet('${r.id}','fornitore',this.value.trim())" placeholder="Fornitore" style="min-width:130px"></td>
+    <td>${sel(r.id,'tipo',DOCT,r.tipo)}</td>
+    <td><textarea rows="${Math.min(4,Math.max(1,Math.ceil(String(r[DK()]||'').length/26)))}" onchange="docSet('${r.id}','${DK()}',this.value)" placeholder="Cosa ordino o cosa chiedo" style="min-width:280px;resize:vertical">${esc(r[DK()]||'')}</textarea></td>
+    <td><input class="n" inputmode="decimal" value="${r.importo==null?'':fm(r.importo)}" onchange="docSet('${r.id}','importo',this.value)" style="width:110px" placeholder="€"></td>
+    <td>${sel(r.id,'stato',DOCS,r.stato)}${r.tipo=='Conferma d\'ordine'||r.tipo=='Ordine'||r.tipo=='Preventivo fornitore'?(r.pagamento_id?'<div class="mu" style="font-size:12px;margin-top:3px">💶 pagamento registrato</div>':r.stato=='Pagata in anticipo'?'':`<div><span class="fl" style="font-size:12px" onclick="docPaga('${r.id}')">💶 Pagata in anticipo</span></div>`):''}</td>
+    <td style="white-space:nowrap">${r.file_path?`<span class="fl" onclick="docApri('${r.id}')">📎 ${esc((r.file_nome||'file').slice(0,14))}</span>${/\.pdf$/i.test(r.file_path)&&(!r.fornitore||r.importo==null)?` <span class="fl mu" style="font-size:12px" title="Legge fornitore, data e importo dal PDF" onclick="docRileggi('${r.id}')">✨ leggi dati</span>`:''}`:`<label class="fl" style="margin:0">📎 Allega<input type="file" style="display:none" onchange="docAllega('${r.id}',this.files[0])"></label>`}</td>
+    <td style="width:1%"><button class="sec sm" title="Elimina" onclick="docDel('${r.id}')">🗑</button></td></tr>`;
+  return {n:rows.length,ord,html:`<div class="docdz" ondragover="event.preventDefault();this.style.background='#eef6ff'" ondragleave="this.style.background=''" ondrop="event.preventDefault();this.style.background='';docFiles(event.dataTransfer.files,'${cid}')" style="border:2px dashed var(--bd);border-radius:12px;text-align:center;padding:12px;margin:6px 0 10px">
+      <b>Trascina qui la mail scaricata da Gmail, un PDF o una foto</b> <span class="mu">· la riga si compila da sola</span>
+      <div class="row" style="justify-content:center;gap:8px;margin-top:8px"><label class="sm" style="display:inline-block;background:var(--ac);color:#fff;padding:7px 12px;border-radius:10px;cursor:pointer;margin:0;flex:none;font-weight:600">Scegli file<input type="file" multiple style="display:none" onchange="docFiles(this.files,'${cid}')"></label><button class="sec sm" style="flex:none;width:auto" onclick="docNuova('${cid}')">＋ Riga vuota (appunto)</button></div></div>
+    <div style="overflow-x:auto"><table class="doct"><tr><th>Data</th><th>Fornitore</th><th>Tipo</th><th>Descrizione</th><th>Importo €</th><th>Stato</th><th>File</th><th></th></tr>${rows.map(tr).join('')||'<tr><td colspan=8 class="mu">Ancora nessun documento per questo cantiere.</td></tr>'}</table></div>`};
+}
+function docR(){
+  const cs=C.slice().sort((a,b)=>(a.stato=='chiuso')-(b.stato=='chiuso')||String(a.nome).localeCompare(String(b.nome)));
+  const pick=`<select onchange="docC(this.value)" style="max-width:460px;margin:0;font-size:16px;font-weight:600"><option value="">Tutti i cantieri</option>${cs.map(c=>`<option value="${c.id}"${c.id==DOC.cid?' selected':''}>${c.stato=='chiuso'?'🔒 ':''}${esc(c.nome)}${c.cliente?' · '+esc(c.cliente):''}</option>`).join('')}</select>`;
+  const ff=DOC.ff.trim().toLowerCase(),has=new Set(DOC.rows.filter(r=>!ff||(String(r.fornitore||'')+' '+String(r.nota||'')+' '+String(r.descrizione||'')).toLowerCase().includes(ff)).map(r=>r.cantiere_id));
+  const show=DOC.cid?cs.filter(c=>c.id==DOC.cid):cs.filter(c=>has.has(c.id));
+  const grp=c=>{const t=docTab(c.id),op=!!DOC.op[c.id];return `<details class="card" ${op?'open':''} ontoggle="DOC.op['${c.id}']=this.open" style="padding:0"><summary style="padding:14px;cursor:pointer;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><span class="docarr">▶</span><b style="font-size:17px">${c.stato=='chiuso'?'🔒 ':''}${esc(c.nome)}</b><span class="mu">${c.cliente?esc(c.cliente)+' · ':''}${t.n} document${t.n==1?'o':'i'}${t.ord?' · ordinato <b>'+fm(t.ord)+' €</b>':''}</span></summary><div style="padding:0 14px 14px">${t.html}</div></details>`};
+  const body=DOC.err=='manca'?`<div class="card"><h2>Manca un passaggio su Supabase</h2><p>Per usare questa sezione bisogna fare una volta sola il passaggio del file <b>tappa_documenti_cantiere.sql</b>. Dopo, ricarica la pagina.</p></div>`
+   :DOC.err?`<div class="card er">Errore: ${esc(DOC.err)}</div>`
+   :`<div class="row" style="align-items:center;gap:10px;margin-bottom:10px"><input placeholder="Cerca fornitore o descrizione…" value="${esc(DOC.ff)}" oninput="DOC.ff=this.value;clearTimeout(DOC.t);DOC.t=setTimeout(()=>{docR();const i=document.querySelector('#ov .docff');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)" class="docff" style="max-width:320px;margin:0"><span class="mu">${DOC.cid?'':'Clicca su un cantiere per aprirlo. Per aggiungere documenti a un cantiere che non è in elenco, sceglilo dalla tendina in alto.'}</span></div>`+(show.map(grp).join('')||`<div class="card mu">${ff?'Nessun documento trovato.':'Ancora nessun documento. Scegli un cantiere dalla tendina in alto per iniziare.'}</div>`);
+  const o2=document.createElement('div');o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
+  o2.innerHTML=`<style>.doct input,.doct select,.doct textarea{padding:6px 7px;border-radius:8px;font-size:14px;margin:0}.doct td{vertical-align:middle}.doct input.n{text-align:right}.doct select{min-width:165px}details[open]>summary .docarr{transform:rotate(90deg)}.docarr{display:inline-block;transition:.15s;color:var(--mu)}.doct td:nth-child(6) select{min-width:110px}.doct td,.doct th{padding-left:4px;padding-right:4px}.doct button{width:auto}.doct textarea{font-family:inherit;width:100%}</style><datalist id="docforn">${DOC.forn.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  <div style="max-width:1500px;margin:0 auto"><div class="row" style="margin-bottom:12px;align-items:center"><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="document.getElementById('ov').remove()">← Chiudi</button><h2 style="margin:0;flex:none">📁 Documenti</h2><div style="flex:1">${pick}</div></div>${body}</div>`;
+  const sy=(document.getElementById('ov')||{}).scrollTop||0;const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);o2.scrollTop=sy;
+}
+function docNum(v){v=String(v||'').trim().replace(/[€\s]/g,'');if(!v)return null;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');const n=parseFloat(v);return isFinite(n)?Math.round(n*100)/100:null}
+async function docSet(id,k,v){
+  const r=DOC.rows.find(x=>x.id==id);if(!r)return;
+  const val=k=='importo'?docNum(v):(v===''&&k!='nota'&&k!='descrizione'&&k!='fornitore'?null:v);
+  if(k=='data'&&!val)return docR();
+  const {error}=await sb.from('cantiere_documenti').update({[k]:val}).eq('id',id);
+  if(error)return alert('Errore nel salvare: '+error.message);
+  r[k]=val;if(k=='fornitore'&&val&&!DOC.forn.includes(val))DOC.forn.push(val);
+  if(k=='importo'||k=='data'||k=='tipo'||k=='stato')docR();
+}
+async function docIns(cid,o){
+  if(!DOCD&&'descrizione' in o){o={...o};if(o.descrizione)o.nota=o.descrizione;delete o.descrizione}
+  const {data,error}=await sb.from('cantiere_documenti').insert({cantiere_id:cid,data:today(),tipo:'Appunto',...o}).select().single();
+  if(error){alert('Errore: '+error.message);return null}
+  DOC.rows.push(data);DOC.op[cid]=true;if(data.fornitore&&!DOC.forn.includes(data.fornitore))DOC.forn.push(data.fornitore);return data;
+}
+async function docNuova(cid){if(await docIns(cid,{}))docR()}
+async function docUp(fl,cid){
+  const k='documenti/'+cid+'/'+crypto.randomUUID()+'_'+fl.name.replace(/[^\w.\-]/g,'_');
+  const {error}=await sb.storage.from('fatture').upload(k,fl,{contentType:fl.type||(/\.eml$/i.test(fl.name)?'message/rfc822':'application/octet-stream')});
+  if(error){alert('Non riesco a caricare «'+fl.name+'»: '+error.message);return null}return k;
+}
+async function docFiles(fs,cid){
+  fs=[...(fs||[])];if(!fs.length||!cid)return;
+  document.querySelectorAll('#ov .docdz').forEach(d=>d.innerHTML='<b>Sto leggendo e caricando '+fs.length+' file…</b>');
+  let me2='';try{const u=await sb.auth.getUser();me2=String(((u.data||{}).user||{}).email||'').toLowerCase()}catch(e){}
+  for(const fl of fs){
+    const tN=/preventiv/i.test(fl.name)?'Preventivo fornitore':/conferm/i.test(fl.name)?'Conferma d\'ordine':/ordin/i.test(fl.name)?'Ordine':'Preventivo fornitore';
+    let o={};
+    if(/\.eml$/i.test(fl.name)||fl.type=='message/rfc822'){try{o=docDaMail(await fl.arrayBuffer(),me2)}catch(e){o={}}}
+    else if(/\.pdf$/i.test(fl.name)||fl.type=='application/pdf'){o={tipo:tN};try{Object.assign(o,await docDaPdf(await fl.arrayBuffer()))}catch(e){}}
+    else o={tipo:tN};
+    const k=await docUp(fl,cid);if(!k)continue;
+    await docIns(cid,{...o,file_path:k,file_nome:fl.name});
+  }
+  docR();
+}
+async function docAllega(id,fl){
+  const r=DOC.rows.find(x=>x.id==id);if(!fl||!r)return;const k=await docUp(fl,r.cantiere_id);if(!k)return;
+  const {error}=await sb.from('cantiere_documenti').update({file_path:k,file_nome:fl.name}).eq('id',id);
+  if(error)return alert('Errore: '+error.message);
+  r.file_path=k;r.file_nome=fl.name;docR();
+}
+async function docDel(id){
+  const r=DOC.rows.find(x=>x.id==id);if(!r)return;
+  if(!confirm('Elimino questa riga'+(r.file_path?' e il file allegato':'')+'?'))return;
+  const {error}=await sb.from('cantiere_documenti').delete().eq('id',id);
+  if(error)return alert('Errore: '+error.message);
+  if(r.file_path)await sb.storage.from('fatture').remove([r.file_path]);
+  DOC.rows=DOC.rows.filter(x=>x.id!=id);docR();
+}
+
+/* --- pagamento anticipato di un ordine/conferma --- */
+function docPaga(id){
+  const r=DOC.rows.find(x=>x.id==id);if(!r)return;
+  if(!r.fornitore)return alert('Scrivi prima il fornitore nella riga.');
+  const imp=+r.importo||0,o=document.createElement('div');o.id='ovp';o.style.cssText='position:fixed;inset:0;z-index:101;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:20px';
+  o.innerHTML=`<div class="card" style="max-width:440px;width:100%;margin:0"><h2>💶 Pagata in anticipo</h2><div class="mu">${esc(r.fornitore)}${r[DK()]?' · '+esc(r[DK()]):''}</div>
+   <label>Data del pagamento</label><input id="dpd" type="date" value="${today()}">
+   <label>Importo pagato € (IVA compresa)</label><input id="dpi" inputmode="decimal" value="${imp?fm(imp*1.22):''}">
+   <label>Importo senza IVA € (costo per il cantiere)</label><input id="dpn" inputmode="decimal" value="${imp?fm(imp):''}">
+   <p class="mu">Il pagamento scala subito dal saldo del cruscotto e trovi la fattura tra quelle «in attesa». Quando arriva premi «Ricevuta»: risulterà già pagata.</p>
+   <button id="dpb" onclick="docPagaOk('${r.id}')">Registra pagamento</button><button class="sec" onclick="document.getElementById('ovp').remove()">Annulla</button></div>`;
+  document.body.appendChild(o);
+}
+async function docPagaOk(id){
+  const r=DOC.rows.find(x=>x.id==id);if(!r)return;
+  const d=$('#dpd').value,v=docNum($('#dpi').value),n=docNum($('#dpn').value);
+  if(!d||!(v>0)||!(n>0))return alert('Metti data, importo pagato e importo senza IVA.');
+  const b=$('#dpb');b.disabled=true;b.textContent='Salvo…';
+  const desc=(r[DK()]||r.tipo||'').trim();
+  const {data:p,error}=await sb.from('pagamenti').insert({data:d,metodo:'bonifico',riferimento:('Anticipo '+r.fornitore).slice(0,120),importo:v,note:desc||null,inserito_da:me.id}).select().single();
+  if(error){b.disabled=false;b.textContent='Registra pagamento';return alert('Errore: '+error.message)}
+  const {error:e2}=await sb.from('fatture_attese').insert({fornitore:r.fornitore,descrizione:desc||null,cantiere_id:r.cantiere_id,importo:n,inserita_da:me.id,pagamento_id:p.id});
+  if(e2){await sb.from('pagamenti').delete().eq('id',p.id);b.disabled=false;b.textContent='Registra pagamento';return alert('Errore: '+e2.message+(/pagamento_id/.test(e2.message)?'\n\nManca il passaggio su Supabase (tappa_pagamento_anticipato.sql).':''))}
+  const up={stato:'Pagata in anticipo',pagamento_id:p.id};if(r.importo==null)up.importo=n;
+  let {error:e3}=await sb.from('cantiere_documenti').update(up).eq('id',id);
+  if(e3){delete up.pagamento_id;await sb.from('cantiere_documenti').update(up).eq('id',id)}
+  Object.assign(r,up);PD=null;AT=null;R=null;document.getElementById('ovp').remove();docR();
+}
+/* --- lettura dei PDF dei fornitori (fornitore, data, importo senza IVA) --- */
+let PDFL=null;
+function loadPdf(){return PDFL||(PDFL=new Promise((ok,ko)=>{if(window.pdfjsLib)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';ok()};s.onerror=()=>{PDFL=null;ko(new Error('lettore PDF non raggiungibile'))};document.head.appendChild(s)}))}
+async function pdfRighe(buf){
+  await loadPdf();const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise,pag=[];
+  for(let n=1;n<=Math.min(pdf.numPages,6);n++){const tc=await (await pdf.getPage(n)).getTextContent(),m={};
+    tc.items.forEach(it=>{const s=String(it.str||'').trim();if(!s)return;const y=Math.round(it.transform[5]/3);(m[y]=m[y]||[]).push({x:it.transform[4],s})});
+    pag.push({items:tc.items.map(i=>String(i.str||'').trim()).filter(Boolean),righe:Object.keys(m).sort((a,b)=>b-a).map(y=>m[y].sort((a,b)=>a.x-b.x).map(i=>i.s).join('   '))})}
+  return pag;
+}
+function docLeggiPdf(pag){
+  const o={},noi=/lmr\s*lab/i,soc=/^(.{2,40}?)\s*\b(s\.?\s?p\.?\s?a\.?|s\.?\s?r\.?\s?l\.?(\s?s\.?)?|s\.?\s?n\.?\s?c\.?|s\.?\s?a\.?\s?s\.?)(?=\s|$|[,.])/i;
+  const p1=pag[0]||{items:[],righe:[]};
+  for(const t of [...p1.items,...p1.righe]){if(noi.test(t)||/intestatario|spett|banca/i.test(t))continue;const m=t.match(soc);if(m&&/[a-z]/i.test(m[1])&&m[1].split(/\s+/).length<=5){o.fornitore=(m[1]+' '+m[2]).replace(/\s+/g,' ').trim();break}}
+  const dt=/\b(\d{1,2})[./-](\d{1,2})[./-](20\d{2})\b/;
+  for(const t of p1.righe){if(/stampa|print|nascita|scadenz/i.test(t))continue;const m=t.match(dt);if(m&&+m[2]<=12&&+m[1]<=31){o.data=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');break}}
+  const tutte=pag.flatMap(p=>p.righe),am=/\b\d{1,3}(?:\.\d{3})*,\d{2}\b/g,num=s=>+s.replace(/\./g,'').replace(',','.');
+  const vicino=(i,re)=>{for(let j=i;j<Math.min(i+3,tutte.length);j++){if(j>i&&/[a-z]{4}/i.test(tutte[j].replace(/eur|euro/ig,''))&&!(tutte[j].match(am)))continue;const a=tutte[j].match(am);if(a)return num(a[re?a.length-1:0])}return null};
+  let imp=null,tot=null;
+  tutte.forEach((t,i)=>{if(imp==null&&/(riepilogo totale|totale imponibile|imponibile|totale merce|totale netto|subtotal|sub-totale)/i.test(t)&&!/%/.test(t)){const a=t.match(am);if(a)imp=num(a[a.length-1])}
+    if(/totale/i.test(t)&&!/iva/i.test(t.replace(/(compresa|inclusa|incl\.?)\s+iva/i,''))){const v=vicino(i,1);if(v!=null)tot=v}});
+  const v=imp!=null?imp:tot;if(v!=null&&v>0)o.importo=Math.round(v*100)/100;
+  return o;
+}
+async function docDaPdf(buf){return docLeggiPdf(await pdfRighe(buf))}
+async function docRileggi(id){
+  const r=DOC.rows.find(x=>x.id==id);if(!r||!r.file_path)return;
+  try{const {data,error}=await sb.storage.from('fatture').download(r.file_path);if(error)throw error;
+    const o=await docDaPdf(await data.arrayBuffer()),up={};
+    if(o.fornitore&&!r.fornitore)up.fornitore=o.fornitore;if(o.importo!=null&&r.importo==null)up.importo=o.importo;if(o.data)up.data=o.data;
+    if(!Object.keys(up).length)return alert('Non sono riuscito a leggere i dati da questo PDF: scrivili tu nella riga.');
+    const {error:e2}=await sb.from('cantiere_documenti').update(up).eq('id',id);if(e2)throw e2;
+    Object.assign(r,up);if(up.fornitore&&!DOC.forn.includes(up.fornitore))DOC.forn.push(up.fornitore);docR();
+  }catch(e){alert('Non riesco a leggere il PDF: '+(e.message||e))}
+}
+/* --- lettura delle mail (.eml) --- */
+const mlBin=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return s};
+const mlBytes=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
+const mlDec=(bin,cs)=>{try{return new TextDecoder((cs||'utf-8').toLowerCase()).decode(mlBytes(bin))}catch(e){return bin}};
+const mlQP=s=>s.replace(/=\r?\n/g,'').replace(/=([0-9A-Fa-f]{2})/g,(m,h)=>String.fromCharCode(parseInt(h,16)));
+const mlB64=s=>{try{return atob(s.replace(/[^A-Za-z0-9+/=]/g,''))}catch(e){return ''}};
+const mlWord=s=>String(s||'').replace(/\?=\s+=\?/g,'?==?').replace(/=\?([^?]+)\?([bBqQ])\?([^?]*)\?=/g,(m,cs,e,t)=>mlDec(e.toUpperCase()=='B'?mlB64(t):mlQP(t.replace(/_/g,' ')),cs));
+function mlHead(txt){const h={};txt.replace(/\r?\n[ \t]+/g,' ').split(/\r?\n/).forEach(l=>{const i=l.indexOf(':');if(i>0){const k=l.slice(0,i).trim().toLowerCase();if(!(k in h))h[k]=l.slice(i+1).trim()}});return h}
+const mlPar=(v,p)=>{const m=String(v||'').match(new RegExp(p+'\\*?=\\s*"?([^";]+)"?','i'));return m?m[1]:''};
+function mlPart(bin,out){
+  const i=bin.search(/\r?\n\r?\n/),hd=mlHead(i<0?bin:bin.slice(0,i)),body=i<0?'':bin.slice(i).replace(/^\r?\n\r?\n/,'');
+  const ct=hd['content-type']||'text/plain',typ=ct.split(';')[0].trim().toLowerCase(),te=(hd['content-transfer-encoding']||'').toLowerCase();
+  if(typ.startsWith('multipart/')){const b=mlPar(ct,'boundary');if(b)body.split('--'+b).slice(1).forEach(p=>{if(!/^--/.test(p))mlPart(p.replace(/^\r?\n/,''),out)});return hd}
+  const raw=te=='base64'?mlB64(body):te=='quoted-printable'?mlQP(body):body;
+  const fn=mlWord(mlPar(hd['content-disposition'],'filename')||mlPar(ct,'name'));
+  if(fn||/attachment/i.test(hd['content-disposition']||''))out.att.push({n:fn||'allegato',t:typ,b:raw});
+  else if(typ=='text/plain'&&!out.txt)out.txt=mlDec(raw,mlPar(ct,'charset'));
+  else if(typ=='text/html'&&!out.html)out.html=mlDec(raw,mlPar(ct,'charset'));
+  return hd;
+}
+function mlLeggi(buf){const out={txt:'',html:'',att:[]};const hd=mlPart(mlBin(buf),out);
+  if(!out.txt&&out.html){const d=document.createElement('div');d.innerHTML=out.html.replace(/<(style|script)[\s\S]*?<\/\1>/gi,'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|tr|li)>/gi,'\n');out.txt=d.textContent.replace(/\n{3,}/g,'\n\n')}
+  return {da:mlWord(hd.from),a:mlWord(hd.to),cc:mlWord(hd.cc),ogg:mlWord(hd.subject),data:hd.date,dt:String(hd['delivered-to']||'').trim().toLowerCase(),...out}}
+const mlAddr=s=>{const m=String(s||'').match(/<([^>]+)>/);return (m?m[1]:String(s||'').split(',')[0]).trim().toLowerCase()};
+const mlNome=s=>{s=String(s||'').split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)[0];const n=s.replace(/<[^>]*>/,'').replace(/"/g,'').trim();if(n&&!n.includes('@'))return n;const a=mlAddr(s),dom=(a.split('@')[1]||'').split('.');const p=dom.length>1?dom[dom.length-2]:a;return p?p.charAt(0).toUpperCase()+p.slice(1):''};
+function docDaMail(buf,me2){
+  const m=mlLeggi(buf),da=mlAddr(m.da);let mine=JSON.parse(localStorage.getItem('doc_mie')||'[]');
+    if(m.dt&&m.dt!=da&&!mine.includes(m.dt)){mine.push(m.dt);localStorage.setItem('doc_mie',JSON.stringify(mine.slice(-5)))}
+  // mail ricevuta: Gmail aggiunge «Delivered-To» con il tuo indirizzo; una mail inviata da te di solito non ce l'ha
+  const inviata=!!da&&(da==me2||mine.includes(da)||!m.dt);
+  const d=new Date(m.data),iso=isNaN(d)?today():new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const ogg=m.ogg.replace(/^((re|r|i|fw|fwd|inoltro)\s*:\s*)+/i,'').trim();
+  const t=/conferm/i.test(ogg)?'Conferma d\'ordine':/ordin/i.test(ogg)?'Ordine':inviata?'Richiesta preventivo':'Preventivo fornitore';
+  return {data:iso,fornitore:mlNome(inviata?m.a:m.da),tipo:t,stato:t=='Richiesta preventivo'?'Inviata':null,descrizione:ogg};
+}
+async function docApri(id){
+  const r=DOC.rows.find(x=>x.id==id);if(!r||!r.file_path)return;
+  if(!/\.eml$/i.test(r.file_path))return apriC(r.file_path);
+  const {data,error}=await sb.storage.from('fatture').download(r.file_path);if(error)return alert('Non riesco ad aprire la mail: '+error.message);
+  const m=mlLeggi(await data.arrayBuffer());DOC.att=m.att;
+  const o=document.createElement('div');o.id='ovm';o.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.35);overflow:auto;padding:20px';
+  o.onclick=e=>{if(e.target==o)o.remove()};
+  o.innerHTML=`<div class="card" style="max-width:900px;margin:0 auto"><div class="row" style="margin-bottom:8px;align-items:center"><button class="sec sm" style="margin:0" onclick="document.getElementById('ovm').remove()">← Chiudi</button><div style="flex:1"></div><button class="sm" style="margin:0" onclick="docScarica('${r.id}')">Scarica la mail</button></div>
+   <h2 style="margin:4px 0">${esc(m.ogg||'(senza oggetto)')}</h2><div class="mu">Da: ${esc(m.da)}</div><div class="mu">A: ${esc(m.a)}${m.cc?' · Cc: '+esc(m.cc):''}</div><div class="mu">${esc(m.data||'')}</div>
+   ${m.att.length?`<div style="margin:8px 0">Allegati: ${m.att.map((a,i)=>`<span class="fl" onclick="docAtt(${i})">📎 ${esc(a.n)}</span>`).join(' · ')}</div>`:''}
+   <div style="white-space:pre-wrap;border-top:1px solid var(--bd);margin-top:8px;padding-top:10px;font-size:14px">${esc(m.txt||'')}</div></div>`;
+  document.body.appendChild(o);
+}
+function docAtt(i){const a=(DOC.att||[])[i];if(!a)return;const u=URL.createObjectURL(new Blob([mlBytes(a.b)],{type:a.t||'application/octet-stream'}));if(/pdf|image/.test(a.t))window.open(u,'_blank');else{const l=document.createElement('a');l.href=u;l.download=a.n;l.click()}}
+async function docScarica(id){const r=DOC.rows.find(x=>x.id==id);if(!r)return;const {data,error}=await sb.storage.from('fatture').download(r.file_path);if(error)return alert(error.message);const l=document.createElement('a');l.href=URL.createObjectURL(data);l.download=r.file_nome||'mail.eml';l.click()}
 /* ===== PREVENTIVI (solo soci, solo computer) ===== */
 let PV={all:null,ld:0,ldD:0,fl:'tutti',cur:null,D:null,sg:[],cp:{p:'',f:[]}};
 const pvNorm=t=>String(t||'').replace(/\s+/g,' ').trim().toLowerCase();
@@ -2005,11 +2222,9 @@ async function pvCpGo(){
 }
 async function pvLink(cid){
   if(!cid)return;const D=PV.D,p=D.p,c=C.find(x=>x.id==cid);if(!c)return;
-  if(!confirm('Collego questo preventivo al cantiere «'+c.nome+'»? Nel cantiere vedrai il valore del preventivo e il confronto previsto/speso. I capitoli che mancano diventano lavorazioni del cantiere.'))return;
+  if(!confirm('Collego questo preventivo al cantiere «'+c.nome+'»? Nel cantiere vedrai il valore del preventivo e il confronto previsto/speso.'))return;
   const {error}=await sb.from('preventivi').update({cantiere_id:cid,stato:'accettato'}).eq('id',p.id);if(error)return alert('Errore: '+error.message);
-  const fs=D.f.filter(f=>!f.integrazione_id||(D.i.find(i=>i.id==f.integrazione_id)||{}).stato=='accettata'),ex=new Set(L.filter(l=>l.cantiere_id==cid).map(l=>pvNorm(l.nome)));
-  const nomi=[...new Set(fs.filter(f=>D.r.some(r=>r.fase_id==f.id)).map(f=>pvCn(f.capitolo)||f.nome))].filter(n=>!ex.has(pvNorm(n)));
-  if(nomi.length)await sb.from('lavorazioni').insert(nomi.map(x=>({cantiere_id:cid,nome:x})));
+  if(!L.some(l=>l.cantiere_id==cid))await sb.from('lavorazioni').insert(LAV_STD.map(x=>({cantiere_id:cid,nome:x})));
   await sb.from('cantieri').update({budget:pvNet().net}).eq('id',cid);
   PV.D=null;PV.all=null;await boot();say('Preventivo collegato al cantiere «'+c.nome+'» ✓');
 }
@@ -2021,10 +2236,9 @@ async function pvCantiere(){
   const n=pvNet();
   const {data,error}=await sb.from('cantieri').insert({nome,cliente:p.cliente,indirizzo:ind,budget:n.net}).select().single();
   if(error)return alert('Errore: '+error.message);
-  const fs=D.f.filter(f=>!f.integrazione_id||(D.i.find(i=>i.id==f.integrazione_id)||{}).stato=='accettata'),nomi=[...new Set(fs.map(f=>pvCn(f.capitolo)||f.nome))];
-  if(nomi.length)await sb.from('lavorazioni').insert(nomi.map(x=>({cantiere_id:data.id,nome:x})));
+  await sb.from('lavorazioni').insert(LAV_STD.map(x=>({cantiere_id:data.id,nome:x})));
   await sb.from('preventivi').update({cantiere_id:data.id,stato:'accettato'}).eq('id',p.id);
-  PV.D=null;PV.all=null;await boot();say('Cantiere «'+nome+'» creato dal preventivo ✓ (i capitoli sono diventati lavorazioni).');
+  PV.D=null;PV.all=null;await boot();say('Cantiere «'+nome+'» creato dal preventivo ✓ (con le 13 lavorazioni standard).');
 }
 const PVTIMBRO='',PVFIRMA='data:image/png;base64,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';
 const pvOpz=(k,id,def)=>{try{const v=localStorage.getItem('pv_'+k+(id?'_'+id:''));return v==null?def:v=='1'}catch(e){return def}};
