@@ -1493,6 +1493,9 @@ async function pvGNew(k,el){
   const {data,error}=await sb.from('prev_righe').insert(ins).select().single();if(error)return alert('Errore: '+error.message);
   D.r.push(data);render();setTimeout(()=>{const e=document.getElementById('q'+data.id);if(e){e.focus();e.select();e.scrollIntoView({block:'center'})}},60);
 }
+const PVUM=['ml','mq','mc','cad','Kg','a corpo','h'];
+function pvUmOpts(cur){const c=String(cur||'').trim(),i=PVUM.findIndex(x=>x.toLowerCase()==c.toLowerCase());return `<option value="">—</option>`+(c&&i<0?opt(c,c,c):'')+PVUM.map((x,k)=>`<option value="${x}" ${k==i?'selected':''}>${x}</option>`).join('')}
+async function pvGUm(id,v){const r=PV.D.r.find(x=>x.id==id),o={unita:v||null};if(v=='a corpo'&&r.metodo!='corpo')o.quantita=1;if(await pvU('prev_righe',id,o)){Object.assign(r,o);if(o.quantita){const q=document.getElementById('q'+id);if(q)q.value='1';pvCalc()}}}
 function pvGRow(r,f,num,k){
   const D=PV.D,x=pvCalcR(r,D.o),ric=r.metodo=='ricarico',co=r.metodo=='corpo',pu=x.q?x.prezzo/x.q:x.prezzo,mis=!!(r.misure&&String(r.misure).trim());
   const inp=(id,v,nx,ch,dis,tt,ph)=>`<input id="${id}" class="n" value="${v}" ${ph?`placeholder="${ph}"`:''} ${dis?`disabled title="${tt}"`:''} onchange="${ch}" onkeydown="pvKey(event,'${nx}')">`;
@@ -1500,7 +1503,7 @@ function pvGRow(r,f,num,k){
   <td style="width:190px"><select onchange="pvGMove('${r.id}',this.value,null)">${pvCapOpts(pvCn(f.capitolo))}</select></td>
   <td style="width:170px"><select onchange="pvGMove('${r.id}',null,this.value)">${pvSubOpts(pvCn(f.capitolo),pvSoloCap(f)?'':f.nome)}</select></td>
   <td style="min-width:260px"><textarea id="d${r.id}" rows="${Math.min(6,Math.max(1,Math.ceil(String(r.descrizione||'').length/50)))}" placeholder="Descrizione" style="width:100%;font-size:14px;padding:6px 7px;border-radius:8px" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea></td>
-  <td style="width:58px"><input value="${esc(r.unita||'')}" placeholder="mq" onchange="pvRf('${r.id}','unita',this)"></td>
+  <td style="width:86px"><select onchange="pvGUm('${r.id}',this.value)">${pvUmOpts(r.unita)}</select></td>
   <td style="width:76px">${co?'<span class="mu">a corpo</span>':inp('q'+r.id,pvFmtQ(mis?(pvMis(r.misure)||0):r.quantita),'c'+r.id,`pvRf('${r.id}','quantita',this)`,mis,'Calcolata dalle misure (vista completa)')}</td>
   <td style="width:96px">${inp('c'+r.id,pvFmt(x.off?(x.q?x.costo/x.q:x.costo):r.costo_unit),'k'+r.id,`pvRf('${r.id}','costo_unit',this)`,x.off,'Costo preso dall\'offerta del fornitore')}</td>
   <td style="width:70px">${inp('k'+r.id,ric?pvFmt(r.ricarico):'','gn'+k,`pvGRic('${r.id}',this)`,false,'','a mano')}</td>
