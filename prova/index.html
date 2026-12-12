@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-12-102';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-12-103';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1448,52 +1448,54 @@ async function xlsS(){
 /* ===== DOCUMENTI E ORDINI DEL CANTIERE (solo soci) ===== */
 const DOCT=['Richiesta preventivo','Preventivo fornitore','Ordine','Conferma d\'ordine','Appunto'];
 const DOCS=['','Inviata','Da decidere','Ordinato','Arrivato','Annullato'];
-let DOC={cid:'',rows:[],ff:'',forn:[],err:'',op:{}};
+let DOC={cid:'',rows:[],ff:'',forn:[],err:'',op:{}},DOCD=false;
+const DK=()=>DOCD?'descrizione':'nota';
 const docMiss=e=>e&&(/cantiere_documenti/.test(e.message||'')||e.code=='42P01'||e.code=='PGRST205');
 async function docC(cid){
   if(cid&&!C.some(x=>x.id==cid))cid='';
   const op=DOC.op||{};DOC={cid,rows:[],ff:'',forn:[],err:'',op};localStorage.setItem('doc_cant',cid||'');if(cid)op[cid]=true;
-  const r=await sb.from('cantiere_documenti').select('*');
+  const [r,pd]=await Promise.all([sb.from('cantiere_documenti').select('*'),sb.from('cantiere_documenti').select('descrizione').limit(1)]);DOCD=!pd.error;
   if(r.error)DOC.err=docMiss(r.error)?'manca':r.error.message;
   DOC.rows=r.data||[];DOC.forn=[...new Set(DOC.rows.map(x=>String(x.fornitore||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   docR();
 }
 function docTab(cid){
   const ff=DOC.ff.trim().toLowerCase();
-  const rows=DOC.rows.filter(r=>r.cantiere_id==cid&&(!ff||(String(r.fornitore||'')+' '+String(r.nota||'')).toLowerCase().includes(ff))).sort((a,b)=>String(a.data||'').localeCompare(String(b.data||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
+  const rows=DOC.rows.filter(r=>r.cantiere_id==cid&&(!ff||(String(r.fornitore||'')+' '+String(r.nota||'')+' '+String(r.descrizione||'')).toLowerCase().includes(ff))).sort((a,b)=>String(a.data||'').localeCompare(String(b.data||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
   const ord=rows.filter(r=>(r.tipo=='Ordine'||r.tipo=='Conferma d\'ordine')&&r.stato!='Annullato').reduce((s,r)=>s+(+r.importo||0),0);
   const sel=(id,k,list,v)=>`<select onchange="docSet('${id}','${k}',this.value)">${list.map(x=>`<option value="${esc(x)}"${x==(v||'')?' selected':''}>${x?esc(x):'—'}</option>`).join('')}</select>`;
-  const tr=r=>`<tr><td><input type="date" value="${esc(r.data||'')}" onchange="docSet('${r.id}','data',this.value)" style="width:140px"></td>
-    <td><input list="docforn" value="${esc(r.fornitore||'')}" onchange="docSet('${r.id}','fornitore',this.value.trim())" placeholder="Fornitore" style="min-width:150px"></td>
+  const tr=r=>`<tr><td><input type="date" value="${esc(r.data||'')}" onchange="docSet('${r.id}','data',this.value)" style="width:132px"></td>
+    <td><input list="docforn" value="${esc(r.fornitore||'')}" onchange="docSet('${r.id}','fornitore',this.value.trim())" placeholder="Fornitore" style="min-width:130px"></td>
     <td>${sel(r.id,'tipo',DOCT,r.tipo)}</td>
-    <td><textarea rows="1" onchange="docSet('${r.id}','nota',this.value)" placeholder="Cosa ordino o cosa chiedo" style="min-width:280px;resize:vertical">${esc(r.nota||'')}</textarea></td>
+    <td><textarea rows="${Math.min(4,Math.max(1,Math.ceil(String(r[DK()]||'').length/26)))}" onchange="docSet('${r.id}','${DK()}',this.value)" placeholder="Cosa ordino o cosa chiedo" style="min-width:230px;resize:vertical">${esc(r[DK()]||'')}</textarea></td>
     <td><input class="n" inputmode="decimal" value="${r.importo==null?'':fm(r.importo)}" onchange="docSet('${r.id}','importo',this.value)" style="width:110px" placeholder="€"></td>
     <td>${sel(r.id,'stato',DOCS,r.stato)}</td>
-    <td style="white-space:nowrap">${r.file_path?`<span class="fl" onclick="docApri('${r.id}')">📎 ${esc((r.file_nome||'file').slice(0,18))}</span>${/\.pdf$/i.test(r.file_path)&&(!r.fornitore||r.importo==null)?` <span class="fl mu" style="font-size:12px" title="Legge fornitore, data e importo dal PDF" onclick="docRileggi('${r.id}')">✨ leggi dati</span>`:''}`:`<label class="fl" style="margin:0">📎 Allega<input type="file" style="display:none" onchange="docAllega('${r.id}',this.files[0])"></label>`}</td>
+    <td style="white-space:nowrap">${r.file_path?`<span class="fl" onclick="docApri('${r.id}')">📎 ${esc((r.file_nome||'file').slice(0,14))}</span>${/\.pdf$/i.test(r.file_path)&&(!r.fornitore||r.importo==null)?` <span class="fl mu" style="font-size:12px" title="Legge fornitore, data e importo dal PDF" onclick="docRileggi('${r.id}')">✨ leggi dati</span>`:''}`:`<label class="fl" style="margin:0">📎 Allega<input type="file" style="display:none" onchange="docAllega('${r.id}',this.files[0])"></label>`}</td>
+    ${DOCD?`<td><textarea rows="${Math.min(4,Math.max(1,Math.ceil(String(r.nota||'').length/16)))}" onchange="docSet('${r.id}','nota',this.value)" placeholder="Note" style="min-width:150px;resize:vertical">${esc(r.nota||'')}</textarea></td>`:''}
     <td style="width:1%"><button class="sec sm" title="Elimina" onclick="docDel('${r.id}')">🗑</button></td></tr>`;
   return {n:rows.length,ord,html:`<div class="docdz" ondragover="event.preventDefault();this.style.background='#eef6ff'" ondragleave="this.style.background=''" ondrop="event.preventDefault();this.style.background='';docFiles(event.dataTransfer.files,'${cid}')" style="border:2px dashed var(--bd);border-radius:12px;text-align:center;padding:12px;margin:6px 0 10px">
       <b>Trascina qui la mail scaricata da Gmail, un PDF o una foto</b> <span class="mu">· la riga si compila da sola</span>
       <div class="row" style="justify-content:center;gap:8px;margin-top:8px"><label class="sm" style="display:inline-block;background:var(--ac);color:#fff;padding:7px 12px;border-radius:10px;cursor:pointer;margin:0;flex:none;font-weight:600">Scegli file<input type="file" multiple style="display:none" onchange="docFiles(this.files,'${cid}')"></label><button class="sec sm" style="flex:none;width:auto" onclick="docNuova('${cid}')">＋ Riga vuota (appunto)</button></div></div>
-    <div style="overflow-x:auto"><table class="doct"><tr><th>Data</th><th>Fornitore</th><th>Tipo</th><th>Descrizione</th><th>Importo €</th><th>Stato</th><th>File</th><th></th></tr>${rows.map(tr).join('')||'<tr><td colspan=8 class="mu">Ancora nessun documento per questo cantiere.</td></tr>'}</table></div>`};
+    <div style="overflow-x:auto"><table class="doct"><tr><th>Data</th><th>Fornitore</th><th>Tipo</th><th>Descrizione</th><th>Importo €</th><th>Stato</th><th>File</th>${DOCD?'<th>Note</th>':''}<th></th></tr>${rows.map(tr).join('')||'<tr><td colspan=9 class="mu">Ancora nessun documento per questo cantiere.</td></tr>'}</table></div>`};
 }
 function docR(){
   const cs=C.slice().sort((a,b)=>(a.stato=='chiuso')-(b.stato=='chiuso')||String(a.nome).localeCompare(String(b.nome)));
   const pick=`<select onchange="docC(this.value)" style="max-width:460px;margin:0;font-size:16px;font-weight:600"><option value="">Tutti i cantieri</option>${cs.map(c=>`<option value="${c.id}"${c.id==DOC.cid?' selected':''}>${c.stato=='chiuso'?'🔒 ':''}${esc(c.nome)}${c.cliente?' · '+esc(c.cliente):''}</option>`).join('')}</select>`;
-  const ff=DOC.ff.trim().toLowerCase(),has=new Set(DOC.rows.filter(r=>!ff||(String(r.fornitore||'')+' '+String(r.nota||'')).toLowerCase().includes(ff)).map(r=>r.cantiere_id));
+  const ff=DOC.ff.trim().toLowerCase(),has=new Set(DOC.rows.filter(r=>!ff||(String(r.fornitore||'')+' '+String(r.nota||'')+' '+String(r.descrizione||'')).toLowerCase().includes(ff)).map(r=>r.cantiere_id));
   const show=DOC.cid?cs.filter(c=>c.id==DOC.cid):cs.filter(c=>has.has(c.id));
   const grp=c=>{const t=docTab(c.id),op=!!DOC.op[c.id];return `<details class="card" ${op?'open':''} ontoggle="DOC.op['${c.id}']=this.open" style="padding:0"><summary style="padding:14px;cursor:pointer;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><span class="docarr">▶</span><b style="font-size:17px">${c.stato=='chiuso'?'🔒 ':''}${esc(c.nome)}</b><span class="mu">${c.cliente?esc(c.cliente)+' · ':''}${t.n} document${t.n==1?'o':'i'}${t.ord?' · ordinato <b>'+fm(t.ord)+' €</b>':''}</span></summary><div style="padding:0 14px 14px">${t.html}</div></details>`};
   const body=DOC.err=='manca'?`<div class="card"><h2>Manca un passaggio su Supabase</h2><p>Per usare questa sezione bisogna fare una volta sola il passaggio del file <b>tappa_documenti_cantiere.sql</b>. Dopo, ricarica la pagina.</p></div>`
    :DOC.err?`<div class="card er">Errore: ${esc(DOC.err)}</div>`
    :`<div class="row" style="align-items:center;gap:10px;margin-bottom:10px"><input placeholder="Cerca fornitore o descrizione…" value="${esc(DOC.ff)}" oninput="DOC.ff=this.value;clearTimeout(DOC.t);DOC.t=setTimeout(()=>{docR();const i=document.querySelector('#ov .docff');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)" class="docff" style="max-width:320px;margin:0"><span class="mu">${DOC.cid?'':'Clicca su un cantiere per aprirlo. Per aggiungere documenti a un cantiere che non è in elenco, sceglilo dalla tendina in alto.'}</span></div>`+(show.map(grp).join('')||`<div class="card mu">${ff?'Nessun documento trovato.':'Ancora nessun documento. Scegli un cantiere dalla tendina in alto per iniziare.'}</div>`);
   const o2=document.createElement('div');o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
-  o2.innerHTML=`<style>.doct input,.doct select,.doct textarea{padding:6px 7px;border-radius:8px;font-size:14px;margin:0}.doct td{vertical-align:middle}.doct input.n{text-align:right}.doct select{min-width:160px}details[open]>summary .docarr{transform:rotate(90deg)}.docarr{display:inline-block;transition:.15s;color:var(--mu)}.doct td:nth-child(6) select{min-width:120px}.doct button{width:auto}.doct textarea{font-family:inherit;width:100%}</style><datalist id="docforn">${DOC.forn.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  o2.innerHTML=`<style>.doct input,.doct select,.doct textarea{padding:6px 7px;border-radius:8px;font-size:14px;margin:0}.doct td{vertical-align:middle}.doct input.n{text-align:right}.doct select{min-width:165px}details[open]>summary .docarr{transform:rotate(90deg)}.docarr{display:inline-block;transition:.15s;color:var(--mu)}.doct td:nth-child(6) select{min-width:110px}.doct td,.doct th{padding-left:4px;padding-right:4px}.doct button{width:auto}.doct textarea{font-family:inherit;width:100%}</style><datalist id="docforn">${DOC.forn.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
   <div style="max-width:1500px;margin:0 auto"><div class="row" style="margin-bottom:12px;align-items:center"><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="document.getElementById('ov').remove()">← Chiudi</button><h2 style="margin:0;flex:none">📁 Documenti</h2><div style="flex:1">${pick}</div></div>${body}</div>`;
   const sy=(document.getElementById('ov')||{}).scrollTop||0;const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);o2.scrollTop=sy;
 }
 function docNum(v){v=String(v||'').trim().replace(/[€\s]/g,'');if(!v)return null;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');const n=parseFloat(v);return isFinite(n)?Math.round(n*100)/100:null}
 async function docSet(id,k,v){
   const r=DOC.rows.find(x=>x.id==id);if(!r)return;
-  const val=k=='importo'?docNum(v):(v===''&&k!='nota'&&k!='fornitore'?null:v);
+  const val=k=='importo'?docNum(v):(v===''&&k!='nota'&&k!='descrizione'&&k!='fornitore'?null:v);
   if(k=='data'&&!val)return docR();
   const {error}=await sb.from('cantiere_documenti').update({[k]:val}).eq('id',id);
   if(error)return alert('Errore nel salvare: '+error.message);
@@ -1501,6 +1503,7 @@ async function docSet(id,k,v){
   if(k=='importo'||k=='data'||k=='tipo'||k=='stato')docR();
 }
 async function docIns(cid,o){
+  if(!DOCD&&'descrizione' in o){o={...o};if(o.descrizione)o.nota=o.descrizione;delete o.descrizione}
   const {data,error}=await sb.from('cantiere_documenti').insert({cantiere_id:cid,data:today(),tipo:'Appunto',...o}).select().single();
   if(error){alert('Errore: '+error.message);return null}
   DOC.rows.push(data);DOC.op[cid]=true;if(data.fornitore&&!DOC.forn.includes(data.fornitore))DOC.forn.push(data.fornitore);return data;
@@ -1519,8 +1522,8 @@ async function docFiles(fs,cid){
     const tN=/preventiv/i.test(fl.name)?'Preventivo fornitore':/conferm/i.test(fl.name)?'Conferma d\'ordine':/ordin/i.test(fl.name)?'Ordine':'Preventivo fornitore';
     let o={};
     if(/\.eml$/i.test(fl.name)||fl.type=='message/rfc822'){try{o=docDaMail(await fl.arrayBuffer(),me2)}catch(e){o={}}}
-    else if(/\.pdf$/i.test(fl.name)||fl.type=='application/pdf'){o={tipo:tN,nota:fl.name.replace(/\.[^.]+$/,'')};try{Object.assign(o,await docDaPdf(await fl.arrayBuffer()))}catch(e){}}
-    else o={tipo:tN,nota:fl.name.replace(/\.[^.]+$/,'')};
+    else if(/\.pdf$/i.test(fl.name)||fl.type=='application/pdf'){o={tipo:tN};try{Object.assign(o,await docDaPdf(await fl.arrayBuffer()))}catch(e){}}
+    else o={tipo:tN};
     const k=await docUp(fl,cid);if(!k)continue;
     await docIns(cid,{...o,file_path:k,file_nome:fl.name});
   }
@@ -1608,7 +1611,7 @@ function docDaMail(buf,me2){
   const d=new Date(m.data),iso=isNaN(d)?today():new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
   const ogg=m.ogg.replace(/^((re|r|i|fw|fwd|inoltro)\s*:\s*)+/i,'').trim();
   const t=/conferm/i.test(ogg)?'Conferma d\'ordine':/ordin/i.test(ogg)?'Ordine':inviata?'Richiesta preventivo':'Preventivo fornitore';
-  return {data:iso,fornitore:mlNome(inviata?m.a:m.da),tipo:t,stato:t=='Richiesta preventivo'?'Inviata':null,nota:ogg};
+  return {data:iso,fornitore:mlNome(inviata?m.a:m.da),tipo:t,stato:t=='Richiesta preventivo'?'Inviata':null,descrizione:ogg};
 }
 async function docApri(id){
   const r=DOC.rows.find(x=>x.id==id);if(!r||!r.file_path)return;
