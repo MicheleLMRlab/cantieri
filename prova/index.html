@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-12-88';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-12-89';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1518,7 +1518,7 @@ function pvGrid(sid,fs,nm){
     h+=rows.map(r=>pvGRow(r,f,nm[r.id],k)).join('')});
   return `<div style="overflow-x:auto"><table class="pvt"><tr><th></th><th>Capitolo</th><th>Sottocapitolo</th><th>Descrizione</th><th>U.M.</th><th>Q.tà</th><th>Costo €</th><th>Ric. %</th><th>Prezzo €</th><th class="n">Totale €</th><th></th></tr>${h}
   <tr style="background:#fafaf7"><td class="mu">+</td><td><select id="gc${k}" onchange="pvGCap('${k}',this.value)">${pvCapOpts(gc)}</select></td><td><select id="gs${k}" onchange="PV.gl={c:document.getElementById('gc${k}').value,s:this.value}">${pvSubOpts(gc,g.c==gc?g.s||'':'')}</select></td><td colspan="8"><input id="gn${k}" list="pvsg" placeholder="Nuova riga: scrivi la descrizione e premi Invio" style="width:100%" onchange="pvGNew('${k}',this)"></td></tr></table></div>
-  <div class="mu" style="margin-top:6px;font-size:12px">Invio passa da Quantità a Costo, Ricarico e poi alla riga nuova. Se scrivi il prezzo a mano, il ricarico resta vuoto.</div>`;
+  <div class="mu" style="margin-top:6px;font-size:12px">Invio passa da Quantità a Costo, Ricarico e poi alla riga nuova. Se scrivi il prezzo a mano, il ricarico resta vuoto. · <a href="#" onclick="TGS['pvfx']=true;pvBack();setTimeout(()=>{const e=document.getElementById('pvfxbox');if(e)e.scrollIntoView({block:'start'})},400);return false"><b>Modifica la lista dei capitoli e sottocapitoli</b></a></div>`;
 }
 function pvRowS(r,num){
   const D=PV.D,x=pvCalcR(r,D.o),c=pvCells(r),offs=D.o.filter(o=>(o.importo!=null&&o.stato!='scartato')||o.id==r.offerta_id),mis=!!(r.misure&&String(r.misure).trim()),fq='aq'+r.fase_id;
@@ -1586,7 +1586,7 @@ function pvFxHid(i){PVFIX[i][2]=!PVFIX[i][2];pvFixSave(PVFIX[i][2]?'Capitolo nas
 function pvFxHidS(i,j){const s=PVFIX[i][1][j],h=PVFIX[i][3]=PVFIX[i][3]||[];const k=h.findIndex(x=>pvNorm(x)==pvNorm(s));if(k<0)h.push(s);else h.splice(k,1);pvFixSave(k<0?'Sottocapitolo nascosto dai menu ✓':'Sottocapitolo di nuovo visibile ✓')}
 function pvFxUI(){
   const hb=(on,js)=>`<button class="sec sm" style="flex:none" onclick="${js}">${on?'Mostra':'Nascondi'}</button>`;
-  return `<details class="card" ${TGS['pvfx']?'open':''} ontoggle="TGS['pvfx']=this.open"><summary><b>Capitoli e sottocapitoli</b> <span class="mu">(i menu della tabella del preventivo)</span></summary>
+  return `<details id="pvfxbox" class="card" ${TGS['pvfx']?'open':''} ontoggle="TGS['pvfx']=this.open"><summary><b>Capitoli e sottocapitoli</b> <span class="mu">(i menu della tabella del preventivo)</span></summary>
   <p class="mu">Puoi aggiungere capitoli e sottocapitoli e cambiare i nomi. I capitoli non si cancellano: si nascondono dai menu, così i numeri e i preventivi vecchi restano uguali.</p>${PV.fxm?`<p style="color:var(--ac)">${esc(PV.fxm)}</p>`:''}
   ${PVFIX.map((x,i)=>`<div style="border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:8px;${x[2]?'opacity:.55':''}"><div class="row" style="gap:6px;align-items:center"><b style="flex:none;color:var(--ac);min-width:28px">${String(i+1).padStart(2,'0')}</b><input value="${esc(x[0])}" style="font-weight:600" onchange="pvFxRen(${i},this)">${x[2]?'<span class="mu" style="flex:none">nascosto</span>':''}${hb(x[2],'pvFxHid('+i+')')}</div>
     <details style="margin:6px 0 0 34px" ${TGS['pvfs'+i]?'open':''} ontoggle="TGS['pvfs${i}']=this.open"><summary class="mu" style="cursor:pointer">${x[1].length} sottocapitoli</summary>${x[1].map((s,j)=>{const h=pvHidS(i,s);return `<div class="row" style="gap:6px;margin-top:4px;align-items:center;${h?'opacity:.55':''}"><input value="${esc(s)}" onchange="pvFxRenS(${i},${j},this)">${h?'<span class="mu" style="flex:none">nascosto</span>':''}${hb(h,'pvFxHidS('+i+','+j+')')}</div>`}).join('')}
