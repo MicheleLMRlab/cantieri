@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-12-106';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-12-107';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1716,15 +1716,15 @@ async function mlScrivi(cid,a){
   await mlCfg();
   if(!ML.cfg.link)return mlSetup(()=>mlScrivi(cid,a));
   const r=a?ML.rub.find(x=>x.email==a):null;
-  ML.att=[];ML.cid=cid;
+  ML.att=[];ML.cid=cid;ML.nc={};ML.nck='';
   const cs=C.slice().sort((x,y)=>(x.stato=='chiuso')-(y.stato=='chiuso')||String(x.nome).localeCompare(String(y.nome)));
   mlOv('ovml',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">✉️ Nuova mail</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="if(confirm('Chiudo senza inviare?'))mlChiudi('ovml')">Chiudi</button></div>
   <div class="mu">Parte da <b>${esc(ML.cfg.da||'il tuo Gmail')}</b> · <a href="#" onclick="mlSetup(()=>mlScrivi(ML.cid));return false">cambia</a></div>
   <datalist id="mlrub">${ML.rub.map(x=>`<option value="${esc((x.nome?x.nome+' ':'')+'<'+x.email+'>')}">${esc(x.tipo||'')}</option>`).join('')}</datalist>
   <div class="row" style="gap:10px"><div style="flex:2"><label>Cantiere</label><select id="mlc" onchange="ML.cid=this.value;mlDocs()"><option value="">— scegli —</option><option value="az"${cid=='az'?' selected':''}>🏢 Azienda</option>${cs.map(c=>`<option value="${c.id}"${c.id==cid?' selected':''}>${c.stato=='chiuso'?'🔒 ':''}${esc(c.nome)}${c.cliente?' · '+esc(c.cliente):''}</option>`).join('')}</select></div>
    <div style="flex:1"><label>Tipo</label><select id="mlt">${DOCT.filter(x=>x!='Foto').map(x=>`<option${x=='Richiesta preventivo'?' selected':''}>${esc(x)}</option>`).join('')}</select></div></div>
-  <label>A <span class="mu">(scrivi un nome o un indirizzo: la rubrica ti suggerisce)</span></label><input id="mla" list="mlrub" autocomplete="off" value="${r?esc((r.nome?r.nome+' ':'')+'<'+r.email+'>'):''}" placeholder="fornitore@esempio.it">
-  <label>Copia a <span class="mu">(facoltativo)</span></label><input id="mlcc" list="mlrub" autocomplete="off">
+  <label>A <span class="mu">(scrivi un nome o un indirizzo: la rubrica ti suggerisce)</span></label><input id="mla" list="mlrub" autocomplete="off" oninput="mlNcT()" onchange="mlNc()" value="${r?esc((r.nome?r.nome+' ':'')+'<'+r.email+'>'):''}" placeholder="fornitore@esempio.it">
+  <label>Copia a <span class="mu">(facoltativo)</span></label><input id="mlcc" list="mlrub" autocomplete="off" oninput="mlNcT()" onchange="mlNc()"><div id="mlnc"></div>
   <label>Oggetto</label><input id="mlo" placeholder="Es. Richiesta preventivo serramenti">
   <label>Testo</label><textarea id="mltx" rows="14" style="font-family:inherit;width:100%;resize:vertical">${ML.cfg.firma?'\n\n'+esc(ML.cfg.firma):''}</textarea>
   <label>Allegati</label>
@@ -1743,6 +1743,16 @@ function mlDocs(){
   const el=$('#mldo');if(!el)return;const cid=ML.cid;
   const ds=cid?DOC.rows.filter(r=>docDi(r,cid)&&r.file_path&&!/\.eml$/i.test(r.file_path)):[];
   el.innerHTML=ds.length?`<div class="mu" style="margin-top:6px">Oppure allega un documento di questo cantiere:</div>${ds.map(r=>`<label style="display:block;font-weight:400;margin:2px 0"><input type="checkbox" class="mldc" value="${r.id}" style="width:auto;margin-right:6px">${esc(r.file_nome||'file')} <span class="mu">· ${esc(r.tipo||'')}${r.fornitore?' · '+esc(r.fornitore):''}</span></label>`).join('')}`:'';
+}
+function mlNcT(){clearTimeout(ML.nct);ML.nct=setTimeout(mlNc,700)}
+function mlNc(){
+  const el=$('#mlnc');if(!el||!ML.rubOk)return;
+  const l=[...mlLista($('#mla').value),...mlLista($('#mlcc').value)].filter((x,i,a)=>mlOkA(x.email)&&a.findIndex(y=>y.email==x.email)==i);
+  const nuovi=l.filter(x=>!ML.rub.some(y=>y.email==x.email));
+  const key=nuovi.map(x=>x.email).join(',');if(key===ML.nck)return;ML.nck=key;
+  nuovi.forEach(x=>{if(!ML.nc[x.email])ML.nc[x.email]={nome:x.nome||mlNome(x.email),tipo:'Fornitore',telefono:''}});
+  el.innerHTML=nuovi.map(x=>{const c=ML.nc[x.email],e=esc(x.email);return `<div style="background:#eef6ff;border-radius:10px;padding:8px 10px;margin:6px 0"><div style="font-size:14px"><b>Nuovo contatto:</b> ${e} <span class="mu">· viene salvato in rubrica quando invii</span></div>
+   <div class="row" style="gap:8px;margin-top:4px"><input value="${esc(c.nome)}" placeholder="Nome o ditta" oninput="ML.nc['${e}'].nome=this.value" style="flex:2;margin:0"><select onchange="ML.nc['${e}'].tipo=this.value" style="flex:1;margin:0">${RUBT.map(t=>`<option${t==c.tipo?' selected':''}>${t}</option>`).join('')}</select><input value="${esc(c.telefono)}" placeholder="Telefono (facoltativo)" oninput="ML.nc['${e}'].telefono=this.value" style="flex:1;margin:0"></div></div>`}).join('');
 }
 function mlAgg(fs){[...(fs||[])].forEach(f=>ML.att.push(f));mlAl()}
 function mlAl(){const el=$('#mlal');if(el)el.innerHTML=ML.att.map((f,i)=>`<div>📎 ${esc(f.name)} <span class="mu">(${Math.max(1,Math.round(f.size/1024))} KB)</span> <span class="fl" onclick="ML.att.splice(${i},1);mlAl()">togli</span></div>`).join('')}
@@ -1778,7 +1788,7 @@ async function mlInvia(){
     const nomeF=(ogg||'mail').replace(/[^\w àèéìòù\-]/gi,'').trim().slice(0,50)+'.eml';
     const k=await docUp(new File([eml],nomeF,{type:'message/rfc822'}),cid);
     await rubAgg([...a,...cc]);
-    const ch=a[0],rr=ML.rub.find(x=>x.email==ch.email);
+    const ch=a[0],rr=ML.rub.find(x=>x.email==ch.email);ML.nc={};
     if(k&&!(await docIns(cid,{tipo,data:today(),fornitore:(rr&&rr.nome)||ch.nome||mlNome(ch.email),stato:tipo=='Richiesta preventivo'?'Inviata':tipo=='Ordine'?'Ordinato':null,descrizione:ogg||'(mail senza oggetto)',file_path:k,file_nome:nomeF})))throw new Error('La mail è partita, ma non sono riuscito a salvarla in Documenti.');
     mlChiudi('ovml');if(document.getElementById('ov'))docR();
     alert('Mail inviata ✓ La trovi in Documenti e tra gli Inviati del tuo Gmail.');
@@ -1789,7 +1799,7 @@ async function rubAgg(l){
   if(!ML.rubOk)return;const ora=new Date().toISOString();
   for(const x of l){if(!mlOkA(x.email))continue;const r=ML.rub.find(y=>y.email==x.email);
     if(r){const up={ultimo_uso:ora};if(!r.nome&&x.nome)up.nome=x.nome;const {error}=await sb.from('rubrica').update(up).eq('id',r.id);if(!error)Object.assign(r,up)}
-    else{const {data,error}=await sb.from('rubrica').insert({email:x.email,nome:x.nome||mlNome(x.email),tipo:'Fornitore',ultimo_uso:ora}).select().single();if(error){if(docMiss(error)||/rubrica/.test(error.message||'')){ML.rubOk=false;return}}else ML.rub.push(data)}}
+    else{const c=(ML.nc||{})[x.email]||{};const {data,error}=await sb.from('rubrica').insert({email:x.email,nome:String(c.nome||'').trim()||x.nome||mlNome(x.email),tipo:c.tipo||'Fornitore',telefono:String(c.telefono||'').trim()||null,ultimo_uso:ora}).select().single();if(error){if(docMiss(error)||/rubrica/.test(error.message||'')){ML.rubOk=false;return}}else ML.rub.push(data)}}
 }
 let RUB={ff:''};
 async function rubApri(){await mlCfg();rubR()}
