@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-12-107';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-12-108';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1664,13 +1664,13 @@ async function docApri(id){
 function docAtt(i){const a=(DOC.att||[])[i];if(!a)return;const u=URL.createObjectURL(new Blob([mlBytes(a.b)],{type:a.t||'application/octet-stream'}));if(/pdf|image/.test(a.t))window.open(u,'_blank');else{const l=document.createElement('a');l.href=u;l.download=a.n;l.click()}}
 async function docScarica(id){const r=DOC.rows.find(x=>x.id==id);if(!r)return;const {data,error}=await sb.storage.from('fatture').download(r.file_path);if(error)return alert(error.message);const l=document.createElement('a');l.href=URL.createObjectURL(data);l.download=r.file_nome||'mail.eml';l.click()}
 /* ===== SCRIVI MAIL DALL'APP + RUBRICA (solo soci) ===== */
-const MLGS="// Gestionale LMRlab - invio delle mail dall'app (non modificare)\nconst SUPA='https://bbxtkjdmlgoybvjaqgpg.supabase.co';\nconst MITTENTE='michele@lmrlab.it'; // indirizzo da cui partono le mail\nconst KEY='sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';\nfunction doPost(e){\n  let out;\n  try{\n    const d=JSON.parse(e.postData.contents);\n    const h={apikey:KEY,Authorization:'Bearer '+d.token};\n    const u=UrlFetchApp.fetch(SUPA+'/auth/v1/user',{headers:h,muteHttpExceptions:true});\n    if(u.getResponseCode()!=200)throw new Error('Accesso scaduto: esci e rientra nell\\'app.');\n    const uid=JSON.parse(u.getContentText()).id;\n    const p=JSON.parse(UrlFetchApp.fetch(SUPA+'/rest/v1/profiles?select=ruolo&id=eq.'+uid,{headers:h}).getContentText());\n    if(!p.length||p[0].ruolo!='socio')throw new Error('Solo i soci possono inviare mail.');\n    const io=Session.getEffectiveUser().getEmail().toLowerCase();\n    let da=io;if(MITTENTE&&MITTENTE.toLowerCase()!=io&&GmailApp.getAliases().map(x=>x.toLowerCase()).indexOf(MITTENTE.toLowerCase())>=0)da=MITTENTE;\n    if(d.azione!='prova'){\n      const att=(d.allegati||[]).map(a=>Utilities.newBlob(Utilities.base64Decode(a.b64),a.tipo||'application/octet-stream',a.nome));\n      const opt={attachments:att};if(da!=io)opt.from=da;if(d.nome)opt.name=d.nome;if(d.cc)opt.cc=d.cc;\n      GmailApp.sendEmail(d.a,d.oggetto||'',d.testo||'',opt);\n    }\n    out={ok:true,da:da};\n  }catch(err){out={ok:false,errore:String(err.message||err)}}\n  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);\n}\n";
+const MLGS="// Gestionale LMRlab - invio delle mail dall'app (non modificare) - versione 2\nconst SUPA='https://bbxtkjdmlgoybvjaqgpg.supabase.co';\nconst MITTENTE='michele@lmrlab.it'; // indirizzo da cui partono le mail\nconst KEY='sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';\nfunction doPost(e){\n  let out;\n  try{\n    const d=JSON.parse(e.postData.contents);\n    const h={apikey:KEY,Authorization:'Bearer '+d.token};\n    const u=UrlFetchApp.fetch(SUPA+'/auth/v1/user',{headers:h,muteHttpExceptions:true});\n    if(u.getResponseCode()!=200)throw new Error('Accesso scaduto: esci e rientra nell\\'app.');\n    const uid=JSON.parse(u.getContentText()).id;\n    const p=JSON.parse(UrlFetchApp.fetch(SUPA+'/rest/v1/profiles?select=ruolo&id=eq.'+uid,{headers:h}).getContentText());\n    if(!p.length||p[0].ruolo!='socio')throw new Error('Solo i soci possono inviare mail.');\n    const io=Session.getEffectiveUser().getEmail().toLowerCase();\n    let da=io;if(MITTENTE&&MITTENTE.toLowerCase()!=io&&GmailApp.getAliases().map(x=>x.toLowerCase()).indexOf(MITTENTE.toLowerCase())>=0)da=MITTENTE;\n    if(d.azione!='prova'){\n      const att=(d.allegati||[]).map(a=>Utilities.newBlob(Utilities.base64Decode(a.b64),a.tipo||'application/octet-stream',a.nome));\n      const opt={attachments:att};if(da!=io)opt.from=da;if(d.nome)opt.name=d.nome;if(d.cc)opt.cc=d.cc;\n      if(d.html){opt.htmlBody=d.html;opt.inlineImages={};(d.immagini||[]).forEach(a=>opt.inlineImages[a.cid]=Utilities.newBlob(Utilities.base64Decode(a.b64),a.tipo||'image/png',a.cid+'.png'));}\n      GmailApp.sendEmail(d.a,d.oggetto||'',d.testo||'',opt);\n    }\n    out={ok:true,da:da,ver:2};\n  }catch(err){out={ok:false,errore:String(err.message||err)}}\n  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);\n}\n";
 const RUBT=['Fornitore','Cliente','Professionista','Altro'];
 let ML={cfg:null,rub:[],rubOk:true,att:[],sc:{}};
 async function mlCfg(){
-  const [s,r]=await Promise.all([sb.from('impostazioni').select('chiave,valore').in('chiave',['mail_link','mail_firma','mail_nome','mail_da']),sb.from('rubrica').select('*').order('nome')]);
+  const [s,r]=await Promise.all([sb.from('impostazioni').select('chiave,valore').in('chiave',['mail_link','mail_firma','mail_nome','mail_da','mail_logo','mail_ver']),sb.from('rubrica').select('*').order('nome')]);
   const m={};(s.data||[]).forEach(x=>m[x.chiave]=x.valore);
-  ML.cfg={link:m.mail_link||'',firma:m.mail_firma!=null?m.mail_firma:(typeof INTEST!='undefined'&&INTEST?INTEST:INTEST0),nome:m.mail_nome||'LMR LAB SRL',da:m.mail_da||''};
+  ML.cfg={link:m.mail_link||'',firma:m.mail_firma!=null?m.mail_firma:(typeof INTEST!='undefined'&&INTEST?INTEST:INTEST0),nome:m.mail_nome||'LMR LAB SRL',da:m.mail_da||'',logo:m.mail_logo!='no',ver:+m.mail_ver||1};
   ML.rubOk=!r.error;ML.rub=r.data||[];
 }
 const mlSet=(k,v)=>sb.from('impostazioni').upsert({chiave:k,valore:v},{onConflict:'chiave'});
@@ -1692,6 +1692,26 @@ function mlSetup(dopo){
   <label>Link dell'app web (quello copiato al punto 6)</label><input id="mllk" value="${esc(ML.cfg.link)}" placeholder="https://script.google.com/macros/s/…/exec">
   <div class="row" style="gap:8px;margin-top:10px"><button style="flex:none;width:auto" onclick="mlProva()">Prova il collegamento</button><span id="mlpr" class="mu" style="align-self:center"></span></div>`,760);
 }
+function mlAggiorna(){
+  mlOv('ovms',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">🖼 Aggiorna il collegamento (per il logo)</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovms')">Chiudi</button></div>
+  <ol style="line-height:1.6;padding-left:22px">
+   <li>Apri <a href="https://script.google.com/home" target="_blank"><b>i tuoi script di Google</b></a> e apri lo script che hai creato prima.</li>
+   <li>Cancella tutto il testo. Premi qui <button class="sm" style="width:auto;margin:0 4px;display:inline-block" onclick="mlCopia()">📋 Copia il codice nuovo</button>, incollalo al suo posto e premi il dischetto 💾.</li>
+   <li>Premi <b>Esegui il deployment</b> → <b>Gestisci deployment</b> → la <b>matita ✏️</b>.</li>
+   <li>In <b>Versione</b> scegli <b>Nuova versione</b>. Premi <b>Esegui il deployment</b>. Il link resta lo stesso, non devi incollarlo di nuovo.</li>
+   <li>Torna qui e premi <button class="sm" style="width:auto;margin:0 4px;display:inline-block" onclick="mlVerifica()">Controlla</button> <span id="mlpr" class="mu"></span></li>
+  </ol>`,760);
+}
+async function mlVerifica(){const p=$('#mlpr');p.textContent='Controllo…';try{const j=await mlChiama({azione:'prova'});ML.cfg.ver=j.ver||1;await mlSet('mail_ver',String(ML.cfg.ver));p.innerHTML=ML.cfg.ver>=2?'<b style="color:#1a7f37">✓ Fatto! Da ora le mail hanno il logo.</b>':'Non è ancora aggiornato: controlla di aver scelto "Nuova versione" al punto 4.';if(ML.cfg.ver>=2)setTimeout(()=>{mlChiudi('ovms');const b=document.querySelector('#ovml [onclick^="mlAggiorna"]');if(b)b.parentElement.remove()},1500)}catch(e){p.textContent='Non funziona: '+e.message}}
+let MLLOGO=null;
+async function mlLogo(){
+  if(MLLOGO)return MLLOGO;
+  const svg=PVLOGO.replace('width="100%"','width="600" height="134"');
+  const img=new Image();await new Promise((ok,ko)=>{img.onload=ok;img.onerror=ko;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+  const c=document.createElement('canvas');c.width=600;c.height=134;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,600,134);x.drawImage(img,0,0,600,134);
+  MLLOGO=c.toDataURL('image/png').split(',')[1];return MLLOGO;
+}
+const mlHtml=(t,lg)=>`<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222">${esc(t).replace(/\r?\n/g,'<br>')}${lg?'<br><br><img src="cid:logo" alt="LMR LAB" width="200" style="width:200px;height:auto;display:block">':''}</div>`;
 async function mlCopia(){try{await navigator.clipboard.writeText(MLGS);alert('Codice copiato ✓ Ora incollalo nella pagina di Google.')}catch(e){prompt('Copia questo testo (Ctrl+C):',MLGS)}}
 async function mlChiama(d){
   const t=(await sb.auth.getSession()).data.session;if(!t)throw new Error('Accesso scaduto: esci e rientra nell\'app.');
@@ -1703,7 +1723,7 @@ async function mlProva(){
   const lk=$('#mllk').value.trim(),p=$('#mlpr');
   if(!/^https:\/\/script\.google\.com\/.+\/exec/.test(lk)){p.textContent='Il link deve iniziare con https://script.google.com/ e finire con /exec';return}
   ML.cfg.link=lk;p.textContent='Provo…';
-  try{const j=await mlChiama({azione:'prova'});ML.cfg.da=j.da||'';await mlSet('mail_link',lk);await mlSet('mail_da',ML.cfg.da);
+  try{const j=await mlChiama({azione:'prova'});ML.cfg.da=j.da||'';ML.cfg.ver=j.ver||1;await mlSet('mail_link',lk);await mlSet('mail_da',ML.cfg.da);await mlSet('mail_ver',String(ML.cfg.ver));
     p.innerHTML='<b style="color:var(--ok,#1a7f37)">✓ Funziona! Le mail partiranno da '+esc(ML.cfg.da)+'</b>'+(/^michele@lmrlab\.it$/i.test(ML.cfg.da)?'':'<div style="color:#b35c00">Attenzione: non è michele@lmrlab.it. Rifai i passi entrando con quell\'indirizzo.</div>');
     setTimeout(()=>{mlChiudi('ovms');if(ML.dopo)ML.dopo()},1500)}
   catch(e){p.textContent='Non funziona: '+e.message}
@@ -1734,11 +1754,13 @@ async function mlScrivi(cid,a){
   <details style="margin-top:10px"><summary class="mu" style="cursor:pointer">Firma e nome del mittente</summary>
    <label>Nome che vede chi riceve</label><input id="mlnm" value="${esc(ML.cfg.nome)}">
    <label>Firma (viene messa in fondo a ogni nuova mail)</label><textarea id="mlfi" rows="5" style="font-family:inherit;width:100%">${esc(ML.cfg.firma)}</textarea>
-   <button class="sec sm" style="width:auto" onclick="mlFirma()">Salva firma e nome</button></details>
+   <label style="font-weight:400;margin-top:8px"><input type="checkbox" id="mllg" ${ML.cfg.logo?'checked':''} style="width:auto;margin-right:6px">Metti il logo LMR LAB in fondo alla mail</label>
+   <button class="sec sm" style="width:auto" onclick="mlFirma()">Salva firma, nome e logo</button></details>
+  ${ML.cfg.logo&&ML.cfg.ver<2?`<div style="background:#fff4e0;border-radius:10px;padding:8px 10px;margin-top:10px;font-size:14px">Per far comparire il <b>logo</b> nelle mail devi aggiornare il collegamento con Google una volta: <a href="#" onclick="mlAggiorna();return false">vedi come (2 minuti)</a>. Intanto le mail partono lo stesso, senza logo.</div>`:''}
   <div class="row" style="gap:10px;margin-top:14px;align-items:center"><button id="mlinv" style="flex:none;width:auto;padding:10px 26px" onclick="mlInvia()">Invia ✉️</button><span id="mlst" class="mu"></span></div>`,860);
   mlDocs();setTimeout(()=>{const i=$(r?'#mlo':'#mla');if(i)i.focus()},50);
 }
-async function mlFirma(){ML.cfg.firma=$('#mlfi').value;ML.cfg.nome=$('#mlnm').value.trim()||'LMR LAB SRL';const a=await mlSet('mail_firma',ML.cfg.firma),b=await mlSet('mail_nome',ML.cfg.nome);alert(a.error||b.error?'Non salvato: '+(a.error||b.error).message:'Salvato ✓')}
+async function mlFirma(){ML.cfg.firma=$('#mlfi').value;ML.cfg.nome=$('#mlnm').value.trim()||'LMR LAB SRL';ML.cfg.logo=$('#mllg').checked;const a=await mlSet('mail_firma',ML.cfg.firma),b=await mlSet('mail_nome',ML.cfg.nome);await mlSet('mail_logo',ML.cfg.logo?'si':'no');alert(a.error||b.error?'Non salvato: '+(a.error||b.error).message:'Salvato ✓')}
 function mlDocs(){
   const el=$('#mldo');if(!el)return;const cid=ML.cid;
   const ds=cid?DOC.rows.filter(r=>docDi(r,cid)&&r.file_path&&!/\.eml$/i.test(r.file_path)):[];
@@ -1782,7 +1804,8 @@ async function mlInvia(){
     for(const c of document.querySelectorAll('#ovml .mldc:checked')){const r=DOC.rows.find(x=>x.id==c.value);if(!r)continue;const {data,error}=await sb.storage.from('fatture').download(r.file_path);if(error)throw new Error('Non riesco a prendere «'+(r.file_nome||'file')+'»: '+error.message);att.push({nome:r.file_nome||'documento',tipo:data.type||'application/octet-stream',b64:await mlB64f(data)})}
     const tot=att.reduce((s,x)=>s+x.b64.length*.75,0);if(tot>20e6)throw new Error('Gli allegati sono troppo pesanti ('+Math.round(tot/1e6)+' MB). Il massimo è circa 20 MB.');
     st.textContent='Invio in corso…';
-    const j=await mlChiama({a:mlFmtA(a),cc:mlFmtA(cc),oggetto:ogg,testo,nome:ML.cfg.nome,allegati:att});
+    let lg=null;if(ML.cfg.logo&&ML.cfg.ver>=2&&(document.getElementById('mllg')||{checked:true}).checked){try{lg=await mlLogo()}catch(e){lg=null}}
+    const j=await mlChiama({a:mlFmtA(a),cc:mlFmtA(cc),oggetto:ogg,testo,nome:ML.cfg.nome,allegati:att,...(lg?{html:mlHtml(testo,true),immagini:[{cid:'logo',b64:lg,tipo:'image/png'}]}:{})});
     st.textContent='Inviata ✓ La salvo in Documenti…';
     const eml=mlEml({nome:ML.cfg.nome,da:j.da||ML.cfg.da,a,cc,ogg,testo,att});
     const nomeF=(ogg||'mail').replace(/[^\w àèéìòù\-]/gi,'').trim().slice(0,50)+'.eml';
