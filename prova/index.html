@@ -42,7 +42,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:6px 2px;font-size:13px;font-weight:600;line-height:1.1;border:0;border-radius:14px;background:transparent;color:var(--mu)}
 .tabs button .ti{font-size:24px;line-height:1}
 .tabs button.on{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}}
-body.tel main{max-width:480px}
+body.tel main{max-width:480px} body.pvfull main{max-width:1800px!important;padding:16px 24px 60px} body.pvfull #app{display:block!important}
 body.dk main{max-width:1180px;padding:20px 24px 60px}
 body.dk #app{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
 body.dk #app>.row,body.dk #app>.tabs,body.dk #app>details,body.dk #app>.full,body.dk #app>.card:has(table),body.dk #app>.card:has(input[type=month]),body.dk #app>.card:has(#fl){grid-column:1/-1}
@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-12-88';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-12-89';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -134,7 +134,7 @@ function tabsV(soc){
     if(soc){l.push(b(tab=='cantieri','Cantieri',"tab='cantieri'"));l.push(b(tab=='persone','Persone',"tab='persone'"))}
     return l.length>1?`<div class="tabs">${l.join('')}</div>`:'';
   }
-  return soc?`<div class="tabs">${['cruscotto','ore','cantieri','persone','fatture','scadenze','pagamenti','preventivi','riepilogo','report'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t=='scadenze'?'Scadenziario':t=='report'?'Report Roland':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:'';
+  return soc?`<div class="tabs">${['cruscotto','ore','cantieri','persone','fatture','scadenze','pagamenti','riepilogo','report'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t=='scadenze'?'Scadenziario':t=='report'?'Report Roland':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:'';
 }
 function render(){
   if(!me){app.innerHTML=loginV();return}
@@ -147,7 +147,10 @@ function render(){
   if(adm&&tab!='scadenze'&&tab!='pagamenti'&&tab!='fatture')tab='scadenze';
   if(tab!='fatture')FA.d=null;
   if(phone()&&soc&&tab!='ore'&&tab!='cantieri'&&tab!='persone'&&tab!='cruscotto')tab='ore';
-  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="location.href='arredi/'">🪑 Arredi</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
+  const pvP=soc&&tab=='preventivi'&&!phone();document.body.classList.toggle('pvfull',pvP);
+  if(pvP){app.innerHTML=`<div class="row" style="margin-bottom:12px;align-items:center"><button class="sec sm" style="flex:none;width:auto;margin:0" onclick="tab='cruscotto';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">← Gestionale</button><div style="flex:1"><b style="font-size:20px">📄 Preventivi</b> <span class="mu">· ${esc(me.nome)} · <b>${VLAB}</b></span></div></div>
+  ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}${msg?`<div class="card">${esc(msg)}</div>`:''}${pvV()}`;return}
+  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="tab='preventivi';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">📄 Preventivi</button><button class="sm" style="flex:none;width:auto" onclick="location.href='${location.pathname.includes('/prova/')?'../':''}arredi/'">🪑 Arredi</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
   ${soc&&phone()?(tab=='cruscotto'?`<button class="sec" style="min-height:46px;margin:0 0 10px" onclick="tab='ore';msg='';render()">← Torna alle ore</button>`:`<button class="sec" style="min-height:46px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center" onclick="tab='cruscotto';msg='';render()"><span>📊 Situazione</span><span class="mu" style="font-weight:400">saldo e scadenze ›</span></button>`):''}
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
@@ -1442,7 +1445,7 @@ const pvR2=n=>Math.round((+n||0)*100)/100;
 const pvFmtQ=n=>String(Math.round((+n||0)*1000)/1000).replace('.',',');
 function pvMis(t){const ls=String(t||'').split(/[\n;]+/).map(x=>x.trim()).filter(Boolean);let sum=0;for(const l of ls){const e=l.replace(/[x×]/gi,'*').replace(/,/g,'.');if(!/^[\d+\-*/().\s]+$/.test(e))return null;try{const v=Function('"use strict";return ('+e+')')();if(!isFinite(v))return null;sum+=v}catch(x){return null}}return Math.round(sum*1000)/1000}
 const PVSTV={normale:'Normale',da_quotare:'Da quotare',escluso:'Escluso'};
-const pvSemp=()=>{try{return localStorage.getItem('pv_vista')!='completa'}catch(e){return true}};
+const pvSemp=()=>true;
 function pvVista(){try{localStorage.setItem('pv_vista',pvSemp()?'completa':'semplice')}catch(e){}render()}
 const PVPH=['','fase 1','nuovo sottocapitolo','sottocapitolo','voci'];
 const pvSoloCap=f=>PVPH.includes(pvNorm(f.nome))||pvNorm(f.nome)==pvNorm(pvCn(f.capitolo));
@@ -1502,7 +1505,7 @@ function pvGRow(r,f,num,k){
   return `<tr id="r${r.id}"><td class="mu" style="width:34px">${num||''}</td>
   <td style="width:190px"><select onchange="pvGMove('${r.id}',this.value,null)">${pvCapOpts(pvCn(f.capitolo))}</select></td>
   <td style="width:170px"><select onchange="pvGMove('${r.id}',null,this.value)">${pvSubOpts(pvCn(f.capitolo),pvSoloCap(f)?'':f.nome)}</select></td>
-  <td style="min-width:260px"><textarea id="d${r.id}" rows="${Math.min(6,Math.max(1,Math.ceil(String(r.descrizione||'').length/50)))}" placeholder="Descrizione" style="width:100%;font-size:14px;padding:6px 7px;border-radius:8px" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea></td>
+  <td style="min-width:440px"><textarea id="d${r.id}" class="pvd" rows="2" placeholder="Descrizione" style="width:100%;font-size:15px;line-height:1.4;padding:7px 9px;border-radius:8px;resize:vertical;overflow:hidden" oninput="pvAuto(this)" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea></td>
   <td style="width:86px"><select onchange="pvGUm('${r.id}',this.value)">${pvUmOpts(r.unita)}</select></td>
   <td style="width:76px">${co?'<span class="mu">a corpo</span>':inp('q'+r.id,pvFmtQ(mis?(pvMis(r.misure)||0):r.quantita),'c'+r.id,`pvRf('${r.id}','quantita',this)`,mis,'Calcolata dalle misure (vista completa)')}</td>
   <td style="width:96px">${inp('c'+r.id,pvFmt(x.off?(x.q?x.costo/x.q:x.costo):r.costo_unit),'k'+r.id,`pvRf('${r.id}','costo_unit',this)`,x.off,'Costo preso dall\'offerta del fornitore')}</td>
@@ -1511,7 +1514,9 @@ function pvGRow(r,f,num,k){
   <td class="n" id="rp${r.id}" style="width:96px">${fm(x.prezzo)}</td>
   <td style="width:34px"><button class="sec sm" style="color:#c0392b" onclick="pvDelR('${r.id}')" title="Elimina riga">✕</button></td></tr>`;
 }
+function pvAuto(e){e.style.height='auto';e.style.height=(e.scrollHeight+2)+'px'}
 function pvGrid(sid,fs,nm){
+  setTimeout(()=>document.querySelectorAll('textarea.pvd').forEach(pvAuto),0);
   const D=PV.D,k=sid||'b',g=PV.gl||{},gc=g.c||(fs.length?pvCn(fs[fs.length-1].capitolo):'')||(PVFIX.find(x=>!x[2])||PVFIX[0])[0];let h='',lc=null;
   fs.forEach(f=>{const rows=pvS(D.r.filter(r=>r.fase_id==f.id));if(!rows.length)return;const c=pvCn(f.capitolo);
     if(c!==lc){lc=c;const ci=pvCapI(c),tot=pvSum(D.r.filter(r=>{const ff=D.f.find(x=>x.id==r.fase_id);return ff&&(ff.integrazione_id||null)==sid&&pvCn(ff.capitolo)==c}));h+=`<tr><td colspan="11" style="background:#f1f1ee;font-weight:700;padding:6px 8px">${ci>=0?String(ci+1).padStart(2,'0')+'. ':''}${esc(c||'Senza capitolo')} <span class="mu" style="font-weight:400;float:right">${pvSumH(tot)}</span></td></tr>`}
@@ -1805,7 +1810,7 @@ function pvEd(){
   const others=(PV.all||[]).filter(x=>x.p.id!=p.id);
   return `<style>.pvt input,.pvt select{padding:6px 7px;border-radius:8px;font-size:14px}.pvt td,.pvt th{vertical-align:top}.pvt .n{text-align:right}.pvt input.n{text-align:right}</style>
   <datalist id="pvsg">${PV.sg.slice(0,700).map(s=>`<option value="${esc(pvOne(s.d))}"></option>`).join('')}</datalist><datalist id="pvcap">${(PV.cap||PVCAP0).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist><datalist id="pvsub">${(PV.sub||[]).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>
-  <div class="full"><div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="sec sm" style="flex:none" onclick="pvBack()">← Elenco preventivi</button><b style="flex:1">Preventivo n. ${esc(p.numero||'')}</b><button class="sec sm" style="flex:none" onclick="pvVista()" title="La vista completa mostra tutte le caselle di ogni voce">${pvSemp()?'Vista completa':'Vista tabella'}</button>
+  <div class="full"><div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="sec sm" style="flex:none" onclick="pvBack()">← Elenco preventivi</button><b style="flex:1">Preventivo n. ${esc(p.numero||'')}</b>
   <button class="sm" style="flex:none" onclick="pvStampa(true)">Stampa per il cliente</button><button class="sec sm" style="flex:none" onclick="pvStampa(false)">Stampa interna</button><button class="sec sm" style="flex:none" onclick="pvDup()">Duplica</button><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDel()">Elimina</button></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
   <div><label>Spett.le (cliente)</label>${pvCliDl()}<input list="pvcli" value="${esc(p.cliente)}" onchange="this.value=pvCliUguale(this.value);pvHd('cliente',this)"></div>
