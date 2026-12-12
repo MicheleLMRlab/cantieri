@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-12-111';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-12-112';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -608,8 +608,8 @@ let RR={anno:new Date().getFullYear()};
 async function rrLoad(){
   RR.err='';RR.busy=1;render();
   try{
-    const st=await sb.from('impostazioni').select('*').in('chiave',['report_persona','report_fornitore']);
-    (st.data||[]).forEach(x=>{if(x.chiave=='report_persona')RR.pers=x.valore;if(x.chiave=='report_fornitore')RR.forn=x.valore});
+    const st=await sb.from('impostazioni').select('*').like('chiave','report_%');RR.corr={};
+    (st.data||[]).forEach(x=>{if(x.chiave=='report_persona')RR.pers=x.valore;if(x.chiave=='report_fornitore')RR.forn=x.valore;if(x.chiave.startsWith('report_correzione_')){try{RR.corr[x.chiave.slice(18)]=JSON.parse(x.valore)}catch(e){}}});
     if(!RR.pers){const r=PL().find(p=>/roland/i.test(p.nome));RR.pers=r?r.id:''}
     const [v,t,f,fo]=await Promise.all([
       sb.from('report_voci').select('*').order('dal'),
@@ -635,7 +635,8 @@ function rrCalc(){
     out.push({m,ym,fisso,km,tot,fa,diff,prog,stato:ym<=cur?'MATURATO':'DA MATURARE'});
   }
   const mat=out.filter(r=>r.stato=='MATURATO'),S2=(a,k)=>a.reduce((s2,r)=>s2+r[k],0);
-  return {rows:out,cm:S2(mat,'tot'),fm:S2(mat,'fa'),ca:S2(out,'tot'),fa:S2(out,'fa')};
+  const co=(RR.corr||{})[y]||{},ci=+co.i||0;
+  return {rows:out,ci,cn:co.n||'',cm:S2(mat,'tot')+ci,fm:S2(mat,'fa'),ca:S2(out,'tot')+ci,fa:S2(out,'fa')};
 }
 function rrV(){
   if(!RR.rows&&!RR.busy&&!RR.err)setTimeout(rrLoad,0);
@@ -646,7 +647,9 @@ function rrV(){
   const nota=!RR.forn?'<p class="er">Scegli qui sotto il fornitore con cui sono registrate le fatture di Roland, altrimenti le fatture emesse restano a 0.</p>':'';
   return `<div class="card"><div class="row" style="align-items:end"><div><h2 style="margin:0">Report Roland</h2><div class="mu">Costi del mese (voci fisse + trasferte) meno le fatture ricevute da lui.</div></div><div style="flex:none"><label>Anno</label><select onchange="RR.anno=+this.value;render()">${[ye-2,ye-1,ye,ye+1].map(a=>`<option ${a==y?'selected':''}>${a}</option>`).join('')}</select></div><button class="sm" style="flex:none;width:auto" onclick="rrStampa()">Salva PDF</button></div>${RR.err?`<p class="er">${esc(RR.err)}</p>`:''}${nota}</div>
   <div class="row" style="flex-wrap:wrap;margin:0">${kp('Costi maturati a oggi',C2.cm)}${kp('Fatture a oggi',C2.fm)}${kp('Residuo da pagare a oggi',C2.cm-C2.fm,C2.cm-C2.fm>0.005?'er':'')}${kp('Totale previsto anno',C2.ca)}${kp('Fatture totali',C2.fa)}${kp('Residuo previsto anno',C2.ca-C2.fa)}</div>
-  <div class="card"><div style="overflow-x:auto"><table><tr><th>Mese</th><th style="text-align:right">Voci fisse €</th><th style="text-align:right">Trasferte €</th><th style="text-align:right">Totale costo €</th><th style="text-align:right">Fatture emesse €</th><th style="text-align:right">Residuo mese €</th><th style="text-align:right">Residuo progressivo €</th><th>Stato</th></tr>${C2.rows.map(r=>`<tr style="${r.stato=='MATURATO'?'':'opacity:.6'}"><td>${MESI12[r.m-1]}</td><td style="text-align:right">${fm(r.fisso)}</td><td style="text-align:right">${fm(r.km)}</td><td style="text-align:right">${fm(r.tot)}</td><td style="text-align:right">${fm(r.fa)}</td><td style="text-align:right">${fm(r.diff)}</td><td style="text-align:right"><b>${fm(r.prog)}</b></td><td class="mu">${r.stato}</td></tr>`).join('')}<tr><td><b>Totale anno</b></td><td style="text-align:right"><b>${fm(C2.rows.reduce((s2,r)=>s2+r.fisso,0))}</b></td><td style="text-align:right"><b>${fm(C2.rows.reduce((s2,r)=>s2+r.km,0))}</b></td><td style="text-align:right"><b>${fm(C2.ca)}</b></td><td style="text-align:right"><b>${fm(C2.fa)}</b></td><td style="text-align:right"><b>${fm(C2.ca-C2.fa)}</b></td><td></td><td></td></tr></table></div></div>
+  <div class="card"><div style="overflow-x:auto"><table><tr><th>Mese</th><th style="text-align:right">Voci fisse €</th><th style="text-align:right">Trasferte €</th><th style="text-align:right">Totale costo €</th><th style="text-align:right">Fatture emesse €</th><th style="text-align:right">Residuo mese €</th><th style="text-align:right">Residuo progressivo €</th><th>Stato</th></tr>${C2.rows.map(r=>`<tr style="${r.stato=='MATURATO'?'':'opacity:.6'}"><td>${MESI12[r.m-1]}</td><td style="text-align:right">${fm(r.fisso)}</td><td style="text-align:right">${fm(r.km)}</td><td style="text-align:right">${fm(r.tot)}</td><td style="text-align:right">${fm(r.fa)}</td><td style="text-align:right">${fm(r.diff)}</td><td style="text-align:right"><b>${fm(r.prog)}</b></td><td class="mu">${r.stato}</td></tr>`).join('')}${C2.ci?`<tr><td><b>Correzione</b>${C2.cn?` <span class="mu">${esc(C2.cn)}</span>`:''}</td><td></td><td></td><td style="text-align:right">${fm(C2.ci)}</td><td></td><td style="text-align:right">${fm(C2.ci)}</td><td></td><td class="mu">sul totale</td></tr>`:''}<tr><td><b>Totale anno</b></td><td style="text-align:right"><b>${fm(C2.rows.reduce((s2,r)=>s2+r.fisso,0))}</b></td><td style="text-align:right"><b>${fm(C2.rows.reduce((s2,r)=>s2+r.km,0))}</b></td><td style="text-align:right"><b>${fm(C2.ca)}</b></td><td style="text-align:right"><b>${fm(C2.fa)}</b></td><td style="text-align:right"><b>${fm(C2.ca-C2.fa)}</b></td><td></td><td></td></tr></table></div></div>
+  <div class="card"><h2>Correzione sul totale ${y}</h2><div class="mu">Una sola riga che aggiunge (o toglie, con il segno meno) un importo al totale dell'anno, per esempio per km che mancano nell'app. Entra in «Costi maturati», «Totale previsto anno» e nei residui. Lascia vuoto o 0 per non usarla.</div>
+  <div class="row" style="margin-top:8px;align-items:end;flex-wrap:wrap"><div style="flex:none;width:130px"><label>Importo €</label><input id="rrci" inputmode="decimal" value="${C2.ci?String(C2.ci).replace('.',','):''}" placeholder="es. 1376,25"></div><div><label>Nota</label><input id="rrcn" value="${esc(C2.cn)}" placeholder="es. km mancanti maggio-agosto"></div><button class="sm" style="flex:none;width:auto" onclick="rrCorr()">Salva correzione</button></div></div>
   <div class="card"><h2>Voci a costo fisso e costi extra</h2><div class="mu">Ogni voce vale ogni mese da «dal» a «al» (lascia «al» vuoto se continua). Per un costo di un solo mese metti lo stesso mese in «dal» e «al». Per i mesi senza trasferte caricate puoi mettere qui il totale dei km.</div>
   ${RR.voci.map(v=>`<div class="it"><span><b>${esc(v.descrizione)}</b> <span class="mu">dal ${v.dal.slice(5)}/${v.dal.slice(0,4)}${v.al?' al '+v.al.slice(5)+'/'+v.al.slice(0,4):' (in corso)'}</span></span><span>${fm(v.importo)} € <button class="sec sm" style="margin:0 0 0 6px" onclick="rrDel('${v.id}')">Elimina</button></span></div>`).join('')||'<p class="mu">Nessuna voce.</p>'}
   <div class="row" style="margin-top:8px;align-items:end;flex-wrap:wrap"><div><label>Descrizione</label><input id="rrd" placeholder="es. Costo fisso mensile"></div><div style="flex:none;width:110px"><label>Importo €</label><input id="rri" inputmode="decimal"></div><div style="flex:none"><label>Dal</label><input id="rrm1" type="month" value="${y}-01"></div><div style="flex:none"><label>Al (facolt.)</label><input id="rrm2" type="month"></div><button class="sm" style="flex:none;width:auto" onclick="rrAdd()">Aggiungi</button></div></div>
@@ -657,6 +660,14 @@ async function rrSet(k,v){
   const {error}=await sb.from('impostazioni').upsert({chiave:k,valore:v},{onConflict:'chiave'});
   if(error)return alert('Errore: '+error.message);
   if(k=='report_persona')RR.pers=v;else RR.forn=v;RR.rows=0;rrLoad();
+}
+async function rrCorr(){
+  const t=($('#rrci').value||'').trim().replace(/\s|€/g,''),n=($('#rrcn').value||'').trim();
+  const i=t?parseFloat((t.includes(',')?t.replace(/\./g,'').replace(',','.'):t)):0;
+  if(isNaN(i))return alert('Importo non valido. Scrivi per esempio 1376,25 oppure -50.');
+  const v=Math.round(i*100)/100,{error}=await sb.from('impostazioni').upsert({chiave:'report_correzione_'+RR.anno,valore:JSON.stringify({i:v,n})},{onConflict:'chiave'});
+  if(error)return alert('Errore: '+error.message);
+  RR.corr=RR.corr||{};RR.corr[RR.anno]={i:v,n};msg='';render();
 }
 async function rrAdd(){
   const d=($('#rrd').value||'').trim(),i=parseFloat(($('#rri').value||'').replace(',','.')),m1=$('#rrm1').value,m2=$('#rrm2').value||null;
@@ -678,7 +689,7 @@ function rrStampa(){
   const tb=(h,rows)=>`<div style="overflow-x:auto"><table><tr>${h.map((x,i)=>`<th${i&&i<7?' style="text-align:right"':''}>${x}</th>`).join('')}</tr>${rows}</table></div>`;
   o2.innerHTML=`<div style="max-width:900px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="const t0=document.title;document.title='Report Roland ${y}';window.print();setTimeout(()=>{document.title=t0},1500)">Salva PDF</button></div>
   <div class="card"><h2>Riepilogo Roland ${y}</h2><div class="mu">Stampato il ${dm(today())}</div>${tb(['Costi maturati a oggi','Fatture a oggi','Residuo da pagare a oggi'],'<tr><td>'+fm(C2.cm)+' €</td><td>'+fm(C2.fm)+' €</td><td><b>'+fm(C2.cm-C2.fm)+' €</b></td></tr>')}${tb(['Totale previsto anno','Fatture totali','Residuo previsto anno'],'<tr><td>'+fm(C2.ca)+' €</td><td>'+fm(C2.fa)+' €</td><td><b>'+fm(C2.ca-C2.fa)+' €</b></td></tr>')}</div>
-  <div class="card">${tb(['Mese','Totale costo €','Fatture emesse €','Residuo mese €','Residuo progressivo €','Stato'],C2.rows.map(r=>'<tr><td>'+MESI12[r.m-1]+'</td><td style="text-align:right">'+fm(r.tot)+'</td><td style="text-align:right">'+fm(r.fa)+'</td><td style="text-align:right">'+fm(r.diff)+'</td><td style="text-align:right">'+fm(r.prog)+'</td><td>'+r.stato+'</td></tr>').join('')+'<tr><td><b>Totale anno</b></td><td style="text-align:right"><b>'+fm(C2.ca)+'</b></td><td style="text-align:right"><b>'+fm(C2.fa)+'</b></td><td style="text-align:right"><b>'+fm(C2.ca-C2.fa)+'</b></td><td></td><td></td></tr>')}</div>
+  <div class="card">${tb(['Mese','Totale costo €','Fatture emesse €','Residuo mese €','Residuo progressivo €','Stato'],C2.rows.map(r=>'<tr><td>'+MESI12[r.m-1]+'</td><td style="text-align:right">'+fm(r.tot)+'</td><td style="text-align:right">'+fm(r.fa)+'</td><td style="text-align:right">'+fm(r.diff)+'</td><td style="text-align:right">'+fm(r.prog)+'</td><td>'+r.stato+'</td></tr>').join('')+(C2.ci?'<tr><td><b>Correzione</b>'+(C2.cn?' <span class="mu">'+esc(C2.cn)+'</span>':'')+'</td><td style="text-align:right">'+fm(C2.ci)+'</td><td></td><td style="text-align:right">'+fm(C2.ci)+'</td><td></td><td>sul totale</td></tr>':'')+'<tr><td><b>Totale anno</b></td><td style="text-align:right"><b>'+fm(C2.ca)+'</b></td><td style="text-align:right"><b>'+fm(C2.fa)+'</b></td><td style="text-align:right"><b>'+fm(C2.ca-C2.fa)+'</b></td><td></td><td></td></tr>')}</div>
   <div class="card"><h2>Voci di costo</h2>${RR.voci.map(v=>'<div class="it"><span>'+esc(v.descrizione)+' <span class="mu">dal '+v.dal.slice(5)+'/'+v.dal.slice(0,4)+(v.al?' al '+v.al.slice(5)+'/'+v.al.slice(0,4):' (in corso)')+'</span></span><span>'+fm(v.importo)+' €/mese</span></div>').join('')||'<p class="mu">Nessuna voce.</p>'}</div></div>`;
   const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);
 }
