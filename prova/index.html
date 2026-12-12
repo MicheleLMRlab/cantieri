@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-12-85';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-12-86';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -87,9 +87,11 @@ const INTEST0='LMR LAB SRL\nSede legale: Via Mameli 10 – 24126 Bergamo (BG)\nS
 async function intestSalva(){const v=$('#intest').value.trim();const {error}=await sb.from('impostazioni').upsert({chiave:'intestazione_stampe',valore:v},{onConflict:'chiave'});if(error)return alert('Errore: '+error.message);INTEST=v;const m=$('#intm');if(m)m.textContent='Salvato ✓'}
 const rate=(p,d)=>{const t=T.filter(x=>x.persona_id==p&&x.valido_dal<=d).sort((a,b)=>b.valido_dal.localeCompare(a.valido_dal)||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0]||T.filter(x=>x.persona_id==p).sort((a,b)=>a.valido_dal.localeCompare(b.valido_dal))[0];return t?+t.costo_orario:0};
 
+let LAVF=false;
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){me=null;return render()}
+  try{const lf=await sb.from('fatture_righe').select('lavorazione_id').limit(1);LAVF=!lf.error}catch(e){LAVF=false}
   const q=t=>sb.from(t).select('*'),soc=x=>x;
   const {data:m}=await q('profiles').eq('id',session.user.id).single();
   me=m;if(!me)return render();
@@ -400,9 +402,10 @@ function fattV(){
   <button class="sec" onclick="S.rip.push({c:'',i:''});drawRip()">+ Aggiungi riga</button>
   <p id="chk" class="mu"></p><button onclick="salvaF()">Salva fattura</button></details>`;
 }
+function lavSel(cid,cur,js){const ls=L.filter(l=>l.cantiere_id==cid);if(!LAVF||!cid||cid=='gen'||!ls.length)return '';return `<select style="max-width:190px" onchange="${js}=this.value"><option value="">Lavorazione (facoltativo)</option>${ls.map(l=>opt(l.id,l.nome,cur)).join('')}</select>`}
 function drawRip(){
   const e=$('#rip');if(!e)return;
-  e.innerHTML=S.rip.map((r,k)=>`<div class="row" style="margin-bottom:6px"><select onchange="S.rip[${k}].c=this.value"><option value="">Scegli…</option>${C.filter(c=>c.stato!='chiuso').map(c=>opt(c.id,c.nome,r.c)).join('')}${S.ft=='emessa'?'':`<option value="gen" ${r.c=='gen'?'selected':''}>Costi della società (PC, software, materiali non di una sede)</option>`}</select><input value="${esc(r.i)}" inputmode="decimal" placeholder="€" style="flex:none;width:100px" oninput="S.rip[${k}].i=this.value;chk()">${S.rip.length>1?`<button class="sec sm" style="flex:none" onclick="S.rip.splice(${k},1);drawRip()">×</button>`:''}</div>`).join('');
+  e.innerHTML=S.rip.map((r,k)=>`<div class="row" style="margin-bottom:6px"><select onchange="S.rip[${k}].c=this.value;S.rip[${k}].l='';drawRip()"><option value="">Scegli…</option>${C.filter(c=>c.stato!='chiuso').map(c=>opt(c.id,c.nome,r.c)).join('')}${S.ft=='emessa'?'':`<option value="gen" ${r.c=='gen'?'selected':''}>Costi della società (PC, software, materiali non di una sede)</option>`}</select>${S.ft=='emessa'?'':lavSel(r.c,r.l,'S.rip['+k+'].l')}<input value="${esc(r.i)}" inputmode="decimal" placeholder="€" style="flex:none;width:100px" oninput="S.rip[${k}].i=this.value;chk()">${S.rip.length>1?`<button class="sec sm" style="flex:none" onclick="S.rip.splice(${k},1);drawRip()">×</button>`:''}</div>`).join('');
   chk();
 }
 function chk(){
@@ -422,7 +425,7 @@ async function salvaF(){
   try{const fl=$('#fx').files[0];if(fl)fp=await up(fl);if(S.xml)xp=await up(S.xml)}catch(e){return alert('Errore file: '+e.message)}
   const {data:f,error}=await insF({fornitore:fo,ritenuta:S.xr||0,pagamento:S.xmp||null,rate:S.xml?(S.xrate||[]):null,iban:S.xib||'',banca:S.xbn||'',tipo:S.ft||'acquisto',numero:$('#fn').value||null,data:$('#fd').value,imponibile:t,regime:$('#fg').value,iva:$('#fg').value=='ordinaria'?nv($('#fv').value):0,file_path:fp,xml_path:xp,scadenza:($('#fsc')||{}).value||null,pagata:!!($('#fpg')||{}).checked,inserita_da:me.id});
   if(error)return alert('Errore: '+error.message);
-  const {error:e2}=await sb.from('fatture_righe').insert(S.rip.map(r=>({fattura_id:f.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i)})));
+  const {error:e2}=await sb.from('fatture_righe').insert(S.rip.map(r=>({fattura_id:f.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i),...(LAVF?{lavorazione_id:(r.c!='gen'&&r.l)||null}:{})})));
   if(e2){await sb.from('fatture').delete().eq('id',f.id);return alert('Errore ripartizione: '+e2.message)}
   if(S.attId){await sb.from('fatture_attese').delete().eq('id',S.attId);S.attId=null;AT=null}
   const gp=!!($('#fpg')||{}).checked,carta=gp&&($('#fcs')||{}).value=='si'&&(S.ft||'acquisto')!='emessa';let cok=false;
@@ -433,7 +436,7 @@ async function salvaF(){
 }
 let FD=[],AT=null;
 async function loadF(){
-  const {data,error}=await sb.from('fatture').select('*,fatture_righe(importo,cantiere_id,generale)').order('data',{ascending:false}).limit(1000);
+  const {data,error}=await sb.from('fatture').select('*,fatture_righe(importo,cantiere_id,generale'+(LAVF?',lavorazione_id':'')+')').order('data',{ascending:false}).limit(1000);
   if(error&&$('#fl'))$('#fl').textContent='Errore: '+error.message;
   FD=data||[];drawF();
 }
@@ -448,7 +451,7 @@ function drawF(){
 let FE=null;
 function fEdit(id){
   const f=FD.find(x=>x.id==id);if(!f)return;
-  FE={id,imp:+f.imponibile,em:f.tipo=='emessa',t:f.fornitore+(f.numero?' · n. '+f.numero:''),r:(f.fatture_righe||[]).map(r=>({c:r.generale?'gen':(r.cantiere_id||''),i:String(+r.importo)}))};
+  FE={id,imp:+f.imponibile,em:f.tipo=='emessa',t:f.fornitore+(f.numero?' · n. '+f.numero:''),r:(f.fatture_righe||[]).map(r=>({c:r.generale?'gen':(r.cantiere_id||''),l:r.lavorazione_id||'',i:String(+r.importo)}))};
   if(!FE.r.length)FE.r=[{c:'',i:String(f.imponibile)}];
   feDraw();
 }
@@ -457,7 +460,7 @@ function feDraw(){
   const opts=cur=>`<option value="">Cantiere…</option>${C.map(c=>opt(c.id,c.nome+(c.stato=='chiuso'?' (chiuso)':''),cur)).join('')}${q.em?'':`<option value="gen" ${cur=='gen'?'selected':''}>Costi della società (PC, software, materiali non di una sede)</option>`}`;
   let o=document.getElementById('ov');if(!o){o=document.createElement('div');o.id='ov';o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';document.body.appendChild(o)}
   o.innerHTML=`<div style="max-width:560px;margin:0 auto"><div class="card"><h2>A quali cantieri va questa fattura?</h2><div class="mu">${esc(q.t)} · imponibile <b>${fm(q.imp)} €</b></div>
-  ${q.r.map((r,i)=>`<div class="row" style="margin-top:8px;align-items:center"><select onchange="FE.r[${i}].c=this.value;feDraw()">${opts(r.c)}</select><input style="flex:none;width:110px" inputmode="decimal" value="${esc(r.i)}" onchange="FE.r[${i}].i=this.value;feDraw()">${q.r.length>1?`<button class="sec sm" style="flex:none;width:auto;margin:0" onclick="FE.r.splice(${i},1);feDraw()">×</button>`:''}</div>`).join('')}
+  ${q.r.map((r,i)=>`<div class="row" style="margin-top:8px;align-items:center"><select onchange="FE.r[${i}].c=this.value;FE.r[${i}].l='';feDraw()">${opts(r.c)}</select>${q.em?'':lavSel(r.c,r.l,'FE.r['+i+'].l')}<input style="flex:none;width:110px" inputmode="decimal" value="${esc(r.i)}" onchange="FE.r[${i}].i=this.value;feDraw()">${q.r.length>1?`<button class="sec sm" style="flex:none;width:auto;margin:0" onclick="FE.r.splice(${i},1);feDraw()">×</button>`:''}</div>`).join('')}
   <div class="row" style="margin-top:8px"><button class="sec sm" style="width:auto;flex:none" onclick="FE.r.push({c:'',i:'${diff>0?diff:''}'});feDraw()">+ Aggiungi un altro cantiere</button></div>
   <p class="${Math.abs(diff)>0.01?'er':'mu'}">${Math.abs(diff)>0.01?'Le righe sommano '+fm(tot)+' €: '+(diff>0?'mancano ':'sono in più ')+fm(Math.abs(diff))+' € rispetto all\'imponibile.':'Le righe sommano esattamente l\'imponibile ✓'}</p>
   <div class="row"><button onclick="feSave()" ${q.r.some(r=>!r.c)?'disabled':''}>Salva</button><button class="sec" onclick="document.getElementById('ov').remove();FE=null">Annulla</button></div></div></div>`;
@@ -466,12 +469,12 @@ async function feSave(){
   const q=FE;if(!q)return;
   const tot=q.r.reduce((s2,r)=>s2+nv(r.i),0);
   if(Math.abs(q.imp-tot)>0.01&&!await conferma('Le righe non sommano all\'imponibile ('+fm(tot)+' invece di '+fm(q.imp)+'). Salvo lo stesso?'))return;
-  const rows=q.r.map(r=>({fattura_id:q.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i)}));
+  const rows=q.r.map(r=>({fattura_id:q.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i),...(LAVF?{lavorazione_id:(r.c!='gen'&&r.l)||null}:{})}));
   const old=(FD.find(x=>x.id==q.id)||{}).fatture_righe||[];
   const dl=await sb.from('fatture_righe').delete().eq('fattura_id',q.id);
   if(dl.error)return alert('Errore: '+dl.error.message);
   const {error}=await sb.from('fatture_righe').insert(rows);
-  if(error){await sb.from('fatture_righe').insert(old.map(r=>({fattura_id:q.id,cantiere_id:r.cantiere_id,generale:!!r.generale,importo:+r.importo})));return alert('Errore: '+error.message+'\n\nHo rimesso la ripartizione com\'era.')}
+  if(error){await sb.from('fatture_righe').insert(old.map(r=>({fattura_id:q.id,cantiere_id:r.cantiere_id,generale:!!r.generale,importo:+r.importo,...(LAVF?{lavorazione_id:r.lavorazione_id||null}:{})})));return alert('Errore: '+error.message+'\n\nHo rimesso la ripartizione com\'era.')}
   document.getElementById('ov').remove();FE=null;R=null;await loadF();say('Cantieri della fattura aggiornati ✓');
 }
 /* ===== FATTURE IN ATTESA DI RICEZIONE ===== */
@@ -1353,8 +1356,17 @@ const dm=d=>String(d||'').split('-').reverse().join('/');
 async function schedaC(id){
   const all=S.mese=='tutto',[y,m]=(all?'2000-01':S.mese).split('-'),fine=m=='12'?(+y+1)+'-01-01':y+'-'+String(+m+1).padStart(2,'0')+'-01';
   const rg=(q,c)=>all?q:q.gte(c,S.mese+'-01').lt(c,fine);
-  const G=id=='gen';const [a,b,c,dd]=await Promise.all([G?{data:[]}:rg(sb.from('ore').select('*').or('cantiere_id.eq.'+id+',addebita_cantiere_id.eq.'+id),'data'),rg((q=>G?q.eq('generale',true):q.eq('cantiere_id',id))(sb.from('fatture_righe').select('importo,fatture!inner(id,data,tipo,fornitore,numero,regime,pagata,iva,imponibile,file_path,xml_path)')),'fatture.data'),rg((q=>G?q.is('cantiere_id',null):q.eq('cantiere_id',id))(sb.from('trasferte').select('*')),'data'),G?{data:[]}:rg(sb.from('fatture_attese').select('*').eq('cantiere_id',id),'created_at')]);
+  const G=id=='gen';const [a,b,c,dd]=await Promise.all([G?{data:[]}:rg(sb.from('ore').select('*').or('cantiere_id.eq.'+id+',addebita_cantiere_id.eq.'+id),'data'),rg((q=>G?q.eq('generale',true):q.eq('cantiere_id',id))(sb.from('fatture_righe').select('importo,'+(LAVF?'lavorazione_id,':'')+'fatture!inner(id,data,tipo,fornitore,numero,regime,pagata,iva,imponibile,file_path,xml_path)')),'fatture.data'),rg((q=>G?q.is('cantiere_id',null):q.eq('cantiere_id',id))(sb.from('trasferte').select('*')),'data'),G?{data:[]}:rg(sb.from('fatture_attese').select('*').eq('cantiere_id',id),'created_at')]);
   const er=a.error||b.error||c.error;if(er)return alert('Errore: '+er.message);
+  let PS=null;
+  if(!G){try{const pv=await sb.from('preventivi').select('id,numero').eq('cantiere_id',id);
+    if(!pv.error&&pv.data&&pv.data.length){const ids=pv.data.map(x=>x.id);
+      const [fi,ii,oo]=await Promise.all([sb.from('prev_fasi').select('id,nome,capitolo,integrazione_id').in('preventivo_id',ids),sb.from('prev_integrazioni').select('id,stato').in('preventivo_id',ids),sb.from('prev_offerte').select('*').in('preventivo_id',ids)]);
+      const fs=(fi.data||[]).filter(f=>!f.integrazione_id||((ii.data||[]).find(i=>i.id==f.integrazione_id)||{}).stato=='accettata');
+      const rr=fs.length?await sb.from('prev_righe').select('*').in('fase_id',fs.map(f=>f.id)):{data:[]};
+      PS={n:pv.data.map(x=>x.numero).filter(Boolean).join(', '),m:{}};
+      fs.forEach(f=>{const c=(rr.data||[]).filter(r=>r.fase_id==f.id).reduce((s,r)=>s+pvCalcR(r,oo.data||[]).costo,0);PS.m[f.nome]=(PS.m[f.nome]||0)+c});
+    }}catch(e){PS=null}}
   const cx=G?{}:(C.find(x=>x.id==id)||{}),nome=G?'Costi della società (PC, software, materiali non di una sede)':(cx.nome||'Cantiere');
   const ore=(a.data||[]).filter(o=>o.addebita_cantiere_id?o.addebita_cantiere_id==id:o.cantiere_id==id).sort((p,q)=>p.data.localeCompare(q.data));
   const costo=o=>o.ore*rate(o.persona_id,o.data),pp={},pl={};
@@ -1387,6 +1399,13 @@ async function schedaC(id){
   <div class="card"><h2>${esc(nome)}</h2><div class="mu">${cx.cliente?'Cliente: '+esc(cx.cliente)+' · ':''}${esc(per)} · stampata il ${dm(today())}</div>${cx.indirizzo?`<div class="mu">${esc(cx.indirizzo)}</div>`:''}</div>
   <div class="card"><h2>Sintesi</h2>${tb(['Voce','€'],[['Ricavi (fatture emesse)',EM],['Mano d\'opera ('+(H-sH0)+' ore'+(sH0>0?', soci esclusi':'')+')',MO],['Acquisti',AC],['Trasferte',TR],...(AA>0?[['Fatture da ricevere (previste)',AA]]:[]),['Costi totali',CT]].map(x=>'<tr>'+td([x[0],fm(x[1])])+'</tr>').join('')+'<tr>'+td(['<b>Margine</b>','<b class="'+(MG<0?'er':'')+'">'+fm(MG)+'</b>'])+'</tr>'+(EM?'<tr>'+td(['Margine sui ricavi',(MG/EM*100).toFixed(1).replace('.',',')+' %'])+'</tr>':'')+(sH>0?'<tr>'+td(['Ore dei soci ('+sH+' ore'+(FX>0?' a '+fm(FX)+' €/h':', tariffa non impostata')+')',FX>0?fm(sH*FX):'—'])+'</tr>':'')+(sH>0&&FX>0?'<tr>'+td(['Costo pieno (costi totali + ore dei soci)',fm(CP)])+'</tr><tr>'+td(['<b>Margine con costo pieno</b>','<b class="'+(MGP<0?'er':'')+'">'+fm(MGP)+'</b>'])+'</tr>'+(EM?'<tr>'+td(['Margine con costo pieno sui ricavi',(MGP/EM*100).toFixed(1).replace('.',',')+' %'])+'</tr>':''):''))}${me.super?`<div class="noprint row" style="margin-top:8px;align-items:center"><span class="mu">Tariffa ore soci: <b>${FX>0?fm(FX)+' €/h':'non impostata'}</b> (solo per questo cantiere)</span><button class="sec sm" style="margin:0" onclick="figCant('${id}')">${FX>0?'Cambia':'Imposta'}</button></div>`:''}</div>
   ${AA>0?`<div class="card"><h2>Fatture ancora da ricevere</h2>${tb(['Fornitore','€ previsti'],at.map(x=>'<tr>'+td([esc(x.fornitore)+(x.descrizione?' · '+esc(x.descrizione):''),fm(x.importo)])+'</tr>').join('')+'<tr>'+td(['<b>Totale previsto</b>','<b>'+fm(AA)+'</b>'])+'</tr>')}<p class="mu">Importi previsti senza IVA: sono già contati nei costi e nel margine qui sopra. Quando arriva la fattura la registri e l'attesa sparisce (il costo diventa quello vero). Contano nel periodo in cui le hai inserite.</p></div>`:''}<div class="card"><h2>IVA del cantiere</h2>${tb(['Voce','€'],'<tr>'+td(['IVA sulle vendite (fatture emesse)',fm(IV.d-IV.r)])+'</tr><tr>'+td(['IVA sugli acquisti (fatture ricevute)',fm(IV.c-IV.r)])+'</tr>'+(IV.r?'<tr>'+td(['IVA reverse charge (22%, a debito e a credito)',fm(IV.r)])+'</tr>':'')+'<tr>'+td(['<b>Saldo IVA</b>','<b>'+fm(IV.d-IV.c)+'</b>'])+'</tr><tr>'+td([IV.d-IV.c>0?'Da versare':'A credito',''])+'</tr>')}<p class="mu">Saldo = IVA sulle vendite meno IVA sugli acquisti, reverse charge incluso (che non cambia il saldo). Conto a occhio, senza IVA indetraibile.</p></div>
+  ${PS?(()=>{const lv={},nn=x=>String(x||'').trim().toLowerCase(),key={};const k0=n=>{const k=nn(n);if(!key[k])key[k]=n;return k};
+    Object.entries(PS.m).forEach(([n,v])=>{const k=k0(n);lv[k]=lv[k]||{p:0,o:0,a:0};lv[k].p+=v});
+    let nonO=0,nonA=0;Object.entries(pl).forEach(([n,v])=>{if(n=='Senza lavorazione'||n=='?'){nonO+=v.c;return}const k=k0(n);lv[k]=lv[k]||{p:0,o:0,a:0};lv[k].o+=v.c});
+    acq.forEach(r=>{const l=r.lavorazione_id&&L.find(x=>x.id==r.lavorazione_id);if(!l){nonA+=+r.importo;return}const k=k0(l.nome);lv[k]=lv[k]||{p:0,o:0,a:0};lv[k].a+=+r.importo});
+    const P=Object.values(lv).reduce((s,x)=>s+x.p,0),rest=nonO+nonA+TR+AA;
+    const row=(n,p,s,b)=>{const d=p-s,u=p>0?Math.round(s/p*100)+' %':'—',bad=p>0?s>p:s>0&&b;return '<tr>'+td([b?'<b>'+n+'</b>':esc(n),p?fm(p):'—',fm(s),'<span class="'+(d<0&&p?'er':'')+'">'+(p?fm(d):'—')+'</span>','<span class="'+(p>0&&s>p?'er':'')+'">'+u+'</span>'])+'</tr>'};
+    return `<div class="card"><h2>Previsto e speso per lavorazione</h2><div class="mu">Previsto = costo delle voci del preventivo ${esc(PS.n)}. Speso = ore (mano d'opera) + fatture di acquisto assegnate a quella lavorazione.${all?'':' <b>Stai guardando solo il mese scelto: per il confronto completo scegli «tutto».</b>'}</div>${tb(['Lavorazione','Previsto €','Speso €','Differenza €','Usato'],Object.keys(lv).map(k=>row(key[k],lv[k].p,lv[k].o+lv[k].a)).join('')+(rest>0?row('Costi non assegnati a una lavorazione',0,rest):'')+row('Totale',P,CT,true))}<p class="mu">${rest>0?'«Costi non assegnati» comprende ore senza lavorazione, fatture senza lavorazione, trasferte e fatture ancora da ricevere. ':''}${LAVF?'Per assegnare una fattura a una lavorazione: in Fatture scegli il cantiere e poi la lavorazione.':'Per assegnare le fatture alle lavorazioni va eseguito una volta lo script «tappa_lavorazioni_fatture.sql» nel database.'}</p></div>`})():''}
   <div class="card"><h2>Ore per persona</h2>${tb(['Persona','Ore','Costo €'],Object.entries(pp).map(([k,v])=>'<tr>'+td([esc(nm(k)),v.h,isS(k)&&FX>0?fm(v.h*FX)+' *':fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}${FX>0&&oS.length?'<p class="mu">* Ore dei soci valorizzate a '+fm(FX)+' €/h (tariffa del cantiere): sono il costo pieno, non sono comprese nei costi vivi della Sintesi.</p>':''}</div>
   <div class="card"><h2>Ore per lavorazione</h2>${tb(['Lavorazione','Ore','Costo €'],Object.entries(pl).map(([k,v])=>'<tr>'+td([esc(k),v.h,fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}</div>
   <div class="card"><h2>Acquisti (fatture ricevute)</h2><div class="mu noprint">Clicca su una fattura per aprirla.</div>${tb(['Data · Fornitore','N.','Imponibile €','IVA €'],acq.map(r=>'<tr>'+td([fl(r,dm(r.fatture.data)+' · '+esc(r.fatture.fornitore)),nl(r),fm(r.importo),fm(ivR(r))+(r.fatture.regime=='reverse'?' (rev.)':'')])+'</tr>').join('')||'<tr><td colspan=4 class="mu">Nessuna fattura</td></tr>')}</div>
