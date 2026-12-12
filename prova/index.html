@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-12-100';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-12-101';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -419,7 +419,7 @@ function fattV(){
   <button class="sec" onclick="S.rip.push({c:'',i:''});drawRip()">+ Aggiungi riga</button>
   <p id="chk" class="mu"></p><button onclick="salvaF()">Salva fattura</button></details>`;
 }
-function lavSel(cid,cur,js){if(!LAVF||!cid||cid=='gen')return '';const cs=(PVFIX||[]).filter(x=>!x[2]).map(x=>x[0]);if(cur&&!cs.some(x=>pvNorm(x)==pvNorm(cur)))cs.push(cur);return `<select style="max-width:210px" title="Capitolo del preventivo (facoltativo)" onchange="${js}=this.value"><option value="">Capitolo (facoltativo)</option>${cs.map((x,n)=>opt(x,x,cur)).join('')}</select>`}
+function lavSel(cid,cur,js){if(!LAVF||cid=='gen')return '';const cs=(PVFIX||[]).filter(x=>!x[2]).map(x=>x[0]);if(cur&&!cs.some(x=>pvNorm(x)==pvNorm(cur)))cs.push(cur);return `<select style="max-width:210px" title="Capitolo del preventivo (facoltativo)" onchange="${js}=this.value"><option value="">Capitolo (facoltativo)</option>${cs.map((x,n)=>opt(x,x,cur)).join('')}</select>`}
 function drawRip(){
   const e=$('#rip');if(!e)return;
   e.innerHTML=S.rip.map((r,k)=>`<div class="row" style="margin-bottom:6px"><select onchange="S.rip[${k}].c=this.value;S.rip[${k}].l='';drawRip()"><option value="">Scegli…</option>${C.filter(c=>c.stato!='chiuso').map(c=>opt(c.id,c.nome,r.c)).join('')}${S.ft=='emessa'?'':`<option value="gen" ${r.c=='gen'?'selected':''}>Costi della società (PC, software, materiali non di una sede)</option>`}</select>${S.ft=='emessa'?'':lavSel(r.c,r.l,'S.rip['+k+'].l')}<input value="${esc(r.i)}" inputmode="decimal" placeholder="€" style="flex:none;width:100px" oninput="S.rip[${k}].i=this.value;chk()">${S.rip.length>1?`<button class="sec sm" style="flex:none" onclick="S.rip.splice(${k},1);drawRip()">×</button>`:''}</div>`).join('');
