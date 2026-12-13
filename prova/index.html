@@ -71,7 +71,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-13-125';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-13-126';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1784,7 +1784,7 @@ async function docApri(id){
 function docAtt(i){const a=(DOC.att||[])[i];if(!a)return;const u=URL.createObjectURL(new Blob([mlBytes(a.b)],{type:a.t||'application/octet-stream'}));if(/pdf|image/.test(a.t))window.open(u,'_blank');else{const l=document.createElement('a');l.href=u;l.download=a.n;l.click()}}
 async function docScarica(id){const r=DOC.rows.find(x=>x.id==id);if(!r)return;const {data,error}=await sb.storage.from('fatture').download(r.file_path);if(error)return alert(error.message);const l=document.createElement('a');l.href=URL.createObjectURL(data);l.download=r.file_nome||'mail.eml';l.click()}
 /* ===== SCRIVI MAIL DALL'APP + RUBRICA (solo soci) ===== */
-const MLGS="// Gestionale LMRlab - invio delle mail dall'app (non modificare) - versione 3\n// La chiave dell'intelligenza artificiale NON va scritta qui: va in Impostazioni progetto > Proprieta dello script > ANTHROPIC_API_KEY\nconst SUPA='https://bbxtkjdmlgoybvjaqgpg.supabase.co';\nconst MITTENTE='michele@lmrlab.it'; // indirizzo da cui partono le mail\nconst KEY='sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';\nconst IA_MODELLO='claude-opus-5-5';\nconst IA_ISTR='Sei l\\'assistente di LMR LAB SRL, impresa italiana di ristrutturazioni e cantieri. Ricevi la bozza di una mail scritta di fretta (a fornitori, clienti o professionisti) e la riscrivi in italiano corretto, chiaro e professionale, con tono cordiale e diretto. Regole: mantieni TUTTI i fatti, quantita, misure, prezzi, date, nomi, indirizzi e richieste della bozza, senza aggiungere nulla di inventato; correggi ortografia, punteggiatura e frasi; metti un saluto iniziale adatto e una breve chiusura (es. \"Grazie, cordiali saluti\"), ma NON aggiungere firma, nome o contatti (la firma viene aggiunta dopo); usa elenchi puntati solo se la bozza elenca piu cose; resta breve come la bozza. Rispondi solo con il testo della mail, senza oggetto, senza virgolette e senza commenti.';\nfunction iaSistema(d){\n  const k=PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY');\n  if(!k)throw new Error('Manca la chiave dell\\'intelligenza artificiale nello script di Google.');\n  const testo=String(d.testo||'').slice(0,20000);\n  if(!testo.trim())throw new Error('Scrivi prima il testo della mail.');\n  const msg='Destinatario: '+(d.a||'non indicato')+'\\nOggetto: '+(d.oggetto||'non indicato')+'\\n\\n<bozza>\\n'+testo+'\\n</bozza>';\n  const r=UrlFetchApp.fetch('https://api.anthropic.com/v1/messages',{method:'post',contentType:'application/json',muteHttpExceptions:true,\n    headers:{'x-api-key':k,'anthropic-version':'2026-10-21','anthropic-beta':'server-side-fallback-2026-07-01'},\n    payload:JSON.stringify({model:IA_MODELLO,max_tokens:4000,output_config:{effort:'low'},fallbacks:'default',system:IA_ISTR,messages:[{role:'user',content:msg}]})});\n  const c=r.getResponseCode(),j=JSON.parse(r.getContentText()||'{}');\n  if(c==401)throw new Error('La chiave dell\\'intelligenza artificiale non e valida: controllala nello script di Google.');\n  if(c==400&&/credit|balance/i.test(r.getContentText()))throw new Error('Credito finito sul conto Anthropic: ricarica su platform.claude.com.');\n  if(c==429||c==529)throw new Error('Il servizio e occupato: riprova tra un minuto.');\n  if(c!=200)throw new Error('Errore del servizio ('+c+'): '+((j.error&&j.error.message)||'riprova tra poco'));\n  if(j.stop_reason=='refusal')throw new Error('Il servizio non ha voluto sistemare questo testo.');\n  const t=(j.content||[]).filter(b=>b.type=='text').map(b=>b.text).join('').trim();\n  if(!t)throw new Error('Risposta vuota: riprova.');\n  return t;\n}\nfunction doPost(e){\n  let out;\n  try{\n    const d=JSON.parse(e.postData.contents);\n    const h={apikey:KEY,Authorization:'Bearer '+d.token};\n    const u=UrlFetchApp.fetch(SUPA+'/auth/v1/user',{headers:h,muteHttpExceptions:true});\n    if(u.getResponseCode()!=200)throw new Error('Accesso scaduto: esci e rientra nell\\'app.');\n    const uid=JSON.parse(u.getContentText()).id;\n    const p=JSON.parse(UrlFetchApp.fetch(SUPA+'/rest/v1/profiles?select=ruolo&id=eq.'+uid,{headers:h}).getContentText());\n    if(!p.length||p[0].ruolo!='socio')throw new Error('Solo i soci possono inviare mail.');\n    const ia=!!PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY');\n    if(d.azione=='sistema')return ContentService.createTextOutput(JSON.stringify({ok:true,testo:iaSistema(d),ver:3})).setMimeType(ContentService.MimeType.JSON);\n    const io=Session.getEffectiveUser().getEmail().toLowerCase();\n    let da=io;if(MITTENTE&&MITTENTE.toLowerCase()!=io&&GmailApp.getAliases().map(x=>x.toLowerCase()).indexOf(MITTENTE.toLowerCase())>=0)da=MITTENTE;\n    if(d.azione!='prova'){\n      const att=(d.allegati||[]).map(a=>Utilities.newBlob(Utilities.base64Decode(a.b64),a.tipo||'application/octet-stream',a.nome));\n      const opt={attachments:att};if(da!=io)opt.from=da;if(d.nome)opt.name=d.nome;if(d.cc)opt.cc=d.cc;\n      if(d.html){opt.htmlBody=d.html;opt.inlineImages={};(d.immagini||[]).forEach(a=>opt.inlineImages[a.cid]=Utilities.newBlob(Utilities.base64Decode(a.b64),a.tipo||'image/png',a.cid+'.png'));}\n      GmailApp.sendEmail(d.a,d.oggetto||'',d.testo||'',opt);\n    }\n    out={ok:true,da:da,ver:3,ia:ia};\n  }catch(err){out={ok:false,errore:String(err.message||err)}}\n  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);\n}\n";
+const MLGS="// Gestionale LMRlab - invio delle mail dall'app (non modificare) - versione 4\n// La chiave dell'intelligenza artificiale NON va scritta qui: va in Impostazioni progetto > Proprieta dello script > ANTHROPIC_API_KEY\nconst SUPA='https://bbxtkjdmlgoybvjaqgpg.supabase.co';\nconst MITTENTE='michele@lmrlab.it'; // indirizzo da cui partono le mail\nconst KEY='sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';\nconst IA_MODELLO='claude-opus-5-5';\nconst IA_ISTR='Sei l\\'assistente di LMR LAB SRL, impresa italiana di ristrutturazioni e cantieri. Ricevi la bozza di una mail scritta di fretta (a fornitori, clienti o professionisti) e la riscrivi in italiano corretto, chiaro e professionale, con tono cordiale e diretto. Regole: mantieni TUTTI i fatti, quantita, misure, prezzi, date, nomi, indirizzi e richieste della bozza, senza aggiungere nulla di inventato; correggi ortografia, punteggiatura e frasi; metti un saluto iniziale adatto e una breve chiusura (es. \"Grazie, cordiali saluti\"), ma NON aggiungere firma, nome o contatti (la firma viene aggiunta dopo); usa elenchi puntati solo se la bozza elenca piu cose; resta breve come la bozza. Rispondi solo con il testo della mail, senza oggetto, senza virgolette e senza commenti.';\nfunction iaChiama(sistema,contenuto,opz){\n  const k=PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY');\n  if(!k)throw new Error('Manca la chiave dell\\'intelligenza artificiale nello script di Google.');\n  const body={model:IA_MODELLO,max_tokens:opz.max||4000,output_config:{effort:opz.effort||'low'},fallbacks:'default',system:sistema,messages:[{role:'user',content:contenuto}]};\n  if(opz.schema)body.output_config.format={type:'json_schema',schema:opz.schema};\n  const r=UrlFetchApp.fetch('https://api.anthropic.com/v1/messages',{method:'post',contentType:'application/json',muteHttpExceptions:true,\n    headers:{'x-api-key':k,'anthropic-version':'2026-10-21','anthropic-beta':'server-side-fallback-2026-07-01'},payload:JSON.stringify(body)});\n  const c=r.getResponseCode(),j=JSON.parse(r.getContentText()||'{}');\n  if(c==401)throw new Error('La chiave dell\\'intelligenza artificiale non e valida: controllala nello script di Google.');\n  if(c==400&&/credit|balance/i.test(r.getContentText()))throw new Error('Credito finito sul conto Anthropic: ricarica su platform.claude.com.');\n  if(c==429||c==529)throw new Error('Il servizio e occupato: riprova tra un minuto.');\n  if(c!=200)throw new Error('Errore del servizio ('+c+'): '+((j.error&&j.error.message)||'riprova tra poco'));\n  if(j.stop_reason=='refusal')throw new Error('Il servizio non ha voluto rispondere a questa richiesta.');\n  if(j.stop_reason=='max_tokens')throw new Error('La risposta era troppo lunga: prova con meno righe alla volta.');\n  const t=(j.content||[]).filter(b=>b.type=='text').map(b=>b.text).join('').trim();\n  if(!t)throw new Error('Risposta vuota: riprova.');\n  return t;\n}\n// Aiuti per i preventivi: le istruzioni arrivano dall'app, la chiave resta qui\nfunction iaGenerica(d){\n  const ist=String(d.istruzioni||'').slice(0,30000),tx=String(d.testo||'').slice(0,400000);\n  if(!ist||!tx)throw new Error('Richiesta vuota.');\n  const cont=[];\n  if(d.pdf){if(String(d.pdf).length>30000000)throw new Error('Il PDF e troppo grande (massimo circa 20 MB).');cont.push({type:'document',source:{type:'base64',media_type:'application/pdf',data:String(d.pdf)}})}\n  cont.push({type:'text',text:tx});\n  return iaChiama(ist,cont,{schema:d.schema||null,max:Math.min(+d.max||8000,16000),effort:d.effort=='medium'?'medium':'low'});\n}\nfunction iaSistema(d){\n  const testo=String(d.testo||'').slice(0,20000);\n  if(!testo.trim())throw new Error('Scrivi prima il testo della mail.');\n  const msg='Destinatario: '+(d.a||'non indicato')+'\\nOggetto: '+(d.oggetto||'non indicato')+'\\n\\n<bozza>\\n'+testo+'\\n</bozza>';\n  return iaChiama(IA_ISTR,msg,{max:4000});\n}\nfunction doPost(e){\n  let out;\n  try{\n    const d=JSON.parse(e.postData.contents);\n    const h={apikey:KEY,Authorization:'Bearer '+d.token};\n    const u=UrlFetchApp.fetch(SUPA+'/auth/v1/user',{headers:h,muteHttpExceptions:true});\n    if(u.getResponseCode()!=200)throw new Error('Accesso scaduto: esci e rientra nell\\'app.');\n    const uid=JSON.parse(u.getContentText()).id;\n    const p=JSON.parse(UrlFetchApp.fetch(SUPA+'/rest/v1/profiles?select=ruolo&id=eq.'+uid,{headers:h}).getContentText());\n    if(!p.length||p[0].ruolo!='socio')throw new Error('Solo i soci possono inviare mail.');\n    const ia=!!PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY');\n    if(d.azione=='sistema')return ContentService.createTextOutput(JSON.stringify({ok:true,testo:iaSistema(d),ver:4})).setMimeType(ContentService.MimeType.JSON);\n    if(d.azione=='ia')return ContentService.createTextOutput(JSON.stringify({ok:true,testo:iaGenerica(d),ver:4})).setMimeType(ContentService.MimeType.JSON);\n    if(d.azione&&d.azione!='prova')throw new Error('Azione sconosciuta: aggiorna lo script.');\n    const io=Session.getEffectiveUser().getEmail().toLowerCase();\n    let da=io;if(MITTENTE&&MITTENTE.toLowerCase()!=io&&GmailApp.getAliases().map(x=>x.toLowerCase()).indexOf(MITTENTE.toLowerCase())>=0)da=MITTENTE;\n    if(!d.azione){\n      const att=(d.allegati||[]).map(a=>Utilities.newBlob(Utilities.base64Decode(a.b64),a.tipo||'application/octet-stream',a.nome));\n      const opt={attachments:att};if(da!=io)opt.from=da;if(d.nome)opt.name=d.nome;if(d.cc)opt.cc=d.cc;\n      if(d.html){opt.htmlBody=d.html;opt.inlineImages={};(d.immagini||[]).forEach(a=>opt.inlineImages[a.cid]=Utilities.newBlob(Utilities.base64Decode(a.b64),a.tipo||'image/png',a.cid+'.png'));}\n      GmailApp.sendEmail(d.a,d.oggetto||'',d.testo||'',opt);\n    }\n    out={ok:true,da:da,ver:4,ia:ia};\n  }catch(err){out={ok:false,errore:String(err.message||err)}}\n  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);\n}\n";
 const RUBT=['Fornitore','Cliente','Professionista','Altro'];
 let ML={cfg:null,rub:[],rubOk:true,att:[],sc:{}};
 async function mlCfg(){
@@ -2279,11 +2279,11 @@ async function loadPV(){
     (byP[p.id]||[]).forEach(r=>{const f=fi[r.fase_id],ig=f.integrazione_id?ii[f.integrazione_id]:null;if(ig&&ig.stato!='accettata')return;const x=pvCalcR(r,off);c2+=x.costo;pr+=x.prezzo});
     pr=pvR2(pr);return {p,c:pvR2(c2),pr:pvR2(pr-pvScE(p,pr)),att:off.filter(o=>o.stato=='richiesto').length};
   });
-  const seen={};PV.sg=[];
+  const seen={},pn={};(a.data||[]).forEach(p=>pn[p.id]=p.numero||'');PV.sg=[];
   R.slice().sort((x,y)=>String(y.created_at)>String(x.created_at)?1:-1).forEach(r=>{
     const k=pvNorm(r.descrizione);if(!k||seen[k])return;seen[k]=1;
     const f=fi[r.fase_id],x=pvCalcR(r,O.filter(o=>o.preventivo_id==(f||{}).preventivo_id));
-    PV.sg.push({d:r.descrizione.trim(),k,cod:r.codice||'',u:r.unita||'',m:r.metodo,c:x.q?x.costo/x.q:x.costo,p:+r.prezzo_unit||0,r:+r.ricarico||0});
+    PV.sg.push({d:r.descrizione.trim(),k,pid:(f||{}).preventivo_id,n:(pn[(f||{}).preventivo_id]||''),cod:r.codice||'',u:r.unita||'',m:r.metodo,c:x.q?x.costo/x.q:x.costo,p:+r.prezzo_unit||0,r:+r.ricarico||0});
   });
   if(tab=='preventivi'){if(!PV.cur)render();else pvSgFill()}
 }
@@ -2415,6 +2415,215 @@ function pvFase(f,nm){
   <div style="overflow-x:auto"><table class="pvt"><tr><th>Voce</th><th>U.M.</th><th>Metodo</th><th>Q.tà</th><th>Costo unit. €</th><th>Prezzo unit. €</th><th class="n">Costo €</th><th class="n">Prezzo €</th><th class="n">Margine</th><th></th></tr>${rows.map(r=>pvRow(r,nm[r.id])).join('')}</table></div>
   <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="sec sm" style="flex:none" onclick="pvAddR('${f.id}')">+ Voce vuota</button><input list="pvsg" placeholder="…oppure cerca una voce già usata" style="min-width:260px" onchange="pvAddFrom('${f.id}',this)"></div></div>`;
 }
+/* ===== AIUTO DELL'INTELLIGENZA ARTIFICIALE NEI PREVENTIVI ===== */
+const IA={};
+const iaN=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const iaParole=t=>[...new Set(iaN(t).split(/[^a-z0-9]+/).filter(w=>w.length>=4))];
+const IASTOP=new Set(['della','delle','dello','degli','sono','come','compreso','compresa','fornitura','posa','opera','tipo','nuovo','nuova','circa','fino','oltre','anche','senza','sopra','sotto','ogni','tutto','tutti','tutte','questo','questa']);
+function iaCand(testo,max,escludi){
+  const pw=iaParole(testo).filter(w=>!IASTOP.has(w));if(!pw.length)return [];
+  const s=new Set(pw);
+  return (PV.sg||[]).filter(x=>x.c>0&&(!escludi||x.pid!=escludi)).map(x=>{const w=iaParole(x.d);let k=0;w.forEach(y=>{if(s.has(y))k++});return {x,k}}).filter(o=>o.k>0).sort((a,b)=>b.k-a.k).slice(0,max).map(o=>o.x);
+}
+const iaCandT=l=>l.map((x,i)=>`${i}) ${pvOne(x.d).slice(0,220)} [${x.u||'—'}] costo ${pvFmt(x.c)} €`).join('\n');
+const iaCapT=()=>PVFIX.filter(x=>!x[2]).map(x=>'- '+x[0]+': '+(x[1].filter(s=>!(x[3]||[]).some(h=>pvNorm(h)==pvNorm(s))).join(' | ')||'(nessun sottocapitolo)')).join('\n');
+const iaCaps=()=>PVFIX.filter(x=>!x[2]).map(x=>x[0]);
+const IAUM=['ml','mq','mc','cad','Kg','a corpo','h'];
+const IABASE='Sei l\'assistente di LMR LAB SRL, impresa italiana di ristrutturazioni, allestimenti e cantieri. Aiuti a preparare preventivi per i clienti. Scrivi sempre in italiano. Non inventare mai prezzi o costi: i costi arrivano solo da dati che ti vengono dati.';
+function iaRigaSchema(conRif){
+  const p={capitolo:{type:'string',enum:iaCaps()},sottocapitolo:{type:'string'},descrizione:{type:'string'},um:{type:'string',enum:IAUM},quantita:{type:'number'}};
+  if(conRif)p.rif={type:'integer'};else p.costo={type:'number'};
+  return {type:'object',properties:p,required:Object.keys(p),additionalProperties:false};
+}
+async function iaPronto(){
+  if(!ML.cfg)await mlCfg();
+  if(!ML.cfg.link){alert('Prima va collegato il Gmail (Documenti → ✉️ Scrivi mail). Poi torna qui.');return false}
+  if(ML.cfg.ver<4){iaAggiorna();return false}
+  return true;
+}
+function iaAggiorna(){
+  mlOv('ovms',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">✨ Attiva l'aiuto nei preventivi (una volta sola)</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovms')">Chiudi</button></div>
+  <p class="mu" style="margin-top:0">Va aggiornato lo script di Google delle mail, come hai fatto per «Sistema testo». La chiave c'è già: non serve rimetterla. Dal computer, 3 minuti.</p>
+  <ol style="line-height:1.6;padding-left:22px">
+   <li>Apri <a href="https://script.google.com/home" target="_blank"><b>i tuoi script di Google</b></a> e apri lo script delle mail.</li>
+   <li>Cancella tutto il testo. Premi qui <button class="sm" style="width:auto;margin:0 4px;display:inline-block" onclick="mlCopia()">📋 Copia il codice nuovo</button>, incollalo al suo posto e premi il dischetto 💾.</li>
+   <li>Premi <b>Esegui il deployment</b> → <b>Gestisci deployment</b> → la <b>matita ✏️</b>. In <b>Versione</b> scegli <b>Nuova versione</b> e premi <b>Esegui il deployment</b>.</li>
+   <li>Torna qui e premi <button class="sm" style="width:auto;margin:0 4px;display:inline-block" onclick="iaVerifica()">Controlla</button> <span id="mlpr" class="mu"></span></li>
+  </ol>`,760);
+}
+async function iaVerifica(){const p=$('#mlpr');p.textContent='Controllo…';try{const j=await mlChiama({azione:'prova'});ML.cfg.ver=j.ver||1;await mlSet('mail_ver',String(ML.cfg.ver));
+  if(ML.cfg.ver<4)p.textContent='Il codice non è ancora quello nuovo: rifai il punto 2 e il punto 3 (ricordati «Nuova versione»).';
+  else if(!j.ia)p.textContent='Il codice è giusto, ma lo script non trova più la chiave. Scrivimi e ti aiuto.';
+  else{p.innerHTML='<b style="color:#1a7f37">✓ Fatto! Ora puoi usare l\'aiuto nei preventivi.</b>';setTimeout(()=>mlChiudi('ovms'),1500)}}catch(e){p.textContent='Non funziona: '+e.message}}
+async function iaAI(o){
+  const j=await mlChiama({azione:'ia',...o});
+  try{return JSON.parse(j.testo)}catch(e){throw new Error('risposta non leggibile, riprova')}
+}
+function iaWait(t){mlOv('ovia',`<h2 style="margin-top:0">✨ ${esc(t)}</h2><p class="mu">⏳ Sto lavorando… di solito ci vuole meno di un minuto. Non chiudere la pagina.</p>`,560)}
+function iaErr(e){mlOv('ovia',`<h2 style="margin-top:0">Non ci sono riuscito</h2><p>${esc(e.message||String(e))}</p><button class="sm" style="width:auto" onclick="mlChiudi('ovia')">Chiudi</button>`,560)}
+const iaDentro=()=>PV.D.i.length?`<select id="iadst" style="width:auto;max-width:260px"><option value="">nel preventivo base</option>${PV.D.i.map(i=>opt(i.id,'nell\'integrazione «'+i.titolo+'»','')).join('')}</select>`:'';
+function iaCard(){
+  const b=(js,t,s)=>`<button class="sec sm" style="flex:1 1 190px;text-align:left;padding:8px 10px" onclick="${js}"><b>${t}</b><div class="mu" style="font-size:12px;font-weight:400">${s}</div></button>`;
+  return `<details class="card" ${TGS['pvia']!==false?'open':''} ontoggle="TGS['pvia']=this.open"><summary><b>✨ Aiuto dell'intelligenza artificiale</b> <span class="mu">propone, tu controlli e scegli cosa tenere</span></summary>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+  ${b('iaAppunti()','📝 Dagli appunti','scrivi o detta come viene: crea le righe')}
+  ${b('iaPdf()','📄 Dal PDF del fornitore','le sue voci diventano righe col tuo ricarico')}
+  ${b('iaPrezzi()','💶 Prezzi suggeriti','costi presi dai tuoi preventivi di prima')}
+  ${b('iaManca()','🔎 Cosa manca?','controlla le dimenticanze tipiche')}
+  ${b('iaDescr()','✍️ Descrizioni per il cliente','rende chiare le descrizioni corte')}</div></details>`;
+}
+/* --- anteprima delle righe proposte (appunti, PDF, cosa manca) --- */
+function iaRighe(tit,righe,nota,fonte,vuote){
+  IA.r=righe;
+  const caps=iaCaps();
+  const tr=righe.map((r,i)=>`<tr><td><input type="checkbox" id="iak${i}" style="width:auto" ${vuote?'':'checked'}></td>
+   <td><select id="iac${i}" style="padding:5px;font-size:13px" onchange="iaSubUpd(${i})">${caps.map(c=>opt(c,c,r.capitolo)).join('')}</select><select id="ias${i}" style="padding:5px;font-size:13px;margin-top:4px">${pvSubOpts(r.capitolo,r.sottocapitolo)}</select></td>
+   <td><textarea id="iad${i}" rows="3" style="width:100%;min-width:300px;font-size:14px;padding:5px">${esc(r.descrizione)}</textarea>${r.fonte?`<div class="mu" style="font-size:12px">${esc(r.fonte)}</div>`:''}</td>
+   <td><select id="iau${i}" style="padding:5px;font-size:13px">${pvUmOpts(r.um)}</select></td>
+   <td style="width:80px"><input id="iaq${i}" class="n" style="text-align:right;padding:5px" value="${pvFmtQ(r.quantita||1)}"></td>
+   <td style="width:96px"><input id="iap${i}" class="n" style="text-align:right;padding:5px" value="${r.costo>0?pvFmt(r.costo):''}" placeholder="da fare"></td></tr>`).join('');
+  mlOv('ovia',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">✨ ${esc(tit)}</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovia')">Chiudi</button></div>
+  ${nota?`<div style="background:#fff4d6;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:14px">${esc(nota)}</div>`:''}
+  ${righe.length?`<p class="mu" style="margin-top:0">Controlla e correggi qui. ${vuote?'Spunta le righe che vuoi aggiungere.':'Togli la spunta alle righe che non vuoi.'} ${fonte||''}</p>
+  <div style="overflow-x:auto"><table class="pvt"><tr><th></th><th>Capitolo / sottocapitolo</th><th>Descrizione</th><th>U.M.</th><th>Q.tà</th><th>Costo unit. €</th></tr>${tr}</table></div>
+  <div class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap"><button style="flex:none;width:auto" onclick="iaAggiungi(this)">Aggiungi le righe spuntate</button>${iaDentro()}<span class="mu">Il ricarico è quello del preventivo (${pvFmt(pvRicP())} %).</span></div>`:'<p>Nessuna riga da proporre.</p>'}`,1150);
+}
+function iaSubUpd(i){const c=$('#iac'+i).value;$('#ias'+i).innerHTML=pvSubOpts(c,'')}
+function iaPulisci(r){
+  const ci=pvCapI(r.capitolo);if(ci<0)r.capitolo=iaCaps()[0];
+  const l=PVFIX[pvCapI(r.capitolo)][1];const s=l.find(x=>pvNorm(x)==pvNorm(r.sottocapitolo));r.sottocapitolo=s||'';
+  if(!IAUM.includes(r.um))r.um='';if(!(+r.quantita>0))r.quantita=1;if(r.um=='a corpo')r.quantita=1;
+  return r;
+}
+async function iaAggiungi(btn){
+  const D=PV.D,sid=($('#iadst')&&$('#iadst').value)||null,ric=pvRicP();let n=0;
+  btn.disabled=true;btn.textContent='⏳ Aggiungo…';
+  try{
+    for(let i=0;i<IA.r.length;i++){
+      if(!$('#iak'+i).checked)continue;
+      const cap=$('#iac'+i).value,sub=$('#ias'+i).value,d=$('#iad'+i).value.trim();if(!d)continue;
+      const f=await pvGFase(sid,cap,sub);if(!f)throw new Error('capitolo non creato');
+      const um=$('#iau'+i).value||null,ord=Math.max(-1,...D.r.filter(x=>x.fase_id==f.id).map(x=>x.ordine||0))+1,c=nv($('#iap'+i).value);
+      const {data,error}=await sb.from('prev_righe').insert({fase_id:f.id,ordine:ord,descrizione:d,unita:um,quantita:um=='a corpo'?1:(nv($('#iaq'+i).value)||1),metodo:'ricarico',ricarico:ric,costo_unit:c>0?pvR2(c):null}).select().single();
+      if(error)throw new Error(error.message);D.r.push(data);n++;
+    }
+    mlChiudi('ovia');render();say(n+' righe aggiunte al preventivo ✓');
+  }catch(e){alert('Errore: '+e.message+(n?' ('+n+' righe aggiunte prima dell\'errore)':''));btn.disabled=false;btn.textContent='Aggiungi le righe spuntate';render()}
+}
+/* --- 1. dagli appunti --- */
+async function iaAppunti(){
+  if(!await iaPronto())return;
+  mlOv('ovia',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">📝 Dagli appunti al preventivo</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovia')">Chiudi</button></div>
+  <p class="mu" style="margin-top:0">Scrivi come viene, anche di fretta. Per esempio: «bagno 6 mq, demolizione piastrelle, nuovo massetto, sanitari sospesi, 2 punti luce». Per dettare invece di scrivere: premi i tasti <b>Windows + H</b>.</p>
+  <textarea id="iaap" rows="8" style="width:100%;font-size:15px" placeholder="Scrivi qui i tuoi appunti…">${esc(IA.ap||'')}</textarea>
+  <div class="row" style="gap:8px;margin-top:10px"><button style="flex:none;width:auto" onclick="iaAppuntiGo()">✨ Crea le righe</button></div>`,800);
+  setTimeout(()=>{const e=$('#iaap');if(e)e.focus()},50);
+}
+async function iaAppuntiGo(){
+  const t=$('#iaap').value.trim();if(!t)return alert('Scrivi prima gli appunti.');IA.ap=t;
+  const cand=iaCand(t,250,PV.cur),p=PV.D.p;iaWait('Creo le righe dagli appunti');
+  try{
+    const ist=IABASE+'\nCompito: trasforma gli appunti di cantiere in righe di preventivo.\nRegole:\n- Una riga per ogni lavorazione o articolo. Se gli appunti dicono "fornitura e posa" di una cosa, una sola riga.\n- capitolo: solo uno di quelli dell\'elenco. sottocapitolo: uno di quelli di quel capitolo, scritto uguale, oppure "" se nessuno va bene.\n- descrizione: chiara e professionale per il cliente, 1-3 frasi, specifica (materiale, misure, cosa comprende). Niente prezzi nella descrizione. Non aggiungere marche o dettagli che negli appunti non ci sono.\n- um e quantita: dagli appunti. Se la quantità non c\'è, metti 1 e la um più adatta.\n- rif: il numero della voce dei preventivi passati che è la STESSA lavorazione o lo stesso articolo (serve per prendere il costo). Se nessuna è davvero uguale, -1.\n- note: 1-2 frasi su cosa hai supposto o cosa manca negli appunti (per esempio quantità non indicate). Vuoto se niente.\nNon aggiungere lavorazioni che negli appunti non ci sono.';
+    const tx='Preventivo: '+p.oggetto+' (cliente '+p.cliente+')\n\nCAPITOLI E SOTTOCAPITOLI:\n'+iaCapT()+'\n\nVOCI DEI PREVENTIVI PASSATI (numero) descrizione [um] costo:\n'+(iaCandT(cand)||'(nessuna)')+'\n\nAPPUNTI:\n<appunti>\n'+t+'\n</appunti>';
+    const r=await iaAI({istruzioni:ist,testo:tx,max:12000,schema:{type:'object',properties:{righe:{type:'array',items:iaRigaSchema(true)},note:{type:'string'}},required:['righe','note'],additionalProperties:false}});
+    const righe=(r.righe||[]).map(x=>{const c=cand[x.rif];iaPulisci(x);if(c){x.costo=c.c;x.fonte='Costo da '+(c.n?'prev. n. '+c.n:'un preventivo passato')+': «'+pvOne(c.d).slice(0,70)+'»';if(!x.um&&c.u)x.um=c.u}return x});
+    iaRighe('Righe dagli appunti',righe,r.note,'Il costo c\'è solo se ho trovato la stessa voce in un tuo preventivo di prima: le altre le completi tu (o con «Prezzi suggeriti»).');
+  }catch(e){iaErr(e)}
+}
+/* --- 4. dal PDF del fornitore --- */
+function iaPdf(){
+  iaPronto().then(ok=>{if(!ok)return;
+  mlOv('ovia',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">📄 Dal preventivo PDF del fornitore</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovia')">Chiudi</button></div>
+  <p class="mu" style="margin-top:0">Scegli il PDF. Leggo le sue voci con i prezzi (già scontati, senza IVA) e le preparo come righe del tuo preventivo, con il tuo ricarico (${pvFmt(pvRicP())} %).</p>
+  <input type="file" id="iapf" accept="application/pdf,.pdf"><label style="margin-top:8px">Cosa ti serve di questo PDF? (facoltativo)</label><input id="iapn" placeholder="es. solo le porte interne · trasporto compreso nei prezzi">
+  <div class="row" style="gap:8px;margin-top:10px"><button style="flex:none;width:auto" onclick="iaPdfGo()">✨ Leggi il PDF</button></div>`,720)});
+}
+async function iaPdfGo(){
+  const fl=$('#iapf').files[0],nt=$('#iapn').value.trim();if(!fl)return alert('Scegli il PDF del fornitore.');
+  if(fl.size>18e6)return alert('Il PDF è troppo grande (più di 18 MB).');
+  const b64=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(fl)});
+  iaWait('Leggo il PDF del fornitore');
+  try{
+    const ist=IABASE+'\nCompito: leggi il preventivo/offerta del fornitore nel PDF e trasforma le sue voci in righe del NOSTRO preventivo al cliente.\nRegole:\n- Una riga per ogni voce del fornitore con un prezzo. Salta totali, subtotali, IVA, condizioni e note.\n- costo: il prezzo UNITARIO del fornitore, al netto di sconti (se c\'è uno sconto applicalo), senza IVA. Se la voce ha solo un importo totale, metti quantita 1, um "a corpo" e costo = importo. Se non c\'è un prezzo, costo 0.\n- quantita e um: quelle del fornitore (um tra quelle permesse, la più vicina).\n- descrizione: per il cliente, chiara e professionale, con le caratteristiche utili (misure, materiale, finitura). Togli codici interni del fornitore, nomi del fornitore e prezzi.\n- capitolo e sottocapitolo: dall\'elenco (sottocapitolo "" se nessuno va bene).\n- note: 1-2 frasi su cose da sapere (per esempio trasporto o posa esclusi, sconti applicati, voci poco chiare). Vuoto se niente.';
+    const tx='Preventivo: '+PV.D.p.oggetto+'\n\nCAPITOLI E SOTTOCAPITOLI:\n'+iaCapT()+(nt?'\n\nIndicazione di Michele: '+nt:'')+'\n\nIl PDF del fornitore è allegato sopra.';
+    const r=await iaAI({istruzioni:ist,testo:tx,pdf:b64,max:16000,schema:{type:'object',properties:{fornitore:{type:'string'},righe:{type:'array',items:iaRigaSchema(false)},note:{type:'string'}},required:['fornitore','righe','note'],additionalProperties:false}});
+    const righe=(r.righe||[]).map(x=>{iaPulisci(x);x.fonte=r.fornitore?'Da '+r.fornitore:'';return x});
+    iaRighe('Righe dal PDF'+(r.fornitore?' di '+r.fornitore:''),righe,r.note,'Il costo è il prezzo del fornitore: nel preventivo si aggiunge il tuo ricarico.');
+  }catch(e){iaErr(e)}
+}
+/* --- 3. cosa manca? --- */
+function iaTesto(){
+  const D=PV.D,out=[];
+  [null,...D.i.map(i=>i.id)].forEach(sid=>{const ig=sid&&D.i.find(i=>i.id==sid);
+    pvSX(D.f.filter(f=>(f.integrazione_id||null)==sid)).forEach(f=>pvS(D.r.filter(r=>r.fase_id==f.id)).forEach(r=>{out.push({r,f,t:(ig?'[integrazione '+ig.titolo+'] ':'')+pvCn(f.capitolo)+(pvSoloCap(f)?'':' > '+f.nome)+': '+pvOne(r.descrizione).slice(0,300)+' — '+pvFmtQ(r.metodo=='corpo'?1:r.quantita)+' '+(r.unita||'')})}))});
+  return out;
+}
+async function iaManca(){
+  if(!await iaPronto())return;
+  const L=iaTesto();if(!L.length)return alert('Il preventivo è vuoto: prima aggiungi qualche riga.');
+  iaWait('Controllo cosa manca');
+  try{
+    const ist=IABASE+'\nCompito: rileggi il preventivo e trova le DIMENTICANZE tipiche: lavorazioni che quasi sempre servono insieme a quelle presenti ma che mancano (per esempio: sanitari ma niente smaltimento o assistenza muraria; demolizioni ma niente trasporto a discarica; nuovi tramezzi ma niente rasatura o tinteggiatura; impianto elettrico ma niente assistenze; pulizie finali; oneri della sicurezza).\nRegole:\n- Proponi solo cose davvero probabili per QUESTO lavoro, massimo 12, le più importanti prima. Niente doppioni di voci già presenti (anche se scritte diverse).\n- Per ognuna: capitolo e sottocapitolo dall\'elenco (sottocapitolo "" se nessuno va bene), descrizione per il cliente (1-2 frasi), um e quantita (stimala dalle voci presenti se puoi, altrimenti 1), motivo: perché pensi che manchi (una frase breve).\n- Se non manca niente, lista vuota.';
+    const tx='Preventivo: '+PV.D.p.oggetto+' (cliente '+PV.D.p.cliente+')\n\nCAPITOLI E SOTTOCAPITOLI:\n'+iaCapT()+'\n\nVOCI DEL PREVENTIVO:\n'+L.map(x=>'- '+x.t).join('\n');
+    const it=iaRigaSchema(false);delete it.properties.costo;it.properties.motivo={type:'string'};it.required=Object.keys(it.properties);
+    const r=await iaAI({istruzioni:ist,testo:tx,max:8000,effort:'medium',schema:{type:'object',properties:{mancanti:{type:'array',items:it}},required:['mancanti'],additionalProperties:false}});
+    const righe=(r.mancanti||[]).map(x=>{iaPulisci(x);x.fonte='Perché: '+x.motivo;x.costo=0;return x});
+    iaRighe('Cosa manca?',righe,righe.length?'':'Non ho trovato dimenticanze evidenti.','Il costo lo metti tu, oppure dopo usa «Prezzi suggeriti».',true);
+  }catch(e){iaErr(e)}
+}
+/* --- 2. prezzi suggeriti --- */
+async function iaPrezzi(){
+  if(!await iaPronto())return;
+  const D=PV.D,L=iaTesto().filter(x=>!x.r.offerta_id&&x.r.metodo!='misura'&&!(+x.r.costo_unit>0)&&(x.r.stato_voce||'normale')=='normale');
+  if(!L.length)return alert('Tutte le righe hanno già un costo. I prezzi suggeriti servono per le righe senza costo.');
+  const cand=[],idx=new Map();
+  const per=L.map(x=>iaCand(x.r.descrizione,8,PV.cur).map(c=>{if(!idx.has(c)){idx.set(c,cand.length);cand.push(c)}return idx.get(c)}));
+  if(!cand.length)return alert('Non ho trovato voci simili nei tuoi preventivi di prima.');
+  iaWait('Cerco i prezzi nei tuoi preventivi di prima');
+  try{
+    const ist=IABASE+'\nCompito: per ogni riga del preventivo senza costo, scegli tra le voci dei preventivi passati quella che è la STESSA lavorazione o lo stesso articolo (stesso materiale e stessa unità di misura o confrontabile), per riusarne il costo.\nRegole:\n- rif = numero della voce passata scelta, oppure -1 se nessuna è davvero la stessa cosa. Meglio -1 che una voce solo simile.\n- nota: brevissima, solo se c\'è una differenza da controllare (per esempio unità di misura diversa). Altrimenti "".\n- Una risposta per ogni riga, con il suo numero.';
+    const tx='VOCI DEI PREVENTIVI PASSATI (numero) descrizione [um] costo:\n'+iaCandT(cand)+'\n\nRIGHE SENZA COSTO (numero) descrizione — quantità um — voci passate più simili:\n'+L.map((x,i)=>i+') '+x.t+' — simili: '+(per[i].join(', ')||'nessuna')).join('\n');
+    const r=await iaAI({istruzioni:ist,testo:tx,max:8000,schema:{type:'object',properties:{prezzi:{type:'array',items:{type:'object',properties:{riga:{type:'integer'},rif:{type:'integer'},nota:{type:'string'}},required:['riga','rif','nota'],additionalProperties:false}}},required:['prezzi'],additionalProperties:false}});
+    IA.p=(r.prezzi||[]).filter(x=>L[x.riga]&&cand[x.rif]).map(x=>({r:L[x.riga].r,c:cand[x.rif],nota:x.nota}));
+    const tr=IA.p.map((x,i)=>`<tr><td><input type="checkbox" id="iapk${i}" style="width:auto" checked></td><td>${esc(pvOne(x.r.descrizione).slice(0,160))}<div class="mu" style="font-size:12px">${pvFmtQ(x.r.quantita)} ${esc(x.r.unita||'')}</div></td><td>${esc(pvOne(x.c.d).slice(0,160))}<div class="mu" style="font-size:12px">${x.c.n?'prev. n. '+esc(x.c.n):''} · ${esc(x.c.u||'')}${x.nota?' · <b style="color:#b35c00">'+esc(x.nota)+'</b>':''}</div></td><td style="width:100px"><input id="iapc${i}" class="n" style="text-align:right;padding:5px" value="${pvFmt(x.c.c)}"></td></tr>`).join('');
+    const sen=L.length-IA.p.length;
+    mlOv('ovia',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">💶 Prezzi suggeriti</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovia')">Chiudi</button></div>
+    ${IA.p.length?`<p class="mu" style="margin-top:0">Costo unitario preso dalla stessa voce in un tuo preventivo di prima. Puoi cambiarlo qui. Il ricarico della riga resta quello.${sen?' Per '+sen+(sen==1?' riga':' righe')+' non ho trovato una voce uguale: lì il costo lo metti tu.':''}</p>
+    <div style="overflow-x:auto"><table class="pvt"><tr><th></th><th>Riga di questo preventivo</th><th>Presa da</th><th>Costo unit. €</th></tr>${tr}</table></div>
+    <button style="width:auto;margin-top:10px" onclick="iaPrezziOk(this)">Usa i costi spuntati</button>`:'<p>Non ho trovato voci uguali nei preventivi di prima. Il costo di queste righe lo metti tu.</p>'}`,1000);
+  }catch(e){iaErr(e)}
+}
+async function iaPrezziOk(btn){
+  btn.disabled=true;let n=0;
+  for(let i=0;i<IA.p.length;i++){if(!$('#iapk'+i).checked)continue;const x=IA.p[i],c=pvR2(nv($('#iapc'+i).value));if(!(c>0))continue;
+    const o={costo_unit:c,...(x.r.unita?{}:{unita:x.c.u||null}),...(x.r.metodo=='ricarico'?{}:{metodo:'ricarico',ricarico:pvRicP()})};
+    if(await pvU('prev_righe',x.r.id,o)){Object.assign(x.r,o);n++}}
+  mlChiudi('ovia');render();say('Costo messo su '+n+' righe ✓');
+}
+/* --- 5. descrizioni per il cliente --- */
+async function iaDescr(){
+  if(!await iaPronto())return;
+  const L=iaTesto();if(!L.length)return alert('Il preventivo è vuoto: prima aggiungi qualche riga.');
+  if(L.length>120)return alert('Il preventivo ha più di 120 righe: per ora le descrizioni si sistemano fino a 120 righe.');
+  iaWait('Sistemo le descrizioni');
+  try{
+    const ist=IABASE+'\nCompito: migliora le descrizioni delle righe del preventivo per il cliente.\nRegole:\n- Riscrivi solo le descrizioni troppo corte, sbrigative o poco chiare. Quelle già buone NON includerle nella risposta.\n- Nuova descrizione: italiano corretto e professionale, 1-3 frasi, dice cosa si fa e con cosa (fornitura e/o posa, materiale, finitura, cosa è compreso) usando SOLO le informazioni della riga, del capitolo e del preventivo. Non inventare marche, misure, spessori o quantità. Niente prezzi.\n- Mantieni il significato: se nella riga c\'è scritto "escluso" o "a carico del cliente", resta così.\n- riga = il numero della riga.';
+    const tx='Preventivo: '+PV.D.p.oggetto+'\n\nRIGHE (numero) capitolo > sottocapitolo: descrizione — quantità um:\n'+L.map((x,i)=>i+') '+x.t).join('\n');
+    const r=await iaAI({istruzioni:ist,testo:tx,max:16000,schema:{type:'object',properties:{descrizioni:{type:'array',items:{type:'object',properties:{riga:{type:'integer'},testo:{type:'string'}},required:['riga','testo'],additionalProperties:false}}},required:['descrizioni'],additionalProperties:false}});
+    IA.d=(r.descrizioni||[]).filter(x=>L[x.riga]&&x.testo.trim()&&pvNorm(x.testo)!=pvNorm(L[x.riga].r.descrizione)).map(x=>({r:L[x.riga].r,t:x.testo.trim()}));
+    const tr=IA.d.map((x,i)=>`<tr><td><input type="checkbox" id="iadk${i}" style="width:auto" checked></td><td class="mu" style="width:30%">${esc(x.r.descrizione)}</td><td><textarea id="iadt${i}" rows="3" style="width:100%;font-size:14px;padding:5px">${esc(x.t)}</textarea></td></tr>`).join('');
+    mlOv('ovia',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">✍️ Descrizioni per il cliente</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovia')">Chiudi</button></div>
+    ${IA.d.length?`<p class="mu" style="margin-top:0">A sinistra la tua, a destra quella nuova (puoi correggerla). Togli la spunta dove vuoi tenere la tua. Le righe già chiare non le ho toccate.</p>
+    <div style="overflow-x:auto"><table class="pvt"><tr><th></th><th>Ora</th><th>Nuova</th></tr>${tr}</table></div>
+    <button style="width:auto;margin-top:10px" onclick="iaDescrOk(this)">Usa le descrizioni spuntate</button>`:'<p>Le descrizioni sono già chiare: non ho cambiato niente.</p>'}`,1100);
+  }catch(e){iaErr(e)}
+}
+async function iaDescrOk(btn){
+  btn.disabled=true;let n=0;
+  for(let i=0;i<IA.d.length;i++){if(!$('#iadk'+i).checked)continue;const x=IA.d[i],t=$('#iadt'+i).value.trim();if(!t)continue;
+    if(await pvU('prev_righe',x.r.id,{descrizione:t})){x.r.descrizione=t;n++}}
+  mlChiudi('ovia');render();say(n+' descrizioni aggiornate ✓');
+}
 function pvEd(){
   const D=PV.D,p=D.p,lk=D.o,nm=pvOrder();
   const sec=(id,ig)=>{const fs=pvSX(D.f.filter(f=>(f.integrazione_id||null)==id));
@@ -2441,7 +2650,7 @@ function pvEd(){
   ${p.cantiere_id?`<p class="mu" style="margin:10px 0 0">Cantiere collegato: <b>${esc(cn(p.cantiere_id))}</b></p>`:p.stato=='accettato'?`<div class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap"><button class="sm" style="flex:none;margin:0" onclick="pvCantiere()">Crea cantiere da questo preventivo</button><span class="mu" style="flex:none">oppure collegalo a un cantiere che esiste già:</span><select style="max-width:320px" onchange="pvLink(this.value);this.value=''"><option value="">Scegli il cantiere…</option>${C.filter(c=>c.stato!='chiuso').map(c=>opt(c.id,c.nome+(c.cliente?' · '+c.cliente:''),'')).join('')}</select></div>`:''}
   </div>
   <div class="card"><div id="pvtot">${pvTotH()}</div></div>
-  ${sec(null,null)}${D.i.map(i=>sec(i.id,i)).join('')}
+  ${iaCard()}${sec(null,null)}${D.i.map(i=>sec(i.id,i)).join('')}
   <div class="card"><button class="sec sm" onclick="pvAddI()">+ Aggiungi integrazione</button><span class="mu"> Lavori in più o varianti: restano fuori dal totale finché non le segni «accettata».</span></div>
   <div class="card"><h2>Offerte dei fornitori</h2><p class="mu">Segna qui le offerte richieste e ricevute. Poi, in ogni voce, scegli «Costo da» l'offerta che usi.</p>
   ${lk.length?`<table><tr><th>Fornitore</th><th style="text-align:right">Importo €</th><th>Stato</th><th>PDF</th><th>Usata in</th><th></th></tr>${lk.map(o=>`<tr><td><input value="${esc(o.fornitore)}" onchange="pvOf('${o.id}','fornitore',this)"><input value="${esc(o.note||'')}" placeholder="note" style="margin-top:4px" onchange="pvOf('${o.id}','note',this)"></td><td style="width:120px"><input class="n" style="text-align:right" value="${o.importo==null?'':pvFmt(o.importo)}" placeholder="da ricevere" onchange="pvOf('${o.id}','importo',this)"></td><td style="width:130px"><select onchange="pvOf('${o.id}','stato',this)">${[['richiesto','In attesa'],['ricevuto','Ricevuta'],['scartato','Scartata']].map(([k,l])=>opt(k,l,o.stato)).join('')}</select></td><td>${o.file_path?`<button class="sec sm" onclick="apri('${esc(o.file_path)}')">Apri</button>`:`<input type="file" style="padding:4px;font-size:12px" onchange="pvOfFile('${o.id}',this)">`}</td><td class="mu">${esc(usata(o))||'—'}</td><td><button class="sec sm" style="color:#c0392b" onclick="pvOfDel('${o.id}')">✕</button></td></tr>`).join('')}</table>`:'<p class="mu">Nessuna offerta registrata.</p>'}
