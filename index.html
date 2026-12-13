@@ -82,6 +82,7 @@ body.apopen{overflow:hidden}
 .aptl{width:46px;height:46px;padding:0;border-radius:12px;border:1px solid var(--bd);background:var(--bg);font-size:21px;color:var(--tx)}.aptl.on{border:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 18%,#fff)}.aptl:disabled{opacity:.35}
 .apcol{width:34px;height:34px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--bd)}.apcol.on{box-shadow:0 0 0 3px var(--ac)}
 .apsz{width:40px;height:40px;padding:0;border-radius:10px;border:1px solid var(--bd);background:var(--bg);display:flex;align-items:center;justify-content:center}.apsz span{border-radius:50%;background:var(--tx);display:block}.apsz.on{border:2px solid var(--ac)}
+body .aped .aptb button{min-height:0!important;box-sizing:border-box}.apcol,.apsz,.aptl{aspect-ratio:1/1}
 .apsep{width:1px;height:36px;background:var(--bd);flex:none;margin:0 2px}.aphint{white-space:nowrap;margin-right:6px}@media(max-width:1300px){.aphint{display:none}}
 .apsc{flex:1;overflow-y:auto;overflow-x:hidden;background:#fff;-webkit-overflow-scrolling:touch}
 .appg{position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.appg canvas{position:absolute;left:0;top:0;display:block}
@@ -99,7 +100,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-13-129';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-13-130';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
