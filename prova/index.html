@@ -101,7 +101,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-13-133';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-13-134';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2982,7 +2982,7 @@ function apCards(d){
 }
 async function apPngLista(x){let t=null;try{t=await apTratti(x.id)}catch(e){}const ps=apPngs(t,x);return {t,ps:ps.length?ps:(x.file_path?[x.file_path]:[])}}
 async function apImg(id){const x=AP.rows.find(r=>r.id==id);if(!x)return;const {ps}=await apPngLista(x);if(!ps.length)return;const u=await sb.storage.from('fatture').createSignedUrls(ps,600);const us=(u.data||[]).map(y=>y.signedUrl).filter(Boolean);
-  const o=document.createElement('div');o.className='apov';o.id='apimg';o.innerHTML=`<div class="card apdlg" style="width:1000px;max-height:94vh;overflow:auto"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">🖼️ ${esc(x.titolo||'Appunto')}</h2><button class="sm" style="flex:none;width:auto" onclick="document.getElementById('apimg').remove()">Chiudi</button></div>${us.map((s,i)=>`<div class="mu" style="margin:12px 0 4px">${us.length>1?'Pagina '+(i+1)+' · ':''}<a href="${s}" target="_blank">apri da sola (per stampare o salvare)</a></div><img src="${s}" style="width:100%;border:1px solid var(--bd);border-radius:8px;background:#fff">`).join('')}</div>`;document.body.appendChild(o)}
+  const o=document.createElement('div');o.className='apov';o.id='apimg';o.innerHTML=`<div class="card apdlg" style="width:1000px;max-height:94vh;overflow:auto"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">🖼️ ${esc(x.titolo||'Appunto')}</h2><button class="sec sm" style="flex:none;width:auto;margin-right:6px" onclick="apScaricaPdf('${x.id}')">📄 Scarica PDF</button><button class="sm" style="flex:none;width:auto" onclick="document.getElementById('apimg').remove()">Chiudi</button></div>${us.map((s,i)=>`<div class="mu" style="margin:12px 0 4px">${us.length>1?'Pagina '+(i+1)+' · ':''}<a href="${s}" target="_blank">apri da sola (per stampare o salvare)</a></div><img src="${s}" style="width:100%;border:1px solid var(--bd);border-radius:8px;background:#fff">`).join('')}</div>`;document.body.appendChild(o)}
 async function apDel(id){const x=AP.rows.find(r=>r.id==id);if(!x||!confirm('Cancellare l\'appunto «'+(x.titolo||'Senza titolo')+'»? Non si può recuperare.'))return;const {t,ps}=await apPngLista(x);const {error}=await sb.from('appunti').delete().eq('id',id);if(error)return alert('Non cancellato: '+error.message);const fo=t&&Array.isArray(t.pages)?t.pages.map(p=>p.foto).filter(Boolean):[];const via=[...ps,...fo];if(via.length)sb.storage.from('fatture').remove(via);AP.rows=AP.rows.filter(r=>r.id!=id);render()}
 function apCantSel(v){return `<select id="apcs"><option value="">Senza cantiere</option>${C.filter(c=>c.stato!='chiuso'||c.id==v).map(c=>opt(c.id,c.nome,v)).join('')}</select>`}
 function apInfo(id){
@@ -3181,29 +3181,37 @@ async function apSalva(){
   }
 }
 // --- Aiuto IA negli appunti (usa lo script Google v4, azione 'ia', con l'appunto come PDF)
-async function apPdfB64(){
+async function apPdfBytes(cvs){
   const en=new TextEncoder(),parts=[],offs=[];let len=0;
   const add=x=>{const b=typeof x=='string'?en.encode(x):x;parts.push(b);len+=b.length};
   const obj=(n,body)=>{offs[n]=len;add(n+' 0 obj\n');body.forEach(add);add('\nendobj\n')};
-  const pp=APE.pages.filter(P=>!apVuota(P)),N=pp.length||1,kids=[];
-  add('%PDF-1.4\n');
-  obj(1,['<< /Type /Catalog /Pages 2 0 R >>']);
-  for(let i=0;i<N;i++)kids.push((3+i*3)+' 0 R');
-  obj(2,[`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${N} >>`]);
+  const N=cvs.length,kids=[];for(let i=0;i<N;i++)kids.push((3+i*3)+' 0 R');
+  add('%PDF-1.4\n');obj(1,['<< /Type /Catalog /Pages 2 0 R >>']);obj(2,[`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${N} >>`]);
   for(let i=0;i<N;i++){
-    const P=pp[i]||APE.pages[0],sc=Math.min(1,Math.sqrt(4e6/(APW*P.h))),cv=apRender(P,sc,true),w=cv.width,h=cv.height;
-    const jb=new Uint8Array(await (await new Promise(r=>cv.toBlob(r,'image/jpeg',.85))).arrayBuffer());
+    const cv=cvs[i],w=cv.width,h=cv.height,jb=new Uint8Array(await (await new Promise(r=>cv.toBlob(r,'image/jpeg',.85))).arrayBuffer());
     const pw=800,ph=Math.round(800*h/w),n=3+i*3;
     obj(n,[`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${n+1} 0 R >> >> /Contents ${n+2} 0 R >>`]);
     obj(n+1,[`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jb.length} >>\nstream\n`,jb,'\nendstream']);
     const cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;obj(n+2,[`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`]);
   }
-  const tot=3+N*3,xr=len;
-  let x='xref\n0 '+tot+'\n0000000000 65535 f \n';for(let n=1;n<tot;n++)x+=String(offs[n]).padStart(10,'0')+' 00000 n \n';
+  const tot=3+N*3,xr=len;let x='xref\n0 '+tot+'\n0000000000 65535 f \n';for(let n=1;n<tot;n++)x+=String(offs[n]).padStart(10,'0')+' 00000 n \n';
   add(x);add(`trailer\n<< /Size ${tot} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
-  const all=new Uint8Array(len);let p=0;parts.forEach(b=>{all.set(b,p);p+=b.length});
-  let s='';for(let i=0;i<all.length;i+=0x8000)s+=String.fromCharCode.apply(null,all.subarray(i,i+0x8000));return btoa(s);
+  const all=new Uint8Array(len);let p=0;parts.forEach(b=>{all.set(b,p);p+=b.length});return all;
 }
+async function apPdfB64(){
+  const pp=APE.pages.filter(P=>!apVuota(P));const cvs=(pp.length?pp:[APE.pages[0]]).map(P=>apRender(P,Math.min(1,Math.sqrt(4e6/(APW*P.h))),true));
+  const all=await apPdfBytes(cvs);let s='';for(let i=0;i<all.length;i+=0x8000)s+=String.fromCharCode.apply(null,all.subarray(i,i+0x8000));return btoa(s);
+}
+// un solo PDF con tutte le pagine (+ disegno in ordine in fondo)
+async function apPdfFile(x){
+  const {ps}=await apPngLista(x),cvs=[];
+  const daBlob=async b=>{const im=await apImgDaBlob(b),cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.drawImage(im,0,0);return cv};
+  for(const p of ps){const {data,error}=await sb.storage.from('fatture').download(p);if(error)throw new Error(error.message);cvs.push(await daBlob(data))}
+  if(x.disegno){try{cvs.push(await daBlob(await apSvgPng(x.disegno)))}catch(e){}}
+  if(!cvs.length)throw new Error('appunto senza pagine');
+  return new File([await apPdfBytes(cvs)],apNomeF(x.titolo)+'.pdf',{type:'application/pdf'});
+}
+async function apScaricaPdf(id){const x=AP.rows.find(r=>r.id==id);if(!x)return;try{const f=await apPdfFile(x);const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}catch(e){alert('Non riesco a fare il PDF: '+e.message)}}
 function apIaMenu(){
   if(APE.pages.every(apVuota))return alert('Il foglio è vuoto: scrivi o disegna qualcosa prima.');
   const o=document.createElement('div');o.className='apov';o.id='apiam';
@@ -3251,19 +3259,15 @@ const apNomeF=t=>String(t||'appunto').replace(/[^\w àèéìòù\-]/gi,'').trim(
 function apSvgPng(svg){return new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{const w=Math.max(800,Math.min(2000,(im.naturalWidth||800)*2)),h=Math.round(w*(im.naturalHeight||600)/(im.naturalWidth||800));const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);c.toBlob(b=>b?ok(b):ko(new Error('disegno non convertito')),'image/png')};im.onerror=()=>ko(new Error('disegno non leggibile'));im.src=apSvgUrl(svg)})}
 async function apMail(id){
   const x=AP.rows.find(r=>r.id==id);if(!x)return;
-  const files=[],nome=apNomeF(x.titolo);
-  try{
-    const {ps}=await apPngLista(x);let n=0;
-    for(const p of ps){n++;const {data,error}=await sb.storage.from('fatture').download(p);if(error)throw new Error(error.message);files.push(new File([data],nome+(ps.length>1?' - pagina '+n:'')+'.png',{type:'image/png'}))}
-    if(x.disegno){try{files.push(new File([await apSvgPng(x.disegno)],nome+' - disegno in ordine.png',{type:'image/png'}))}catch(e){}}
-  }catch(e){return alert('Non riesco a preparare l\'immagine: '+e.message)}
+  let files=[];
+  try{files=[await apPdfFile(x)]}catch(e){return alert('Non riesco a preparare il PDF: '+e.message)}
   const cid=x.cantiere_id&&C.some(c=>c.id==x.cantiere_id)?x.cantiere_id:'az';
   await mlScrivi(cid);
   if(!document.getElementById('ovml'))return;
   ML.att.push(...files);mlAl();
   const t=$('#mlt');if(t)t.value='Appunto';
   const o=$('#mlo');if(o&&!o.value)o.value=x.titolo||'Appunto';
-  const tx=$('#mltx');if(tx&&!tx.value)tx.value='Buongiorno,\nin allegato '+(files.length>1?'gli appunti':'lo schizzo')+' «'+(x.titolo||'appunto')+'».'+(x.testo?'\n\n'+x.testo:'')+'\n\nGrazie';
+  const tx=$('#mltx');if(tx&&!tx.value)tx.value='Buongiorno,\nin allegato in PDF l\'appunto «'+(x.titolo||'appunto')+'».'+(x.testo?'\n\n'+x.testo:'')+'\n\nGrazie';
   const a=$('#mla');if(a)a.focus();
 }
 </script></body></html>
