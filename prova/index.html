@@ -71,7 +71,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-13-124';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-13-125';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1849,14 +1849,15 @@ async function mlProva(){
   catch(e){p.textContent='Non funziona: '+e.message}
 }
 /* --- sistema il testo con l'intelligenza artificiale --- */
-function mlFirmaDi(t){const f=(ML.cfg.firma||'').trim();t=String(t||'');if(f){const i=t.lastIndexOf(f);if(i>=0&&!t.slice(i+f.length).trim())return {corpo:t.slice(0,i).trim(),firma:t.slice(i)}}return {corpo:t.trim(),firma:''}}
+function mlFirmaV(){const f=(ML.cfg.firma||'').trim();return `<div style="background:#f4f4f4;color:#666;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px"><div style="margin-bottom:3px"><b>Firma</b> (viene aggiunta da sola in fondo alla mail) · <a href="#" onclick="const d=document.querySelector('#ovml details');d.open=true;d.scrollIntoView({behavior:'smooth'});return false">cambia</a></div>${f?`<div style="white-space:pre-wrap">${esc(f)}</div>`:'<i>nessuna firma</i>'}</div>`}
+const mlConFirma=t=>{const f=(ML.cfg.firma||'').trim();t=String(t||'').replace(/\s+$/,'');return f?t+'\n\n'+f:t};
 async function mlSistema(){
   if(ML.cfg.ver<3)return mlIA();
-  const tx=$('#mltx'),si=$('#mlsi'),b=$('#mlsib'),x=mlFirmaDi(tx.value);
+  const tx=$('#mltx'),si=$('#mlsi'),b=$('#mlsib'),x={corpo:tx.value.trim()};
   if(!x.corpo)return alert('Scrivi prima la tua mail, anche di fretta: poi premi ✨ Sistema testo.');
   b.disabled=true;b.textContent='⏳ Sto sistemando…';si.innerHTML='';
   try{const j=await mlChiama({azione:'sistema',testo:x.corpo,oggetto:$('#mlo').value.trim(),a:$('#mla').value.trim()});
-    ML.mio=tx.value;ML.ia=j.testo+(x.firma?'\n\n'+x.firma:'');tx.value=ML.ia;mlSiBar(true)}
+    ML.mio=tx.value;ML.ia=j.testo;tx.value=ML.ia;mlSiBar(true)}
   catch(e){si.innerHTML='<div style="background:#fde8e8;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:14px">Non sono riuscito a sistemare il testo: '+esc(e.message)+(/chiave/.test(e.message)?' <a href="#" onclick="mlIA();return false">Vedi come fare</a>':'')+'</div>'}
   b.disabled=false;b.textContent='✨ Sistema testo';
 }
@@ -1945,7 +1946,7 @@ async function mlScrivi(cid,a){
   <label>A <span class="mu">(scrivi un nome o un indirizzo: la rubrica ti suggerisce)</span></label><input id="mla" list="mlrub" autocomplete="off" oninput="mlNcT()" onchange="mlNc()" value="${r?esc((r.nome?r.nome+' ':'')+'<'+r.email+'>'):''}" placeholder="fornitore@esempio.it">
   <label>Copia a <span class="mu">(facoltativo)</span></label><input id="mlcc" list="mlrub" autocomplete="off" oninput="mlNcT()" onchange="mlNc()"><div id="mlnc"></div>
   <label>Oggetto</label><input id="mlo" placeholder="Es. Richiesta preventivo serramenti">
-  <div class="row" style="align-items:flex-end;gap:8px"><label style="flex:1">Testo</label><button id="mlsib" class="sec sm" style="flex:none;width:auto;margin:0 0 4px" onclick="mlSistema()" title="L'intelligenza artificiale riscrive la tua mail in modo corretto e professionale">✨ Sistema testo</button></div><textarea id="mltx" rows="14" style="font-family:inherit;width:100%;resize:vertical">${ML.cfg.firma?'\n\n'+esc(ML.cfg.firma):''}</textarea><div id="mlsi"></div>
+  <div class="row" style="align-items:flex-end;gap:8px"><label style="flex:1">Testo</label><button id="mlsib" class="sec sm" style="flex:none;width:auto;margin:0 0 4px" onclick="mlSistema()" title="L'intelligenza artificiale riscrive la tua mail in modo corretto e professionale">✨ Sistema testo</button></div><textarea id="mltx" rows="14" style="font-family:inherit;width:100%;resize:vertical" placeholder="Scrivi qui la mail. La firma la aggiungo io in fondo."></textarea><div id="mlsi"></div><div id="mlfp">${mlFirmaV()}</div>
   <label>Allegati</label>
   <div id="mlal" class="mu"></div>
   <label class="fl" style="display:inline-block;margin:4px 0">📎 Aggiungi file dal computer<input type="file" multiple style="display:none" onchange="mlAgg(this.files);this.value=''"></label>
@@ -1959,7 +1960,7 @@ async function mlScrivi(cid,a){
   <div class="row" style="gap:10px;margin-top:14px;align-items:center"><button id="mlinv" style="flex:none;width:auto;padding:10px 26px" onclick="mlInvia()">Invia ✉️</button><span id="mlst" class="mu"></span></div>`,860);
   mlDocs();setTimeout(()=>{const i=$(r?'#mlo':'#mla');if(i)i.focus()},50);
 }
-async function mlFirma(){ML.cfg.firma=$('#mlfi').value;ML.cfg.nome=$('#mlnm').value.trim()||'LMR LAB SRL';ML.cfg.logo=$('#mllg').checked;const a=await mlSet('mail_firma',ML.cfg.firma),b=await mlSet('mail_nome',ML.cfg.nome);await mlSet('mail_logo',ML.cfg.logo?'si':'no');alert(a.error||b.error?'Non salvato: '+(a.error||b.error).message:'Salvato ✓')}
+async function mlFirma(){ML.cfg.firma=$('#mlfi').value;ML.cfg.nome=$('#mlnm').value.trim()||'LMR LAB SRL';ML.cfg.logo=$('#mllg').checked;const a=await mlSet('mail_firma',ML.cfg.firma),b=await mlSet('mail_nome',ML.cfg.nome);await mlSet('mail_logo',ML.cfg.logo?'si':'no');const fp=document.getElementById('mlfp');if(fp)fp.innerHTML=mlFirmaV();alert(a.error||b.error?'Non salvato: '+(a.error||b.error).message:'Salvato ✓')}
 function mlDocs(){
   const el=$('#mldo');if(!el)return;const cid=ML.cid;
   const ds=cid?DOC.rows.filter(r=>docDi(r,cid)&&r.file_path&&!/\.eml$/i.test(r.file_path)):[];
@@ -1991,7 +1992,7 @@ function mlEml(m){
 }
 async function mlInvia(){
   const st=$('#mlst'),bt=$('#mlinv'),cid=$('#mlc').value,tipo=$('#mlt').value;
-  const a=mlLista($('#mla').value),cc=mlLista($('#mlcc').value),ogg=$('#mlo').value.trim(),testo=$('#mltx').value;
+  const a=mlLista($('#mla').value),cc=mlLista($('#mlcc').value),ogg=$('#mlo').value.trim(),testo=mlConFirma($('#mltx').value);
   if(!cid)return alert('Scegli il cantiere (o Azienda): la mail verrà salvata lì, in Documenti.');
   if(!a.length)return alert('Scrivi a chi mandare la mail.');
   const bad=[...a,...cc].find(x=>!mlOkA(x.email));if(bad)return alert('Questo indirizzo non sembra giusto: '+(bad.email||'?'));
