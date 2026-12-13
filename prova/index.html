@@ -100,7 +100,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-13-130';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-13-131';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2996,7 +2996,7 @@ async function apApri(id){
   let row=null,pg={v:1,w:APW,h:0,s:[]};
   if(id){row=AP.rows.find(r=>r.id==id);const {data,error}=await sb.from('appunti').select('tratti').eq('id',id).single();if(error)return alert('Non riesco ad aprire l\'appunto: '+error.message);if(data&&data.tratti&&Array.isArray(data.tratti.s))pg=data.tratti}
   let tool={t:'p',c:0,z:1};try{Object.assign(tool,JSON.parse(localStorage.getItem('ap_tool')||'{}'))}catch(e){}
-  APE={id:id||null,row,s:pg.s||[],redo:[],h:pg.h||0,sf:(row&&row.sfondo)||localStorage.getItem('ap_sf')||'q',tool,testo:(row&&row.testo)||null,disegno:(row&&row.disegno)||null,pen:false,dito:localStorage.getItem('ap_dito')=='1',cur:null,mod:false,pan:null};
+  APE={id:id||null,row,s:pg.s||[],redo:[],h:pg.h||0,sf:(row&&row.sfondo)||localStorage.getItem('ap_sf')||'q',tool,testo:(row&&row.testo)||null,disegno:(row&&row.disegno)||null,pen:localStorage.getItem('ap_pen')=='1',dito:localStorage.getItem('ap_dito')=='1',cur:null,mod:false,pan:null};
   const o=document.createElement('div');o.id='aped';o.className='aped';
   o.innerHTML=`<div class="aptb" id="aptb"></div><div class="apsc" id="apsc"><div class="appg" id="appg"><canvas id="apbg"></canvas><canvas id="apink"></canvas><canvas id="aplive"></canvas></div><div class="apmore"><button class="sec sm" onclick="apAllunga()">⬇️ Allunga il foglio</button></div></div>`;
   document.body.appendChild(o);document.body.classList.add('apopen');
@@ -3008,7 +3008,7 @@ async function apApri(id){
 }
 function apTb(){
   const t=APE.tool,b=(k,ic,ti)=>`<button class="aptl${t.t==k?' on':''}" title="${ti}" onclick="APE.tool.t='${k}';apTool()">${ic}</button>`;
-  $('#aptb').innerHTML=`<button class="sec apcl" onclick="apChiudi()">✕ Chiudi</button><span class="apsep"></span>${b('p','🖊️','Penna')}${b('h','🖍️','Evidenziatore')}${b('e','🧽','Gomma')}<span class="apsep"></span>${APCOL.map((c,i)=>`<button class="apcol${t.c==i&&t.t!='e'?' on':''}" style="background:${c}" onclick="APE.tool.c=${i};if(APE.tool.t=='e')APE.tool.t='p';apTool()"></button>`).join('')}<span class="apsep"></span>${APSZ.map((z,i)=>`<button class="apsz${t.z==i?' on':''}" onclick="APE.tool.z=${i};apTool()"><span style="width:${4+i*5}px;height:${4+i*5}px"></span></button>`).join('')}<span class="apsep"></span><button class="aptl" title="Annulla" onclick="apUndo()" ${APE.s.length?'':'disabled'}>↩️</button><button class="aptl" title="Rifai" onclick="apRedo()" ${APE.redo.length?'':'disabled'}>↪️</button><button class="aptl" title="Sfondo: ${APSF[APE.sf]}" onclick="apSf()">${APE.sf=='q'?'▦':APE.sf=='r'?'☰':'▢'}</button><button class="aptl${APE.dito?' on':''}" title="Scrivere anche con il dito" onclick="APE.dito=!APE.dito;localStorage.setItem('ap_dito',APE.dito?'1':'0');apTb()">☝️</button><span style="flex:1"></span><span class="mu aphint">${APE.dito?'Il dito scrive':'Con la Pencil scrivi · con il dito scorri'}</span><button class="sec apcl" onclick="apIaMenu()">✨ IA${APE.testo||APE.disegno?' ✓':''}</button><button class="apsv" onclick="apSalvaDlg()">💾 Salva</button>`;
+  $('#aptb').innerHTML=`<button class="sec apcl" onclick="apChiudi()">✕ Chiudi</button><span class="apsep"></span>${b('p','🖊️','Penna')}${b('h','🖍️','Evidenziatore')}${b('e','🧽','Gomma')}<span class="apsep"></span>${APCOL.map((c,i)=>`<button class="apcol${t.c==i&&t.t!='e'?' on':''}" style="background:${c}" onclick="APE.tool.c=${i};if(APE.tool.t=='e')APE.tool.t='p';apTool()"></button>`).join('')}<span class="apsep"></span>${APSZ.map((z,i)=>`<button class="apsz${t.z==i?' on':''}" onclick="APE.tool.z=${i};apTool()"><span style="width:${4+i*5}px;height:${4+i*5}px"></span></button>`).join('')}<span class="apsep"></span><button class="aptl" title="Annulla" onclick="apUndo()" ${APE.s.length?'':'disabled'}>↩️</button><button class="aptl" title="Rifai" onclick="apRedo()" ${APE.redo.length?'':'disabled'}>↪️</button><button class="aptl" title="Sfondo: ${APSF[APE.sf]}" onclick="apSf()">${APE.sf=='q'?'▦':APE.sf=='r'?'☰':'▢'}</button>${APE.pen?'':'<!--'}<button class="aptl${APE.dito?' on':''}" title="Scrivere anche con il dito" onclick="APE.dito=!APE.dito;localStorage.setItem('ap_dito',APE.dito?'1':'0');apTb()">☝️</button>${APE.pen?'':'-->'}<span style="flex:1"></span><span class="mu aphint">${APE.dito||!APE.pen?'Il dito scrive':'Con la Pencil scrivi · con il dito scorri'}</span><button class="sec apcl" onclick="apIaMenu()">✨ IA${APE.testo||APE.disegno?' ✓':''}</button><button class="apsv" onclick="apSalvaDlg()">💾 Salva</button>`;
 }
 function apTool(){try{localStorage.setItem('ap_tool',JSON.stringify(APE.tool))}catch(e){}apTb()}
 function apSf(){APE.sf={q:'r',r:'b',b:'q'}[APE.sf];localStorage.setItem('ap_sf',APE.sf);APE.mod=true;apBg();apTb()}
@@ -3049,8 +3049,8 @@ function apInk(){const c=$('#apink').getContext('2d');c.setTransform(1,0,0,1,0,0
 function apPt(e){const r=$('#appg').getBoundingClientRect();const pr=e.pointerType=='pen'?(e.pressure||.5):.5;return [Math.round((e.clientX-r.left)/APE.k*10)/10,Math.round((e.clientY-r.top)/APE.k*10)/10,Math.round(pr*100)/100]}
 function apDown(e){
   if(!APE)return;
-  if(e.pointerType=='pen')APE.pen=true;
-  if(e.pointerType=='touch'&&(APE.pen||!APE.dito)&&!(APE.dito&&!APE.pen)){APE.pan={id:e.pointerId,y:e.clientY};return}
+  if(e.pointerType=='pen'&&!APE.pen){APE.pen=true;localStorage.setItem('ap_pen','1');apTb()}
+  if(e.pointerType=='touch'&&APE.pen&&!APE.dito){APE.pan={id:e.pointerId,y:e.clientY};return}
   if(APE.cur)return;
   e.preventDefault();try{$('#appg').setPointerCapture(e.pointerId)}catch(x){}
   const t=APE.tool;APE.cur={id:e.pointerId,st:{t:t.t,c:APCOL[t.c]||APCOL[0],w:t.t=='p'?APSZ[t.z]:t.t=='h'?APSZ[t.z]*5:APSZ[t.z]*6,p:apPt(e)}};
