@@ -56,6 +56,16 @@ body.dk #app>.card .row>button{max-width:none}
 body.dk .pp{grid-template-columns:minmax(0,1.2fr) 200px minmax(0,1.5fr) auto}
 .pmf{display:grid;gap:6px}.pmf>*{margin:0!important}body.dk .pmf{grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr) minmax(0,1fr) auto;align-items:center}body.dk .pmf.p2{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}body.dk .pmf button{padding:12px 20px}
 body.dk #app>.st{align-self:stretch}.km{flex:none;white-space:nowrap;display:flex;align-items:center;gap:8px}
+body.dk:not(.tb) .tabs .ti{display:none}
+body.tb button.sm{min-height:44px;padding:10px 16px;font-size:15px}
+body.tb input:not([type=checkbox]):not([type=radio]),body.tb select,body.tb textarea{font-size:17px;min-height:48px}body.tb button:not(.sm){min-height:50px}
+body.tb main{max-width:none;padding:16px 20px calc(110px + env(safe-area-inset-bottom))}body.tb.pvfull main{padding:16px 20px 60px}
+body.tb #app{column-gap:14px}@media(max-width:1000px){body.tb #app{grid-template-columns:minmax(0,1fr)}}
+body.tb .tabs{position:fixed;left:0;right:0;bottom:0;margin:0;padding:6px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--bd);z-index:5;gap:6px;overflow:visible;box-shadow:0 -4px 14px rgba(0,0,0,.08);display:flex}
+body.tb .tabs button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;padding:6px 2px;font-size:13px;font-weight:600;line-height:1.15;text-align:center;border:0;border-radius:14px;background:transparent;color:var(--mu);max-width:none}
+body.tb .tabs button .ti{font-size:24px;line-height:1}body.tb .tabs button.on{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}
+body.tb #app>.row>button{max-width:none}body.tb .card{padding:16px}body.tb td,body.tb th{padding:10px 8px}body.tb .card:has(table){overflow-x:auto}
+body.tb #app>.row:first-child{flex-wrap:wrap;row-gap:8px}body.tb #app>.row:first-child>.row{flex-wrap:wrap;justify-content:flex-end}
 @page{size:A4;margin:12mm 0}
 .fl{color:var(--ac);text-decoration:underline;cursor:pointer}
 @media print{.fl{color:inherit!important;text-decoration:none!important}html,body{background:#fff!important}body>*:not(#ov){display:none!important}#ov{position:static!important;overflow:visible!important;background:#fff!important;padding:0 14mm!important}.noprint{display:none!important}#ov>div{max-width:none!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #cfcdc6!important;margin:0 0 10px!important}.card h2{break-after:avoid}table{font-size:13px}tr{break-inside:avoid}thead{display:table-header-group}}
@@ -71,15 +81,17 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-13-126';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-13-127';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
-function phone(){const v=getV();return v=='tel'||(v=='auto'&&innerWidth<900)}
+function isTab(){try{const u=navigator.userAgent,t=navigator.maxTouchPoints>1;return /iPad/.test(u)||(t&&/Macintosh/.test(u))||(/Android/.test(u)&&!/Mobile/.test(u))}catch(e){return false}}
+function modoV(){const v=getV();if(v=='tel'||v=='pc'||v=='tb')return v;return isTab()?'tb':innerWidth<900?'tel':'pc'}
+function phone(){return modoV()=='tel'}
 function setV(v){try{localStorage.setItem('vista',v)}catch(e){}applyV();render()}
-function applyV(){const v=getV(),dk=v=='pc'||(v=='auto'&&innerWidth>=900),mv=document.querySelector('meta[name=viewport]');document.body.classList.toggle('dk',dk);document.body.classList.toggle('tel',v=='tel');if(mv)mv.content=(v=='pc'&&screen.width<700)?'width=1180':'width=device-width,initial-scale=1,viewport-fit=cover'}
-function vistaF(){const v=getV();return `${phone()&&me&&me.ruolo=='socio'?'<div class="mu" style="text-align:center;margin-top:16px">Fatture e Riepilogo si usano con la vista <b>Computer</b> (pulsante qui sotto).</div>':''}<div class="mu full" style="text-align:center;margin:18px 0 6px">Vista: ${[['auto','Automatica'],['tel','Telefono'],['pc','Computer']].map(([k,l])=>`<button class="sm ${v==k?'':'sec'}" style="margin:0 3px" onclick="setV('${k}')">${l}</button>`).join('')}</div>`}
-addEventListener('resize',()=>{if(getV()=='auto'){const d=innerWidth>=900;if(document.body.classList.contains('dk')!=d)applyV()}});applyV();
+function applyV(){const v=getV(),m=modoV(),dk=m!='tel',mv=document.querySelector('meta[name=viewport]');document.body.classList.toggle('dk',dk);document.body.classList.toggle('tb',m=='tb');document.body.classList.toggle('tel',v=='tel');if(mv)mv.content=(v=='pc'&&screen.width<700)?'width=1180':'width=device-width,initial-scale=1,viewport-fit=cover'}
+function vistaF(){const v=getV();return `${phone()&&me&&me.ruolo=='socio'?'<div class="mu" style="text-align:center;margin-top:16px">Fatture e Riepilogo si usano con la vista <b>Computer</b> (pulsante qui sotto).</div>':''}<div class="mu full" style="text-align:center;margin:18px 0 6px">Vista: ${[['auto','Automatica'],['tel','Telefono'],['tb','Tablet'],['pc','Computer']].map(([k,l])=>`<button class="sm ${v==k?'':'sec'}" style="margin:0 3px" onclick="setV('${k}')">${l}</button>`).join('')}</div>`}
+addEventListener('resize',()=>{if(getV()=='auto'){const d=modoV()!='tel';if(document.body.classList.contains('dk')!=d){applyV();if(me)render()}}});applyV();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)cercaV()});let SIG='';
 async function sigV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{method:'HEAD',cache:'no-store'});return (r.headers.get('etag')||'')+'|'+(r.headers.get('last-modified')||'')+'|'+(r.headers.get('content-length')||'')}catch(e){return ''}}
 async function pollV(){if(document.hidden||PNEW)return;if(NEWV){PNEW=true;popNew();return}const s=await sigV();if(!s||s=='||')return cercaV();if(SIG===''){SIG=s;return cercaV()}if(s!==SIG){SIG=s;cercaV()}}
@@ -142,7 +154,7 @@ function tabsV(soc){
     if(soc){l.push(b(tab=='cantieri','Cantieri',"tab='cantieri'"));l.push(b(tab=='persone','Persone',"tab='persone'"))}
     return l.length>1?`<div class="tabs">${l.join('')}</div>`:'';
   }
-  return soc?`<div class="tabs">${['cruscotto','ore','cantieri','persone','fatture','scadenze','pagamenti','riepilogo','report'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render()">${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t=='scadenze'?'Scadenziario':t=='report'?'Report Roland':t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`:'';
+  return soc?`<div class="tabs">${['cruscotto','ore','cantieri','persone','fatture','scadenze','pagamenti','riepilogo','report'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render();scrollTo(0,0)"><span class="ti">${{cruscotto:'🏠',ore:'⏱️',cantieri:'🏗️',persone:'👥',fatture:'🧾',scadenze:'📅',pagamenti:'💶',riepilogo:'📊',report:'🚐',bilancio:'⚖️'}[t]}</span><span>${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t=='scadenze'?'Scadenziario':t=='report'?'Report Roland':t[0].toUpperCase()+t.slice(1)}</span></button>`).join('')}</div>`:'';
 }
 function render(){
   if(!me){app.innerHTML=loginV();return}
