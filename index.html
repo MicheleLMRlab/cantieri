@@ -100,7 +100,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-13-131';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-13-132';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2908,7 +2908,7 @@ function apLista(){const el=document.getElementById('aplista');if(!el)return ren
 function apCards(d){
   if(!d.length)return `<div class="card mu">${AP.rows.length?'Nessun appunto con questa ricerca.':'Ancora nessun appunto. Premi <b>+ Nuovo appunto</b> per iniziare.'}</div>`;
   return `<div class="apgrid">${d.map(x=>`<div class="apnt"><div class="apth" onclick="apApri('${x.id}')">${x.file_path&&AP.urls[x.file_path]?`<img src="${AP.urls[x.file_path]}" alt="">`:'<span class="mu">anteprima non pronta</span>'}</div><div class="api"><b>${esc(x.titolo||'Senza titolo')}</b>${x.cantiere_id?`<span class="aptag">🏗️ ${esc(cn(x.cantiere_id)||'cantiere')}</span>`:'<span class="aptag no">Senza cantiere</span>'}<div class="mu">${apDt(x.updated_at||x.created_at)}${x.autore?' · '+esc(x.autore):''}</div>
-  ${x.testo?`<div class="aptx">${esc(String(x.testo).slice(0,140))}</div>`:''}<div class="apbt"><button class="sec sm" onclick="apInfo('${x.id}')">🏗️ Sposta / rinomina</button>${x.disegno?`<button class="sec sm" onclick="apVediD('${x.id}')">📐 Disegno</button>`:''}${x.testo?`<button class="sec sm" onclick="apVediT('${x.id}')">📝 Testo</button>`:''}${x.file_path?`<button class="sec sm" onclick="apImg('${x.id}')">🖼️ Immagine</button>`:''}<button class="sec sm" onclick="apDel('${x.id}')">×</button></div></div></div>`).join('')}</div>`;
+  ${x.testo?`<div class="aptx">${esc(String(x.testo).slice(0,140))}</div>`:''}<div class="apbt"><button class="sec sm" onclick="apInfo('${x.id}')">🏗️ Sposta / rinomina</button>${x.disegno?`<button class="sec sm" onclick="apVediD('${x.id}')">📐 Disegno</button>`:''}${x.testo?`<button class="sec sm" onclick="apVediT('${x.id}')">📝 Testo</button>`:''}${x.file_path?`<button class="sec sm" onclick="apMail('${x.id}')">✉️ Invia per mail</button><button class="sec sm" onclick="apImg('${x.id}')">🖼️ Immagine</button>`:''}<button class="sec sm" onclick="apDel('${x.id}')">×</button></div></div></div>`).join('')}</div>`;
 }
 async function apImg(id){const x=AP.rows.find(r=>r.id==id);if(!x)return;const {data}=await sb.storage.from('fatture').createSignedUrl(x.file_path,600);if(data)window.open(data.signedUrl,'_blank')}
 async function apDel(id){const x=AP.rows.find(r=>r.id==id);if(!x||!confirm('Cancellare l\'appunto «'+(x.titolo||'Senza titolo')+'»? Non si può recuperare.'))return;const {error}=await sb.from('appunti').delete().eq('id',id);if(error)return alert('Non cancellato: '+error.message);if(x.file_path)sb.storage.from('fatture').remove([x.file_path]);AP.rows=AP.rows.filter(r=>r.id!=id);render()}
@@ -3104,4 +3104,23 @@ function apVediD(id){const x=AP.rows.find(r=>r.id==id);if(!x||!x.disegno)return;
 function apSvgApri(id){const x=AP.rows.find(r=>r.id==id);if(!x)return;window.open(URL.createObjectURL(new Blob([x.disegno],{type:'image/svg+xml'})),'_blank')}
 function apVediT(id){const x=AP.rows.find(r=>r.id==id);if(!x||!x.testo)return;const o=document.createElement('div');o.className='apov';o.id='apvt';o.innerHTML=`<div class="card apdlg" style="width:720px"><h2>📝 ${esc(x.titolo||'Testo')}</h2><textarea id="apvtx" style="min-height:300px;font-size:16px;line-height:1.45">${esc(x.testo)}</textarea><div class="row" style="margin-top:14px"><button class="sec" onclick="navigator.clipboard&&navigator.clipboard.writeText($('#apvtx').value);this.textContent='Copiato ✓'">📋 Copia</button><button class="sec" onclick="apTSalva('${id}')">💾 Salva correzioni</button><button onclick="document.getElementById('apvt').remove()">Chiudi</button></div></div>`;document.body.appendChild(o)}
 async function apTSalva(id){const t=$('#apvtx').value;const {error}=await sb.from('appunti').update({testo:t}).eq('id',id);if(error)return alert('Non salvato: '+error.message);const x=AP.rows.find(r=>r.id==id);if(x)x.testo=t;document.getElementById('apvt').remove();apLista()}
+// --- Invia un appunto per mail (usa Scrivi mail con l'immagine già allegata)
+const apNomeF=t=>String(t||'appunto').replace(/[^\w àèéìòù\-]/gi,'').trim().slice(0,50)||'appunto';
+function apSvgPng(svg){return new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{const w=Math.max(800,Math.min(2000,(im.naturalWidth||800)*2)),h=Math.round(w*(im.naturalHeight||600)/(im.naturalWidth||800));const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);c.toBlob(b=>b?ok(b):ko(new Error('disegno non convertito')),'image/png')};im.onerror=()=>ko(new Error('disegno non leggibile'));im.src=apSvgUrl(svg)})}
+async function apMail(id){
+  const x=AP.rows.find(r=>r.id==id);if(!x)return;
+  const files=[],nome=apNomeF(x.titolo);
+  try{
+    if(x.file_path){const {data,error}=await sb.storage.from('fatture').download(x.file_path);if(error)throw new Error(error.message);files.push(new File([data],nome+'.png',{type:'image/png'}))}
+    if(x.disegno){try{files.push(new File([await apSvgPng(x.disegno)],nome+' - disegno in ordine.png',{type:'image/png'}))}catch(e){}}
+  }catch(e){return alert('Non riesco a preparare l\'immagine: '+e.message)}
+  const cid=x.cantiere_id&&C.some(c=>c.id==x.cantiere_id)?x.cantiere_id:'az';
+  await mlScrivi(cid);
+  if(!document.getElementById('ovml'))return;
+  ML.att.push(...files);mlAl();
+  const t=$('#mlt');if(t)t.value='Appunto';
+  const o=$('#mlo');if(o&&!o.value)o.value=x.titolo||'Appunto';
+  const tx=$('#mltx');if(tx&&!tx.value)tx.value='Buongiorno,\nin allegato '+(files.length>1?'lo schizzo e il disegno':'lo schizzo')+' «'+(x.titolo||'appunto')+'».'+(x.testo?'\n\n'+x.testo:'')+'\n\nGrazie';
+  const a=$('#mla');if(a)a.focus();
+}
 </script></body></html>
