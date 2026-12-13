@@ -71,7 +71,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-13-121';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-13-122';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1280,11 +1280,27 @@ async function pagaSalva(){
   const PG0=PG.verso;document.getElementById('ov').remove();PG=null;SD.f=null;PD=null;msg=PG0=='entrata'?'Incasso registrato ✓':'Pagamento registrato ✓';render();
 }
 function pagV(){
-  if(!PD){if(!SD.ld){SD.ld=1;sb.from('pagamenti').select('*,pagamenti_fatture(importo,fatture(fornitore,numero))').order('data',{ascending:false}).order('created_at',{ascending:false}).limit(300).then(r=>{PD=r.error?[]:r.data||[];SD.perr=r.error?r.error.message:'';SD.ld=0;if(tab=='pagamenti')render()})}return '<div class="card mu">Carico i pagamenti…</div>'}
-  const soc=me.ruolo=='socio',tot=PD.filter(p=>p.verso!='entrata').reduce((s,p)=>s+ +p.importo,0),inc=PD.filter(p=>p.verso=='entrata').reduce((s,p)=>s+ +p.importo,0);
-  return `<div class="full">${SD.perr?`<div class="card er">Errore: ${esc(SD.perr)}</div>`:''}<div class="card"><div class="row" style="margin-bottom:8px"><b style="flex:1">${PD.length} ${PD.length==1?'pagamento registrato':'pagamenti registrati'}</b><b>${fm(tot)} €</b>${inc?`<span class="mu" style="margin-left:10px">incassi ${fm(inc)} €</span>`:''}</div>
-  ${PD.map(p=>`<div class="it" style="align-items:flex-start"><div style="min-width:0">${p.verso=='entrata'?'<span class="mu">↓ Incasso · </span>':''}<b>${p.data.split('-').reverse().join('/')}</b> · ${fm(p.importo)} €${p.riferimento?' · '+esc(p.riferimento):''}<div class="mu">${(p.pagamenti_fatture||[]).map(x=>esc((x.fatture||{}).fornitore||'')+' n. '+esc((x.fatture||{}).numero||'—')+' ('+fm(x.importo)+' €)').join(' · ')}${p.note?' · '+esc(p.note):''}${soc&&p.inserito_da?' · registrato da '+esc(nm(p.inserito_da)):''}</div></div><div style="flex:none;display:flex;gap:6px">${p.file_path?`<button class="sec sm" onclick="apriC('${esc(p.file_path)}')">Contabile</button>`:''}<button class="sec sm" onclick="delPag('${p.id}')">Elimina</button></div></div>`).join('')||'<div class="mu">Nessun pagamento registrato.</div>'}</div></div>`;
+  if(!PD){if(!SD.ld){SD.ld=1;sb.from('pagamenti').select('*,pagamenti_fatture(importo,fatture(fornitore,numero))').order('data',{ascending:false}).order('created_at',{ascending:false}).limit(3000).then(r=>{PD=r.error?[]:r.data||[];SD.perr=r.error?r.error.message:'';SD.ld=0;if(tab=='pagamenti')render()})}return '<div class="card mu">Carico i pagamenti…</div>'}
+  setTimeout(drawPG,0);
+  return `<div class="full">${SD.perr?`<div class="card er">Errore: ${esc(SD.perr)}</div>`:''}<div class="card"><input id="pgq" type="search" placeholder="🔍 Cerca: scrivi fornitore, numero fattura, importo o nota" value="${esc(SD.pq||'')}" oninput="SD.pq=this.value;drawPG()" style="margin:0 0 10px"><div id="pgl"></div></div></div>`;
 }
+function drawPG(){
+  const el=document.getElementById('pgl');if(!el||!PD)return;
+  const soc=me.ruolo=='socio',q=(SD.pq||'').trim().toLowerCase();
+  const txt=p=>[p.data.split('-').reverse().join('/'),fm(p.importo),p.riferimento,p.note,...(p.pagamenti_fatture||[]).map(x=>((x.fatture||{}).fornitore||'')+' '+((x.fatture||{}).numero||''))].join(' ').toLowerCase();
+  const L=q?PD.filter(p=>q.split(/\s+/).every(w=>txt(p).includes(w))):PD;
+  const tot=L.filter(p=>p.verso!='entrata').reduce((s,p)=>s+ +p.importo,0),inc=L.filter(p=>p.verso=='entrata').reduce((s,p)=>s+ +p.importo,0);
+  const gr={},gk=[];L.forEach(p=>{const k=p.data.slice(0,7);if(!gr[k]){gr[k]=[];gk.push(k)}gr[k].push(p)});
+  const cm=new Date().toISOString().slice(0,7),first=gk[0];
+  const isO=k=>q?true:TGS['pg'+k]!==undefined?TGS['pg'+k]:(k==cm||(!gr[cm]&&k==first));
+  const mn=k=>{const [y,m]=k.split('-');return MESI12[+m-1]+' '+y+(k==cm?' · questo mese':'')};
+  const row=p=>`<div class="it" style="align-items:flex-start"><div style="min-width:0">${p.verso=='entrata'?'<span class="mu">↓ Incasso · </span>':''}<b>${p.data.split('-').reverse().join('/')}</b> · ${fm(p.importo)} €${p.riferimento?' · '+esc(p.riferimento):''}<div class="mu">${(p.pagamenti_fatture||[]).map(x=>esc((x.fatture||{}).fornitore||'')+' n. '+esc((x.fatture||{}).numero||'—')+' ('+fm(x.importo)+' €)').join(' · ')}${p.note?' · '+esc(p.note):''}${soc&&p.inserito_da?' · registrato da '+esc(nm(p.inserito_da)):''}</div></div><div style="flex:none;display:flex;gap:6px">${p.file_path?`<button class="sec sm" onclick="apriC('${esc(p.file_path)}')">Contabile</button>`:''}<button class="sec sm" onclick="delPag('${p.id}')">Elimina</button></div></div>`;
+  const sm=a=>{const u=a.filter(p=>p.verso!='entrata').reduce((s,p)=>s+ +p.importo,0),i=a.filter(p=>p.verso=='entrata').reduce((s,p)=>s+ +p.importo,0);return (u||!i?fm(u)+' €':'')+(i?(u?' · ':'')+'incassi '+fm(i)+' €':'')};
+  const anyC=!q&&gk.some(k=>!isO(k));
+  el.innerHTML=`<div class="row" style="margin-bottom:4px;gap:6px;flex-wrap:wrap;align-items:center"><b style="flex:1;min-width:180px">${q?'Trovati ':''}${L.length} ${L.length==1?'pagamento':'pagamenti'}${q?'':' registrati'} · ${fm(tot)} €${inc?` <span class="mu" style="font-weight:normal">· incassi ${fm(inc)} €</span>`:''}</b>${!q&&gk.length>1?`<button class="sec sm" style="flex:none" onclick="pgAll(${anyC})">${anyC?'Apri tutti i mesi':'Chiudi tutti i mesi'}</button>`:''}</div>
+  ${gk.map(k=>{const a=gr[k],n=a.length;return `<details class="mm sdm" ${isO(k)?'open':''} ontoggle="if(!(SD.pq||'').trim())TGS['pg${k}']=this.open"><summary><b>${mn(k)}</b><span style="white-space:normal;text-align:right">${n} ${n==1?'pagamento':'pagamenti'} · <b style="color:var(--tx)">${sm(a)}</b> <span class="sdar">▾</span></span></summary>${a.map(row).join('')}</details>`}).join('')||`<div class="mu" style="padding:10px 0">${q?'Nessun pagamento trovato.':'Nessun pagamento registrato.'}</div>`}`;
+}
+function pgAll(o){const ks={};(PD||[]).forEach(p=>ks[p.data.slice(0,7)]=1);Object.keys(ks).forEach(k=>TGS['pg'+k]=o);drawPG()}
 async function delPag(id){
   if(!await conferma('Eliminare questo pagamento? Le fatture collegate torneranno da pagare per la parte che avevi segnato.'))return;
   const {data:lk}=await sb.from('pagamenti_fatture').select('fattura_id').eq('pagamento_id',id);
