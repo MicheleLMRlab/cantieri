@@ -81,7 +81,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-13-127';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-13-128';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -106,11 +106,12 @@ const INTEST0='LMR LAB SRL\nSede legale: Via Mameli 10 – 24126 Bergamo (BG)\nS
 async function intestSalva(){const v=$('#intest').value.trim();const {error}=await sb.from('impostazioni').upsert({chiave:'intestazione_stampe',valore:v},{onConflict:'chiave'});if(error)return alert('Errore: '+error.message);INTEST=v;const m=$('#intm');if(m)m.textContent='Salvato ✓'}
 const rate=(p,d)=>{const t=T.filter(x=>x.persona_id==p&&x.valido_dal<=d).sort((a,b)=>b.valido_dal.localeCompare(a.valido_dal)||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0]||T.filter(x=>x.persona_id==p).sort((a,b)=>a.valido_dal.localeCompare(b.valido_dal))[0];return t?+t.costo_orario:0};
 
-let LAVF=false;
+let LAVF=false,PVFC=false;
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){me=null;return render()}
   try{const lf=await sb.from('fatture_righe').select('capitolo').limit(1);LAVF=!lf.error}catch(e){LAVF=false}
+  try{const fc=await sb.from('prev_righe').select('fornitore').limit(1);PVFC=!fc.error}catch(e){PVFC=false}
   pvFixLoad();
   const q=t=>sb.from(t).select('*'),soc=x=>x;
   const {data:m}=await q('profiles').eq('id',session.user.id).single();
@@ -2049,7 +2050,7 @@ async function pvGNew(k,el){
   const t=el.value.trim();if(!t)return;const sid=k=='b'?null:k,g=PV.gl||{},cap=document.getElementById('gc'+k).value,sub=document.getElementById('gs'+k).value;
   el.value='';const f=await pvGFase(sid,cap,sub);if(!f)return;PV.gl={c:cap,s:sub};
   const D=PV.D,ord=Math.max(-1,...D.r.filter(x=>x.fase_id==f.id).map(x=>x.ordine||0))+1,s=PV.sg.find(x=>pvNorm(x.d)==pvNorm(t));
-  const ins=s?{fase_id:f.id,ordine:ord,descrizione:s.d,codice:s.cod||null,unita:s.u||null,metodo:s.m,quantita:1,costo_unit:s.c,prezzo_unit:s.p,ricarico:s.r}:{fase_id:f.id,ordine:ord,descrizione:t,metodo:'ricarico',ricarico:pvRicP(),quantita:1};
+  const ins=s?{fase_id:f.id,ordine:ord,descrizione:s.d,codice:s.cod||null,unita:s.u||null,metodo:s.m,quantita:1,costo_unit:s.c,prezzo_unit:s.p,ricarico:s.r,...(PVFC&&s.fo?{fornitore:s.fo}:{})}:{fase_id:f.id,ordine:ord,descrizione:t,metodo:'ricarico',ricarico:pvRicP(),quantita:1};
   const {data,error}=await sb.from('prev_righe').insert(ins).select().single();if(error)return alert('Errore: '+error.message);
   D.r.push(data);render();setTimeout(()=>{const e=document.getElementById('q'+data.id);if(e){e.focus();e.select();e.scrollIntoView({block:'center'})}},60);
 }
@@ -2062,7 +2063,8 @@ function pvGRow(r,f,num,k){
   return `<tr id="r${r.id}"><td class="mu" style="width:34px">${num||''}</td>
   <td style="width:190px"><select onchange="pvGMove('${r.id}',this.value,null)">${pvCapOpts(pvCn(f.capitolo))}</select></td>
   <td style="width:170px"><select onchange="pvGMove('${r.id}',null,this.value)">${pvSubOpts(pvCn(f.capitolo),pvSoloCap(f)?'':f.nome)}</select></td>
-  <td style="min-width:440px"><textarea id="d${r.id}" class="pvd" rows="2" placeholder="Descrizione" style="width:100%;font-size:15px;line-height:1.4;padding:7px 9px;border-radius:8px;resize:vertical;overflow:hidden" oninput="pvAuto(this)" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea></td>
+  <td style="min-width:${PVFC?330:440}px"><textarea id="d${r.id}" class="pvd" rows="2" placeholder="Descrizione" style="width:100%;font-size:15px;line-height:1.4;padding:7px 9px;border-radius:8px;resize:vertical;overflow:hidden" oninput="pvAuto(this)" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea></td>
+  ${PVFC?`<td style="width:150px;min-width:150px"><input list="pvfor" value="${esc(r.fornitore||'')}" placeholder="—" title="Fornitore di questa voce (non compare nella stampa per il cliente)" onchange="pvRf('${r.id}','fornitore',this)"></td>`:''}
   <td style="width:86px"><select onchange="pvGUm('${r.id}',this.value)">${pvUmOpts(r.unita)}</select></td>
   <td style="width:76px">${co?'<span class="mu">a corpo</span>':inp('q'+r.id,pvFmtQ(mis?(pvMis(r.misure)||0):r.quantita),'c'+r.id,`pvRf('${r.id}','quantita',this)`,mis,'Calcolata dalle misure (vista completa)')}</td>
   <td style="width:96px">${inp('c'+r.id,pvFmt(x.off?(x.q?x.costo/x.q:x.costo):r.costo_unit),'k'+r.id,`pvRf('${r.id}','costo_unit',this)`,x.off,'Costo preso dall\'offerta del fornitore')}</td>
@@ -2072,14 +2074,15 @@ function pvGRow(r,f,num,k){
   <td style="width:34px"><button class="sec sm" style="color:#c0392b" onclick="pvDelR('${r.id}')" title="Elimina riga">✕</button></td></tr>`;
 }
 function pvAuto(e){e.style.height='auto';e.style.height=(e.scrollHeight+2)+'px'}
+const pvForn=()=>[...new Set([...(PV.forn||[]),...((PV.D&&PV.D.o)||[]).map(o=>o.fornitore),...((PV.D&&PV.D.r)||[]).map(r=>r.fornitore)].map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 function pvGrid(sid,fs,nm){
   setTimeout(()=>document.querySelectorAll('textarea.pvd').forEach(pvAuto),0);
   const D=PV.D,k=sid||'b',g=PV.gl||{},gc=g.c||(fs.length?pvCn(fs[fs.length-1].capitolo):'')||(PVFIX.find(x=>!x[2])||PVFIX[0])[0];let h='',lc=null;
   fs.forEach(f=>{const rows=pvS(D.r.filter(r=>r.fase_id==f.id));if(!rows.length)return;const c=pvCn(f.capitolo);
-    if(c!==lc){lc=c;const ci=pvCapI(c),tot=pvSum(D.r.filter(r=>{const ff=D.f.find(x=>x.id==r.fase_id);return ff&&(ff.integrazione_id||null)==sid&&pvCn(ff.capitolo)==c}));h+=`<tr><td colspan="11" style="background:#f1f1ee;font-weight:700;padding:6px 8px">${ci>=0?String(ci+1).padStart(2,'0')+'. ':''}${esc(c||'Senza capitolo')} <span class="mu" style="font-weight:400;float:right">${pvSumH(tot)}</span></td></tr>`}
+    if(c!==lc){lc=c;const ci=pvCapI(c),tot=pvSum(D.r.filter(r=>{const ff=D.f.find(x=>x.id==r.fase_id);return ff&&(ff.integrazione_id||null)==sid&&pvCn(ff.capitolo)==c}));h+=`<tr><td colspan="${PVFC?12:11}" style="background:#f1f1ee;font-weight:700;padding:6px 8px">${ci>=0?String(ci+1).padStart(2,'0')+'. ':''}${esc(c||'Senza capitolo')} <span class="mu" style="font-weight:400;float:right">${pvSumH(tot)}</span></td></tr>`}
     h+=rows.map(r=>pvGRow(r,f,nm[r.id],k)).join('')});
-  return `<div style="overflow-x:auto"><table class="pvt"><tr><th></th><th>Capitolo</th><th>Sottocapitolo</th><th>Descrizione</th><th>U.M.</th><th>Q.tà</th><th>Costo €</th><th>Ric. %</th><th>Prezzo €</th><th class="n">Totale €</th><th></th></tr>${h}
-  <tr style="background:#fafaf7"><td class="mu">+</td><td><select id="gc${k}" onchange="pvGCap('${k}',this.value)">${pvCapOpts(gc)}</select></td><td><select id="gs${k}" onchange="PV.gl={c:document.getElementById('gc${k}').value,s:this.value}">${pvSubOpts(gc,g.c==gc?g.s||'':'')}</select></td><td colspan="8"><input id="gn${k}" list="pvsg" placeholder="Nuova riga: scrivi la descrizione e premi Invio" style="width:100%" onchange="pvGNew('${k}',this)"></td></tr></table></div>
+  return `<datalist id="pvfor">${pvForn().map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist><div style="overflow-x:auto"><table class="pvt"><tr><th></th><th>Capitolo</th><th>Sottocapitolo</th><th>Descrizione</th>${PVFC?'<th>Fornitore</th>':''}<th>U.M.</th><th>Q.tà</th><th>Costo €</th><th>Ric. %</th><th>Prezzo €</th><th class="n">Totale €</th><th></th></tr>${h}
+  <tr style="background:#fafaf7"><td class="mu">+</td><td><select id="gc${k}" onchange="pvGCap('${k}',this.value)">${pvCapOpts(gc)}</select></td><td><select id="gs${k}" onchange="PV.gl={c:document.getElementById('gc${k}').value,s:this.value}">${pvSubOpts(gc,g.c==gc?g.s||'':'')}</select></td><td colspan="${PVFC?9:8}"><input id="gn${k}" list="pvsg" placeholder="Nuova riga: scrivi la descrizione e premi Invio" style="width:100%" onchange="pvGNew('${k}',this)"></td></tr></table></div>
   <div class="mu" style="margin-top:6px;font-size:12px">Invio passa da Quantità a Costo, Ricarico e poi alla riga nuova. Se scrivi il prezzo a mano, il ricarico resta vuoto.</div>`;
 }
 function pvRowS(r,num){
@@ -2222,11 +2225,13 @@ async function loadPV(){
     (byP[p.id]||[]).forEach(r=>{const f=fi[r.fase_id],ig=f.integrazione_id?ii[f.integrazione_id]:null;if(ig&&ig.stato!='accettata')return;const x=pvCalcR(r,off);c2+=x.costo;pr+=x.prezzo});
     pr=pvR2(pr);return {p,c:pvR2(c2),pr:pvR2(pr-pvScE(p,pr)),att:off.filter(o=>o.stato=='richiesto').length};
   });
+  PV.forn=[...new Set(R.map(r=>String(r.fornitore||'').trim()).filter(Boolean))];
+  Promise.all([sb.from('fatture').select('fornitore').neq('tipo','emessa').limit(5000),sb.from('rubrica').select('nome,tipo').limit(3000)]).then(([fa,ru])=>{PV.forn=[...new Set([...PV.forn,...(fa.data||[]).map(x=>x.fornitore),...(ru.data||[]).filter(x=>x.tipo=='Fornitore').map(x=>x.nome)].map(x=>String(x||'').trim()).filter(Boolean))];const d=document.getElementById('pvfor');if(d)d.innerHTML=pvForn().map(x=>`<option value="${esc(x)}"></option>`).join('')}).catch(()=>{});
   const seen={},pn={};(a.data||[]).forEach(p=>pn[p.id]=p.numero||'');PV.sg=[];
   R.slice().sort((x,y)=>String(y.created_at)>String(x.created_at)?1:-1).forEach(r=>{
     const k=pvNorm(r.descrizione);if(!k||seen[k])return;seen[k]=1;
     const f=fi[r.fase_id],x=pvCalcR(r,O.filter(o=>o.preventivo_id==(f||{}).preventivo_id));
-    PV.sg.push({d:r.descrizione.trim(),k,pid:(f||{}).preventivo_id,n:(pn[(f||{}).preventivo_id]||''),cod:r.codice||'',u:r.unita||'',m:r.metodo,c:x.q?x.costo/x.q:x.costo,p:+r.prezzo_unit||0,r:+r.ricarico||0});
+    PV.sg.push({d:r.descrizione.trim(),k,pid:(f||{}).preventivo_id,n:(pn[(f||{}).preventivo_id]||''),cod:r.codice||'',u:r.unita||'',m:r.metodo,c:x.q?x.costo/x.q:x.costo,p:+r.prezzo_unit||0,r:+r.ricarico||0,fo:r.fornitore||''});
   });
   if(tab=='preventivi'){if(!PV.cur)render();else pvSgFill()}
 }
@@ -2417,6 +2422,7 @@ function iaCard(){
 }
 /* --- anteprima delle righe proposte (appunti, PDF, cosa manca) --- */
 function iaRighe(tit,righe,nota,fonte,vuote){
+  if(!/PDF/.test(tit))IA.pdf=null;
   IA.r=righe;
   const caps=iaCaps();
   const tr=righe.map((r,i)=>`<tr><td><input type="checkbox" id="iak${i}" style="width:auto" ${vuote?'':'checked'}></td>
@@ -2427,6 +2433,7 @@ function iaRighe(tit,righe,nota,fonte,vuote){
    <td style="width:96px"><input id="iap${i}" class="n" style="text-align:right;padding:5px" value="${r.costo>0?pvFmt(r.costo):''}" placeholder="da fare"></td></tr>`).join('');
   mlOv('ovia',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">✨ ${esc(tit)}</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovia')">Chiudi</button></div>
   ${nota?`<div style="background:#fff4d6;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:14px">${esc(nota)}</div>`:''}
+  ${righe.length&&IA.pdf?`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;background:#f4f7f5;border-radius:10px;padding:8px 10px;margin-bottom:8px"><b style="flex:none">Fornitore</b><input id="iaforn" list="pvfor" value="${esc(IA.pdf.forn||'')}" style="max-width:280px"><label style="display:flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--tx);flex:none"><input type="checkbox" id="iaoff" style="width:auto" checked> Salva il PDF tra le «Offerte dei fornitori» di questo preventivo</label></div><datalist id="pvfor">${pvForn().map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>`:''}
   ${righe.length?`<p class="mu" style="margin-top:0">Controlla e correggi qui. ${vuote?'Spunta le righe che vuoi aggiungere.':'Togli la spunta alle righe che non vuoi.'} ${fonte||''}</p>
   <div style="overflow-x:auto"><table class="pvt"><tr><th></th><th>Capitolo / sottocapitolo</th><th>Descrizione</th><th>U.M.</th><th>Q.tà</th><th>Costo unit. €</th></tr>${tr}</table></div>
   <div class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap"><button style="flex:none;width:auto" onclick="iaAggiungi(this)">Aggiungi le righe spuntate</button>${iaDentro()}<span class="mu">Il ricarico è quello del preventivo (${pvFmt(pvRicP())} %).</span></div>`:'<p>Nessuna riga da proporre.</p>'}`,1150);
@@ -2439,7 +2446,7 @@ function iaPulisci(r){
   return r;
 }
 async function iaAggiungi(btn){
-  const D=PV.D,sid=($('#iadst')&&$('#iadst').value)||null,ric=pvRicP();let n=0;
+  const D=PV.D,sid=($('#iadst')&&$('#iadst').value)||null,ric=pvRicP(),pf=IA.pdf&&$('#iaforn')?$('#iaforn').value.trim():'',off=IA.pdf&&$('#iaoff')&&$('#iaoff').checked;let n=0,tot=0;
   btn.disabled=true;btn.textContent='⏳ Aggiungo…';
   try{
     for(let i=0;i<IA.r.length;i++){
@@ -2447,10 +2454,16 @@ async function iaAggiungi(btn){
       const cap=$('#iac'+i).value,sub=$('#ias'+i).value,d=$('#iad'+i).value.trim();if(!d)continue;
       const f=await pvGFase(sid,cap,sub);if(!f)throw new Error('capitolo non creato');
       const um=$('#iau'+i).value||null,ord=Math.max(-1,...D.r.filter(x=>x.fase_id==f.id).map(x=>x.ordine||0))+1,c=nv($('#iap'+i).value);
-      const {data,error}=await sb.from('prev_righe').insert({fase_id:f.id,ordine:ord,descrizione:d,unita:um,quantita:um=='a corpo'?1:(nv($('#iaq'+i).value)||1),metodo:'ricarico',ricarico:ric,costo_unit:c>0?pvR2(c):null}).select().single();
-      if(error)throw new Error(error.message);D.r.push(data);n++;
+      const q=um=='a corpo'?1:(nv($('#iaq'+i).value)||1),fo=PVFC?(pf||IA.r[i].fo||null):null;
+      const {data,error}=await sb.from('prev_righe').insert({fase_id:f.id,ordine:ord,descrizione:d,unita:um,quantita:q,metodo:'ricarico',ricarico:ric,costo_unit:c>0?pvR2(c):null,...(fo?{fornitore:fo}:{})}).select().single();
+      if(error)throw new Error(error.message);D.r.push(data);n++;tot+=q*(c>0?c:0);
     }
-    mlChiudi('ovia');render();say(n+' righe aggiunte al preventivo ✓');
+    let om='';
+    if(off&&n){const fl=IA.pdf.file,path='preventivi/'+crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');
+      const {error:e1}=await sb.storage.from('fatture').upload(path,fl);
+      const {error:e2}=e1?{error:e1}:await sb.from('prev_offerte').insert({preventivo_id:PV.cur,fornitore:pf||'Fornitore',importo:pvR2(tot),stato:'ricevuto',file_path:path,note:'Caricata con ✨ dal PDF'});
+      om=e2?' (attenzione: il PDF non è stato salvato tra le offerte: '+e2.message+')':' e PDF salvato tra le offerte';}
+    IA.pdf=null;mlChiudi('ovia');if(off)await pvLoad();say(n+' righe aggiunte al preventivo'+om+' ✓');
   }catch(e){alert('Errore: '+e.message+(n?' ('+n+' righe aggiunte prima dell\'errore)':''));btn.disabled=false;btn.textContent='Aggiungi le righe spuntate';render()}
 }
 /* --- 1. dagli appunti --- */
@@ -2469,7 +2482,7 @@ async function iaAppuntiGo(){
     const ist=IABASE+'\nCompito: trasforma gli appunti di cantiere in righe di preventivo.\nRegole:\n- Una riga per ogni lavorazione o articolo. Se gli appunti dicono "fornitura e posa" di una cosa, una sola riga.\n- capitolo: solo uno di quelli dell\'elenco. sottocapitolo: uno di quelli di quel capitolo, scritto uguale, oppure "" se nessuno va bene.\n- descrizione: chiara e professionale per il cliente, 1-3 frasi, specifica (materiale, misure, cosa comprende). Niente prezzi nella descrizione. Non aggiungere marche o dettagli che negli appunti non ci sono.\n- um e quantita: dagli appunti. Se la quantità non c\'è, metti 1 e la um più adatta.\n- rif: il numero della voce dei preventivi passati che è la STESSA lavorazione o lo stesso articolo (serve per prendere il costo). Se nessuna è davvero uguale, -1.\n- note: 1-2 frasi su cosa hai supposto o cosa manca negli appunti (per esempio quantità non indicate). Vuoto se niente.\nNon aggiungere lavorazioni che negli appunti non ci sono.';
     const tx='Preventivo: '+p.oggetto+' (cliente '+p.cliente+')\n\nCAPITOLI E SOTTOCAPITOLI:\n'+iaCapT()+'\n\nVOCI DEI PREVENTIVI PASSATI (numero) descrizione [um] costo:\n'+(iaCandT(cand)||'(nessuna)')+'\n\nAPPUNTI:\n<appunti>\n'+t+'\n</appunti>';
     const r=await iaAI({istruzioni:ist,testo:tx,max:12000,schema:{type:'object',properties:{righe:{type:'array',items:iaRigaSchema(true)},note:{type:'string'}},required:['righe','note'],additionalProperties:false}});
-    const righe=(r.righe||[]).map(x=>{const c=cand[x.rif];iaPulisci(x);if(c){x.costo=c.c;x.fonte='Costo da '+(c.n?'prev. n. '+c.n:'un preventivo passato')+': «'+pvOne(c.d).slice(0,70)+'»';if(!x.um&&c.u)x.um=c.u}return x});
+    const righe=(r.righe||[]).map(x=>{const c=cand[x.rif];iaPulisci(x);if(c){x.costo=c.c;x.fo=c.fo||'';x.fonte='Costo da '+(c.n?'prev. n. '+c.n:'un preventivo passato')+': «'+pvOne(c.d).slice(0,70)+'»';if(!x.um&&c.u)x.um=c.u}return x});
     iaRighe('Righe dagli appunti',righe,r.note,'Il costo c\'è solo se ho trovato la stessa voce in un tuo preventivo di prima: le altre le completi tu (o con «Prezzi suggeriti»).');
   }catch(e){iaErr(e)}
 }
@@ -2477,7 +2490,7 @@ async function iaAppuntiGo(){
 function iaPdf(){
   iaPronto().then(ok=>{if(!ok)return;
   mlOv('ovia',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">📄 Dal preventivo PDF del fornitore</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovia')">Chiudi</button></div>
-  <p class="mu" style="margin-top:0">Scegli il PDF. Leggo le sue voci con i prezzi (già scontati, senza IVA) e le preparo come righe del tuo preventivo, con il tuo ricarico (${pvFmt(pvRicP())} %).</p>
+  <p class="mu" style="margin-top:0">Scegli il PDF. Leggo le sue voci con i prezzi (già scontati, senza IVA) e le preparo come righe del tuo preventivo, con il tuo ricarico, il fornitore su ogni riga e il PDF salvato tra le offerte (${pvFmt(pvRicP())} %).</p>
   <input type="file" id="iapf" accept="application/pdf,.pdf"><label style="margin-top:8px">Cosa ti serve di questo PDF? (facoltativo)</label><input id="iapn" placeholder="es. solo le porte interne · trasporto compreso nei prezzi">
   <div class="row" style="gap:8px;margin-top:10px"><button style="flex:none;width:auto" onclick="iaPdfGo()">✨ Leggi il PDF</button></div>`,720)});
 }
@@ -2490,7 +2503,7 @@ async function iaPdfGo(){
     const ist=IABASE+'\nCompito: leggi il preventivo/offerta del fornitore nel PDF e trasforma le sue voci in righe del NOSTRO preventivo al cliente.\nRegole:\n- Una riga per ogni voce del fornitore con un prezzo. Salta totali, subtotali, IVA, condizioni e note.\n- costo: il prezzo UNITARIO del fornitore, al netto di sconti (se c\'è uno sconto applicalo), senza IVA. Se la voce ha solo un importo totale, metti quantita 1, um "a corpo" e costo = importo. Se non c\'è un prezzo, costo 0.\n- quantita e um: quelle del fornitore (um tra quelle permesse, la più vicina).\n- descrizione: per il cliente, chiara e professionale, con le caratteristiche utili (misure, materiale, finitura). Togli codici interni del fornitore, nomi del fornitore e prezzi.\n- capitolo e sottocapitolo: dall\'elenco (sottocapitolo "" se nessuno va bene).\n- note: 1-2 frasi su cose da sapere (per esempio trasporto o posa esclusi, sconti applicati, voci poco chiare). Vuoto se niente.';
     const tx='Preventivo: '+PV.D.p.oggetto+'\n\nCAPITOLI E SOTTOCAPITOLI:\n'+iaCapT()+(nt?'\n\nIndicazione di Michele: '+nt:'')+'\n\nIl PDF del fornitore è allegato sopra.';
     const r=await iaAI({istruzioni:ist,testo:tx,pdf:b64,max:16000,schema:{type:'object',properties:{fornitore:{type:'string'},righe:{type:'array',items:iaRigaSchema(false)},note:{type:'string'}},required:['fornitore','righe','note'],additionalProperties:false}});
-    const righe=(r.righe||[]).map(x=>{iaPulisci(x);x.fonte=r.fornitore?'Da '+r.fornitore:'';return x});
+    IA.pdf={file:fl,forn:r.fornitore||''};const righe=(r.righe||[]).map(x=>{iaPulisci(x);x.fonte=r.fornitore?'Da '+r.fornitore:'';return x});
     iaRighe('Righe dal PDF'+(r.fornitore?' di '+r.fornitore:''),righe,r.note,'Il costo è il prezzo del fornitore: nel preventivo si aggiunge il tuo ricarico.');
   }catch(e){iaErr(e)}
 }
@@ -2539,7 +2552,7 @@ async function iaPrezzi(){
 async function iaPrezziOk(btn){
   btn.disabled=true;let n=0;
   for(let i=0;i<IA.p.length;i++){if(!$('#iapk'+i).checked)continue;const x=IA.p[i],c=pvR2(nv($('#iapc'+i).value));if(!(c>0))continue;
-    const o={costo_unit:c,...(x.r.unita?{}:{unita:x.c.u||null}),...(x.r.metodo=='ricarico'?{}:{metodo:'ricarico',ricarico:pvRicP()})};
+    const o={costo_unit:c,...(PVFC&&!x.r.fornitore&&x.c.fo?{fornitore:x.c.fo}:{}),...(x.r.unita?{}:{unita:x.c.u||null}),...(x.r.metodo=='ricarico'?{}:{metodo:'ricarico',ricarico:pvRicP()})};
     if(await pvU('prev_righe',x.r.id,o)){Object.assign(x.r,o);n++}}
   mlChiudi('ovia');render();say('Costo messo su '+n+' righe ✓');
 }
@@ -2727,7 +2740,7 @@ async function pvDel(){
   const {error}=await sb.from('preventivi').delete().eq('id',p.id);if(error)return alert('Errore: '+error.message);
   const pa=PV.D.o.filter(o=>o.file_path).map(o=>o.file_path);if(pa.length)sb.storage.from('fatture').remove(pa);pvBack();
 }
-const pvRigaCopia=(r,fid,off)=>{const x=pvCalcR({...r,stato_voce:'normale'},off);return {fase_id:fid,ordine:r.ordine,descrizione:r.descrizione,codice:r.codice||null,misure:r.misure||null,stato_voce:r.stato_voce||'normale',unita:r.unita,metodo:r.metodo,quantita:r.quantita,costo_unit:x.q?x.costo/x.q:x.costo,prezzo_unit:r.prezzo_unit,ricarico:r.ricarico,note:r.note}};
+const pvRigaCopia=(r,fid,off)=>{const x=pvCalcR({...r,stato_voce:'normale'},off);return {fase_id:fid,ordine:r.ordine,descrizione:r.descrizione,codice:r.codice||null,misure:r.misure||null,stato_voce:r.stato_voce||'normale',unita:r.unita,metodo:r.metodo,quantita:r.quantita,costo_unit:x.q?x.costo/x.q:x.costo,prezzo_unit:r.prezzo_unit,ricarico:r.ricarico,note:r.note,...(PVFC?{fornitore:r.fornitore||null}:{})}};
 async function pvDup(){
   const D=PV.D,p=D.p;if(!confirm('Duplico questo preventivo come nuova bozza?'))return;
   if(!PV.all)await loadPV();
