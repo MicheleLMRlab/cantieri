@@ -69,6 +69,24 @@ body.tb #app>.row:first-child{flex-wrap:wrap;row-gap:8px}body.tb #app>.row:first
 @page{size:A4;margin:12mm 0}
 .fl{color:var(--ac);text-decoration:underline;cursor:pointer}
 @media print{.fl{color:inherit!important;text-decoration:none!important}html,body{background:#fff!important}body>*:not(#ov){display:none!important}#ov{position:static!important;overflow:visible!important;background:#fff!important;padding:0 14mm!important}.noprint{display:none!important}#ov>div{max-width:none!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #cfcdc6!important;margin:0 0 10px!important}.card h2{break-after:avoid}table{font-size:13px}tr{break-inside:avoid}thead{display:table-header-group}}
+.apbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.apbar>*{margin:0!important}.apbar input{flex:1;min-width:200px}.apbar select{flex:none;width:260px}.apnew{flex:none;width:auto!important;padding:14px 26px;font-size:17px}
+.apgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.apnt{background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.apth{aspect-ratio:16/10;background:#fff;border-bottom:1px solid var(--bd);overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}.apth img{width:100%;height:100%;object-fit:cover;object-position:top left}
+.api{padding:10px 12px}.api b{display:block;font-size:15px}.aptag{display:inline-block;background:#e6f0ec;color:var(--ac);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin:4px 0}.aptag.no{background:#eee;color:#6b7570}
+.aptx{font-size:13px;color:var(--tx);background:var(--bg);border-radius:8px;padding:6px 8px;margin-top:6px;white-space:pre-wrap;max-height:62px;overflow:hidden}.apbt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.apbt button{margin:0}
+body.apopen{overflow:hidden}
+.aped{position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.aptb{flex:none;display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--card);border-bottom:1px solid var(--bd);overflow-x:auto;-webkit-user-select:none;user-select:none}
+.aptb button{margin:0;flex:none}.apcl{width:auto;padding:9px 14px;min-height:46px}.apsv{width:auto;padding:9px 20px;min-height:46px;font-size:16px}
+.aptl{width:46px;height:46px;padding:0;border-radius:12px;border:1px solid var(--bd);background:var(--bg);font-size:21px;color:var(--tx)}.aptl.on{border:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 18%,#fff)}.aptl:disabled{opacity:.35}
+.apcol{width:34px;height:34px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--bd)}.apcol.on{box-shadow:0 0 0 3px var(--ac)}
+.apsz{width:40px;height:40px;padding:0;border-radius:10px;border:1px solid var(--bd);background:var(--bg);display:flex;align-items:center;justify-content:center}.apsz span{border-radius:50%;background:var(--tx);display:block}.apsz.on{border:2px solid var(--ac)}
+.apsep{width:1px;height:36px;background:var(--bd);flex:none;margin:0 2px}.aphint{white-space:nowrap;margin-right:6px}@media(max-width:1300px){.aphint{display:none}}
+.apsc{flex:1;overflow-y:auto;overflow-x:hidden;background:#fff;-webkit-overflow-scrolling:touch}
+.appg{position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.appg canvas{position:absolute;left:0;top:0;display:block}
+.apmore{text-align:center;padding:14px 0 30px;background:#fff}
+.apov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}.apdlg{width:520px;max-width:100%;padding:22px!important;box-shadow:0 10px 40px rgba(0,0,0,.25)}.apdlg h2{font-size:20px}
 </style></head>
 <body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
@@ -81,7 +99,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-13-128';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-13-129';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -106,12 +124,13 @@ const INTEST0='LMR LAB SRL\nSede legale: Via Mameli 10 – 24126 Bergamo (BG)\nS
 async function intestSalva(){const v=$('#intest').value.trim();const {error}=await sb.from('impostazioni').upsert({chiave:'intestazione_stampe',valore:v},{onConflict:'chiave'});if(error)return alert('Errore: '+error.message);INTEST=v;const m=$('#intm');if(m)m.textContent='Salvato ✓'}
 const rate=(p,d)=>{const t=T.filter(x=>x.persona_id==p&&x.valido_dal<=d).sort((a,b)=>b.valido_dal.localeCompare(a.valido_dal)||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0]||T.filter(x=>x.persona_id==p).sort((a,b)=>a.valido_dal.localeCompare(b.valido_dal))[0];return t?+t.costo_orario:0};
 
-let LAVF=false,PVFC=false;
+let LAVF=false,PVFC=false,APOK=false;
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){me=null;return render()}
   try{const lf=await sb.from('fatture_righe').select('capitolo').limit(1);LAVF=!lf.error}catch(e){LAVF=false}
   try{const fc=await sb.from('prev_righe').select('fornitore').limit(1);PVFC=!fc.error}catch(e){PVFC=false}
+  try{const ap=await sb.from('appunti').select('id').limit(1);APOK=!ap.error}catch(e){APOK=false}
   pvFixLoad();
   const q=t=>sb.from(t).select('*'),soc=x=>x;
   const {data:m}=await q('profiles').eq('id',session.user.id).single();
@@ -171,13 +190,13 @@ function render(){
   const pvP=soc&&tab=='preventivi'&&!phone();document.body.classList.toggle('pvfull',pvP);
   if(pvP){app.innerHTML=`<div class="row" style="margin-bottom:12px;align-items:center"><button class="sec sm" style="flex:none;width:auto;margin:0" onclick="tab='cruscotto';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">← Gestionale</button><div style="flex:1"><b style="font-size:20px">📄 Preventivi</b> <span class="mu">· ${esc(me.nome)} · <b>${VLAB}</b></span></div></div>
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}${msg?`<div class="card">${esc(msg)}</div>`:''}${pvV()}`;return}
-  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="tab='preventivi';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">📄 Preventivi</button><button class="sm" style="flex:none;width:auto" onclick="location.href='arredi/'">🪑 Calcolo costo arredi</button><button class="sm" style="flex:none;width:auto" onclick="docC('')">📁 Documenti</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
+  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="tab='preventivi';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">📄 Preventivi</button>${APOK?`<button class="sm" style="flex:none;width:auto" onclick="tab='appunti';AP.rows=null;msg='';render();scrollTo(0,0)">✏️ Appunti</button>`:''}<button class="sm" style="flex:none;width:auto" onclick="location.href='arredi/'">🪑 Calcolo costo arredi</button><button class="sm" style="flex:none;width:auto" onclick="docC('')">📁 Documenti</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
   ${soc&&phone()?(tab=='cruscotto'?`<button class="sec" style="min-height:46px;margin:0 0 10px" onclick="tab='ore';msg='';render()">← Torna alle ore</button>`:`<button class="sec" style="min-height:46px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center" onclick="tab='cruscotto';msg='';render()"><span>📊 Situazione</span><span class="mu" style="font-weight:400">saldo e scadenze ›</span></button>`):''}
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
   ${tabsV(soc)}
-  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='preventivi'?pvV():tab=='report'?rrV():riepV()}${vistaF()}`;
+  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='preventivi'?pvV():tab=='appunti'?apV():tab=='report'?rrV():riepV()}${vistaF()}`;
 }
 
 function oreV(soc){
@@ -2857,4 +2876,231 @@ function pvStampa(cli){PV.fresh=new Set();
 }
 
 boot();
+
+// ===== Blocco appunti (scrittura a mano, Apple Pencil) =====
+let AP={rows:null,err:'',q:'',fc:'',urls:{},ld:0};
+const APW=1600,APCOL=['#222222','#1a3a8f','#c62828','#2e7d32'],APSZ=[2,4,8],APSF={b:'Bianco',r:'A righe',q:'A quadretti'};
+const apMiss=e=>e&&(/appunti/.test(e.message||'')||e.code=='42P01'||e.code=='PGRST205');
+async function apLoad(){
+  AP.ld=1;AP.err='';
+  const r=await sb.from('appunti').select('id,cantiere_id,titolo,autore,sfondo,file_path,testo,disegno,created_at,updated_at').order('updated_at',{ascending:false}).limit(1000);
+  AP.ld=0;
+  if(r.error){AP.err=apMiss(r.error)?'manca':r.error.message;AP.rows=[];return render()}
+  AP.rows=r.data||[];
+  const ps=AP.rows.map(x=>x.file_path).filter(p=>p&&!AP.urls[p]);
+  if(ps.length){const u=await sb.storage.from('fatture').createSignedUrls(ps,3600);(u.data||[]).forEach(x=>{if(x.signedUrl)AP.urls[x.path]=x.signedUrl})}
+  if(tab=='appunti')render();
+}
+const apDt=s=>{const d=new Date(s);return d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
+function apV(){
+  if(!AP.rows){if(!AP.ld)apLoad();return '<div class="card full">Carico gli appunti…</div>'}
+  if(AP.err=='manca')return `<div class="card full"><h2>✏️ Appunti</h2><p>Per usare gli appunti manca ancora un passo nel database. Te lo preparo io e lo facciamo insieme, un passo alla volta.</p></div>`;
+  if(AP.err)return `<div class="card full er">Errore nel leggere gli appunti: ${esc(AP.err)} <button class="sec sm" onclick="AP.rows=null;render()">Riprova</button></div>`;
+  const q=AP.q.trim().toLowerCase();
+  const d=AP.rows.filter(x=>(!q||String(x.titolo||'').toLowerCase().includes(q)||String(x.testo||'').toLowerCase().includes(q)||cn(x.cantiere_id).toLowerCase().includes(q))&&(!AP.fc||(AP.fc=='-'?!x.cantiere_id:x.cantiere_id==AP.fc)));
+  const used=[...new Set(AP.rows.map(x=>x.cantiere_id).filter(Boolean))].filter(id=>C.some(c=>c.id==id)).sort((a,b)=>cn(a).localeCompare(cn(b)));
+  return `<div class="full"><h2 style="font-size:22px;margin:4px 0 12px">✏️ Appunti</h2>
+  <div class="apbar"><button class="apnew" onclick="apApri()">+ Nuovo appunto</button><input placeholder="🔍 Cerca per titolo, cantiere o testo…" value="${esc(AP.q)}" oninput="AP.q=this.value;apLista()"><select onchange="AP.fc=this.value;apLista()"><option value="">Tutti i cantieri</option><option value="-" ${AP.fc=='-'?'selected':''}>Senza cantiere</option>${used.map(id=>opt(id,cn(id),AP.fc)).join('')}</select></div>
+  <div id="aplista">${apCards(d)}</div></div>`;
+}
+function apLista(){const el=document.getElementById('aplista');if(!el)return render();const q=AP.q.trim().toLowerCase();el.innerHTML=apCards(AP.rows.filter(x=>(!q||String(x.titolo||'').toLowerCase().includes(q)||String(x.testo||'').toLowerCase().includes(q)||cn(x.cantiere_id).toLowerCase().includes(q))&&(!AP.fc||(AP.fc=='-'?!x.cantiere_id:x.cantiere_id==AP.fc))))}
+function apCards(d){
+  if(!d.length)return `<div class="card mu">${AP.rows.length?'Nessun appunto con questa ricerca.':'Ancora nessun appunto. Premi <b>+ Nuovo appunto</b> per iniziare.'}</div>`;
+  return `<div class="apgrid">${d.map(x=>`<div class="apnt"><div class="apth" onclick="apApri('${x.id}')">${x.file_path&&AP.urls[x.file_path]?`<img src="${AP.urls[x.file_path]}" alt="">`:'<span class="mu">anteprima non pronta</span>'}</div><div class="api"><b>${esc(x.titolo||'Senza titolo')}</b>${x.cantiere_id?`<span class="aptag">🏗️ ${esc(cn(x.cantiere_id)||'cantiere')}</span>`:'<span class="aptag no">Senza cantiere</span>'}<div class="mu">${apDt(x.updated_at||x.created_at)}${x.autore?' · '+esc(x.autore):''}</div>
+  ${x.testo?`<div class="aptx">${esc(String(x.testo).slice(0,140))}</div>`:''}<div class="apbt"><button class="sec sm" onclick="apInfo('${x.id}')">🏗️ Sposta / rinomina</button>${x.disegno?`<button class="sec sm" onclick="apVediD('${x.id}')">📐 Disegno</button>`:''}${x.testo?`<button class="sec sm" onclick="apVediT('${x.id}')">📝 Testo</button>`:''}${x.file_path?`<button class="sec sm" onclick="apImg('${x.id}')">🖼️ Immagine</button>`:''}<button class="sec sm" onclick="apDel('${x.id}')">×</button></div></div></div>`).join('')}</div>`;
+}
+async function apImg(id){const x=AP.rows.find(r=>r.id==id);if(!x)return;const {data}=await sb.storage.from('fatture').createSignedUrl(x.file_path,600);if(data)window.open(data.signedUrl,'_blank')}
+async function apDel(id){const x=AP.rows.find(r=>r.id==id);if(!x||!confirm('Cancellare l\'appunto «'+(x.titolo||'Senza titolo')+'»? Non si può recuperare.'))return;const {error}=await sb.from('appunti').delete().eq('id',id);if(error)return alert('Non cancellato: '+error.message);if(x.file_path)sb.storage.from('fatture').remove([x.file_path]);AP.rows=AP.rows.filter(r=>r.id!=id);render()}
+function apCantSel(v){return `<select id="apcs"><option value="">Senza cantiere</option>${C.filter(c=>c.stato!='chiuso'||c.id==v).map(c=>opt(c.id,c.nome,v)).join('')}</select>`}
+function apInfo(id){
+  const x=AP.rows.find(r=>r.id==id);if(!x)return;
+  const o=document.createElement('div');o.className='apov';o.id='apinfo';
+  o.innerHTML=`<div class="card apdlg"><h2>🏗️ Sposta o rinomina</h2><label>Titolo</label><input id="apti" value="${esc(x.titolo||'')}"><label>Cantiere</label>${apCantSel(x.cantiere_id||'')}<div class="row" style="margin-top:16px"><button class="sec" onclick="document.getElementById('apinfo').remove()">Annulla</button><button onclick="apInfoOk('${id}')">Salva</button></div></div>`;
+  document.body.appendChild(o);
+}
+async function apInfoOk(id){const t=$('#apti').value.trim()||'Senza titolo',c=$('#apcs').value||null;const {error}=await sb.from('appunti').update({titolo:t,cantiere_id:c}).eq('id',id);if(error)return alert('Non salvato: '+error.message);const x=AP.rows.find(r=>r.id==id);if(x){x.titolo=t;x.cantiere_id=c}document.getElementById('apinfo').remove();render()}
+
+// --- Foglio a tutto schermo
+let APE=null;
+async function apApri(id){
+  let row=null,pg={v:1,w:APW,h:0,s:[]};
+  if(id){row=AP.rows.find(r=>r.id==id);const {data,error}=await sb.from('appunti').select('tratti').eq('id',id).single();if(error)return alert('Non riesco ad aprire l\'appunto: '+error.message);if(data&&data.tratti&&Array.isArray(data.tratti.s))pg=data.tratti}
+  let tool={t:'p',c:0,z:1};try{Object.assign(tool,JSON.parse(localStorage.getItem('ap_tool')||'{}'))}catch(e){}
+  APE={id:id||null,row,s:pg.s||[],redo:[],h:pg.h||0,sf:(row&&row.sfondo)||localStorage.getItem('ap_sf')||'q',tool,testo:(row&&row.testo)||null,disegno:(row&&row.disegno)||null,pen:false,dito:localStorage.getItem('ap_dito')=='1',cur:null,mod:false,pan:null};
+  const o=document.createElement('div');o.id='aped';o.className='aped';
+  o.innerHTML=`<div class="aptb" id="aptb"></div><div class="apsc" id="apsc"><div class="appg" id="appg"><canvas id="apbg"></canvas><canvas id="apink"></canvas><canvas id="aplive"></canvas></div><div class="apmore"><button class="sec sm" onclick="apAllunga()">⬇️ Allunga il foglio</button></div></div>`;
+  document.body.appendChild(o);document.body.classList.add('apopen');
+  apTb();apSize();
+  const pg2=$('#appg');
+  pg2.addEventListener('pointerdown',apDown);pg2.addEventListener('pointermove',apMove);pg2.addEventListener('pointerup',apUp);pg2.addEventListener('pointercancel',apUp);pg2.addEventListener('pointerleave',e=>{if(APE&&APE.cur&&e.pointerType=='mouse')apUp(e)});
+  ['touchstart','touchmove'].forEach(k=>pg2.addEventListener(k,e=>e.preventDefault(),{passive:false}));
+  addEventListener('resize',apSize);
+}
+function apTb(){
+  const t=APE.tool,b=(k,ic,ti)=>`<button class="aptl${t.t==k?' on':''}" title="${ti}" onclick="APE.tool.t='${k}';apTool()">${ic}</button>`;
+  $('#aptb').innerHTML=`<button class="sec apcl" onclick="apChiudi()">✕ Chiudi</button><span class="apsep"></span>${b('p','🖊️','Penna')}${b('h','🖍️','Evidenziatore')}${b('e','🧽','Gomma')}<span class="apsep"></span>${APCOL.map((c,i)=>`<button class="apcol${t.c==i&&t.t!='e'?' on':''}" style="background:${c}" onclick="APE.tool.c=${i};if(APE.tool.t=='e')APE.tool.t='p';apTool()"></button>`).join('')}<span class="apsep"></span>${APSZ.map((z,i)=>`<button class="apsz${t.z==i?' on':''}" onclick="APE.tool.z=${i};apTool()"><span style="width:${4+i*5}px;height:${4+i*5}px"></span></button>`).join('')}<span class="apsep"></span><button class="aptl" title="Annulla" onclick="apUndo()" ${APE.s.length?'':'disabled'}>↩️</button><button class="aptl" title="Rifai" onclick="apRedo()" ${APE.redo.length?'':'disabled'}>↪️</button><button class="aptl" title="Sfondo: ${APSF[APE.sf]}" onclick="apSf()">${APE.sf=='q'?'▦':APE.sf=='r'?'☰':'▢'}</button><button class="aptl${APE.dito?' on':''}" title="Scrivere anche con il dito" onclick="APE.dito=!APE.dito;localStorage.setItem('ap_dito',APE.dito?'1':'0');apTb()">☝️</button><span style="flex:1"></span><span class="mu aphint">${APE.dito?'Il dito scrive':'Con la Pencil scrivi · con il dito scorri'}</span><button class="sec apcl" onclick="apIaMenu()">✨ IA${APE.testo||APE.disegno?' ✓':''}</button><button class="apsv" onclick="apSalvaDlg()">💾 Salva</button>`;
+}
+function apTool(){try{localStorage.setItem('ap_tool',JSON.stringify(APE.tool))}catch(e){}apTb()}
+function apSf(){APE.sf={q:'r',r:'b',b:'q'}[APE.sf];localStorage.setItem('ap_sf',APE.sf);APE.mod=true;apBg();apTb()}
+function apSize(){
+  if(!APE)return;const sc=$('#apsc');if(!sc)return;
+  const w=sc.clientWidth,k=w/APW,minH=Math.ceil((sc.clientHeight-4)/k);
+  if(!APE.h||APE.h<minH)APE.h=Math.max(APE.h||0,minH);
+  APE.k=k;APE.r=Math.min(devicePixelRatio||1,2);
+  ['apbg','apink','aplive'].forEach(i=>{const c=document.getElementById(i);c.width=Math.round(w*APE.r);c.height=Math.round(APE.h*k*APE.r);c.style.width=w+'px';c.style.height=(APE.h*k)+'px'});
+  $('#appg').style.height=(APE.h*k)+'px';
+  apBg();apInk();
+}
+function apAllunga(){APE.h+=800;APE.mod=true;apSize();const sc=$('#apsc');sc.scrollTo({top:sc.scrollHeight,behavior:'smooth'})}
+function apPaper(c,s,w,h,sf){
+  c.fillStyle='#fff';c.fillRect(0,0,w*s,h*s);if(sf=='b')return;
+  c.strokeStyle=sf=='q'?'#e1eaf2':'#cfdceb';c.lineWidth=Math.max(1,1.2*s);const g=40;
+  if(sf=='q')for(let x=g;x<w;x+=g){c.beginPath();c.moveTo(x*s,0);c.lineTo(x*s,h*s);c.stroke()}
+  for(let y=sf=='q'?g:60;y<h;y+=sf=='q'?g:50){c.beginPath();c.moveTo(0,y*s);c.lineTo(w*s,y*s);c.stroke()}
+}
+function apBg(){const c=$('#apbg').getContext('2d');c.setTransform(1,0,0,1,0,0);apPaper(c,APE.k*APE.r,APW,APE.h,APE.sf)}
+function apStroke(c,st,s){
+  const p=st.p,n=p.length/3;if(!n)return;
+  c.save();c.lineCap='round';c.lineJoin='round';
+  if(st.t=='e'){c.globalCompositeOperation='destination-out';c.strokeStyle='#000';c.fillStyle='#000'}
+  else{c.strokeStyle=st.c;c.fillStyle=st.c}
+  const W=i=>st.t=='p'?st.w*(0.35+1.1*p[i*3+2])*s:st.w*s;
+  if(n==1){c.beginPath();c.arc(p[0]*s,p[1]*s,W(0)/2,0,7);c.fill();c.restore();return}
+  if(st.t=='h'){c.globalAlpha=1;c.lineWidth=W(0);c.beginPath();c.moveTo(p[0]*s,p[1]*s);for(let i=1;i<n;i++){const mx=(p[(i-1)*3]+p[i*3])/2,my=(p[(i-1)*3+1]+p[i*3+1])/2;c.quadraticCurveTo(p[(i-1)*3]*s,p[(i-1)*3+1]*s,mx*s,my*s)}c.lineTo(p[(n-1)*3]*s,p[(n-1)*3+1]*s);c.stroke();c.restore();return}
+  let px=p[0],py=p[1];
+  for(let i=1;i<n;i++){
+    const x0=p[(i-1)*3],y0=p[(i-1)*3+1],x1=p[i*3],y1=p[i*3+1],mx=i==n-1?x1:(x0+x1)/2,my=i==n-1?y1:(y0+y1)/2;
+    c.lineWidth=(W(i-1)+W(i))/2;c.beginPath();c.moveTo(px*s,py*s);c.quadraticCurveTo(x0*s,y0*s,mx*s,my*s);c.stroke();px=mx;py=my;
+  }
+  c.restore();
+}
+function apDrawAll(c,s,list){list.forEach(st=>{if(st.t=='h'){const o=document.createElement('canvas');o.width=c.canvas.width;o.height=c.canvas.height;const oc=o.getContext('2d');apStroke(oc,st,s);c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=.35;c.drawImage(o,0,0);c.restore()}else apStroke(c,st,s)})}
+function apInk(){const c=$('#apink').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);apDrawAll(c,APE.k*APE.r,APE.s)}
+function apPt(e){const r=$('#appg').getBoundingClientRect();const pr=e.pointerType=='pen'?(e.pressure||.5):.5;return [Math.round((e.clientX-r.left)/APE.k*10)/10,Math.round((e.clientY-r.top)/APE.k*10)/10,Math.round(pr*100)/100]}
+function apDown(e){
+  if(!APE)return;
+  if(e.pointerType=='pen')APE.pen=true;
+  if(e.pointerType=='touch'&&(APE.pen||!APE.dito)&&!(APE.dito&&!APE.pen)){APE.pan={id:e.pointerId,y:e.clientY};return}
+  if(APE.cur)return;
+  e.preventDefault();try{$('#appg').setPointerCapture(e.pointerId)}catch(x){}
+  const t=APE.tool;APE.cur={id:e.pointerId,st:{t:t.t,c:APCOL[t.c]||APCOL[0],w:t.t=='p'?APSZ[t.z]:t.t=='h'?APSZ[t.z]*5:APSZ[t.z]*6,p:apPt(e)}};
+  apLive();
+}
+function apMove(e){
+  if(!APE)return;
+  if(APE.pan&&APE.pan.id==e.pointerId){const sc=$('#apsc');sc.scrollTop-=e.clientY-APE.pan.y;APE.pan.y=e.clientY;return}
+  if(!APE.cur||APE.cur.id!=e.pointerId)return;
+  e.preventDefault();
+  const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];(ev.length?ev:[e]).forEach(x=>APE.cur.st.p.push(...apPt(x)));
+  apLive();
+}
+function apLive(){
+  const st=APE.cur.st,s=APE.k*APE.r;
+  if(st.t=='e'){const c=$('#apink').getContext('2d');c.setTransform(1,0,0,1,0,0);const p=st.p,n=p.length/3;apStroke(c,{...st,p:p.slice(Math.max(0,(n-3)*3))},s);return}
+  const lv=$('#aplive'),c=lv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,lv.width,lv.height);lv.style.opacity=st.t=='h'?.35:1;apStroke(c,st,s);
+}
+function apUp(e){
+  if(!APE)return;
+  if(APE.pan&&APE.pan.id==e.pointerId){APE.pan=null;return}
+  if(!APE.cur||APE.cur.id!=e.pointerId)return;
+  const st=APE.cur.st;APE.cur=null;
+  const lv=$('#aplive');lv.getContext('2d').clearRect(0,0,lv.width,lv.height);
+  APE.s.push(st);APE.redo=[];APE.mod=true;
+  if(st.t=='e')apInk();else apDrawAll($('#apink').getContext('2d'),APE.k*APE.r,[st]);
+  apTb();
+}
+function apUndo(){if(!APE.s.length)return;APE.redo.push(APE.s.pop());APE.mod=true;apInk();apTb()}
+function apRedo(){if(!APE.redo.length)return;APE.s.push(APE.redo.pop());APE.mod=true;apInk();apTb()}
+function apChiudi(f){
+  if(!APE)return;if(!f&&APE.mod&&!confirm('Hai cose non salvate. Chiudere senza salvare?'))return;
+  removeEventListener('resize',apSize);const o=document.getElementById('aped');if(o)o.remove();document.body.classList.remove('apopen');APE=null;
+  if(tab!='appunti'){tab='appunti'}render();
+}
+function apSalvaDlg(){
+  if(!APE.s.length&&!APE.id)return alert('Il foglio è vuoto: scrivi qualcosa prima di salvare.');
+  const r=APE.row||{},o=document.createElement('div');o.className='apov';o.id='apsdlg';
+  o.innerHTML=`<div class="card apdlg"><h2>💾 Salva l'appunto</h2><div class="mu">${esc(r.autore||me.nome)} · ${apDt(r.created_at||new Date())}</div><label>Titolo</label><input id="apti" value="${esc(r.titolo||'')}" placeholder="Scrivi un titolo (anche veloce)"><label>Cantiere</label>${apCantSel(r.cantiere_id||(AP.fc&&AP.fc!='-'?AP.fc:''))}<div class="mu" style="margin-top:4px">Puoi lasciarlo "Senza cantiere" e spostarlo dopo dall'elenco.</div><div class="row" style="margin-top:16px"><button class="sec" onclick="document.getElementById('apsdlg').remove()">Continua a scrivere</button><button id="apok" onclick="apSalva()">Salva</button></div></div>`;
+  document.body.appendChild(o);
+}
+async function apSalva(){
+  const bt=$('#apok');bt.disabled=true;bt.textContent='Salvo…';
+  try{
+    const ti=$('#apti').value.trim()||('Appunto del '+new Date().toLocaleDateString('it-IT')),ca=$('#apcs').value||null;
+    // ritaglio l'altezza al contenuto (minimo un foglio)
+    const s=1,cv=document.createElement('canvas');cv.width=APW;cv.height=APE.h;const c=cv.getContext('2d');apPaper(c,s,APW,APE.h,APE.sf);
+    const ink=document.createElement('canvas');ink.width=APW;ink.height=APE.h;apDrawAll(ink.getContext('2d'),s,APE.s);c.drawImage(ink,0,0);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)throw new Error('immagine non creata');
+    const path='appunti/'+crypto.randomUUID()+'.png';
+    const up=await sb.storage.from('fatture').upload(path,blob,{contentType:'image/png'});if(up.error)throw new Error(up.error.message);
+    const dati={titolo:ti,cantiere_id:ca,sfondo:APE.sf,testo:APE.testo||null,disegno:APE.disegno||null,tratti:{v:1,w:APW,h:APE.h,s:APE.s},file_path:path,updated_at:new Date().toISOString()};
+    let res;
+    if(APE.id)res=await sb.from('appunti').update(dati).eq('id',APE.id).select('id,cantiere_id,titolo,autore,sfondo,file_path,testo,disegno,created_at,updated_at').single();
+    else res=await sb.from('appunti').insert({...dati,autore:me.nome}).select('id,cantiere_id,titolo,autore,sfondo,file_path,testo,disegno,created_at,updated_at').single();
+    if(res.error){sb.storage.from('fatture').remove([path]);throw new Error(apMiss(res.error)?'manca ancora il passo nel database per gli appunti.':res.error.message)}
+    const old=APE.row&&APE.row.file_path;if(old&&old!=path)sb.storage.from('fatture').remove([old]);
+    AP.urls[path]=URL.createObjectURL(blob);
+    if(AP.rows){AP.rows=AP.rows.filter(x=>x.id!=res.data.id);AP.rows.unshift(res.data)}
+    document.getElementById('apsdlg').remove();apChiudi(true);
+  }catch(e){bt.disabled=false;bt.textContent='Salva';alert('Non salvato: '+e.message)}
+}
+// --- Aiuto IA negli appunti (usa lo script Google v4, azione 'ia', con l'appunto come PDF)
+async function apPdfB64(){
+  const sc=Math.min(1,Math.sqrt(6e6/(APW*APE.h))),w=Math.round(APW*sc),h=Math.round(APE.h*sc);
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');apPaper(c,sc,APW,APE.h,'b');
+  const ink=document.createElement('canvas');ink.width=w;ink.height=h;apDrawAll(ink.getContext('2d'),sc,APE.s);c.drawImage(ink,0,0);
+  const jb=new Uint8Array(await (await new Promise(r=>cv.toBlob(r,'image/jpeg',.85))).arrayBuffer());
+  const pw=800,ph=Math.round(800*h/w),en=new TextEncoder(),parts=[],offs=[];let len=0;
+  const add=x=>{const b=typeof x=='string'?en.encode(x):x;parts.push(b);len+=b.length};
+  add('%PDF-1.4\n');
+  const obj=(n,body)=>{offs[n]=len;add(n+' 0 obj\n');body.forEach(add);add('\nendobj\n')};
+  obj(1,['<< /Type /Catalog /Pages 2 0 R >>']);obj(2,['<< /Type /Pages /Kids [3 0 R] /Count 1 >>']);
+  obj(3,[`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`]);
+  obj(4,[`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jb.length} >>\nstream\n`,jb,'\nendstream']);
+  const cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;obj(5,[`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`]);
+  const xr=len;add('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,'0')+' 00000 n \n').join(''));add(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  const all=new Uint8Array(len);let p=0;parts.forEach(b=>{all.set(b,p);p+=b.length});
+  let s='';for(let i=0;i<all.length;i+=0x8000)s+=String.fromCharCode.apply(null,all.subarray(i,i+0x8000));return btoa(s);
+}
+function apIaMenu(){
+  if(!APE.s.length)return alert('Il foglio è vuoto: scrivi o disegna qualcosa prima.');
+  const o=document.createElement('div');o.className='apov';o.id='apiam';
+  o.innerHTML=`<div class="card apdlg"><h2>✨ Aiuto dell'intelligenza artificiale</h2><p class="mu">Il tuo foglio resta sempre com'è: il risultato viene messo accanto.</p>
+  <button onclick="document.getElementById('apiam').remove();apIa('t')" style="text-align:left">📝 Trascrivi in testo<div style="font-weight:400;font-size:14px;opacity:.9">Legge quello che hai scritto a mano e lo mette in testo pulito (poi puoi cercarlo e copiarlo).</div></button>
+  <button onclick="document.getElementById('apiam').remove();apIa('d')" style="text-align:left">📐 Metti in ordine il disegno<div style="font-weight:400;font-size:14px;opacity:.9">Ridisegna lo schizzo con linee dritte e misure leggibili. Le misure le copia da quelle che hai scritto: controllale sempre.</div></button>
+  <button class="sec" onclick="document.getElementById('apiam').remove()">Annulla</button></div>`;
+  document.body.appendChild(o);
+}
+const APIA_T='Sei l\'assistente di LMR LAB SRL, impresa italiana di ristrutturazioni. Ricevi la foto di un foglio di appunti scritti a mano con la penna su tablet (possono esserci schizzi, frecce, misure, elenchi). Trascrivi fedelmente in italiano TUTTO il testo scritto a mano, nell\'ordine in cui va letto, mantenendo elenchi puntati, a capo e titoli. Mantieni numeri, misure, unità e nomi esattamente come scritti, senza inventare nulla. Correggi solo errori di ortografia evidenti. Se una parola è illeggibile scrivi [?]. Se ci sono disegni, scrivi una riga breve tra parentesi quadre che dice cosa rappresentano (es. [schizzo della pianta del bagno con misure 320 x 245]). Non aggiungere commenti tuoi.';
+const APIA_D='Sei un disegnatore tecnico di LMR LAB SRL, impresa italiana di ristrutturazioni e arredi. Ricevi la foto di uno schizzo fatto a mano su tablet (piante, prospetti, mobili, pareti) con misure scritte a mano. Ridisegnalo come un disegno tecnico semplice e pulito in SVG: linee dritte, angoli retti dove lo schizzo li intende, proporzioni il più possibile coerenti con le misure scritte, quote con linee di quota e testo leggibile, etichette brevi (es. WC, lavabo, doccia, porta). REGOLE: usa SOLO le misure scritte sullo schizzo, copiate identiche con la loro unità; NON inventare misure mancanti (se una misura serve ma manca, scrivi "?"); riporta anche le note scritte a mano accanto al disegno, brevi. SVG: un solo elemento <svg> con xmlns="http://www.w3.org/2000/svg" e viewBox, sfondo bianco, linee nere stroke-width 2-3, quote in rosso (#c62828), testo font-family Arial font-size 14-18; niente script, niente immagini, niente link, niente stili esterni. Nel campo note elenca in breve (italiano semplice) i dubbi: misure che non tornano, parti illeggibili, cose che hai interpretato.';
+async function apIa(k){
+  if(!(await iaPronto()))return;
+  iaWait(k=='t'?'Trascrivo il tuo appunto':'Metto in ordine il disegno');
+  try{
+    const pdf=await apPdfB64();
+    if(k=='t'){
+      const r=await iaAI({istruzioni:APIA_T,testo:'Trascrivi questo foglio di appunti. Rispondi nel formato richiesto.',pdf,schema:{type:'object',properties:{testo:{type:'string'}},required:['testo'],additionalProperties:false},max:6000,effort:'low'});
+      mlChiudi('ovia');apIaT(String(r.testo||''));
+    }else{
+      const r=await iaAI({istruzioni:APIA_D,testo:'Ridisegna questo schizzo come disegno tecnico pulito. Rispondi nel formato richiesto.',pdf,schema:{type:'object',properties:{svg:{type:'string'},note:{type:'string'}},required:['svg','note'],additionalProperties:false},max:16000,effort:'medium'});
+      const svg=apSvgOk(r.svg);if(!svg)throw new Error('il disegno ricevuto non è valido, riprova');
+      mlChiudi('ovia');apIaD(svg,String(r.note||''));
+    }
+  }catch(e){iaErr(e)}
+}
+function apSvgOk(s){s=String(s||'').trim();const i=s.indexOf('<svg'),j=s.lastIndexOf('</svg>');if(i<0||j<0)return '';s=s.slice(i,j+6);if(!/xmlns=/.test(s.slice(0,300)))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');return s}
+const apSvgUrl=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+function apIaT(t){
+  const o=document.createElement('div');o.className='apov';o.id='apiat';
+  o.innerHTML=`<div class="card apdlg" style="width:720px"><h2>📝 Il tuo appunto in testo</h2><p class="mu">Puoi correggerlo qui sotto prima di tenerlo.</p><textarea id="apiatx" style="min-height:300px;font-size:16px;line-height:1.45">${esc(t)}</textarea><div class="row" style="margin-top:14px"><button class="sec" onclick="document.getElementById('apiat').remove()">Lascia perdere</button><button class="sec" onclick="navigator.clipboard&&navigator.clipboard.writeText($('#apiatx').value);this.textContent='Copiato ✓'">📋 Copia</button><button onclick="APE.testo=$('#apiatx').value;APE.mod=true;document.getElementById('apiat').remove();apTb();alert('Tenuto ✓ Viene salvato insieme all\\'appunto quando premi 💾 Salva.')">Tieni con l'appunto</button></div></div>`;
+  document.body.appendChild(o);
+}
+function apIaD(svg,note){
+  const o=document.createElement('div');o.className='apov';o.id='apiad';APE._svg=svg;
+  o.innerHTML=`<div class="card apdlg" style="width:960px;max-height:94vh;overflow:auto"><h2>📐 Disegno in ordine</h2><div style="background:#fff4d6;color:#8a5a00;border-radius:10px;padding:10px 12px;font-weight:600;margin-bottom:10px">⚠️ Controlla sempre le misure con il tuo schizzo: l'intelligenza artificiale può sbagliare a leggere.</div><div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:8px;text-align:center"><img src="${apSvgUrl(svg)}" style="max-width:100%;max-height:58vh"></div>${note.trim()?`<div class="mu" style="margin-top:10px;white-space:pre-wrap"><b>Dubbi:</b> ${esc(note)}</div>`:''}<div class="row" style="margin-top:14px"><button class="sec" onclick="document.getElementById('apiad').remove()">Lascia perdere</button><button onclick="APE.disegno=APE._svg;APE.mod=true;document.getElementById('apiad').remove();apTb();alert('Tenuto ✓ Viene salvato accanto al tuo schizzo quando premi 💾 Salva.')">Tieni accanto all'appunto</button></div></div>`;
+  document.body.appendChild(o);
+}
+function apVediD(id){const x=AP.rows.find(r=>r.id==id);if(!x||!x.disegno)return;const o=document.createElement('div');o.className='apov';o.id='apvd';o.innerHTML=`<div class="card apdlg" style="width:960px;max-height:94vh;overflow:auto"><h2>📐 ${esc(x.titolo||'Disegno')}</h2><div class="mu" style="margin-bottom:8px">⚠️ Disegno rifatto dall'intelligenza artificiale: controlla le misure con lo schizzo originale.</div><div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:8px;text-align:center"><img src="${apSvgUrl(x.disegno)}" style="max-width:100%;max-height:62vh"></div><div class="row" style="margin-top:14px"><button class="sec" onclick="apSvgApri('${id}')">🖨️ Apri per stampare</button><button onclick="document.getElementById('apvd').remove()">Chiudi</button></div></div>`;document.body.appendChild(o)}
+function apSvgApri(id){const x=AP.rows.find(r=>r.id==id);if(!x)return;window.open(URL.createObjectURL(new Blob([x.disegno],{type:'image/svg+xml'})),'_blank')}
+function apVediT(id){const x=AP.rows.find(r=>r.id==id);if(!x||!x.testo)return;const o=document.createElement('div');o.className='apov';o.id='apvt';o.innerHTML=`<div class="card apdlg" style="width:720px"><h2>📝 ${esc(x.titolo||'Testo')}</h2><textarea id="apvtx" style="min-height:300px;font-size:16px;line-height:1.45">${esc(x.testo)}</textarea><div class="row" style="margin-top:14px"><button class="sec" onclick="navigator.clipboard&&navigator.clipboard.writeText($('#apvtx').value);this.textContent='Copiato ✓'">📋 Copia</button><button class="sec" onclick="apTSalva('${id}')">💾 Salva correzioni</button><button onclick="document.getElementById('apvt').remove()">Chiudi</button></div></div>`;document.body.appendChild(o)}
+async function apTSalva(id){const t=$('#apvtx').value;const {error}=await sb.from('appunti').update({testo:t}).eq('id',id);if(error)return alert('Non salvato: '+error.message);const x=AP.rows.find(r=>r.id==id);if(x)x.testo=t;document.getElementById('apvt').remove();apLista()}
 </script></body></html>
