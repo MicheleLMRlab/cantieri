@@ -102,7 +102,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-14-141';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-14-142';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1543,15 +1543,15 @@ async function newEm(id){
   if(er)return say('Errore: '+er+(/non valida|azione/i.test(er)?'\n\nHai aggiornato la funzione admin-utenti su Supabase?':''));
   msg='Email cambiata ✓ Da ora '+nm(id)+' entra con '+e;S.go=null;await boot();
 }
-function chiedi(tit,txt,si,col){
+function chiedi(tit,txt,si,col,pw){
   return new Promise(res=>{
     closePop();
     const o=document.createElement('div');o.id='pop';
     o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch';
-    o.innerHTML='<div class="card" style="max-width:440px;width:100%;margin:0;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)"><h2 style="font-size:20px" id="ct"></h2><p class="mu" id="cm" style="text-align:left"></p><button id="cs" style="background:'+col+'"></button><button class="sec" id="cn">No, annulla</button></div>';
+    o.innerHTML='<div class="card" style="max-width:440px;width:100%;margin:0;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)"><h2 style="font-size:20px" id="ct"></h2><p class="mu" id="cm" style="text-align:left"></p>'+(pw?'<label for="cpw" style="text-align:left">'+pw+'</label><input id="cpw" type="password" autocomplete="off"><p class="er" id="cpe" style="display:none"></p>':'')+'<button id="cs" style="background:'+col+'"></button><button class="sec" id="cn">No, annulla</button></div>';
     document.body.appendChild(o);
     o.querySelector('#ct').textContent=tit;o.querySelector('#cm').innerHTML=txt;o.querySelector('#cs').textContent=si;
-    o.querySelector('#cs').onclick=()=>{closePop();res(true)};
+    o.querySelector('#cs').onclick=()=>{const v=pw?o.querySelector('#cpw').value:true;if(pw&&!String(v).trim()){const e=o.querySelector('#cpe');e.textContent='Scrivi la password.';e.style.display='';return}closePop();res(v)};
     o.querySelector('#cn').onclick=()=>{closePop();res(false)};
     o.onclick=e=>{if(e.target==o){closePop();res(false)}};
   });
@@ -1567,26 +1567,33 @@ async function togliAcc(id){
   if(error)return say('Errore: non sono riuscito a togliere l\'accesso ('+error.message+')');
   msg=er?'Accesso tolto a '+nm(id)+' ✓ (attenzione: la password non è stata cambiata: '+er+')':'Accesso tolto a '+nm(id)+' ✓ Le sue ore e i suoi km restano salvati.';S.go=null;S.nuovo=null;await boot();
 }
+function avv(tit,txt){
+  closePop();msg='';render();
+  const o=document.createElement('div');o.id='pop';
+  o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch';
+  o.innerHTML='<div class="card" style="max-width:440px;width:100%;margin:0;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)"><h2 style="font-size:20px" id="ct"></h2><p class="mu" id="cm" style="text-align:left"></p><button class="sec" onclick="closePop()">Ho capito</button></div>';
+  document.body.appendChild(o);o.querySelector('#ct').textContent=tit;o.querySelector('#cm').textContent=txt;
+  o.onclick=e=>{if(e.target==o)closePop()};
+}
 async function elimP(id){
   const p=P.find(x=>x.id==id);if(!p||id==me.id)return;
   say('Controllo se '+p.nome+' ha qualcosa registrato…');
   const cnt=async(t,c)=>{const r=await sb.from(t).select('*',{count:'exact',head:true}).eq(c,id);return r.error?(/column|colonna|does not exist|schema cache/i.test(r.error.message)?0:-1):(r.count||0)};
   const k=[['ore','persona_id','ore'],['ore','inserito_da','ore inserite'],['trasferte','persona_id','km/trasferte'],['pagamenti_persone','persona_id','pagamenti'],['report_voci','persona_id','voci del report'],['mezzi','proprietario','mezzi'],['appunti','autore','appunti']];
   const n=await Promise.all(k.map(x=>cnt(x[0],x[1])));
-  if(n.some(x=>x<0))return say('Non riesco a controllare se '+p.nome+' ha qualcosa registrato, quindi per sicurezza non la elimino.');
+  if(n.some(x=>x<0))return avv('Non posso eliminarlo','Non riesco a controllare se '+p.nome+' ha qualcosa registrato, quindi per sicurezza non lo elimino. Resta in Archivio, senza accesso.');
   const usa=k.map((x,i)=>n[i]?x[2]:'').filter(Boolean);
-  if(usa.length)return say(p.nome+' ha delle cose registrate a suo nome ('+[...new Set(usa)].join(', ')+'), quindi non si può eliminare: resta in Archivio come storico.');
+  if(usa.length)return avv('Non si può eliminare',p.nome+' ha delle cose registrate a suo nome ('+[...new Set(usa)].join(', ')+'), quindi resta in Archivio come storico, senza accesso.');
   msg='';render();
-  if(!await chiedi('Eliminare per sempre '+p.nome+'?','<b>'+esc(p.nome)+'</b> non ha niente registrato a suo nome. Verrà tolto del tutto dall\'app e non comparirà più da nessuna parte.<br><br><b>Non si può annullare.</b> Se un giorno serve di nuovo, la ricrei con «Nuova persona».','Sì, elimina per sempre','#c0392b'))return;
-  const pw=prompt('Per eliminare '+p.nome+' per sempre scrivi la password:');if(pw===null)return;
+  const pw=await chiedi('Eliminare per sempre '+p.nome+'?','<b>'+esc(p.nome)+'</b> non ha niente registrato a suo nome. Verrà tolto del tutto dall\'app e non comparirà più da nessuna parte.<br><br><b>Non si può annullare.</b> Se un giorno serve di nuovo, la ricrei con «Nuova persona».','Sì, elimina per sempre','#c0392b','Per confermare scrivi la tua password');if(!pw)return;
   const hx=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pw.trim())))).map(b=>b.toString(16).padStart(2,'0')).join('');
-  if(hx!=='56a79acc516ccfa692dc2d62a34b7b57aaa050f61e8bfaefc364a3a2e70174e7')return say('Password errata: non ho eliminato niente.');
+  if(hx!=='56a79acc516ccfa692dc2d62a34b7b57aaa050f61e8bfaefc364a3a2e70174e7')return avv('Password errata','Non ho eliminato niente. Riprova con la password giusta.');
   say('Elimino '+p.nome+'…');
   await admU({azione:'email',id,email:'eliminato.'+String(id).slice(0,8)+'@eliminati.lmrlab.it'});
   await sb.from('assegnazioni').delete().eq('persona_id',id);
   await sb.from('tariffe').delete().eq('persona_id',id);
   const {error,count}=await sb.from('profiles').delete({count:'exact'}).eq('id',id);
-  if(error||count===0)return say('Non sono riuscito a eliminare '+p.nome+(error?': '+error.message:' (il database non me lo permette)')+'. Resta in Archivio, senza accesso.');
+  if(error||count===0){await boot();return avv('Non sono riuscito a eliminarlo','Non sono riuscito a eliminare '+p.nome+(error?' ('+error.message+')':': il database non me lo permette')+'. Resta in Archivio, senza accesso.')}
   msg=p.nome+' eliminato per sempre ✓';S.go=null;S.nuovo=null;await boot();
 }
 async function ridaiAcc(id){
