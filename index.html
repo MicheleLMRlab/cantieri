@@ -102,7 +102,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-14-142';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-14-143';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -999,7 +999,15 @@ async function archP(){
   const {error}=await sb.from('fatture').update({archiviata:true}).in('id',ids);if(error)return alert('Errore: '+error.message);loadF();
 }
 const pag=(id,v)=>sb.from('fatture').update({pagata:v}).eq('id',id).then(()=>loadF());
-async function apri(p){const {data}=await sb.storage.from('fatture').createSignedUrl(p,120);if(data)window.open(data.signedUrl,'_blank')}
+// Su iPad/iPhone il browser blocca le finestre aperte dopo un'attesa: apriamo subito una scheda vuota e poi ci mettiamo dentro il file.
+function preApri(){let w=null;try{w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Apro il file…</p>')}catch(e){}return w}
+function vaiFile(w,u){if(w&&!w.closed){try{w.location.href=u;return}catch(e){}}
+  closePop();const o=document.createElement('div');o.id='pop';
+  o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+  o.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0;text-align:center"><h2 style="font-size:20px">File pronto</h2><a id="pfa" target="_blank" rel="noopener" style="display:block;background:var(--ac);color:#fff;border-radius:10px;padding:14px;font-weight:600;text-decoration:none;margin:10px 0" onclick="closePop()">📄 Apri il file</a><button class="sec" onclick="closePop()">Chiudi</button></div>';
+  document.body.appendChild(o);o.querySelector('#pfa').href=u;o.onclick=e=>{if(e.target==o)closePop()}}
+function chiudiPre(w){try{if(w&&!w.closed)w.close()}catch(e){}}
+async function apri(p){const w=preApri();const {data,error}=await sb.storage.from('fatture').createSignedUrl(p,300);if(error||!data){chiudiPre(w);return alert('Non riesco ad aprire il file'+(error?': '+error.message:''))}vaiFile(w,data.signedUrl)}
 async function delF(id,p,x){
   if(!await conferma('Eliminare la fattura e la sua ripartizione?'))return;
   const ps=[p,x].filter(Boolean);if(ps.length)await sb.storage.from('fatture').remove(ps);
@@ -1298,9 +1306,10 @@ async function giaPagR(id,i){
 function apriFat(xml,pdf){if(xml)return vediXml(xml);if(pdf)return apriC(pdf,'');alert('Per questa fattura non c\'è nessun file allegato.')}
 async function apriC(pdf,xml){
   const path=pdf||xml;if(!path)return;
+  const w=preApri();
   const {data,error}=await sb.storage.from('fatture').createSignedUrl(path,300);
-  if(error)return alert('Non riesco ad aprire il file: '+error.message);
-  window.open(data.signedUrl,'_blank');
+  if(error){chiudiPre(w);return alert('Non riesco ad aprire il file: '+error.message)}
+  vaiFile(w,data.signedUrl);
 }
 function sdData(){const {list}=sdRows();return list.map(r=>[r.f.scadenza?r.f.scadenza.split('-').reverse().join('/'):'',r.f.fornitore,(r.f.numero||'')+(r.f._n?' rata '+(r.f._i+1)+'/'+r.f._n:''),r.f.data.split('-').reverse().join('/'),+r.dov.toFixed(2),+r.res.toFixed(2),r.f.pagamento||'',r.f.tipo=='emessa'?'':(r.f.iban||''),r.f.tipo=='emessa'?'':(r.f.banca||'')])}
 async function sdXls(){
