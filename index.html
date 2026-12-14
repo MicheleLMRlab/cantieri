@@ -101,7 +101,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-13-135';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-14-136';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -443,12 +443,12 @@ function riepV(){
 const nv=x=>parseFloat(String(x||'').replace(',','.'))||0;
 function fattV(){
   if(!S.rip)S.rip=[{c:'',i:''}];
-  setTimeout(()=>{drawRip();loadF();loadAT();preAT()},0);
+  setTimeout(()=>{drawRip();loadF();loadAT();preAT();preTS();loadTS()},0);
   if(!S.ff)S.ff={c:'',t:'',s:'att',q:'',n:25};if(S.ff.s=='dap')S.ff.s='att';
   const ff=S.ff;
   const adv=(ff.c||ff.t||ff.s!='att');
-  return `<details class="card nf full" ${S.fo?'open':''} ontoggle="S.fo=this.open"><summary><span class="o">+ Nuova fattura</span><span class="x">✕ Chiudi nuova fattura</span></summary><div class="row" style="margin-top:12px"><button class="${S.ft=='emessa'?'sec':''}" onclick="S.ft='acquisto';S.attId=null;S.rip=S.xml=null;render()">Fattura ricevuta</button><button class="${S.ft=='emessa'?'':'sec'}" onclick="S.ft='emessa';S.attId=null;S.rip=S.xml=null;render()">Fattura emessa</button></div><h2 style="margin-top:12px">${S.ft=='emessa'?'Nuova fattura emessa':'Nuova fattura di acquisto'}</h2>
-  ${S.attId?attNote():''}<label>Fattura elettronica (file XML): compila da sola i campi</label><input type="file" accept=".xml,.p7m" onchange="leggiXml(this)">
+  return tsV()+`<details class="card nf full" ${S.fo?'open':''} ontoggle="S.fo=this.open"><summary><span class="o">+ Nuova fattura</span><span class="x">✕ Chiudi nuova fattura</span></summary><div class="row" style="margin-top:12px"><button class="${S.ft=='emessa'?'sec':''}" onclick="S.ft='acquisto';S.attId=null;S.tsId=S.tsFile=null;S.rip=S.xml=null;render()">Fattura ricevuta</button><button class="${S.ft=='emessa'?'':'sec'}" onclick="S.ft='emessa';S.attId=null;S.tsId=S.tsFile=null;S.rip=S.xml=null;render()">Fattura emessa</button></div><h2 style="margin-top:12px">${S.ft=='emessa'?'Nuova fattura emessa':'Nuova fattura di acquisto'}</h2>
+  ${S.attId?attNote():''}${S.tsId?tsNote():''}<label>Fattura elettronica (file XML): compila da sola i campi</label><input type="file" accept=".xml,.p7m" onchange="leggiXml(this)">
   <label>${S.ft=='emessa'?'Cliente':'Fornitore'}</label><input id="ff">
   <div class="row"><div><label>Numero</label><input id="fn"></div><div><label>Data</label><input id="fd" type="date" value="${today()}"></div></div>
   <div class="row"><div><label>Imponibile €</label><input id="fi" inputmode="decimal" oninput="chk()"></div><div><label>Regime IVA</label><select id="fg" onchange="$('#fv').disabled=this.value!='ordinaria';if(this.value!='ordinaria')$('#fv').value=''"><option value="ordinaria">Con IVA</option><option value="senza_iva">Senza IVA</option><option value="reverse">Reverse charge</option></select></div><div><label>IVA €</label><input id="fv" inputmode="decimal"></div></div>
@@ -484,7 +484,7 @@ async function salvaF(){
     if(dp&&dp.length)return alert('Questa fattura è già stata caricata (stesso fornitore, numero e data). Non l\'ho salvata di nuovo.')}
   let fp=null,xp=null;
   const up=async fl=>{const k=crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');const {error}=await sb.storage.from('fatture').upload(k,fl);if(error)throw new Error(error.message);return k};
-  try{const fl=$('#fx').files[0];if(fl)fp=await up(fl);if(S.xml)xp=await up(S.xml)}catch(e){return alert('Errore file: '+e.message)}
+  try{const fl=$('#fx').files[0]||S.tsFile;if(fl)fp=await up(fl);if(S.xml)xp=await up(S.xml)}catch(e){return alert('Errore file: '+e.message)}
   const {data:f,error}=await insF({fornitore:fo,ritenuta:S.xr||0,pagamento:S.xmp||null,rate:S.xml?(S.xrate||[]):null,iban:S.xib||'',banca:S.xbn||'',tipo:S.ft||'acquisto',numero:$('#fn').value||null,data:$('#fd').value,imponibile:t,regime:$('#fg').value,iva:$('#fg').value=='ordinaria'?nv($('#fv').value):0,file_path:fp,xml_path:xp,scadenza:($('#fsc')||{}).value||null,pagata:!!($('#fpg')||{}).checked,inserita_da:me.id});
   if(error)return alert('Errore: '+error.message);
   const {error:e2}=await sb.from('fatture_righe').insert(S.rip.map(r=>({fattura_id:f.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i),...(LAVF?{capitolo:(r.c!='gen'&&r.l)||null}:{})})));
@@ -498,7 +498,8 @@ async function salvaF(){
   if(carta){const dv=Math.round(dovF(f)*100)/100,dc=($('#fcd')||{}).value||today(),ko=m=>alert('La fattura è salvata, ma il pagamento con carta NON è stato registrato ('+m+'). Registralo da Scadenziario → Paga.');
     const {data:pp,error:e3}=await sb.from('pagamenti').insert({data:dc,metodo:'carta',riferimento:'Carta aziendale',importo:dv,inserito_da:me.id}).select().single();
     if(e3||!pp)ko(e3?e3.message:'errore');else{const e4=await sb.from('pagamenti_fatture').insert([{pagamento_id:pp.id,fattura_id:f.id,importo:dv}]);if(e4.error){await sb.from('pagamenti').delete().eq('id',pp.id);ko(e4.error.message)}else{cok=true;SD.f=null;PD=null;CR.d=null}}}
-  S.rip=S.xml=null;S.xr=S.xmp=S.xrate=S.xib=S.xbn=null;R=null;say(cok?'Fattura salvata ✓ · pagata con carta aziendale, scalata dalla cassa':gp?'Fattura salvata ✓ · è già pagata, la trovi in «Archivio»':'Fattura salvata ✓');
+  if(S.tsId){const {error:e5}=await sb.from('fatture_in_arrivo').update({stato:'registrata',fattura_id:f.id,file_b64:null}).eq('id',S.tsId);if(e5)alert('La fattura è salvata, ma è rimasta anche tra quelle «da controllare» ('+e5.message+'): scartala tu da lì.');TS=null}
+  S.tsId=S.tsFile=null;S.rip=S.xml=null;S.xr=S.xmp=S.xrate=S.xib=S.xbn=null;R=null;say(cok?'Fattura salvata ✓ · pagata con carta aziendale, scalata dalla cassa':gp?'Fattura salvata ✓ · è già pagata, la trovi in «Archivio»':'Fattura salvata ✓');
 }
 let FD=[],AT=null;
 async function loadF(){
@@ -588,6 +589,113 @@ async function atDel(id){
   const {error}=await sb.from('fatture_attese').delete().eq('id',id);if(error)return alert('Errore: '+error.message);
   if(S.attId==id)S.attId=null;R=null;loadAT();
 }
+/* ===== FATTURE DA CONTROLLARE: arrivano da sole dalla mail di TeamSystem (script Google "Fatture TS") ===== */
+let TS=null;const TSP={};
+function tsV(){return me.ruolo=='socio'?'<div id="tsbox" class="full"></div>':''}
+const tsBytes=b=>Uint8Array.from(atob(b||''),c=>c.charCodeAt(0));
+const tsIsXml=x=>/\.(xml|p7m)$/i.test(x.file_nome||'');
+function tsFile(x){return new File([tsBytes(x.file_b64)],String(x.file_nome||'fattura.pdf').replace(/[^\w.\-]/g,'_'),{type:tsIsXml(x)?'text/xml':'application/pdf'})}
+async function pdfItems(buf){
+  await loadPdf();const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise,P=[];
+  for(let n=1;n<=Math.min(pdf.numPages,8);n++){const tc=await (await pdf.getPage(n)).getTextContent();P.push(tc.items.filter(i=>String(i.str||'').trim()).map(i=>({x:i.transform[4],y:i.transform[5],w:i.width||0,s:String(i.str).trim()})))}
+  return P;
+}
+// lettore del PDF "copia della fattura elettronica" (foglio di stile Agenzia Entrate) mandato da TS
+function tsLeggi(pages){
+  const am=/^-?\d{1,3}(?:\.\d{3})*,\d{2}$/,num=s=>+String(s).replace(/\./g,'').replace(',','.'),dt=/^(\d{2})-(\d{2})-(\d{4})$/;
+  const iso=s=>{const m=String(s).match(dt);return m?m[3]+'-'+m[2]+'-'+m[1]:null};
+  const rows=its=>{const m={};its.forEach(i=>{const y=Math.round(i.y/2);(m[y]=m[y]||[]).push(i)});return Object.keys(m).sort((a,b)=>b-a).map(y=>m[y].sort((a,b)=>a.x-b.x))};
+  const c=i=>i.x+(i.w||0)/2,col=(hs,i)=>{let b=null,d=1e9;hs.forEach(h=>{const v=Math.abs(c(h)-c(i));if(v<d){d=v;b=h}});return b?b.s:''};
+  const o={righe_iva:[],avvisi:[]};const p1=rows(pages[0]||[]);
+  // fornitore: colonna di sinistra, prima della colonna del cliente
+  const cliX=((pages[0]||[]).find(i=>/^Cessionario/i.test(i.s))||{x:290}).x-5;
+  const sx=(pages[0]||[]).filter(i=>i.x<cliX);
+  const dopo=(lab)=>{const h=sx.find(i=>i.s.replace(/\s+/g,' ').toLowerCase().startsWith(lab));if(!h)return '';const r=sx.filter(i=>Math.abs(i.y-h.y)<2&&i.x>h.x).sort((a,b)=>a.x-b.x);let t=r.map(i=>i.s).join(' ').trim();if(!t&&h.s.length>lab.length+1)t=h.s.slice(h.s.indexOf(':')+1).trim();return t};
+  o.fornitore=dopo('denominazione:')||[dopo('nome:'),dopo('cognome:')].filter(Boolean).join(' ');
+  o.piva=(dopo('identificativo fiscale ai fini iva:')||'').replace(/\s/g,'');o.cf=dopo('codice fiscale:');
+  // tipo, numero, data
+  for(let k=0;k<p1.length;k++){const r=p1[k];if(!r.some(i=>/^Numero documento/i.test(i.s)))continue;const hs=r,v=p1[k+1]||[];
+    v.forEach(i=>{const h=col(hs,i);if(dt.test(i.s))o.data=iso(i.s);else if(/^TD\d\d/.test(i.s)||/tipologia/i.test(h))o.td=i.s;else if(/numero/i.test(h))o.numero=((o.numero||'')+' '+i.s).trim()});break}
+  if(o.td&&/^TD0[48]/.test(o.td))o.nota_credito=true;
+  // riepiloghi IVA e totali: cerco su tutte le pagine (una volta sola)
+  let fatto=false;
+  pages.forEach(pg=>{const R=rows(pg);
+    for(let k=0;k<R.length;k++){const t=R[k].map(i=>i.s).join(' ');
+      if(!fatto&&/RIEPILOGHI IVA/i.test(t)){const hs=R[k+1]||[];let j=k+2;
+        for(;j<R.length;j++){const r=R[j],tt=r.map(i=>i.s).join(' ');if(/^TOTALI\b/i.test(tt)||r.some(i=>/^TOTALI$/i.test(i.s)))break;
+          const x={imp:0,iva:0,al:null,nat:''};let ha=false;
+          r.forEach(i=>{const h=col(hs,i);if(am.test(i.s)){ha=true;if(/imponibile/i.test(h))x.imp=num(i.s);else if(/imposta/i.test(h))x.iva=num(i.s);else if(/%IVA|aliquota/i.test(h))x.al=num(i.s)}else{const m=i.s.match(/\bN\d(\.\d)?\b/);if(m)x.nat=m[0];x.tx=((x.tx||'')+' '+i.s).trim()}});
+          if(ha&&(x.imp||x.iva))o.righe_iva.push(x)}
+        fatto=true}
+      if(/^TOTALI$/i.test(t.trim())||R[k].some(i=>/^TOTALI$/.test(i.s))){const hs=R[k+1]||[],v=R[k+2]||[];v.forEach(i=>{if(am.test(i.s)&&/totale documento/i.test(col(hs,i)))o.totale=num(i.s)})}
+      if(R[k].some(i=>/^Modalit. pagamento/i.test(i.s))){const hs=R[k];o.rate=o.rate||[];
+        for(let j=k+1;j<R.length;j++){const r=R[j];const m=r.map(i=>i.s).join(' ').match(/\bMP\d\d\b/);if(!m)break;const x={mp:m[0]};
+          r.forEach(i=>{const h=col(hs,i),s=i.s.replace(/\s/g,'');if(dt.test(i.s))x.sc=iso(i.s);else if(/^IT\d\d[A-Z]\d{10}[0-9A-Z]{12}$/.test(s)||/^[A-Z]{2}\d\d[0-9A-Z]{11,30}$/.test(s)&&/coordinate/i.test(h))x.iban=s;else if(am.test(i.s)&&/importo/i.test(h))x.imp=num(i.s);else if(/istituto/i.test(h))x.banca=((x.banca||'')+' '+i.s).trim()});
+          o.rate.push(x)}}
+      if(/ritenuta/i.test(t)&&!o.avvisi.includes('ritenuta'))o.avvisi.push('ritenuta')}});
+  o.imponibile=Math.round(o.righe_iva.reduce((s,x)=>s+x.imp,0)*100)/100;
+  o.iva=Math.round(o.righe_iva.reduce((s,x)=>s+x.iva,0)*100)/100;
+  const nat=o.righe_iva.map(x=>x.nat).filter(Boolean);
+  o.regime=o.iva>0?'ordinaria':nat.some(n=>/^N6/.test(n))?'reverse':'senza_iva';
+  const r0=(o.rate||[])[0]||{};o.scadenza=r0.sc||null;o.mp=r0.mp||null;o.iban=r0.iban||'';o.banca=r0.banca||'';
+  if(o.totale==null)o.totale=Math.round((o.imponibile+o.iva)*100)/100;
+  else if(Math.abs(o.totale-(o.imponibile+o.iva))>0.02&&!o.avvisi.includes('ritenuta'))o.avvisi.push('totale');
+  o.ok=!!(o.fornitore&&o.data&&o.imponibile);
+  return o;
+}
+async function tsParse(x){
+  if(tsIsXml(x)){const s=new TextDecoder('utf-8').decode(tsBytes(x.file_b64)),q=parseX(s,'acquisto');if(!q)return {ok:false};
+    return {ok:true,xml:true,fornitore:q.fo,numero:q.num,data:q.data,imponibile:q.imp,iva:q.iva||0,regime:q.reg,scadenza:q.sc,mp:q.mp,rate:q.rate,iban:q.iban||'',banca:q.banca||'',rit:q.rit||0,totale:Math.round((q.imp+(q.iva||0))*100)/100,avvisi:[]}}
+  return tsLeggi(await pdfItems(tsBytes(x.file_b64)));
+}
+async function loadTS(){
+  if(me.ruolo!='socio'||!$('#tsbox'))return;
+  if(!TS){const {data,error}=await sb.from('fatture_in_arrivo').select('id,created_at,mail_data,mittente,oggetto,file_nome,file_b64').eq('stato','da_controllare').order('mail_data',{ascending:true}).limit(200);
+    TS=error?[]:(data||[])}   // se la tabella non c'è ancora non mostro niente
+  drawTS();
+  for(const x of TS){if(TSP[x.id])continue;try{TSP[x.id]=await tsParse(x)}catch(e){TSP[x.id]={ok:false,err:e.message}}drawTS()}
+  const ns=[...new Set(TS.map(x=>TSP[x.id]).filter(p=>p&&p.numero).map(p=>p.numero))];
+  if(ns.length){const {data:ex}=await sb.from('fatture').select('numero,data').eq('tipo','acquisto').in('numero',ns);(ex||[]).forEach(f=>TS.forEach(x=>{const p=TSP[x.id];if(p&&p.numero==f.numero&&p.data==f.data)p.gia=true}));drawTS()}
+}
+function drawTS(){
+  const e=$('#tsbox');if(!e)return;if(!TS||!TS.length){e.innerHTML='';return}
+  e.innerHTML=`<div class="card" style="border:2px solid var(--ac)"><h2 style="margin-bottom:4px">📥 Fatture da controllare <span class="mu">· ${TS.length}</span></h2><div class="mu">Sono arrivate da sole dalla mail di TeamSystem. Finché non le registri non contano da nessuna parte: né Scadenziario, né cantieri, né mail delle scadenze.</div>`+TS.map(x=>{const p=TSP[x.id];
+    const arr=' · arrivata il '+dm(String(x.mail_data||x.created_at||'').slice(0,10));
+    if(!p)return `<div class="it"><div style="color:var(--tx)"><b>${esc(x.file_nome)}</b><div class="mu">Leggo la fattura…${arr}</div></div></div>`;
+    const bt=`<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sm" onclick="tsApri('${x.id}')">Controlla e registra</button><button class="sec sm" onclick="tsVedi('${x.id}')">Vedi</button><button class="sec sm" onclick="tsScarta('${x.id}')">Scarta</button></div>`;
+    if(!p.ok)return `<div class="it"><div style="color:var(--tx)"><b>${esc(p.fornitore||x.file_nome)}</b> <span class="er">· non sono riuscito a leggerla bene, la compili tu guardando il PDF</span><div class="mu">${esc(x.oggetto||'')}${arr}</div></div>${bt}</div>`;
+    return `<div class="it"><div style="color:var(--tx)"><b>${esc(p.fornitore)}</b> · ${fm(p.totale)} € <span class="mu">IVA compresa</span>${p.nota_credito?' <b class="er">· NOTA DI CREDITO</b>':''}${p.gia?' <b class="er">· ⚠ sembra già registrata</b>':''}<div class="mu">n. ${esc(p.numero||'?')} del ${dm(p.data)}${p.mp?' · '+esc(pgL(p.mp)):''}${p.scadenza?' · scade il '+dm(p.scadenza):''}${arr}</div></div>${bt}</div>`}).join('')+`</div>`;
+}
+function tsVedi(id){const x=(TS||[]).find(a=>a.id==id);if(!x)return;const f=tsFile(x);window.open(URL.createObjectURL(tsIsXml(x)?new Blob([f],{type:'text/plain'}):f),'_blank')}
+async function tsScarta(id){
+  if(!await conferma('Scartare questa fattura? Non verrà registrata (la mail resta nella tua posta).'))return;
+  const {error}=await sb.from('fatture_in_arrivo').update({stato:'scartata',file_b64:null}).eq('id',id);if(error)return alert('Errore: '+error.message);
+  if(S.tsId==id){S.tsId=S.tsFile=null}TS=TS.filter(a=>a.id!=id);render();
+}
+function tsApri(id){
+  const x=(TS||[]).find(a=>a.id==id);if(!x)return;const p=TSP[id]||{};
+  S.ft='acquisto';S.attId=null;S.tsId=id;S.fo=true;
+  const f=tsFile(x);if(p.xml){S.xml=f;S.tsFile=null;S.xrate=p.rate||[]}else{S.xml=null;S.tsFile=f;S.xrate=null}
+  S.xr=p.rit||0;S.xmp=p.mp?pgL(p.mp):null;S.xib=p.iban||'';S.xbn=p.banca||'';
+  S.rip=[{c:'',i:p.imponibile?(+p.imponibile).toFixed(2):''}];S.tsPre=p;
+  render();setTimeout(()=>{const e=$('#ff');if(e)e.scrollIntoView({block:'center'})},150);
+}
+function preTS(){
+  const p=S.tsPre;if(!p||!$('#ff'))return;S.tsPre=null;
+  $('#ff').value=p.fornitore||'';$('#fn').value=p.numero||'';if(p.data)$('#fd').value=p.data;
+  $('#fi').value=p.imponibile?(+p.imponibile).toFixed(2):'';if(p.regime)$('#fg').value=p.regime;
+  $('#fv').value=p.iva?(+p.iva).toFixed(2):'';$('#fv').disabled=$('#fg').value!='ordinaria';
+  const sc=$('#fsc');if(sc&&p.scadenza)sc.value=p.scadenza;chk();
+}
+function tsNote(){
+  const x=(TS||[]).find(a=>a.id==S.tsId),p=TSP[S.tsId]||{};
+  const ops=['Bonifico','Addebito SEPA','RiBa','Carta di pagamento','Contanti','Assegno'];if(S.xmp&&!ops.includes(S.xmp))ops.unshift(S.xmp);
+  return `<div class="card" style="border-color:var(--ac);margin:8px 0"><b>📥 Compilata dalla mail di TeamSystem</b>${p.fornitore?': '+esc(p.fornitore):''}. Controlla i dati con la fattura (<a href="#" onclick="tsVedi('${S.tsId}');return false">apri la fattura</a>), poi scegli <b>il cantiere</b> qui sotto e <b>la modalità di pagamento</b>. La fattura viene allegata da sola. Quando premi «Salva fattura» esce dalle fatture da controllare.
+  ${p.nota_credito?'<div class="er" style="margin-top:6px"><b>È una nota di credito</b>: inseriscila a mano come fai di solito, poi scarta questa.</div>':''}${(p.avvisi||[]).includes('ritenuta')?'<div class="er" style="margin-top:6px">C\'è una <b>ritenuta d\'acconto</b>: controlla l\'importo da pagare.</div>':''}${(p.avvisi||[]).includes('totale')?'<div class="er" style="margin-top:6px">Il totale della fattura non torna con imponibile + IVA: controlla bene.</div>':''}
+  <label>Modalità di pagamento</label><select onchange="S.xmp=this.value||null"><option value="">Non indicata</option>${ops.map(o=>opt(o,o,S.xmp||'')).join('')}</select>
+  <button class="sec sm" style="margin-top:8px" onclick="S.tsId=S.tsFile=null;S.xml=null;render()">Scollega dalla mail</button></div>`;
+}
+
 /* ===== TARIFFA SOCI DAL CANTIERE + REPORT COLLABORATORI (solo super) ===== */
 const figCant=async id=>{
   const v=parseFloat((prompt('Tariffa oraria dei soci (ore tue e di Roland) per QUESTO cantiere, in €. 0 per non usarla:',FIGC[id]||'')||'').replace(',','.'));if(!(v>=0))return;
