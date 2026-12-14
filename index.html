@@ -102,7 +102,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-14-143';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-14-144';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1518,10 +1518,10 @@ function avv(tit,txt){
 async function elimP(id){
   const p=P.find(x=>x.id==id);if(!p||id==me.id)return;
   say('Controllo se '+p.nome+' ha qualcosa registrato…');
-  const cnt=async(t,c)=>{const r=await sb.from(t).select('*',{count:'exact',head:true}).eq(c,id);return r.error?(/column|colonna|does not exist|schema cache/i.test(r.error.message)?0:-1):(r.count||0)};
-  const k=[['ore','persona_id','ore'],['ore','inserito_da','ore inserite'],['trasferte','persona_id','km/trasferte'],['pagamenti_persone','persona_id','pagamenti'],['report_voci','persona_id','voci del report'],['mezzi','proprietario','mezzi'],['appunti','autore','appunti']];
+  let ERR='';const cnt=async(t,c)=>{const r=await sb.from(t).select(c).eq(c,id).limit(1);if(r.error){if(/column|colonna|does not exist|schema cache|could not find/i.test(r.error.message||''))return 0;ERR=t+': '+(r.error.message||r.error.code||'errore');return -1}return (r.data||[]).length};
+  const k=[['ore','persona_id','ore'],['ore','inserito_da','ore inserite'],['trasferte','persona_id','km/trasferte'],['pagamenti_persone','persona_id','pagamenti'],['report_voci','persona_id','voci del report'],['pagamenti_persone','inserito_da','pagamenti inseriti'],['report_voci','inserito_da','voci del report'],['mezzi','proprietario_id','mezzi']];
   const n=await Promise.all(k.map(x=>cnt(x[0],x[1])));
-  if(n.some(x=>x<0))return avv('Non posso eliminarlo','Non riesco a controllare se '+p.nome+' ha qualcosa registrato, quindi per sicurezza non lo elimino. Resta in Archivio, senza accesso.');
+  if(n.some(x=>x<0))return avv('Non posso eliminarlo','Non riesco a controllare se '+p.nome+' ha qualcosa registrato, quindi per sicurezza non lo elimino. Resta in Archivio, senza accesso. (Dettaglio per Claude: '+ERR+')');
   const usa=k.map((x,i)=>n[i]?x[2]:'').filter(Boolean);
   if(usa.length)return avv('Non si può eliminare',p.nome+' ha delle cose registrate a suo nome ('+[...new Set(usa)].join(', ')+'), quindi resta in Archivio come storico, senza accesso.');
   msg='';render();
