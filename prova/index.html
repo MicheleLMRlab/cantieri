@@ -77,7 +77,7 @@ body.tb #app>.row:first-child{flex-wrap:wrap;row-gap:8px}body.tb #app>.row:first
 .api{padding:10px 12px}.api b{display:block;font-size:15px}.aptag{display:inline-block;background:#e6f0ec;color:var(--ac);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin:4px 0}.aptag.no{background:#eee;color:#6b7570}
 .aptx{font-size:13px;color:var(--tx);background:var(--bg);border-radius:8px;padding:6px 8px;margin-top:6px;white-space:pre-wrap;max-height:62px;overflow:hidden}.apbt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.apbt button{margin:0}
 body.apopen{overflow:hidden}
-.aped{position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.aped{touch-action:none;position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 .aptb{flex:none;display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--card);border-bottom:1px solid var(--bd);overflow-x:auto;-webkit-user-select:none;user-select:none}
 .aptb button{margin:0;flex:none}.apcl{width:auto;padding:9px 14px;min-height:46px}.apsv{width:auto;padding:9px 20px;min-height:46px;font-size:16px}
 .aptl{width:46px;height:46px;padding:0;border-radius:12px;border:1px solid var(--bd);background:var(--bg);font-size:21px;color:var(--tx)}.aptl.on{border:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 18%,#fff)}.aptl:disabled{opacity:.35}
@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-14-146';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-14-147';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -3200,7 +3200,7 @@ async function apApri(id,foto){
   const pg2=$('#appg');
   pg2.addEventListener('pointerdown',apDown);pg2.addEventListener('pointermove',apMove);pg2.addEventListener('pointerup',apUp);pg2.addEventListener('pointercancel',apUp);pg2.addEventListener('pointerleave',e=>{if(APE&&APE.cur&&e.pointerType=='mouse')apUp(e)});
   ['touchstart','touchmove'].forEach(k=>pg2.addEventListener(k,e=>e.preventDefault(),{passive:false}));
-  addEventListener('resize',apSize);
+  addEventListener('resize',apSize);apNoZoom(true);
 }
 function apVai(i){
   if(APE.pages[APE.pi]){const P=apCur();if(APE.s){P.s=APE.s;P.redo=APE.redo;P.h=APE.h;P.sf=APE.sf}}
@@ -3340,7 +3340,7 @@ function apUndo(){if(!APE.s.length)return;APE.redo.push(APE.s.pop());APE.mod=tru
 function apRedo(){if(!APE.redo.length)return;APE.s.push(APE.redo.pop());APE.mod=true;apInk();apTb()}
 function apChiudi(f){
   if(!APE)return;
-  removeEventListener('resize',apSize);const o=document.getElementById('aped');if(o)o.remove();document.body.classList.remove('apopen');APE=null;
+  removeEventListener('resize',apSize);apNoZoom(false);const o=document.getElementById('aped');if(o)o.remove();document.body.classList.remove('apopen');APE=null;
   if(tab!='appunti'){tab='appunti'}render();
 }
 // ✓ Fatto: salva (se serve) e chiude. 💾: salva e resta.
@@ -3511,5 +3511,15 @@ function apAltro(id){
   <button class="sec" style="color:var(--er);border-color:var(--er)" onclick="${cl}apDel('${id}')">🗑️ Cancella l'appunto</button>
   <button onclick="${cl}">Chiudi</button></div>`;
   document.body.appendChild(o);
+}
+
+// blocca lo zoom della pagina di Safari mentre il foglio è aperto: si ingrandisce solo il foglio
+const apNoG=e=>e.preventDefault(),apNoT=e=>{if(e.touches&&e.touches.length>1)e.preventDefault()};
+let apVp0=null;
+function apNoZoom(on){
+  const mv=document.querySelector('meta[name=viewport]');
+  ['gesturestart','gesturechange','gestureend'].forEach(k=>on?document.addEventListener(k,apNoG,{passive:false}):document.removeEventListener(k,apNoG));
+  on?document.addEventListener('touchmove',apNoT,{passive:false}):document.removeEventListener('touchmove',apNoT);
+  if(mv){if(on){apVp0=mv.content;if(!/maximum-scale/.test(apVp0))mv.content=apVp0+',maximum-scale=1,user-scalable=no'}else if(apVp0!=null){mv.content=apVp0;apVp0=null}}
 }
 </script></body></html>
