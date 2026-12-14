@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-14-147';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-14-148';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -3377,6 +3377,7 @@ function apIaMenu(){
   const o=document.createElement('div');o.className='apov';o.id='apiam';
   o.innerHTML=`<div class="card apdlg"><h2>✨ Aiuto dell'intelligenza artificiale</h2><p class="mu">Il tuo foglio resta sempre com'è: il risultato viene messo accanto.</p>
   <button onclick="document.getElementById('apiam').remove();apIa('t')" style="text-align:left">📝 Trascrivi in testo<div style="font-weight:400;font-size:14px;opacity:.9">Legge quello che hai scritto a mano e lo mette in testo pulito (poi puoi cercarlo e copiarlo).</div></button>
+  <button onclick="document.getElementById('apiam').remove();apQuote()" style="text-align:left">📏 Metti in ordine le quote (questa pagina)<div style="font-weight:400;font-size:14px;opacity:.9">Legge le misure che hai scritto, anche sopra una foto, e le riscrive pulite. Poi scegli se tenere il foglio dell'IA al posto del tuo o dopo il tuo.</div></button>
   <button onclick="document.getElementById('apiam').remove();apIa('d')" style="text-align:left">📐 Metti in ordine il disegno<div style="font-weight:400;font-size:14px;opacity:.9">Ridisegna lo schizzo con linee dritte e misure leggibili. Le misure le copia da quelle che hai scritto: controllale sempre.</div></button>
   <button class="sec" onclick="document.getElementById('apiam').remove()">Annulla</button></div>`;
   document.body.appendChild(o);
@@ -3452,5 +3453,52 @@ function apNoZoom(on){
   ['gesturestart','gesturechange','gestureend'].forEach(k=>on?document.addEventListener(k,apNoG,{passive:false}):document.removeEventListener(k,apNoG));
   on?document.addEventListener('touchmove',apNoT,{passive:false}):document.removeEventListener('touchmove',apNoT);
   if(mv){if(on){apVp0=mv.content;if(!/maximum-scale/.test(apVp0))mv.content=apVp0+',maximum-scale=1,user-scalable=no'}else if(apVp0!=null){mv.content=apVp0;apVp0=null}}
+}
+
+// --- IA: metti in ordine le quote di QUESTA pagina (foto o disegno). Il risultato è un foglio nuovo da tenere al posto del tuo o dopo il tuo.
+const APIA_Q='Sei un geometra/disegnatore tecnico di LMR LAB SRL, impresa italiana di ristrutturazioni e arredi. Ricevi UNA pagina di appunti fatta su tablet: può essere una FOTO (di una stanza, parete, mobile) con sopra quote e note scritte a mano, oppure uno SCHIZZO a mano su foglio bianco/a quadretti con quote. Il tuo compito è leggere le quote scritte a mano e restituirle in forma pulita, con le coordinate, così l\'app le ridisegna in modo chiaro. COORDINATE: frazioni da 0 a 1 rispetto alla larghezza (x) e all\'altezza (y) dell\'immagine, origine in alto a sinistra. QUOTE: per ogni misura scritta, dai il testo ESATTAMENTE come scritto (numero + unità se c\'è, es. "320", "2,45 m", "h 220") e i due estremi x1,y1,x2,y2 del tratto che misura (dove l\'utente ha tirato la linea di quota o, se manca, il bordo misurato più vicino). Non inventare misure, non cambiare i numeri. LINEE: solo se è uno SCHIZZO (non una foto): le linee principali del disegno (pareti, mobili, aperture) rese dritte e ortogonali dove l\'intento è chiaro; se è una foto lascia linee vuoto. SCRITTE: le altre parole scritte a mano (es. WC, finestra, "togliere vasca") con il punto x,y dove stanno, corrette nell\'ortografia. NOTE: in italiano semplice, brevi: misure illeggibili, misure parziali che non fanno il totale, dubbi. Se non ci sono dubbi scrivi stringa vuota.';
+const APQS={type:'object',properties:{foto:{type:'boolean'},quote:{type:'array',items:{type:'object',properties:{testo:{type:'string'},x1:{type:'number'},y1:{type:'number'},x2:{type:'number'},y2:{type:'number'}},required:['testo','x1','y1','x2','y2'],additionalProperties:false}},linee:{type:'array',items:{type:'object',properties:{x1:{type:'number'},y1:{type:'number'},x2:{type:'number'},y2:{type:'number'}},required:['x1','y1','x2','y2'],additionalProperties:false}},scritte:{type:'array',items:{type:'object',properties:{testo:{type:'string'},x:{type:'number'},y:{type:'number'}},required:['testo','x','y'],additionalProperties:false}},note:{type:'string'}},required:['foto','quote','linee','scritte','note'],additionalProperties:false};
+async function apQuote(){
+  const P=apCur();if(apVuota(P))return alert('Questa pagina è vuota.');
+  if(!(await iaPronto()))return;
+  iaWait('Metto in ordine le quote di questa pagina');
+  try{
+    const sc=Math.min(1,Math.sqrt(4e6/(APW*P.h))),cv=apRender(P,sc,!P.img);
+    const all=await apPdfBytes([cv]);let b='';for(let i=0;i<all.length;i+=0x8000)b+=String.fromCharCode.apply(null,all.subarray(i,i+0x8000));
+    const r=await iaAI({istruzioni:APIA_Q,testo:'Ecco la pagina'+(P.img?' (è una FOTO con quote scritte sopra)':' (è uno SCHIZZO a mano)')+'. Leggi le quote e rispondi nel formato richiesto.',pdf:btoa(b),schema:APQS,max:12000,effort:'medium'});
+    if(!r||!Array.isArray(r.quote))throw new Error('risposta non leggibile, riprova');
+    const out=await apQuoteDisegna(P,r);mlChiudi('ovia');apQuoteVedi(out,r);
+  }catch(e){iaErr(e)}
+}
+async function apQuoteDisegna(P,r){
+  const H=P.h,cv=document.createElement('canvas');cv.width=APW;cv.height=H;const c=cv.getContext('2d');
+  apPaper(c,1,APW,H,P.img?'b':'q',P.img,P.ih);
+  const X=v=>Math.max(0,Math.min(1,+v||0))*APW,Y=v=>Math.max(0,Math.min(1,+v||0))*H;
+  c.lineCap='round';
+  if(!P.img){c.strokeStyle='#222';c.lineWidth=5;(r.linee||[]).forEach(l=>{c.beginPath();c.moveTo(X(l.x1),Y(l.y1));c.lineTo(X(l.x2),Y(l.y2));c.stroke()})}
+  const box=(t,x,y,col,fs,rot)=>{c.save();c.translate(x,y);if(rot)c.rotate(rot);c.font='bold '+fs+'px Arial, sans-serif';const w=c.measureText(t).width;c.fillStyle='rgba(255,255,255,.92)';c.strokeStyle=col;c.lineWidth=2;const pw=w+18,ph=fs+12;c.beginPath();c.roundRect?c.roundRect(-pw/2,-ph/2,pw,ph,8):c.rect(-pw/2,-ph/2,pw,ph);c.fill();c.stroke();c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';c.fillText(t,0,1);c.restore()};
+  (r.quote||[]).forEach(q=>{
+    const x1=X(q.x1),y1=Y(q.y1),x2=X(q.x2),y2=Y(q.y2),a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1),col='#c62828';
+    c.strokeStyle=col;c.fillStyle=col;c.lineWidth=4;
+    if(L>8){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+      [[x1,y1,a],[x2,y2,a+Math.PI]].forEach(([x,y,b])=>{c.beginPath();c.moveTo(x,y);c.lineTo(x+22*Math.cos(b+.35),y+22*Math.sin(b+.35));c.lineTo(x+22*Math.cos(b-.35),y+22*Math.sin(b-.35));c.closePath();c.fill();
+        c.beginPath();c.moveTo(x-16*Math.sin(b),y+16*Math.cos(b));c.lineTo(x+16*Math.sin(b),y-16*Math.cos(b));c.stroke()})}
+    let rot=a;if(rot>Math.PI/2)rot-=Math.PI;if(rot<-Math.PI/2)rot+=Math.PI;
+    box(String(q.testo||'?'),(x1+x2)/2,(y1+y2)/2,col,34,Math.abs(rot)<0.05?0:rot);
+  });
+  (r.scritte||[]).forEach(s=>box(String(s.testo||''),X(s.x),Y(s.y),'#1a3a8f',28,0));
+  const fb=await new Promise(rr=>cv.toBlob(rr,'image/jpeg',.9));const img=await apImgDaBlob(fb);return {fb,img};
+}
+function apQuoteVedi(out,r){
+  APE._q=out;const o=document.createElement('div');o.className='apov';o.id='apqv';
+  o.innerHTML=`<div class="card apdlg" style="width:980px;max-height:94vh;overflow:auto"><h2>📏 Quote in ordine</h2><div style="background:#fff4d6;color:#8a5a00;border-radius:10px;padding:10px 12px;font-weight:600;margin-bottom:10px">⚠️ Controlla che le misure siano quelle che hai scritto tu: l'IA le copia, non le misura.</div><div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:6px;text-align:center"><img src="${out.img.src}" style="max-width:100%;max-height:56vh"></div>${String(r.note||'').trim()?`<div class="mu" style="margin-top:10px;white-space:pre-wrap"><b>Da controllare:</b> ${esc(r.note)}</div>`:''}
+  <div class="apmenu" style="margin-top:12px"><button onclick="apQuoteUsa('sostituisci')">✅ Tieni il foglio dell'IA e cancella il mio</button><button class="sec" onclick="apQuoteUsa('aggiungi')">➕ Aggiungi il foglio dell'IA dopo il mio (tengo tutti e due)</button><button class="sec" onclick="APE._q=null;document.getElementById('apqv').remove()">Lascia perdere</button></div></div>`;
+  document.body.appendChild(o);
+}
+function apQuoteUsa(k){
+  const q=APE._q;APE._q=null;const d=document.getElementById('apqv');if(d)d.remove();if(!q)return;
+  if(k=='aggiungi'){apNuovaPg(q.img,q.fb);apToast('Foglio dell\'IA aggiunto dopo il tuo ✓');return}
+  const P=apCur();if(P.foto)APE.rmFoto.push(P.foto);
+  P.foto=null;P.fb=q.fb;P.img=q.img;P.ih=APW*q.img.naturalHeight/q.img.naturalWidth;P.s.length=0;P.redo=[];APE.redo=P.redo;P.sf='b';APE.sf='b';APE.mod=true;apSize();apTb();apToast('Fatto: ora c\'è il foglio dell\'IA ✓');
 }
 </script></body></html>
