@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-15-172';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-15-173';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2248,18 +2248,19 @@ function mlNc(){
    <div class="row" style="gap:8px;margin-top:4px"><input value="${esc(c.nome)}" placeholder="Nome e cognome" oninput="ML.nc['${e}'].nome=this.value" style="flex:2;margin:0"><input value="${esc(c.azienda)}" placeholder="Azienda (facoltativo)" oninput="ML.nc['${e}'].azienda=this.value" style="flex:2;margin:0"><select onchange="ML.nc['${e}'].tipo=this.value" style="flex:1;margin:0">${RUBT.map(t=>`<option${t==c.tipo?' selected':''}>${t}</option>`).join('')}</select><input value="${esc(c.telefono)}" placeholder="Telefono (facoltativo)" oninput="ML.nc['${e}'].telefono=this.value" style="flex:1;margin:0"></div></div>`}).join('');
 }
 /* --- allega file che sono già nell'app (documenti e fatture) --- */
-let MLA={t:'doc',ff:'',sel:{},fat:null};
-async function mlApp(){MLA.sel={};MLA.all={};MLA.ff='';if(!MLA.fat){const {data}=await sb.from('fatture').select('id,tipo,numero,data,fornitore,file_path,xml_path').order('data',{ascending:false}).limit(600);MLA.fat=(data||[]).filter(f=>f.file_path||f.xml_path)}mlAppR()}
+let MLA={t:'doc',ff:'',sel:{},fat:null,pv:null};
+async function mlApp(){MLA.sel={};MLA.all={};MLA.ff='';if(!MLA.fat){const {data}=await sb.from('fatture').select('id,tipo,numero,data,fornitore,file_path,xml_path').order('data',{ascending:false}).limit(600);MLA.fat=(data||[]).filter(f=>f.file_path||f.xml_path)}if(!MLA.pv){const {data}=await sb.from('preventivi').select('id,numero,cliente,oggetto,data,stato,cantiere_id').order('data',{ascending:false}).limit(400);MLA.pv=data||[]}mlAppR()}
 function mlAppR(){
   const ff=MLA.ff.trim().toLowerCase(),cn2=id=>id?((C.find(c=>c.id==id)||{}).nome||''):'🏢 Azienda';
   const cid=$('#mlc')?$('#mlc').value:'';
   let it=[];
   if(MLA.t=='doc')it=DOC.rows.filter(r=>r.file_path&&!/\.eml$/i.test(r.file_path)).map(r=>({k:'d'+r.id,p:r.file_path,n:r.file_nome||'documento',t:(r.fornitore||'')+(r[DK()]?' · '+r[DK()]:''),s:cn2(r.cantiere_id)+' · '+(r.tipo||''),d:r.data||'',top:cid&&docDi(r,cid)}));
+  else if(MLA.t=='pv')it=MLA.pv.map(p=>({k:'p'+p.id,pv:p.id,n:'Preventivo n. '+(p.numero||'')+' '+(p.cliente||'')+'.pdf',t:(p.oggetto||''),s:'Preventivo per il cliente'+(p.stato?' · '+p.stato:''),d:p.data||'',top:cid&&p.cantiere_id==cid}));
   else it=MLA.fat.map(f=>{const pth=f.file_path||f.xml_path;return {k:'f'+f.id,p:pth,n:(f.tipo=='emessa'?'Fattura ':'Fattura ')+(f.numero||'')+' '+(f.fornitore||'')+(/\.\w+$/.exec(pth)||['.pdf'])[0],t:(f.fornitore||'')+' · n. '+(f.numero||''),s:f.tipo=='emessa'?'Emessa':'Ricevuta',d:f.data||''}});
   it=it.filter(x=>!ff||(x.n+' '+x.t+' '+x.s).toLowerCase().includes(ff)).sort((a,b)=>(b.top?1:0)-(a.top?1:0)||String(b.d).localeCompare(String(a.d))).slice(0,150);
   MLA.it=it;MLA.all=MLA.all||{};it.forEach(x=>MLA.all[x.k]=x);
   const o=mlOv('ovma',`<div class="row" style="align-items:center;margin-bottom:8px"><h2 style="margin:0;flex:1">📂 Allega dall'app</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovma')">Chiudi</button></div>
-   <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><button class="${MLA.t=='doc'?'':'sec '}sm" style="flex:none;width:auto;margin:0" onclick="MLA.t='doc';mlAppR()">📁 Documenti</button><button class="${MLA.t=='fat'?'':'sec '}sm" style="flex:none;width:auto;margin:0" onclick="MLA.t='fat';mlAppR()">🧾 Fatture</button>
+   <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><button class="${MLA.t=='doc'?'':'sec '}sm" style="flex:none;width:auto;margin:0" onclick="MLA.t='doc';mlAppR()">📁 Documenti</button><button class="${MLA.t=='fat'?'':'sec '}sm" style="flex:none;width:auto;margin:0" onclick="MLA.t='fat';mlAppR()">🧾 Fatture</button><button class="${MLA.t=='pv'?'':'sec '}sm" style="flex:none;width:auto;margin:0" onclick="MLA.t='pv';mlAppR()">📋 Preventivi</button>
     <input class="mlaff" placeholder="Cerca…" value="${esc(MLA.ff)}" oninput="MLA.ff=this.value;clearTimeout(MLA.tm);MLA.tm=setTimeout(()=>{mlAppR();const i=document.querySelector('#ovma .mlaff');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)" style="max-width:260px;margin:0"></div>
    <div style="max-height:55vh;overflow:auto;border-top:1px solid var(--bd)">${it.map(x=>`<label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;padding:8px 4px;border-bottom:1px solid var(--bd);margin:0;cursor:pointer"><input type="checkbox" style="width:auto;margin-top:3px" ${MLA.sel[x.k]?'checked':''} onchange="if(this.checked)MLA.sel['${x.k}']=1;else delete MLA.sel['${x.k}'];document.getElementById('mlan').textContent=Object.keys(MLA.sel).length"><div style="min-width:0"><b>${esc(x.n)}</b><div class="mu" style="font-size:13px">${esc(x.s)}${x.d?' · '+esc(x.d.split('-').reverse().join('/')):''}${x.t?' · '+esc(x.t.slice(0,80)):''}</div></div></label>`).join('')||'<div class="mu" style="padding:10px">Niente da allegare qui.</div>'}</div>
    <div class="row" style="gap:10px;margin-top:12px;align-items:center"><button style="flex:none;width:auto" onclick="mlAppOk()">Allega (<span id="mlan">${Object.keys(MLA.sel).length}</span>)</button><span id="mlast" class="mu"></span></div>`,760);
@@ -2268,9 +2269,30 @@ async function mlAppOk(){
   const ks=Object.keys(MLA.sel);if(!ks.length)return alert('Scegli almeno un file.');
   const st=$('#mlast');const all=Object.values(MLA.all||{});
   for(const k of ks){const x=all.find(y=>y.k==k);if(!x)continue;st.textContent='Prendo '+x.n+'…';
+    if(x.pv){st.textContent='Preparo il PDF del preventivo…';try{ML.att.push(await mlPvPdf(x.pv))}catch(e){alert('Non riesco a preparare il PDF del preventivo: '+(e.message||e))}continue}
     const {data,error}=await sb.storage.from('fatture').download(x.p);if(error){alert('Non riesco a prendere «'+x.n+'»: '+error.message);continue}
     ML.att.push(new File([data],x.n.replace(/[\\/:*?"<>|]/g,'_').trim(),{type:data.type||'application/octet-stream'}))}
   mlChiudi('ovma');mlAl();
+}
+/* PDF per il cliente di un preventivo qualsiasi, senza aprirlo: carica i dati, prepara il foglio nascosto e lo trasforma in PDF */
+async function mlPvPdf(id){
+  const sv={cur:PV.cur,D:PV.D,fresh:PV.fresh,SC:typeof SC!='undefined'?SC:null},old=document.getElementById('ov');if(old)old.remove();
+  try{
+    const [p,i,f,o,im]=await Promise.all([sb.from('preventivi').select('*').eq('id',id).single(),sb.from('prev_integrazioni').select('*').eq('preventivo_id',id).order('created_at'),sb.from('prev_fasi').select('*').eq('preventivo_id',id).order('ordine').order('created_at'),sb.from('prev_offerte').select('*').eq('preventivo_id',id).order('created_at'),sb.from('impostazioni').select('chiave,valore').in('chiave',['ricarico_default','ricarico_'+id])]);
+    if(p.error||!p.data)throw new Error(p.error?p.error.message:'preventivo non trovato');
+    const fs=f.data||[];let r={data:[]};
+    if(fs.length)r=await sb.from('prev_righe').select('*').in('fase_id',fs.map(x=>x.id)).order('ordine').order('created_at');
+    if(r.error)throw new Error(r.error.message);
+    await pvFixLoad();
+    PV.cur=id;PV.D={p:p.data,i:i.data||[],f:fs,r:r.data||[],o:o.data||[]};
+    (im.data||[]).forEach(x=>{const v=parseFloat(x.valore);if(isNaN(v))return;if(x.chiave=='ricarico_default')PV.D.ricDef=v;else PV.D.ric=v});
+    pvStampa(true);const ov=document.getElementById('ov');if(ov)ov.style.visibility='hidden';
+    const b=await pvPdfCli(),nm=(SC&&SC.file?SC.file:'Preventivo').replace(/[\/:*?"<>|]+/g,'-')+'.pdf';
+    return new File([b],nm,{type:'application/pdf'});
+  }finally{
+    const ov=document.getElementById('ov');if(ov)ov.remove();if(old)document.body.appendChild(old);
+    PV.cur=sv.cur;PV.D=sv.D;PV.fresh=sv.fresh;if(sv.SC)SC=sv.SC;
+  }
 }
 function mlAgg(fs){[...(fs||[])].forEach(f=>ML.att.push(f));mlAl()}
 function mlAl(){const el=$('#mlal');if(el)el.innerHTML=ML.att.map((f,i)=>`<div>📎 ${esc(f.name)} <span class="mu">(${Math.max(1,Math.round(f.size/1024))} KB)</span> <span class="fl" onclick="ML.att.splice(${i},1);mlAl()">togli</span></div>`).join('')}
