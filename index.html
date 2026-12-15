@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-15-151';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-15-152';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -3123,7 +3123,8 @@ async function apApri(id,foto){
   const pages=apPagine(t,row);
   APE={id:id||null,row,pages,pi:0,old:apPngs(t,row),rmFoto:[],tool,testo:(row&&row.testo)||null,disegno:(row&&row.disegno)||null,pen:localStorage.getItem('ap_pen')=='1',dito:localStorage.getItem('ap_dito')=='1',cur:null,mod:false,pan:null};
   const o=document.createElement('div');o.id='aped';o.className='aped';
-  o.innerHTML=`<div class="aptb" id="aptb"></div><div class="apsc" id="apsc"><div class="appg" id="appg"><canvas id="apbg"></canvas><canvas id="apink"></canvas><canvas id="aplive"></canvas></div><div class="apmore"><button class="sec sm" onclick="apAllunga()">⬇️ Allunga il foglio</button> <button class="sec sm" onclick="apNuovaPg()">➕ Nuova pagina</button></div></div><input type="file" id="apfi" accept="image/*" style="display:none" onchange="apFotoOk(this)">`;
+  o.innerHTML=`<div class="aptb" id="aptb"></div><div class="apsc" id="apsc"><div class="appg" id="appg"><canvas id="apbg"></canvas><canvas id="apink"></canvas><canvas id="aplive"></canvas><canvas id="appr"></canvas></div><div class="apmore"><button class="sec sm" onclick="apAllunga()">⬇️ Allunga il foglio</button> <button class="sec sm" onclick="apNuovaPg()">➕ Nuova pagina</button></div></div><input type="file" id="apfi" accept="image/*" style="display:none" onchange="apFotoOk(this)">`;
+  ['aplive','appr'].forEach(i=>{try{o.querySelector('#'+i).getContext('2d',{desynchronized:true})}catch(x){}});
   document.body.appendChild(o);document.body.classList.add('apopen');
   if(foto)$('#apfi').click();
   for(const p of pages)if(p.foto){try{const {data,error}=await sb.storage.from('fatture').download(p.foto);if(error)throw error;p.img=await apImgDaBlob(data)}catch(e){p.img=null}}
@@ -3150,7 +3151,7 @@ function apSize(){
   const z=APE.z||1,cw=sc.clientWidth,w=cw*z,k=w/APW,minH=Math.ceil((sc.clientHeight-4)/(cw/APW)),P=apCur();
   APE.h=Math.max(APE.h||0,minH,P.img?Math.ceil(P.ih||0):0);P.h=APE.h;
   APE.k=k;APE.r=Math.max(.5,Math.min(devicePixelRatio||1,2,Math.sqrt(8e6/(w*APE.h*k))));
-  ['apbg','apink','aplive'].forEach(i=>{const c=document.getElementById(i);c.width=Math.round(w*APE.r);c.height=Math.round(APE.h*k*APE.r);c.style.width=w+'px';c.style.height=(APE.h*k)+'px'});
+  ['apbg','apink','aplive','appr'].forEach(i=>{const c=document.getElementById(i);c.width=Math.round(w*APE.r);c.height=Math.round(APE.h*k*APE.r);c.style.width=w+'px';c.style.height=(APE.h*k)+'px'});
   const g=$('#appg');g.style.width=w+'px';g.style.height=(APE.h*k)+'px';
   apBg();apInk();
 }
@@ -3208,13 +3209,16 @@ function apStroke(c,st,s){
   const W=i=>st.t=='p'?st.w*(0.35+1.1*p[i*3+2])*s:st.w*s;
   if(n==1){c.beginPath();c.arc(p[0]*s,p[1]*s,W(0)/2,0,7);c.fill();c.restore();return}
   if(st.t=='h'){c.globalAlpha=1;c.lineWidth=W(0);c.beginPath();c.moveTo(p[0]*s,p[1]*s);for(let i=1;i<n;i++){const mx=(p[(i-1)*3]+p[i*3])/2,my=(p[(i-1)*3+1]+p[i*3+1])/2;c.quadraticCurveTo(p[(i-1)*3]*s,p[(i-1)*3+1]*s,mx*s,my*s)}c.lineTo(p[(n-1)*3]*s,p[(n-1)*3+1]*s);c.stroke();c.restore();return}
-  let px=p[0],py=p[1];
-  for(let i=1;i<n;i++){
-    const x0=p[(i-1)*3],y0=p[(i-1)*3+1],x1=p[i*3],y1=p[i*3+1],mx=i==n-1?x1:(x0+x1)/2,my=i==n-1?y1:(y0+y1)/2;
-    c.lineWidth=(W(i-1)+W(i))/2;c.beginPath();c.moveTo(px*s,py*s);c.quadraticCurveTo(x0*s,y0*s,mx*s,my*s);c.stroke();px=mx;py=my;
-  }
+  for(let i=1;i<n;i++)apSeg(c,st,s,i,i==n-1);
   c.restore();
 }
+function apW(st,i,s){return st.t=='p'?st.w*(0.35+1.1*st.p[i*3+2])*s:st.w*s}
+function apSeg(c,st,s,i,last){// tratto i: da metà(i-2,i-1) a metà(i-1,i) (o al punto i se ultimo), curva morbida
+  const p=st.p,x0=p[(i-1)*3],y0=p[(i-1)*3+1],x1=p[i*3],y1=p[i*3+1];
+  const px=i==1?p[0]:(p[(i-2)*3]+x0)/2,py=i==1?p[1]:(p[(i-2)*3+1]+y0)/2,mx=last?x1:(x0+x1)/2,my=last?y1:(y0+y1)/2;
+  c.lineWidth=(apW(st,i-1,s)+apW(st,i,s))/2;c.beginPath();c.moveTo(px*s,py*s);c.quadraticCurveTo(x0*s,y0*s,mx*s,my*s);c.stroke();
+}
+function apCtx(c){c.save();c.lineCap='round';c.lineJoin='round';return c}
 function apDrawAll(c,s,list){list.forEach(st=>{if(st.t=='h'){const o=document.createElement('canvas');o.width=c.canvas.width;o.height=c.canvas.height;const oc=o.getContext('2d');apStroke(oc,st,s);c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=.35;c.drawImage(o,0,0);c.restore()}else apStroke(c,st,s)})}
 function apInk(){const c=$('#apink').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);apDrawAll(c,APE.k*APE.r,APE.s)}
 function apPt(e){const r=$('#appg').getBoundingClientRect();const pr=e.pointerType=='pen'?(e.pressure||.5):.5;return [Math.round((e.clientX-r.left)/APE.k*10)/10,Math.round((e.clientY-r.top)/APE.k*10)/10,Math.round(pr*100)/100]}
@@ -3225,7 +3229,7 @@ function apDown(e){
     APE.tp=APE.tp||{};APE.tp[e.pointerId]={x:e.clientX,y:e.clientY};
     const ids=Object.keys(APE.tp);
     if(ids.length>=2){
-      if(APE.cur&&APE.cur.touch){const e2=APE.cur.st.t=='e';APE.cur=null;const lv=$('#aplive');lv.getContext('2d').clearRect(0,0,lv.width,lv.height);if(e2)apInk()}
+      if(APE.cur&&APE.cur.touch){const e2=APE.cur.st.t=='e';APE.cur=null;const lv=$('#aplive');lv.getContext('2d').clearRect(0,0,lv.width,lv.height);const pr=$('#appr');pr.getContext('2d').clearRect(0,0,pr.width,pr.height);if(e2)apInk()}
       APE.pan=null;const a=APE.tp[ids[0]],b=APE.tp[ids[1]];
       APE.pin={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:APE.z||1,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};return;
     }
@@ -3248,13 +3252,31 @@ function apMove(e){
   if(APE.pan&&APE.pan.id==e.pointerId){const sc=$('#apsc');sc.scrollLeft-=e.clientX-APE.pan.x;sc.scrollTop-=e.clientY-APE.pan.y;APE.pan.x=e.clientX;APE.pan.y=e.clientY;return}
   if(!APE.cur||APE.cur.id!=e.pointerId)return;
   e.preventDefault();
-  if(APE.cur.p0){const [x0,y0]=APE.cur.p0;let [x,y]=apPt(e);let sp=apSnapPt(x,y);if(sp[2]){x=sp[0];y=sp[1]}else{const L=Math.hypot(x-x0,y-y0),a=Math.atan2(y-y0,x-x0),st=Math.PI/12,ar=Math.round(a/st)*st;if(Math.abs(a-ar)<5*Math.PI/180){x=x0+L*Math.cos(ar);y=y0+L*Math.sin(ar);x=Math.round(x*10)/10;y=Math.round(y*10)/10}}APE.cur.snap1=sp[2];APE.cur.st.p=[x0,y0,.5,x,y,.5];apLive();return}
-  const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];(ev.length?ev:[e]).forEach(x=>APE.cur.st.p.push(...apPt(x)));
-  apLive();
+  if(APE.cur.p0){const [x0,y0]=APE.cur.p0;let [x,y]=apPt(e);let sp=apSnapPt(x,y);if(sp[2]){x=sp[0];y=sp[1]}else{const L=Math.hypot(x-x0,y-y0),a=Math.atan2(y-y0,x-x0),st=Math.PI/12,ar=Math.round(a/st)*st;if(Math.abs(a-ar)<5*Math.PI/180){x=x0+L*Math.cos(ar);y=y0+L*Math.sin(ar);x=Math.round(x*10)/10;y=Math.round(y*10)/10}}APE.cur.snap1=sp[2];APE.cur.st.p=[x0,y0,.5,x,y,.5];apLiveF();return}
+  const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];(ev.length?ev:[e]).forEach(x=>apAgg(apPt(x)));
+  let pe=[];try{pe=e.getPredictedEvents?e.getPredictedEvents():[]}catch(x){}APE.cur.pred=pe.slice(-2).map(apPt);
+  apLiveF();
 }
+function apAgg(q){// punto nuovo: ammorbidisce pressione e piccoli tremolii, scarta punti doppi
+  const p=APE.cur.st.p,n=p.length/3;if(!n){p.push(...q);return}
+  const lx=p[(n-1)*3],ly=p[(n-1)*3+1],lp=p[(n-1)*3+2],d=Math.hypot(q[0]-lx,q[1]-ly)*(APE.z||1);
+  if(d<.6)return;
+  const a=d<3?.55:d<8?.75:.9,r=v=>Math.round(v*10)/10;// lento = più morbido, veloce = segue subito
+  p.push(r(lx+(q[0]-lx)*a),r(ly+(q[1]-ly)*a),Math.round((lp*.65+q[2]*.35)*100)/100);
+}
+function apLiveF(){if(APE.raf)return;APE.raf=requestAnimationFrame(()=>{APE.raf=0;if(APE&&APE.cur)apLive()})}
 function apLive(){
-  const st=APE.cur.st,s=APE.k*APE.r;
-  if(st.t=='e'){const c=$('#apink').getContext('2d');c.setTransform(1,0,0,1,0,0);const p=st.p,n=p.length/3;apStroke(c,{...st,p:p.slice(Math.max(0,(n-3)*3))},s);return}
+  const cu=APE.cur,st=cu.st,s=APE.k*APE.r,n=st.p.length/3;
+  if(st.t=='p'||st.t=='e'){// solo i pezzi nuovi: niente ritardo anche con tratti lunghi
+    const c=apCtx(st.t=='e'?$('#apink').getContext('2d'):$('#aplive').getContext('2d'));c.setTransform(1,0,0,1,0,0);
+    if(st.t=='e'){c.globalCompositeOperation='destination-out';c.strokeStyle=c.fillStyle='#000'}else c.strokeStyle=c.fillStyle=st.c;
+    cu.dn=cu.dn||1;const fin=st.t=='e'?n:n-1;for(;cu.dn<fin;cu.dn++)apSeg(c,st,s,cu.dn,st.t=='e'&&cu.dn==n-1);c.restore();
+    const pr=$('#appr'),q=apCtx(pr.getContext('2d'));q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,pr.width,pr.height);
+    if(st.t=='p'){q.strokeStyle=q.fillStyle=st.c;const p=st.p;
+      if(n==1){q.beginPath();q.arc(p[0]*s,p[1]*s,apW(st,0,s)/2,0,7);q.fill()}else apSeg(q,st,s,n-1,true);
+      const lx=p[(n-1)*3],ly=p[(n-1)*3+1];if(cu.pred&&cu.pred.length){q.lineWidth=apW(st,n-1,s);q.beginPath();q.moveTo(lx*s,ly*s);cu.pred.forEach(t=>{if(Math.hypot(t[0]-lx,t[1]-ly)<40)q.lineTo(t[0]*s,t[1]*s)});q.stroke()}}
+    q.restore();return;
+  }
   const lv=$('#aplive'),c=lv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,lv.width,lv.height);lv.style.opacity=st.t=='h'?.35:1;apStroke(c,st,s);if(APE.cur.p0){c.save();c.strokeStyle='#1f9d55';c.lineWidth=3;[[APE.cur.snap0,0],[APE.cur.snap1,3]].forEach(([on,i])=>{if(on&&st.p.length>i+1){c.beginPath();c.arc(st.p[i]*s,st.p[i+1]*s,14*APE.r,0,7);c.stroke()}});c.restore()}
 }
 function apUp(e){
@@ -3263,8 +3285,9 @@ function apUp(e){
   if(APE.pin){if(Object.keys(APE.tp||{}).length<2){APE.pin=null;if(Math.abs(APE.z-1)<.06)APE.z=1;const sc=$('#apsc'),l=sc.scrollLeft,t=sc.scrollTop;apSize();sc.scrollLeft=l;sc.scrollTop=t;apTb()}return}
   if(APE.pan&&APE.pan.id==e.pointerId){APE.pan=null;return}
   if(!APE.cur||APE.cur.id!=e.pointerId)return;
-  const st=APE.cur.st,dritta=!!APE.cur.p0;APE.cur=null;
-  const lv=$('#aplive');lv.getContext('2d').clearRect(0,0,lv.width,lv.height);
+  const st=APE.cur.st,dritta=!!APE.cur.p0;APE.cur=null;if(APE.raf){cancelAnimationFrame(APE.raf);APE.raf=0}
+  if(!dritta&&e.type=='pointerup'&&st.t!='h'){const q=apPt(e),p=st.p,n=p.length/3;if(n&&Math.hypot(q[0]-p[(n-1)*3],q[1]-p[(n-1)*3+1])>=.6)p.push(q[0],q[1],p[(n-1)*3+2])}
+  const lv=$('#aplive');lv.getContext('2d').clearRect(0,0,lv.width,lv.height);const pr=$('#appr');pr.getContext('2d').clearRect(0,0,pr.width,pr.height);
   if(dritta&&(st.p.length<6||Math.hypot(st.p[3]-st.p[0],st.p[4]-st.p[1])<12))return;
   APE.s.push(st);if(st.t=='q'){st.tx='';apDrawAll($('#apink').getContext('2d'),APE.k*APE.r,[st]);APE.redo=[];APE.mod=true;apTb();return apQuotaTx(st)}APE.redo=[];APE.mod=true;
   if(st.t=='e')apInk();else apDrawAll($('#apink').getContext('2d'),APE.k*APE.r,[st]);
@@ -3335,7 +3358,7 @@ async function apRuota(){
   APE.redo=P.redo=[];APE.h=0;P.h=0;APE.mod=true;APE.z=1;apSize();apTb();
 }
 // --- zoom con due dita
-function apLay(){const sc=$('#apsc'),w=sc.clientWidth*(APE.z||1),k=w/APW;APE.k=k;['apbg','apink','aplive'].forEach(i=>{const c=document.getElementById(i);c.style.width=w+'px';c.style.height=(APE.h*k)+'px'});const g=$('#appg');g.style.width=w+'px';g.style.height=(APE.h*k)+'px'}
+function apLay(){const sc=$('#apsc'),w=sc.clientWidth*(APE.z||1),k=w/APW;APE.k=k;['apbg','apink','aplive','appr'].forEach(i=>{const c=document.getElementById(i);c.style.width=w+'px';c.style.height=(APE.h*k)+'px'});const g=$('#appg');g.style.width=w+'px';g.style.height=(APE.h*k)+'px'}
 function apZoomA(nz,cx,cy){
   const sc=$('#apsc'),g=$('#appg'),r1=g.getBoundingClientRect(),Lx=(cx-r1.left)/APE.k,Ly=(cy-r1.top)/APE.k;
   APE.z=Math.max(.3,Math.min(5,nz));apLay();
