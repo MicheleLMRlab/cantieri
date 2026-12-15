@@ -91,7 +91,7 @@ body .aped .aptb button{min-height:0!important;box-sizing:border-box}.apcol,.aps
 .apsc{flex:1;overflow:auto;background:#d9d7d0;-webkit-overflow-scrolling:touch}
 .appg{margin:0 auto;background:#fff;position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.appg canvas{position:absolute;left:0;top:0;display:block}
 .apmore{text-align:center;padding:14px 0 30px}
-.apov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}.apdlg{width:520px;max-width:100%;padding:22px!important;box-shadow:0 10px 40px rgba(0,0,0,.25)}.apdlg h2{font-size:20px}
+.apov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}.apdlg{width:520px;max-width:100%;padding:22px!important;box-shadow:0 10px 40px rgba(0,0,0,.25)}.apdlg h2{font-size:20px}.apkp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.apkp button{height:58px;font-size:24px;padding:0;border-radius:12px}.apkp button.u{font-size:18px}
 </style></head>
 <body><div style="background:#fff4d6;color:#8a5a00;text-align:center;padding:6px;font-size:13px;font-weight:600">COPIA DI PROVA del Gestionale · i dati sono quelli veri: usa un preventivo di prova</div><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-15-153';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-15-154';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -3325,7 +3325,8 @@ function apDown(e){
   }
   if(APE.cur||APE.pin)return;
   e.preventDefault();try{$('#appg').setPointerCapture(e.pointerId)}catch(x){}
-  const t=APE.tool;APE.cur={id:e.pointerId,touch:e.pointerType=='touch',st:{t:t.t,c:APCOL[t.c]||APCOL[0],w:(t.t=='p'||t.t=='l'||t.t=='q'?APSZ[t.z]:t.t=='h'?APSZ[t.z]*5:APSZ[t.z]*6)/Math.sqrt(APE.z||1),p:apPt(e)}};if(t.t=='l'||t.t=='q'){const sp=apSnapPt(APE.cur.st.p[0],APE.cur.st.p[1]);APE.cur.st.p=[sp[0],sp[1],.5];APE.cur.p0=sp.slice(0,2);APE.cur.snap0=sp[2]}
+  const t=APE.tool;
+  if(t.t=='q'){const q0=apPt(e),hq=apQuotaHit(q0[0],q0[1]);if(hq){APE.cur={id:e.pointerId,touch:e.pointerType=='touch',drag:hq,o0:hq.o||0,x0:q0[0],y0:q0[1],mv:false};return}}APE.cur={id:e.pointerId,touch:e.pointerType=='touch',st:{t:t.t,c:APCOL[t.c]||APCOL[0],w:(t.t=='p'?APSZ[t.z]:t.t=='l'||t.t=='q'?APSZ[t.z]*.45:t.t=='h'?APSZ[t.z]*5:APSZ[t.z]*6)/Math.sqrt(APE.z||1),p:apPt(e)}};if(t.t=='l'||t.t=='q'){const sp=apSnapPt(APE.cur.st.p[0],APE.cur.st.p[1]);APE.cur.st.p=[sp[0],sp[1],.5];APE.cur.p0=sp.slice(0,2);APE.cur.snap0=sp[2]}
   apLive();
 }
 function apMove(e){
@@ -3340,6 +3341,9 @@ function apMove(e){
   if(APE.pan&&APE.pan.id==e.pointerId){const sc=$('#apsc');sc.scrollLeft-=e.clientX-APE.pan.x;sc.scrollTop-=e.clientY-APE.pan.y;APE.pan.x=e.clientX;APE.pan.y=e.clientY;return}
   if(!APE.cur||APE.cur.id!=e.pointerId)return;
   e.preventDefault();
+  if(APE.cur.drag){const cu=APE.cur,st=cu.drag,p=st.p,a=Math.atan2(p[4]-p[1],p[3]-p[0]),[x,y]=apPt(e);
+    if(!cu.mv&&Math.hypot(x-cu.x0,y-cu.y0)*(APE.k||1)<8)return;cu.mv=true;
+    let o=cu.o0+(y-cu.y0)*Math.cos(a)-(x-cu.x0)*Math.sin(a);if(Math.abs(o)<6)o=0;st.o=Math.round(o);apLiveF();return}
   if(APE.cur.p0){const [x0,y0]=APE.cur.p0;let [x,y]=apPt(e);let sp=apSnapPt(x,y);if(sp[2]){x=sp[0];y=sp[1]}else{const L=Math.hypot(x-x0,y-y0),a=Math.atan2(y-y0,x-x0),st=Math.PI/12,ar=Math.round(a/st)*st;if(Math.abs(a-ar)<5*Math.PI/180){x=x0+L*Math.cos(ar);y=y0+L*Math.sin(ar);x=Math.round(x*10)/10;y=Math.round(y*10)/10}}APE.cur.snap1=sp[2];APE.cur.st.p=[x0,y0,.5,x,y,.5];apLiveF();return}
   const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];(ev.length?ev:[e]).forEach(x=>apAgg(apPt(x)));
   let pe=[];try{pe=e.getPredictedEvents?e.getPredictedEvents():[]}catch(x){}APE.cur.pred=pe.slice(-2).map(apPt);
@@ -3354,7 +3358,8 @@ function apAgg(q){// punto nuovo: ammorbidisce pressione e piccoli tremolii, sca
 }
 function apLiveF(){if(APE.raf)return;APE.raf=requestAnimationFrame(()=>{APE.raf=0;if(APE&&APE.cur)apLive()})}
 function apLive(){
-  const cu=APE.cur,st=cu.st,s=APE.k*APE.r,n=st.p.length/3;
+  const cu=APE.cur;if(cu.drag){apInk();return}
+  const st=cu.st,s=APE.k*APE.r,n=st.p.length/3;
   if(st.t=='p'||st.t=='e'){// solo i pezzi nuovi: niente ritardo anche con tratti lunghi
     const c=apCtx(st.t=='e'?$('#apink').getContext('2d'):$('#aplive').getContext('2d'));c.setTransform(1,0,0,1,0,0);
     if(st.t=='e'){c.globalCompositeOperation='destination-out';c.strokeStyle=c.fillStyle='#000'}else c.strokeStyle=c.fillStyle=st.c;
@@ -3373,6 +3378,7 @@ function apUp(e){
   if(APE.pin){if(Object.keys(APE.tp||{}).length<2){APE.pin=null;if(Math.abs(APE.z-1)<.06)APE.z=1;const sc=$('#apsc'),l=sc.scrollLeft,t=sc.scrollTop;apSize();sc.scrollLeft=l;sc.scrollTop=t;apTb()}return}
   if(APE.pan&&APE.pan.id==e.pointerId){APE.pan=null;return}
   if(!APE.cur||APE.cur.id!=e.pointerId)return;
+  if(APE.cur.drag){const cu=APE.cur;APE.cur=null;if(APE.raf){cancelAnimationFrame(APE.raf);APE.raf=0}if(cu.mv){APE.mod=true;apInk();apTb()}else if(e.type=='pointerup')apQuotaTx(cu.drag,true);return}
   const st=APE.cur.st,dritta=!!APE.cur.p0;APE.cur=null;if(APE.raf){cancelAnimationFrame(APE.raf);APE.raf=0}
   if(!dritta&&e.type=='pointerup'&&st.t!='h'){const q=apPt(e),p=st.p,n=p.length/3;if(n&&Math.hypot(q[0]-p[(n-1)*3],q[1]-p[(n-1)*3+1])>=.6)p.push(q[0],q[1],p[(n-1)*3+2])}
   const lv=$('#aplive');lv.getContext('2d').clearRect(0,0,lv.width,lv.height);const pr=$('#appr');pr.getContext('2d').clearRect(0,0,pr.width,pr.height);
@@ -3620,6 +3626,11 @@ function apQuoteUsa(k){
 function apDritta(c,st,s){
   const p=st.p,x1=p[0]*s,y1=p[1]*s,x2=p[3]*s,y2=p[4]*s,w=Math.max(1,st.w*s),a=Math.atan2(y2-y1,x2-x1);
   c.save();c.lineCap='round';c.strokeStyle=st.c;c.fillStyle=st.c;c.lineWidth=w;
+  if(st.t=='q'&&st.o){// quota spostata: linee di richiamo dai punti misurati
+    const o=st.o*s,sg=Math.sign(o),nx=-Math.sin(a),ny=Math.cos(a),g=4*s*sg,ol=o+8*s*sg;c.lineWidth=Math.max(1,w*.7);
+    [[x1,y1],[x2,y2]].forEach(([x,y])=>{c.beginPath();c.moveTo(x+nx*g,y+ny*g);c.lineTo(x+nx*ol,y+ny*ol);c.stroke()});
+    c.lineWidth=w;c.translate(nx*o,ny*o);
+  }
   c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
   if(st.t=='q'){
     const L=(10+st.w*2.5)*s;
@@ -3633,12 +3644,22 @@ function apDritta(c,st,s){
   }
   c.restore();
 }
-function apQuotaTx(st){
+function apQuotaTx(st,mod){// tastierino numerico grande; "Abc" per scrivere lettere
   const o=document.createElement('div');o.className='apov';o.id='apqt';
-  o.innerHTML=`<div class="card apdlg" style="width:380px"><h2>↔️ Scrivi la misura</h2><input id="apqti" placeholder="es. 320 o 2,45 m" autocomplete="off" style="font-size:22px;text-align:center"><div class="row" style="margin-top:14px"><button class="sec" id="apqno">Togli la quota</button><button id="apqok">OK</button></div></div>`;
-  document.body.appendChild(o);const i=$('#apqti');setTimeout(()=>i.focus(),50);
-  const fine=ok=>{const v=i.value.trim();o.remove();if(ok&&v){st.tx=v}else{const j=APE.s.indexOf(st);if(j>=0)APE.s.splice(j,1)}apInk();apTb()};
+  const k=['7','8','9','⌫','4','5','6','cm','1','2','3','mm',',','0','Abc','m'];
+  o.innerHTML=`<div class="card apdlg" style="width:400px"><h2>↔️ ${mod?'Cambia la misura':'Scrivi la misura'}</h2><input id="apqti" inputmode="none" placeholder="es. 320 o 2,45 m" autocomplete="off" style="font-size:28px;text-align:center"><div class="apkp">${k.map(x=>`<button class="${/^[0-9,]$/.test(x)?'sec':'sec u'}" data-k="${x}">${x}</button>`).join('')}</div><div class="muted" style="font-size:13px;margin-top:10px">Per spostare la quota più in là dal disegno, trascina la sua misura con lo strumento ↔️. Toccala per cambiarla.</div><div class="row" style="margin-top:12px"><button class="sec" id="apqno">Togli la quota</button><button id="apqok">OK</button></div></div>`;
+  document.body.appendChild(o);const i=$('#apqti');i.value=mod?(st.tx||''):'';
+  o.querySelectorAll('.apkp button').forEach(b=>b.onclick=()=>{const x=b.dataset.k,v=i.value;
+    if(x=='⌫')i.value=v.slice(0,-1);else if(x=='Abc'){i.setAttribute('inputmode','text');i.focus();return}
+    else if(x=='cm'||x=='mm'||x=='m')i.value=v.replace(/\s*(cm|mm|m)$/,'')+' '+x;else i.value=v.replace(/\s*(cm|mm|m)$/,'')+x+(v.match(/\s*(cm|mm|m)$/)||[''])[0]});
+  const fine=ok=>{const v=i.value.trim();o.remove();if(ok&&v){st.tx=v;APE.mod=true}else{const j=APE.s.indexOf(st);if(j>=0){APE.s.splice(j,1);APE.mod=true}}apInk();apTb()};
   $('#apqok').onclick=()=>fine(true);$('#apqno').onclick=()=>fine(false);i.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();fine(true)}};
+}
+// tocco sulla misura di una quota già fatta (per spostarla o cambiarla)
+function apQuotaHit(x,y){
+  const R=36/Math.max(.3,APE.k||1);let best=null,bd=R;
+  (APE.s||[]).forEach(st=>{if(st.t!='q'||st.p.length<6)return;const p=st.p,a=Math.atan2(p[4]-p[1],p[3]-p[0]),o=st.o||0,mx=(p[0]+p[3])/2-Math.sin(a)*o,my=(p[1]+p[4])/2+Math.cos(a)*o,d=Math.hypot(mx-x,my-y);if(d<bd){bd=d;best=st}});
+  return best;
 }
 
 // aggancio alle estremità delle linee e quote già fatte (per chiudere le forme)
