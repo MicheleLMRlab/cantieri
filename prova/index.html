@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-15-168';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-15-169';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -3230,7 +3230,7 @@ function pvStampa(cli){PV.fresh=new Set();
     return `<div style="margin-top:22px;break-inside:avoid"><div style="font-weight:700;margin-bottom:4px">Riepilogo per capitolo</div><table style="width:100%;border-collapse:collapse"><tr>${th('Capitolo')}${cli?'':th('Costo €','right')}${th(cli?'Importo €':'Prezzo €','right')}</tr>${ordc.map(c=>'<tr>'+td(esc((m[c].n?m[c].n+' · ':'')+c))+(cli?'':td(fm(m[c].c),'right'))+td(fm(m[c].p),'right')+'</tr>').join('')}</table></div>`})();
   const row=(l,v,b)=>`<tr><td style="padding:3px 8px;${b?'font-weight:700;border-top:1px solid #333':''}">${l}</td><td style="text-align:right;padding:3px 8px;white-space:nowrap;${b?'font-weight:700;border-top:1px solid #333':''}">${v}</td></tr>`;
   const valid=(()=>{const d=new Date(p.data);d.setDate(d.getDate()+(+p.validita_giorni||0));return d.toISOString().slice(0,10)})();
-  const html=`<div style="max-width:800px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px;gap:8px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF / Stampa</button></div>
+  const html=`<div style="max-width:800px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px;gap:8px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF / Stampa</button>${!cli&&off.some(o=>o.file_path)?`<label style="display:flex;align-items:center;gap:6px;margin:0;font-size:14px;cursor:pointer"><input type="checkbox" id="pvAllC" style="width:auto;min-height:0;margin:0" ${pvOpz('allega',null,true)?'checked':''} onchange="pvOpzSet('allega',null,this.checked);pvAllega()"> Allega offerte fornitori</label><span id="pvAllS" class="mu" style="font-size:13px"></span>`:''}</div>
   <div style="background:#fff;color:#1d2420;padding:26px 30px;border-radius:8px;font-size:14px">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px"><div style="max-width:330px"><div style="width:210px">${PVLOGO}</div><div style="white-space:pre-line;font-size:10.5px;line-height:1.35;color:#555;margin-top:6px">${esc(INTEST||INTEST0)}</div></div><div style="text-align:right"><div style="font-size:18px;font-weight:700;letter-spacing:.5px">${cli?'PREVENTIVO':'PREVENTIVO · COPIA INTERNA'}</div><div>n. ${esc(p.numero||'')} · ${dm(p.data)}</div></div></div>
   <div style="margin-bottom:4px">Spett.le <b>${esc(p.cliente)}</b></div><div style="margin-bottom:4px"><b>Oggetto:</b> ${esc(p.oggetto)}</div>${p.indirizzo?`<div style="margin-bottom:10px"><b>Cantiere:</b> ${esc(p.indirizzo)}</div>`:'<div style="margin-bottom:10px"></div>'}
@@ -3246,10 +3246,41 @@ function pvStampa(cli){PV.fresh=new Set();
   ${p.condizioni?`<div style="margin-top:12px;white-space:pre-wrap;font-size:13px"><b>CONDIZIONI:</b><br>${esc(p.condizioni)}</div>`:''}
   ${cli?`<div style="margin-top:14px;font-size:13px">Preventivo valido fino al ${dm(valid)}.</div><div style="margin-top:16px;display:flex;align-items:flex-start;justify-content:space-between;gap:30px;font-size:13px;break-inside:avoid;page-break-inside:avoid"><div style="flex:1">${firma?`<div style="height:62px;position:relative"><img src="${PVFIRMA}" style="position:absolute;left:10px;bottom:-8px;width:220px"></div>`:''}<div style="border-top:1px solid #333;padding-top:4px">Per LMR LAB SRL</div></div><div style="flex:1">${firma?'<div style="height:62px"></div>':''}<div style="border-top:1px solid #333;padding-top:4px">Per accettazione (firma e data)</div></div></div>`:''}
   ${!cli&&off.length?`<div style="margin-top:20px;break-inside:avoid"><b>Offerte dei fornitori</b><table style="width:100%;border-collapse:collapse;margin-top:4px"><tr>${th('Fornitore')}${th('Stato')}${th('Importo €','right')}</tr>${off.map(o=>'<tr>'+td(esc(o.fornitore)+(o.note?' <span style="color:#777">('+esc(o.note)+')</span>':''))+td(o.stato=='richiesto'?'in attesa':o.stato=='ricevuto'?'ricevuta':'scartata')+td(o.importo==null?'—':fm(o.importo),'right')+'</tr>').join('')}</table></div>`:''}
-  </div></div>`;
+  </div><div id="pvAll"></div></div>`;
   const o2=document.createElement('div');o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';o2.innerHTML=html;
   const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);
   SC={file:'Preventivo_'+(p.numero||'')+'_'+p.cliente.replace(/[^\w\-]+/g,'_')+(cli?'':'_interno'),sheets:{}};
+  if(!cli)pvAllega();
+}
+/* offerte dei fornitori in fondo alla stampa interna (pagine del PDF come immagini) */
+let PVALL=0;
+async function pvAllega(){
+  const box=document.getElementById('pvAll'),c=document.getElementById('pvAllC'),st=document.getElementById('pvAllS');if(!box)return;
+  const tok=++PVALL;box.innerHTML='';if(st)st.textContent='';
+  if(!c||!c.checked)return;
+  const off=(PV.D.o||[]).filter(o=>o.file_path);if(!off.length)return;
+  const sh=t=>{if(st&&tok==PVALL)st.textContent=t};
+  const pag=(o,i,n,inner)=>`<div style="break-before:page;page-break-before:always;background:#fff;color:#1d2420;padding:14px 0 0;margin-top:14px"><div style="font-size:12px;color:#555;margin-bottom:6px">Offerta fornitore: <b>${esc(o.fornitore||'')}</b>${o.importo!=null?' · '+fm(o.importo)+' €':''}${n>1?' · pagina '+i+' di '+n:''}</div>${inner}</div>`;
+  let ok=0,ko=[];
+  for(const [k,o] of off.entries()){
+    sh('Preparo le offerte… '+(k+1)+' di '+off.length);
+    try{
+      const {data,error}=await sb.storage.from('fatture').download(o.file_path);if(error)throw error;if(tok!=PVALL)return;
+      const nm=o.file_path.toLowerCase(),ty=data.type||'';
+      if(ty.includes('pdf')||nm.endsWith('.pdf')){
+        await loadPdf();const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await data.arrayBuffer())}).promise;let h='';
+        for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),vp=pg.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+          const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;
+          h+=pag(o,i,pdf.numPages,`<img src="${cv.toDataURL('image/jpeg',.85)}" style="width:100%;max-height:255mm;object-fit:contain;display:block;border:1px solid #ddd">`)}
+        if(tok!=PVALL)return;box.insertAdjacentHTML('beforeend',h);ok++;
+      }else if(ty.startsWith('image/')||/\.(jpe?g|png|webp|gif)$/.test(nm)){
+        box.insertAdjacentHTML('beforeend',pag(o,1,1,`<img src="${URL.createObjectURL(data)}" style="width:100%;max-height:255mm;object-fit:contain;display:block;border:1px solid #ddd">`));ok++;
+      }else ko.push(o.fornitore||'file');
+    }catch(e){ko.push(o.fornitore||'file')}
+  }
+  if(tok!=PVALL)return;
+  sh(ok?('✓ '+ok+(ok==1?' offerta allegata':' offerte allegate')+' in fondo'):'');
+  if(ko.length&&st)st.textContent+=(ok?' · ':'')+'non allegabili: '+ko.join(', ');
 }
 
 boot();
