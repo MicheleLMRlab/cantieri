@@ -3236,7 +3236,7 @@ async function pvMail(daEditor){
   const p=PV.D&&PV.D.p;if(!p)return;
   if(daEditor||!document.getElementById('pvMlS'))pvStampa(true);
   const st=document.getElementById('pvMlS');if(st)st.textContent='Preparo il PDF…';
-  let fl;try{const b=await pvPdfCli();fl=new File([b],(SC&&SC.file?SC.file:'Preventivo')+'.pdf',{type:'application/pdf'})}catch(e){if(st)st.textContent='';return alert('Non riesco a preparare il PDF: '+(e.message||e))}
+  let fl;try{const b=await pvPdfCli();fl=new File([b],(SC&&SC.file?SC.file:'Preventivo').replace(/[\/:*?"<>|]/g,'-')+'.pdf',{type:'application/pdf'})}catch(e){if(st)st.textContent='';return alert('Non riesco a preparare il PDF: '+(e.message||e))}
   if(st)st.textContent='';
   await mlCfg();
   const cl=String(p.cliente||'').trim().toLowerCase();
