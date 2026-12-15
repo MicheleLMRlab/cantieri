@@ -2350,19 +2350,20 @@ async function pvGUm(id,v){const r=PV.D.r.find(x=>x.id==id),o={unita:v||null};if
 function pvGRow(r,f,num,k){
   const D=PV.D,x=pvCalcR(r,D.o),ric=r.metodo=='ricarico',co=r.metodo=='corpo',pu=x.q?x.prezzo/x.q:x.prezzo,mis=!!(r.misure&&String(r.misure).trim());
   const inp=(id,v,nx,ch,dis,tt,ph)=>`<input id="${id}" class="n" value="${v}" ${ph?`placeholder="${ph}"`:''} ${dis?`disabled title="${tt}"`:''} onchange="${ch}" onkeydown="pvKey(event,'${nx}')">`;
+  const cp=(l,w,h)=>`<label class="pvf" style="width:${w}px"><span>${l}</span>${h}</label>`;
   return `<tr id="r${r.id}" class="pva"><td style="width:4px;padding:0"></td>
-  <td colspan="${PVFC?11:10}" style="padding-bottom:2px"><textarea id="d${r.id}" class="pvd" rows="1" placeholder="Descrizione" style="width:100%;font-size:15px;line-height:1.4;padding:7px 9px;border-radius:8px;resize:vertical;overflow:hidden" oninput="pvAuto(this)" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea></td></tr>
-  <tr class="pvb"><td></td>
-  <td style="width:170px"><select onchange="pvGMove('${r.id}',this.value,null)" title="Capitolo">${pvCapOpts(pvCn(f.capitolo))}</select></td>
-  <td style="width:160px"><select onchange="pvGMove('${r.id}',null,this.value)" title="Sottocapitolo">${pvSubOpts(pvCn(f.capitolo),pvSoloCap(f)?'':f.nome)}</select></td>
-  ${PVFC?`<td style="min-width:150px"><input list="pvfor" value="${esc(r.fornitore||'')}" placeholder="Fornitore" title="Fornitore di questa voce (non compare nella stampa per il cliente)" onchange="pvRf('${r.id}','fornitore',this)"></td>`:''}
-  <td style="width:86px"><select onchange="pvGUm('${r.id}',this.value)" title="Unità di misura">${pvUmOpts(r.unita)}</select></td>
-  <td style="width:76px">${co?'<span class="mu">a corpo</span>':inp('q'+r.id,pvFmtQ(mis?(pvMis(r.misure)||0):r.quantita),'c'+r.id,`pvRf('${r.id}','quantita',this)`,mis,'Calcolata dalle misure (vista completa)')}</td>
-  <td style="width:96px">${inp('c'+r.id,pvFmt(x.off?(x.q?x.costo/x.q:x.costo):r.costo_unit),'k'+r.id,`pvRf('${r.id}','costo_unit',this)`,x.off,'Costo preso dall\'offerta del fornitore')}</td>
-  <td style="width:70px">${inp('k'+r.id,ric?pvFmt(r.ricarico):'','gn'+k,`pvGRic('${r.id}',this)`,false,'','a mano')}</td>
-  <td style="width:96px">${inp('u'+r.id,pvFmt(pu),'gn'+k,`pvPu('${r.id}',this)`)}</td>
-  <td class="n" id="rp${r.id}" style="width:100px;padding-top:12px;font-weight:600">${fm(x.prezzo)}</td>
-  <td style="width:34px"><button class="sec sm" style="color:#c0392b" onclick="pvDelR('${r.id}')" title="Elimina riga">✕</button></td></tr>`;
+  <td style="width:190px"><select onchange="pvGMove('${r.id}',this.value,null)" title="Capitolo">${pvCapOpts(pvCn(f.capitolo))}</select></td>
+  <td style="width:180px"><select onchange="pvGMove('${r.id}',null,this.value)" title="Sottocapitolo">${pvSubOpts(pvCn(f.capitolo),pvSoloCap(f)?'':f.nome)}</select></td>
+  <td><textarea id="d${r.id}" class="pvd" rows="1" placeholder="Descrizione" title="Clicca per vedere e scrivere tutta la descrizione" style="width:100%;font-size:15px;line-height:1.4;padding:7px 9px;border-radius:8px;resize:none;overflow:hidden" oninput="pvAuto(this)" onfocus="pvAuto(this)" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea></td></tr>
+  <tr class="pvb"><td></td><td colspan="3"><div class="pvfs">
+  ${PVFC?cp('Fornitore',190,`<input list="pvfor" value="${esc(r.fornitore||'')}" placeholder="—" title="Fornitore di questa voce (non compare nella stampa per il cliente)" onchange="pvRf('${r.id}','fornitore',this)">`):''}
+  ${cp('U.M.',86,`<select onchange="pvGUm('${r.id}',this.value)">${pvUmOpts(r.unita)}</select>`)}
+  ${cp('Q.tà',80,co?'<span class="mu" style="padding:6px 0">a corpo</span>':inp('q'+r.id,pvFmtQ(mis?(pvMis(r.misure)||0):r.quantita),'c'+r.id,`pvRf('${r.id}','quantita',this)`,mis,'Calcolata dalle misure (vista completa)'))}
+  ${cp('Costo €',100,inp('c'+r.id,pvFmt(x.off?(x.q?x.costo/x.q:x.costo):r.costo_unit),'k'+r.id,`pvRf('${r.id}','costo_unit',this)`,x.off,'Costo preso dall\'offerta del fornitore'))}
+  ${cp('Ric. %',74,inp('k'+r.id,ric?pvFmt(r.ricarico):'','gn'+k,`pvGRic('${r.id}',this)`,false,'','a mano'))}
+  ${cp('Prezzo €',100,inp('u'+r.id,pvFmt(pu),'gn'+k,`pvPu('${r.id}',this)`))}
+  ${cp('Totale €',110,`<b class="pvtt" id="rp${r.id}">${fm(x.prezzo)}</b>`)}
+  <span style="flex:1"></span><button class="sec sm" style="flex:none;width:auto;color:#c0392b;align-self:flex-end;margin:0" onclick="pvDelR('${r.id}')" title="Elimina riga">✕</button></div></td></tr>`;
 }
 function pvAuto(e){e.style.height='auto';e.style.height=(e.scrollHeight+2)+'px'}
 const pvForn=()=>[...new Set([...(PV.forn||[]),...((PV.D&&PV.D.o)||[]).map(o=>o.fornitore),...((PV.D&&PV.D.r)||[]).map(r=>r.fornitore)].map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -2376,18 +2377,18 @@ const pvChH=t=>`<span class="pvchm">Costo ${fm(t.c)} · Margine <b class="${t.p-
 function pvChUpd(){document.querySelectorAll('[data-pvch]').forEach(e=>{const [sid,c]=JSON.parse(e.dataset.pvch);e.innerHTML=pvChH(pvChTot(sid||null,c))})}
 function pvGrid(sid,fs,nm){
   setTimeout(()=>document.querySelectorAll('textarea.pvd').forEach(pvAuto),0);
-  const D=PV.D,k=sid||'b',g=PV.gl||{},gc=g.c||(fs.length?pvCn(fs[fs.length-1].capitolo):'')||(PVFIX.find(x=>!x[2])||PVFIX[0])[0],NC=PVFC?12:11,cc=pvCcGet();
+  const D=PV.D,k=sid||'b',g=PV.gl||{},gc=g.c||(fs.length?pvCn(fs[fs.length-1].capitolo):'')||(PVFIX.find(x=>!x[2])||PVFIX[0])[0],NC=4,cc=pvCcGet();
   const caps=[],per={};fs.forEach(f=>{const rows=pvS(D.r.filter(r=>r.fase_id==f.id));if(!rows.length)return;const c=pvCn(f.capitolo);if(!(c in per)){per[c]=[];caps.push(c)}per[c].push([f,rows])});
   caps.sort((a,b)=>{const x=pvCapI(a),y=pvCapI(b);return (x<0?999:x)-(y<0?999:y)});
   let h='';
   caps.forEach(c=>{const ci=pvCapI(c),key=k+'__'+(ci>=0?ci:'x'+caps.indexOf(c)),chiuso=!!cc[key],n=per[c].reduce((s,x)=>s+x[1].length,0);
     h+=`<tbody><tr id="pvch_${key}" class="pvch${chiuso?' chiuso':''}" onclick="pvCcTog('${key}')"><td colspan="${NC}"><span class="pvcha">▾</span> <b>${ci>=0?String(ci+1).padStart(2,'0')+'. ':''}${esc(c||'Senza capitolo')}</b> <span class="pvchn">· ${n} ${n==1?'voce':'voci'}</span><span class="pvchr" data-pvch='${esc(JSON.stringify([sid||null,c]))}'>${pvChH(pvChTot(sid||null,c))}</span></td></tr></tbody>
     <tbody id="pvcb_${key}" style="${chiuso?'display:none':''}">${per[c].map(([f,rows])=>rows.map(r=>pvGRow(r,f,nm[r.id],k)).join('')).join('')}</tbody>`});
-  return `<style>.pvch td{background:#e8efe9;color:var(--tx);padding:9px 10px;cursor:pointer;border-top:2px solid var(--bd);user-select:none}.pvch:hover td{filter:brightness(.97)}.pvch .pvcha{display:inline-block;transition:transform .15s;color:var(--ac)}.pvch.chiuso .pvcha{transform:rotate(-90deg)}.pvchn{color:var(--mu);font-weight:400;font-size:13px}.pvchr{float:right;display:flex;gap:14px;align-items:baseline}.pvchm{color:var(--mu);font-size:13px}.pvchp{font-size:15px}.pvt tr.pvb td{border-top:none;padding-bottom:10px}.pvt tr.pva td{padding-top:8px}.pvnew td{background:var(--bg)}
+  return `<style>.pvch td{background:#e8efe9;color:var(--tx);padding:9px 10px;cursor:pointer;border-top:2px solid var(--bd);user-select:none}.pvch:hover td{filter:brightness(.97)}.pvch .pvcha{display:inline-block;transition:transform .15s;color:var(--ac)}.pvch.chiuso .pvcha{transform:rotate(-90deg)}.pvchn{color:var(--mu);font-weight:400;font-size:13px}.pvchr{float:right;display:flex;gap:14px;align-items:baseline}.pvchm{color:var(--mu);font-size:13px}.pvchp{font-size:15px}.pvt textarea.pvd:not(:focus){max-height:calc(2.8em + 7px)}.pvt tr.pvb td{border-top:none;padding-top:0;padding-bottom:10px}.pvfs{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.pvf{display:flex;flex-direction:column;gap:2px;margin:0;font-size:12px;color:var(--mu)}.pvf input,.pvf select{width:100%}.pvtt{font-size:15px;color:var(--tx);text-align:right;padding:7px 0}.pvt textarea.pvd:focus{position:relative;z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.18)}.pvnew td{background:var(--bg)}
   @media(prefers-color-scheme:dark){.pvch td{background:#24332d}}</style>
   <datalist id="pvfor">${pvForn().map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>
   ${caps.length>1?`<div class="row" style="gap:6px;margin:0 0 8px;flex-wrap:wrap"><button class="sec sm" style="flex:none;width:auto" onclick="pvCcAll(${sid?`'${sid}'`:'null'},true)">▸ Chiudi tutti i capitoli</button><button class="sec sm" style="flex:none;width:auto" onclick="pvCcAll(${sid?`'${sid}'`:'null'},false)">▾ Apri tutti</button><span class="mu" style="align-self:center;font-size:13px">Clicca sul titolo di un capitolo per aprirlo o chiuderlo.</span></div>`:''}
-  <div style="overflow-x:auto"><table class="pvt"><thead><tr><th></th><th>Capitolo</th><th>Sottocapitolo</th>${PVFC?'<th>Fornitore</th>':''}<th>U.M.</th><th>Q.tà</th><th>Costo €</th><th>Ric. %</th><th>Prezzo €</th><th class="n">Totale €</th><th></th></tr></thead>${h}
+  <div style="overflow-x:auto"><table class="pvt"><thead><tr><th></th><th>Capitolo</th><th>Sottocapitolo</th><th>Descrizione</th></tr></thead>${h}
   <tbody><tr class="pvnew"><td></td><td><select id="gc${k}" onchange="pvGCap('${k}',this.value)">${pvCapOpts(gc)}</select></td><td><select id="gs${k}" onchange="PV.gl={c:document.getElementById('gc${k}').value,s:this.value}">${pvSubOpts(gc,g.c==gc?g.s||'':'')}</select></td><td colspan="${NC-3}"><input id="gn${k}" list="pvsg" placeholder="Nuova riga: scrivi la descrizione e premi Invio" style="width:100%" onchange="pvGNew('${k}',this)"></td></tr></tbody></table></div>
   <div class="mu" style="margin-top:6px;font-size:12px">Invio passa da Quantità a Costo, Ricarico e poi alla riga nuova. Se scrivi il prezzo a mano, il ricarico resta vuoto.</div>`;
 }
