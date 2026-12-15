@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-15-150';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-15-151';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -3302,7 +3302,7 @@ function apDown(e){
   }
   if(APE.cur||APE.pin)return;
   e.preventDefault();try{$('#appg').setPointerCapture(e.pointerId)}catch(x){}
-  const t=APE.tool;APE.cur={id:e.pointerId,touch:e.pointerType=='touch',st:{t:t.t,c:APCOL[t.c]||APCOL[0],w:(t.t=='p'||t.t=='l'||t.t=='q'?APSZ[t.z]:t.t=='h'?APSZ[t.z]*5:APSZ[t.z]*6)/Math.sqrt(APE.z||1),p:apPt(e)}};if(t.t=='l'||t.t=='q'){APE.cur.st.p[2]=.5;APE.cur.p0=APE.cur.st.p.slice(0,2)}
+  const t=APE.tool;APE.cur={id:e.pointerId,touch:e.pointerType=='touch',st:{t:t.t,c:APCOL[t.c]||APCOL[0],w:(t.t=='p'||t.t=='l'||t.t=='q'?APSZ[t.z]:t.t=='h'?APSZ[t.z]*5:APSZ[t.z]*6)/Math.sqrt(APE.z||1),p:apPt(e)}};if(t.t=='l'||t.t=='q'){const sp=apSnapPt(APE.cur.st.p[0],APE.cur.st.p[1]);APE.cur.st.p=[sp[0],sp[1],.5];APE.cur.p0=sp.slice(0,2);APE.cur.snap0=sp[2]}
   apLive();
 }
 function apMove(e){
@@ -3317,14 +3317,14 @@ function apMove(e){
   if(APE.pan&&APE.pan.id==e.pointerId){const sc=$('#apsc');sc.scrollLeft-=e.clientX-APE.pan.x;sc.scrollTop-=e.clientY-APE.pan.y;APE.pan.x=e.clientX;APE.pan.y=e.clientY;return}
   if(!APE.cur||APE.cur.id!=e.pointerId)return;
   e.preventDefault();
-  if(APE.cur.p0){const [x0,y0]=APE.cur.p0;let [x,y]=apPt(e);const a=Math.abs(Math.atan2(y-y0,x-x0))*180/Math.PI;if(a<7||a>173)y=y0;else if(Math.abs(a-90)<7)x=x0;APE.cur.st.p=[x0,y0,.5,x,y,.5];apLive();return}
+  if(APE.cur.p0){const [x0,y0]=APE.cur.p0;let [x,y]=apPt(e);let sp=apSnapPt(x,y);if(sp[2]){x=sp[0];y=sp[1]}else{const L=Math.hypot(x-x0,y-y0),a=Math.atan2(y-y0,x-x0),st=Math.PI/12,ar=Math.round(a/st)*st;if(Math.abs(a-ar)<5*Math.PI/180){x=x0+L*Math.cos(ar);y=y0+L*Math.sin(ar);x=Math.round(x*10)/10;y=Math.round(y*10)/10}}APE.cur.snap1=sp[2];APE.cur.st.p=[x0,y0,.5,x,y,.5];apLive();return}
   const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];(ev.length?ev:[e]).forEach(x=>APE.cur.st.p.push(...apPt(x)));
   apLive();
 }
 function apLive(){
   const st=APE.cur.st,s=APE.k*APE.r;
   if(st.t=='e'){const c=$('#apink').getContext('2d');c.setTransform(1,0,0,1,0,0);const p=st.p,n=p.length/3;apStroke(c,{...st,p:p.slice(Math.max(0,(n-3)*3))},s);return}
-  const lv=$('#aplive'),c=lv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,lv.width,lv.height);lv.style.opacity=st.t=='h'?.35:1;apStroke(c,st,s);
+  const lv=$('#aplive'),c=lv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,lv.width,lv.height);lv.style.opacity=st.t=='h'?.35:1;apStroke(c,st,s);if(APE.cur.p0){c.save();c.strokeStyle='#1f9d55';c.lineWidth=3;[[APE.cur.snap0,0],[APE.cur.snap1,3]].forEach(([on,i])=>{if(on&&st.p.length>i+1){c.beginPath();c.arc(st.p[i]*s,st.p[i+1]*s,14*APE.r,0,7);c.stroke()}});c.restore()}
 }
 function apUp(e){
   if(!APE)return;
@@ -3597,5 +3597,12 @@ function apQuotaTx(st){
   document.body.appendChild(o);const i=$('#apqti');setTimeout(()=>i.focus(),50);
   const fine=ok=>{const v=i.value.trim();o.remove();if(ok&&v){st.tx=v}else{const j=APE.s.indexOf(st);if(j>=0)APE.s.splice(j,1)}apInk();apTb()};
   $('#apqok').onclick=()=>fine(true);$('#apqno').onclick=()=>fine(false);i.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();fine(true)}};
+}
+
+// aggancio alle estremità delle linee e quote già fatte (per chiudere le forme)
+function apSnapPt(x,y){
+  const R=28/Math.max(.5,(APE.k||1)*1.6);let best=null,bd=R;
+  (APE.s||[]).forEach(st=>{if((st.t=='l'||st.t=='q')&&st.p.length>=6)[[st.p[0],st.p[1]],[st.p[3],st.p[4]]].forEach(([a,b])=>{const d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best=[a,b]}})});
+  return best?[best[0],best[1],true]:[x,y,false];
 }
 </script></body></html>
