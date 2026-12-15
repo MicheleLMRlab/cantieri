@@ -2131,13 +2131,14 @@ async function niMail(){
   }catch(e){st.textContent='';alert(e.message||e)}
   bt.disabled=false;
 }
-async function mlScrivi(cid,a){
+async function mlScrivi(cid,a,o){
+  o=o||{};
   if(typeof cid!='string')cid=DOC.cid||'';
   await mlCfg();
   if(!DOC.rows.length&&!DOC.carMl){DOC.carMl=1;const d=await sb.from('cantiere_documenti').select('*');if(!d.error)DOC.rows=d.data||[]}
-  if(!ML.cfg.link)return mlSetup(()=>mlScrivi(cid,a));
+  if(!ML.cfg.link)return mlSetup(()=>mlScrivi(cid,a,o));
   const r=a?ML.rub.find(x=>x.email==a):null;
-  ML.att=[];ML.cid=cid;ML.nc={};ML.nck='';
+  ML.att=[...(o.att||[])];ML.cid=cid;ML.nc={};ML.nck='';
   const cs=C.slice().sort((x,y)=>(x.stato=='chiuso')-(y.stato=='chiuso')||String(x.nome).localeCompare(String(y.nome)));
   mlOv('ovml',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">✉️ Nuova mail</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="if(confirm('Chiudo senza inviare?'))mlChiudi('ovml')">Chiudi</button></div>
   <div class="mu">Parte da <b>${esc(ML.cfg.da||'il tuo Gmail')}</b> · <a href="#" onclick="mlSetup(()=>mlScrivi(ML.cid));return false">cambia</a></div>
@@ -2150,7 +2151,7 @@ async function mlScrivi(cid,a){
   <div class="row" style="align-items:flex-end;gap:8px"><label style="flex:1">Testo</label><button id="mlsib" class="sec sm" style="flex:none;width:auto;margin:0 0 4px" onclick="mlSistema()" title="L'intelligenza artificiale riscrive la tua mail in modo corretto e professionale">✨ Sistema testo</button></div><textarea id="mltx" rows="14" style="font-family:inherit;width:100%;resize:vertical" placeholder="Scrivi qui la mail. La firma la aggiungo io in fondo."></textarea><div id="mlsi"></div><div id="mlfp">${mlFirmaV()}</div>
   <label>Allegati</label>
   <div id="mlal" class="mu"></div>
-  <label class="fl" style="display:inline-block;margin:4px 0">📎 Aggiungi file dal computer<input type="file" multiple style="display:none" onchange="mlAgg(this.files);this.value=''"></label>
+  <span class="fl" style="display:inline-block;margin:4px 14px 4px 0;font-size:14px" onclick="mlApp()">📂 Allega dall'app</span><label class="fl" style="display:inline-block;margin:4px 0;font-size:14px;font-weight:400">📎 Allega dal computer<input type="file" multiple style="display:none" onchange="mlAgg(this.files);this.value=''"></label>
   <div id="mldo"></div>
   <details style="margin-top:10px"><summary class="mu" style="cursor:pointer">Firma e nome del mittente</summary>
    <label>Nome che vede chi riceve</label><input id="mlnm" value="${esc(ML.cfg.nome)}">
@@ -2159,7 +2160,7 @@ async function mlScrivi(cid,a){
    <button class="sec sm" style="width:auto" onclick="mlFirma()">Salva firma, nome e logo</button></details>
   ${ML.cfg.logo&&ML.cfg.ver<2?`<div style="background:#fff4e0;border-radius:10px;padding:8px 10px;margin-top:10px;font-size:14px">Per far comparire il <b>logo</b> nelle mail devi aggiornare il collegamento con Google una volta: <a href="#" onclick="mlAggiorna();return false">vedi come (2 minuti)</a>. Intanto le mail partono lo stesso, senza logo.</div>`:''}
   <div class="row" style="gap:10px;margin-top:14px;align-items:center"><button id="mlinv" style="flex:none;width:auto;padding:10px 26px" onclick="mlInvia()">Invia ✉️</button><span id="mlst" class="mu"></span></div>`,860);
-  mlDocs();setTimeout(()=>{const i=$(r?'#mlo':'#mla');if(i)i.focus()},50);
+  mlDocs();mlAl();if(o.oggetto)$('#mlo').value=o.oggetto;if(o.testo)$('#mltx').value=o.testo;setTimeout(()=>{const i=$(r?'#mlo':'#mla');if(i)i.focus()},50);
 }
 async function mlFirma(){ML.cfg.firma=$('#mlfi').value;ML.cfg.nome=$('#mlnm').value.trim()||'LMR LAB SRL';ML.cfg.logo=$('#mllg').checked;const a=await mlSetU('mail_firma',ML.cfg.firma),b=await mlSetU('mail_nome',ML.cfg.nome);await mlSet('mail_logo',ML.cfg.logo?'si':'no');const fp=document.getElementById('mlfp');if(fp)fp.innerHTML=mlFirmaV();alert(a.error||b.error?'Non salvato: '+(a.error||b.error).message:'Salvato ✓')}
 function mlDocs(){
@@ -2176,6 +2177,31 @@ function mlNc(){
   nuovi.forEach(x=>{if(!ML.nc[x.email])ML.nc[x.email]={nome:x.nome||mlNome(x.email),azienda:'',tipo:'Fornitore',telefono:''}});
   el.innerHTML=nuovi.map(x=>{const c=ML.nc[x.email],e=esc(x.email);return `<div style="background:#eef6ff;border-radius:10px;padding:8px 10px;margin:6px 0"><div style="font-size:14px"><b>Nuovo contatto:</b> ${e} <span class="mu">· viene salvato in rubrica quando invii</span></div>
    <div class="row" style="gap:8px;margin-top:4px"><input value="${esc(c.nome)}" placeholder="Nome e cognome" oninput="ML.nc['${e}'].nome=this.value" style="flex:2;margin:0"><input value="${esc(c.azienda)}" placeholder="Azienda (facoltativo)" oninput="ML.nc['${e}'].azienda=this.value" style="flex:2;margin:0"><select onchange="ML.nc['${e}'].tipo=this.value" style="flex:1;margin:0">${RUBT.map(t=>`<option${t==c.tipo?' selected':''}>${t}</option>`).join('')}</select><input value="${esc(c.telefono)}" placeholder="Telefono (facoltativo)" oninput="ML.nc['${e}'].telefono=this.value" style="flex:1;margin:0"></div></div>`}).join('');
+}
+/* --- allega file che sono già nell'app (documenti e fatture) --- */
+let MLA={t:'doc',ff:'',sel:{},fat:null};
+async function mlApp(){MLA.sel={};MLA.all={};MLA.ff='';if(!MLA.fat){const {data}=await sb.from('fatture').select('id,tipo,numero,data,fornitore,file_path,xml_path').order('data',{ascending:false}).limit(600);MLA.fat=(data||[]).filter(f=>f.file_path||f.xml_path)}mlAppR()}
+function mlAppR(){
+  const ff=MLA.ff.trim().toLowerCase(),cn2=id=>id?((C.find(c=>c.id==id)||{}).nome||''):'🏢 Azienda';
+  const cid=$('#mlc')?$('#mlc').value:'';
+  let it=[];
+  if(MLA.t=='doc')it=DOC.rows.filter(r=>r.file_path&&!/\.eml$/i.test(r.file_path)).map(r=>({k:'d'+r.id,p:r.file_path,n:r.file_nome||'documento',t:(r.fornitore||'')+(r[DK()]?' · '+r[DK()]:''),s:cn2(r.cantiere_id)+' · '+(r.tipo||''),d:r.data||'',top:cid&&docDi(r,cid)}));
+  else it=MLA.fat.map(f=>{const pth=f.file_path||f.xml_path;return {k:'f'+f.id,p:pth,n:(f.tipo=='emessa'?'Fattura ':'Fattura ')+(f.numero||'')+' '+(f.fornitore||'')+(/\.\w+$/.exec(pth)||['.pdf'])[0],t:(f.fornitore||'')+' · n. '+(f.numero||''),s:f.tipo=='emessa'?'Emessa':'Ricevuta',d:f.data||''}});
+  it=it.filter(x=>!ff||(x.n+' '+x.t+' '+x.s).toLowerCase().includes(ff)).sort((a,b)=>(b.top?1:0)-(a.top?1:0)||String(b.d).localeCompare(String(a.d))).slice(0,150);
+  MLA.it=it;MLA.all=MLA.all||{};it.forEach(x=>MLA.all[x.k]=x);
+  const o=mlOv('ovma',`<div class="row" style="align-items:center;margin-bottom:8px"><h2 style="margin:0;flex:1">📂 Allega dall'app</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovma')">Chiudi</button></div>
+   <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><button class="${MLA.t=='doc'?'':'sec '}sm" style="flex:none;width:auto;margin:0" onclick="MLA.t='doc';mlAppR()">📁 Documenti</button><button class="${MLA.t=='fat'?'':'sec '}sm" style="flex:none;width:auto;margin:0" onclick="MLA.t='fat';mlAppR()">🧾 Fatture</button>
+    <input class="mlaff" placeholder="Cerca…" value="${esc(MLA.ff)}" oninput="MLA.ff=this.value;clearTimeout(MLA.tm);MLA.tm=setTimeout(()=>{mlAppR();const i=document.querySelector('#ovma .mlaff');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)" style="max-width:260px;margin:0"></div>
+   <div style="max-height:55vh;overflow:auto;border-top:1px solid var(--bd)">${it.map(x=>`<label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;padding:8px 4px;border-bottom:1px solid var(--bd);margin:0;cursor:pointer"><input type="checkbox" style="width:auto;margin-top:3px" ${MLA.sel[x.k]?'checked':''} onchange="if(this.checked)MLA.sel['${x.k}']=1;else delete MLA.sel['${x.k}'];document.getElementById('mlan').textContent=Object.keys(MLA.sel).length"><div style="min-width:0"><b>${esc(x.n)}</b><div class="mu" style="font-size:13px">${esc(x.s)}${x.d?' · '+esc(x.d.split('-').reverse().join('/')):''}${x.t?' · '+esc(x.t.slice(0,80)):''}</div></div></label>`).join('')||'<div class="mu" style="padding:10px">Niente da allegare qui.</div>'}</div>
+   <div class="row" style="gap:10px;margin-top:12px;align-items:center"><button style="flex:none;width:auto" onclick="mlAppOk()">Allega (<span id="mlan">${Object.keys(MLA.sel).length}</span>)</button><span id="mlast" class="mu"></span></div>`,760);
+}
+async function mlAppOk(){
+  const ks=Object.keys(MLA.sel);if(!ks.length)return alert('Scegli almeno un file.');
+  const st=$('#mlast');const all=Object.values(MLA.all||{});
+  for(const k of ks){const x=all.find(y=>y.k==k);if(!x)continue;st.textContent='Prendo '+x.n+'…';
+    const {data,error}=await sb.storage.from('fatture').download(x.p);if(error){alert('Non riesco a prendere «'+x.n+'»: '+error.message);continue}
+    ML.att.push(new File([data],x.n.replace(/[\\/:*?"<>|]/g,'_').trim(),{type:data.type||'application/octet-stream'}))}
+  mlChiudi('ovma');mlAl();
 }
 function mlAgg(fs){[...(fs||[])].forEach(f=>ML.att.push(f));mlAl()}
 function mlAl(){const el=$('#mlal');if(el)el.innerHTML=ML.att.map((f,i)=>`<div>📎 ${esc(f.name)} <span class="mu">(${Math.max(1,Math.round(f.size/1024))} KB)</span> <span class="fl" onclick="ML.att.splice(${i},1);mlAl()">togli</span></div>`).join('')}
