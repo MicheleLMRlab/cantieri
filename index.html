@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-15-164';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-15-165';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1976,21 +1976,32 @@ const MLGS="// Gestionale LMRlab - invio delle mail dall'app (non modificare) - 
 const RUBT=['Fornitore','Cliente','Professionista','Altro'];
 let ML={cfg:null,rub:[],rubOk:true,att:[],sc:{}};
 async function mlCfg(){
-  const [s,r]=await Promise.all([sb.from('impostazioni').select('chiave,valore').in('chiave',['mail_link','mail_firma','mail_nome','mail_da','mail_logo','mail_ver']),sb.from('rubrica').select('*').order('nome')]);
+  const K=['mail_link','mail_firma','mail_nome','mail_da','mail_logo','mail_ver'],ku=mlKu;
+  const [s,r]=await Promise.all([sb.from('impostazioni').select('chiave,valore').in('chiave',[...K,...K.map(ku)]),sb.from('rubrica').select('*').order('nome')]);
   const m={};(s.data||[]).forEach(x=>m[x.chiave]=x.valore);
-  ML.cfg={link:m.mail_link||'',firma:m.mail_firma!=null?m.mail_firma:(typeof INTEST!='undefined'&&INTEST?INTEST:INTEST0),nome:m.mail_nome||'LMR LAB SRL',da:m.mail_da||'',logo:m.mail_logo!='no',ver:+m.mail_ver||1};
+  const g={link:m.mail_link||'',da:m.mail_da||'',ver:+m.mail_ver||1};
+  // collegamento personale: ognuno manda dal suo Google. Chi ha fatto il primo collegamento (stessa mail) usa quello generale.
+  const mio=!!m[ku('mail_link')],eGen=!mio&&g.link&&String(g.da).toLowerCase()==String(me.email||'').toLowerCase();
+  const pv=k=>m[ku(k)]!=null?m[ku(k)]:m[k];
+  ML.cfg={g,link:mio?m[ku('mail_link')]:eGen?g.link:'',da:mio?(m[ku('mail_da')]||''):eGen?g.da:'',ver:mio?(+m[ku('mail_ver')]||1):eGen?g.ver:1,
+    firma:pv('mail_firma')!=null?pv('mail_firma'):(typeof INTEST!='undefined'&&INTEST?INTEST:INTEST0),nome:pv('mail_nome')||'LMR LAB SRL',logo:m.mail_logo!='no',puoG:!!g.link&&!mio&&!eGen};
   ML.rubOk=!r.error;ML.rub=r.data||[];
 }
 const mlSet=(k,v)=>sb.from('impostazioni').upsert({chiave:k,valore:v},{onConflict:'chiave'});
+const mlKu=k=>k+'_u_'+me.id;
+async function mlSetU(k,v){const a=await mlSet(mlKu(k),v);if(ML.cfg&&ML.cfg.g&&ML.cfg.g.link&&ML.cfg.g.link==ML.cfg.link&&k!='mail_firma'&&k!='mail_nome'){await mlSet(k,v);if(k=='mail_ver')ML.cfg.g.ver=+v||1}return a}
+const mlVerIA=()=>ML.cfg.g&&ML.cfg.g.link?ML.cfg.g.ver:ML.cfg.ver;
+async function mlUsaG(){ML.cfg.link=ML.cfg.g.link;ML.cfg.da=ML.cfg.g.da;ML.cfg.ver=ML.cfg.g.ver;ML.cfg.puoG=false;await mlSetU('mail_link',ML.cfg.link);await mlSetU('mail_da',ML.cfg.da);await mlSetU('mail_ver',String(ML.cfg.ver));mlChiudi('ovms');if(ML.dopo)ML.dopo()}
 function mlOv(id,html,w){let o=document.getElementById(id);if(o)o.remove();o=document.createElement('div');o.id=id;o.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.35);overflow:auto;padding:20px';o.innerHTML=`<div class="card" style="max-width:${w||820}px;margin:0 auto">${html}</div>`;document.body.appendChild(o);return o}
 const mlChiudi=id=>{const o=document.getElementById(id);if(o)o.remove()};
 /* --- preparazione (una volta sola) --- */
 function mlSetup(dopo){
   ML.dopo=dopo;
   mlOv('ovms',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">✉️ Collega il tuo Gmail (una volta sola)</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovms')">Chiudi</button></div>
-  <p class="mu" style="margin-top:0">Serve per far partire le mail dall'app con il tuo indirizzo. Ci vogliono 5 minuti. Fallo dal computer.</p>
+  <p class="mu" style="margin-top:0">Serve per far partire le mail dall'app con <b>il tuo</b> indirizzo. Ognuno lo fa una volta sola per sé. Ci vogliono 5 minuti. Fallo dal computer.</p>
+  ${ML.cfg.puoG?`<div style="background:rgba(127,127,127,.08);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:14px">Se sei tu che hai fatto il collegamento di <b>${esc(ML.cfg.g.da)}</b>, non rifarlo: <a href="#" onclick="mlUsaG();return false">è il mio, usalo</a>.</div>`:''}
   <ol style="line-height:1.6;padding-left:22px">
-   <li>Apri <a href="https://script.google.com/home/projects/create" target="_blank"><b>questa pagina di Google</b></a>. Se ti chiede di entrare, entra con l'account Google dove leggi la posta di <b>michele@lmrlab.it</b>.</li>
+   <li>Apri <a href="https://script.google.com/home/projects/create" target="_blank"><b>questa pagina di Google</b></a>. Se ti chiede di entrare, entra con <b>il tuo</b> account Google di lavoro: le mail partiranno dal tuo indirizzo.</li>
    <li>Si apre una pagina con del testo scritto. Cancella tutto quel testo. Poi premi qui <button class="sm" style="width:auto;margin:0 4px;display:inline-block" onclick="mlCopia()">📋 Copia il codice</button> e incollalo al suo posto (tasto destro → Incolla). Premi l'icona del dischetto 💾 per salvare.</li>
    <li>In alto a destra premi il pulsante blu <b>Esegui il deployment</b> → <b>Nuovo deployment</b>. Premi la rotellina ⚙ accanto a "Seleziona tipo" e scegli <b>App web</b>.</li>
    <li>Controlla che ci sia scritto: <b>Esegui come: Me</b> e <b>Chi ha accesso: Chiunque</b>. Premi <b>Esegui il deployment</b>.</li>
@@ -2010,7 +2021,7 @@ function mlAggiorna(){
    <li>Torna qui e premi <button class="sm" style="width:auto;margin:0 4px;display:inline-block" onclick="mlVerifica()">Controlla</button> <span id="mlpr" class="mu"></span></li>
   </ol>`,760);
 }
-async function mlVerifica(){const p=$('#mlpr');p.textContent='Controllo…';try{const j=await mlChiama({azione:'prova'});ML.cfg.ver=j.ver||1;await mlSet('mail_ver',String(ML.cfg.ver));p.innerHTML=ML.cfg.ver>=2?'<b style="color:#1a7f37">✓ Fatto! Da ora le mail hanno il logo.</b>':'Non è ancora aggiornato: controlla di aver scelto "Nuova versione" al punto 4.';if(ML.cfg.ver>=2)setTimeout(()=>{mlChiudi('ovms');const b=document.querySelector('#ovml [onclick^="mlAggiorna"]');if(b)b.parentElement.remove()},1500)}catch(e){p.textContent='Non funziona: '+e.message}}
+async function mlVerifica(){const p=$('#mlpr');p.textContent='Controllo…';try{const j=await mlChiama({azione:'prova'});ML.cfg.ver=j.ver||1;await mlSetU('mail_ver',String(ML.cfg.ver));p.innerHTML=ML.cfg.ver>=2?'<b style="color:#1a7f37">✓ Fatto! Da ora le mail hanno il logo.</b>':'Non è ancora aggiornato: controlla di aver scelto "Nuova versione" al punto 4.';if(ML.cfg.ver>=2)setTimeout(()=>{mlChiudi('ovms');const b=document.querySelector('#ovml [onclick^="mlAggiorna"]');if(b)b.parentElement.remove()},1500)}catch(e){p.textContent='Non funziona: '+e.message}}
 let MLLOGO=null;
 async function mlLogo(){
   if(MLLOGO)return MLLOGO;
@@ -2021,9 +2032,11 @@ async function mlLogo(){
 }
 const mlHtml=(t,lg)=>`<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222">${esc(t).replace(/\r?\n/g,'<br>')}${lg?'<br><br><img src="cid:logo" alt="LMR LAB" width="200" style="width:200px;height:auto;display:block">':''}</div>`;
 async function mlCopia(){try{await navigator.clipboard.writeText(MLGS);alert('Codice copiato ✓ Ora incollalo nella pagina di Google.')}catch(e){prompt('Copia questo testo (Ctrl+C):',MLGS)}}
+async function mlVerG(j){const v=j.ver||1;if(ML.cfg.g&&ML.cfg.g.link){ML.cfg.g.ver=v;await mlSet('mail_ver',String(v));if(ML.cfg.link==ML.cfg.g.link){ML.cfg.ver=v;await mlSet(mlKu('mail_ver'),String(v))}}else{ML.cfg.ver=v;await mlSetU('mail_ver',String(v))}}
 async function mlChiama(d){
+  const iaL=d.azione=='sistema'||d.azione=='ia'||d.ia;d={...d};delete d.ia;const lk=iaL&&ML.cfg.g&&ML.cfg.g.link?ML.cfg.g.link:ML.cfg.link;
   const t=(await sb.auth.getSession()).data.session;if(!t)throw new Error('Accesso scaduto: esci e rientra nell\'app.');
-  let r;try{r=await fetch(ML.cfg.link,{method:'POST',body:JSON.stringify({...d,token:t.access_token})})}catch(e){throw new Error('Non riesco a contattare Google. Controlla il link o la connessione.')}
+  let r;try{r=await fetch(lk,{method:'POST',body:JSON.stringify({...d,token:t.access_token})})}catch(e){throw new Error('Non riesco a contattare Google. Controlla il link o la connessione.')}
   let j;try{j=await r.json()}catch(e){throw new Error('Il link non risponde come dovrebbe. Controlla di aver scelto "Chi ha accesso: Chiunque".')}
   if(!j.ok)throw new Error(j.errore||'errore sconosciuto');return j;
 }
@@ -2031,8 +2044,8 @@ async function mlProva(){
   const lk=$('#mllk').value.trim(),p=$('#mlpr');
   if(!/^https:\/\/script\.google\.com\/.+\/exec/.test(lk)){p.textContent='Il link deve iniziare con https://script.google.com/ e finire con /exec';return}
   ML.cfg.link=lk;p.textContent='Provo…';
-  try{const j=await mlChiama({azione:'prova'});ML.cfg.da=j.da||'';ML.cfg.ver=j.ver||1;await mlSet('mail_link',lk);await mlSet('mail_da',ML.cfg.da);await mlSet('mail_ver',String(ML.cfg.ver));
-    p.innerHTML='<b style="color:var(--ok,#1a7f37)">✓ Funziona! Le mail partiranno da '+esc(ML.cfg.da)+'</b>'+(/^michele@lmrlab\.it$/i.test(ML.cfg.da)?'':'<div style="color:#b35c00">Attenzione: non è michele@lmrlab.it. Rifai i passi entrando con quell\'indirizzo.</div>');
+  try{const j=await mlChiama({azione:'prova'});ML.cfg.da=j.da||'';ML.cfg.ver=j.ver||1;await mlSetU('mail_link',lk);await mlSetU('mail_da',ML.cfg.da);await mlSetU('mail_ver',String(ML.cfg.ver));ML.cfg.puoG=false;
+    p.innerHTML='<b style="color:var(--ok,#1a7f37)">✓ Funziona! Le mail partiranno da '+esc(ML.cfg.da)+'</b>';
     setTimeout(()=>{mlChiudi('ovms');if(ML.dopo)ML.dopo()},1500)}
   catch(e){p.textContent='Non funziona: '+e.message}
 }
@@ -2040,7 +2053,7 @@ async function mlProva(){
 function mlFirmaV(){const f=(ML.cfg.firma||'').trim();return `<div style="background:#f4f4f4;color:#666;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px"><div style="margin-bottom:3px"><b>Firma</b> (viene aggiunta da sola in fondo alla mail) · <a href="#" onclick="const d=document.querySelector('#ovml details');d.open=true;d.scrollIntoView({behavior:'smooth'});return false">cambia</a></div>${f?`<div style="white-space:pre-wrap">${esc(f)}</div>`:'<i>nessuna firma</i>'}</div>`}
 const mlConFirma=t=>{const f=(ML.cfg.firma||'').trim();t=String(t||'').replace(/\s+$/,'');return f?t+'\n\n'+f:t};
 async function mlSistema(){
-  if(ML.cfg.ver<3)return mlIA();
+  if(mlVerIA()<3)return mlIA();
   const tx=$('#mltx'),si=$('#mlsi'),b=$('#mlsib'),x={corpo:tx.value.trim()};
   if(!x.corpo)return alert('Scrivi prima la tua mail, anche di fretta: poi premi ✨ Sistema testo.');
   b.disabled=true;b.textContent='⏳ Sto sistemando…';si.innerHTML='';
@@ -2063,8 +2076,8 @@ function mlIA(){
    <li>Torna qui e premi <button class="sm" style="width:auto;margin:0 4px;display:inline-block" onclick="mlIAVerifica()">Controlla</button> <span id="mlpr" class="mu"></span></li>
   </ol>`,760);
 }
-async function mlIAVerifica(){const p=$('#mlpr');p.textContent='Controllo…';try{const j=await mlChiama({azione:'prova'});ML.cfg.ver=j.ver||1;await mlSet('mail_ver',String(ML.cfg.ver));
-  if(ML.cfg.ver<3)p.textContent='Il codice non è ancora quello nuovo: rifai i punti 2 e 5 (ricordati "Nuova versione").';
+async function mlIAVerifica(){const p=$('#mlpr');p.textContent='Controllo…';try{const j=await mlChiama({azione:'prova',ia:1});await mlVerG(j);
+  if(mlVerIA()<3)p.textContent='Il codice non è ancora quello nuovo: rifai i punti 2 e 5 (ricordati "Nuova versione").';
   else if(!j.ia)p.textContent='Il codice è giusto, ma manca la chiave: rifai il punto 4 (il nome deve essere ANTHROPIC_API_KEY) e poi il punto 5.';
   else{p.innerHTML='<b style="color:#1a7f37">✓ Fatto! Ora puoi usare ✨ Sistema testo.</b>';setTimeout(()=>mlChiudi('ovms'),1500)}}catch(e){p.textContent='Non funziona: '+e.message}}
 /* --- scrivi una mail --- */
@@ -2149,7 +2162,7 @@ async function mlScrivi(cid,a){
   <div class="row" style="gap:10px;margin-top:14px;align-items:center"><button id="mlinv" style="flex:none;width:auto;padding:10px 26px" onclick="mlInvia()">Invia ✉️</button><span id="mlst" class="mu"></span></div>`,860);
   mlDocs();setTimeout(()=>{const i=$(r?'#mlo':'#mla');if(i)i.focus()},50);
 }
-async function mlFirma(){ML.cfg.firma=$('#mlfi').value;ML.cfg.nome=$('#mlnm').value.trim()||'LMR LAB SRL';ML.cfg.logo=$('#mllg').checked;const a=await mlSet('mail_firma',ML.cfg.firma),b=await mlSet('mail_nome',ML.cfg.nome);await mlSet('mail_logo',ML.cfg.logo?'si':'no');const fp=document.getElementById('mlfp');if(fp)fp.innerHTML=mlFirmaV();alert(a.error||b.error?'Non salvato: '+(a.error||b.error).message:'Salvato ✓')}
+async function mlFirma(){ML.cfg.firma=$('#mlfi').value;ML.cfg.nome=$('#mlnm').value.trim()||'LMR LAB SRL';ML.cfg.logo=$('#mllg').checked;const a=await mlSetU('mail_firma',ML.cfg.firma),b=await mlSetU('mail_nome',ML.cfg.nome);await mlSet('mail_logo',ML.cfg.logo?'si':'no');const fp=document.getElementById('mlfp');if(fp)fp.innerHTML=mlFirmaV();alert(a.error||b.error?'Non salvato: '+(a.error||b.error).message:'Salvato ✓')}
 function mlDocs(){
   const el=$('#mldo');if(!el)return;const cid=ML.cid;
   const ds=cid?DOC.rows.filter(r=>docDi(r,cid)&&r.file_path&&!/\.eml$/i.test(r.file_path)):[];
@@ -2663,8 +2676,8 @@ function iaRigaSchema(conRif){
 }
 async function iaPronto(){
   if(!ML.cfg)await mlCfg();
-  if(!ML.cfg.link){alert('Prima va collegato il Gmail (Documenti → ✉️ Scrivi mail). Poi torna qui.');return false}
-  if(ML.cfg.ver<4){iaAggiorna();return false}
+  if(!(ML.cfg.g&&ML.cfg.g.link)&&!ML.cfg.link){alert('Prima va collegato il Gmail (Documenti → ✉️ Scrivi mail). Poi torna qui.');return false}
+  if(mlVerIA()<4){iaAggiorna();return false}
   return true;
 }
 function iaAggiorna(){
@@ -2677,8 +2690,8 @@ function iaAggiorna(){
    <li>Torna qui e premi <button class="sm" style="width:auto;margin:0 4px;display:inline-block" onclick="iaVerifica()">Controlla</button> <span id="mlpr" class="mu"></span></li>
   </ol>`,760);
 }
-async function iaVerifica(){const p=$('#mlpr');p.textContent='Controllo…';try{const j=await mlChiama({azione:'prova'});ML.cfg.ver=j.ver||1;await mlSet('mail_ver',String(ML.cfg.ver));
-  if(ML.cfg.ver<4)p.textContent='Il codice non è ancora quello nuovo: rifai il punto 2 e il punto 3 (ricordati «Nuova versione»).';
+async function iaVerifica(){const p=$('#mlpr');p.textContent='Controllo…';try{const j=await mlChiama({azione:'prova',ia:1});await mlVerG(j);
+  if(mlVerIA()<4)p.textContent='Il codice non è ancora quello nuovo: rifai il punto 2 e il punto 3 (ricordati «Nuova versione»).';
   else if(!j.ia)p.textContent='Il codice è giusto, ma lo script non trova più la chiave. Scrivimi e ti aiuto.';
   else{p.innerHTML='<b style="color:#1a7f37">✓ Fatto! Ora puoi usare l\'aiuto nei preventivi.</b>';setTimeout(()=>mlChiudi('ovms'),1500)}}catch(e){p.textContent='Non funziona: '+e.message}}
 async function iaAI(o){
