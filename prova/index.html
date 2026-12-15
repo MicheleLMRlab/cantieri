@@ -3313,7 +3313,9 @@ async function pvMail(daEditor){
   const a=rr.length==1?rr[0]:null;
   const ogg='Preventivo n. '+(p.numero||'')+(p.oggetto?' – '+p.oggetto:'');
   const testo='Buongiorno,\nin allegato il nostro preventivo n. '+(p.numero||'')+' del '+dm(p.data)+(p.oggetto?' per '+p.oggetto:'')+'.\n\nRestiamo a disposizione per qualsiasi chiarimento.\n\nCordiali saluti';
-  const nota=a?'Ho preso l\'indirizzo di <b>'+esc(p.cliente)+'</b> dalla rubrica. Controllalo prima di inviare.':'Non ho trovato <b>'+esc(p.cliente||'il cliente')+'</b> in rubrica con una mail: scrivi tu l\'indirizzo.';
+  let nota=a?'Ho preso l\'indirizzo di <b>'+esc(p.cliente)+'</b> dalla rubrica. Controllalo prima di inviare.':'Non ho trovato <b>'+esc(p.cliente||'il cliente')+'</b> in rubrica con una mail: scrivi tu l\'indirizzo.';
+  const so=pvOpz('solo',p.id,false),ver=so?'solo il totale':[p.mostra_unitari?'con i prezzi unitari':'senza prezzi unitari',p.mostra_parziali?'con i totali parziali':'senza totali parziali'].join(', ');
+  nota+='<br>Il PDF allegato è <b>'+ver+(pvOpz('firma',null,true)?', con la firma':', senza firma')+'</b>, come le caselle di stampa del preventivo. Per cambiarlo chiudi la mail, cambia le caselle e premi di nuovo ✉ Invia per mail.';
   const pid=p.id;
   await mlScrivi(p.cantiere_id||'az',a?a.email:'',{oggetto:ogg,testo,tipo:'Altro documento',att:[fl],nota,dopo:async()=>{if(PV.D&&PV.D.p&&PV.D.p.id==pid&&PV.D.p.stato=='bozza'&&await pvU('preventivi',pid,{stato:'inviato'})){PV.D.p.stato='inviato';render()}}});
 }
