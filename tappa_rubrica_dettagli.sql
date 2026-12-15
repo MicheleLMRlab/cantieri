@@ -1,0 +1,12 @@
+-- APP CANTIERI - Rubrica: più informazioni sui contatti
+-- Da incollare in una NUOVA query nel SQL Editor di Supabase ed eseguire una volta sola.
+-- Aggiunge solo colonne nuove (tutte facoltative): i contatti che ci sono già non cambiano.
+-- L'email diventa facoltativa, così puoi salvare anche chi ha solo il telefono.
+
+alter table public.rubrica add column if not exists azienda text;
+alter table public.rubrica add column if not exists partita_iva text;
+alter table public.rubrica add column if not exists cellulare text;
+alter table public.rubrica add column if not exists indirizzo text;
+alter table public.rubrica add column if not exists pec text;
+alter table public.rubrica add column if not exists sito text;
+alter table public.rubrica alter column email drop not null;
