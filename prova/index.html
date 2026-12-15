@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-15-160';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-15-161';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -196,7 +196,7 @@ function render(){
   const pvP=soc&&tab=='preventivi'&&!phone();document.body.classList.toggle('pvfull',pvP);
   if(pvP){app.innerHTML=`<div class="row" style="margin-bottom:12px;align-items:center"><button class="sec sm" style="flex:none;width:auto;margin:0" onclick="tab='cruscotto';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">← Gestionale</button><div style="flex:1"><b style="font-size:20px">📄 Preventivi</b> <span class="mu">· ${esc(me.nome)} · <b>${VLAB}</b></span></div></div>
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}${msg?`<div class="card">${esc(msg)}</div>`:''}${pvV()}`;return}
-  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="tab='preventivi';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">📄 Preventivi</button>${APOK?`<button class="sm" style="flex:none;width:auto" onclick="tab='appunti';AP.rows=null;msg='';render();scrollTo(0,0)">✏️ Appunti</button>`:''}<button class="sm" style="flex:none;width:auto" onclick="location.href='../arredi/prova/'">🪑 Calcolo costo arredi</button><button class="sm" style="flex:none;width:auto" onclick="docC('')">📁 Documenti</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
+  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="tab='preventivi';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">📄 Preventivi</button>${APOK?`<button class="sm" style="flex:none;width:auto" onclick="tab='appunti';AP.rows=null;msg='';render();scrollTo(0,0)">✏️ Appunti</button>`:''}<button class="sm" style="flex:none;width:auto" onclick="location.href='../arredi/prova/'">🪑 Calcolo costo arredi</button><button class="sm" style="flex:none;width:auto" onclick="docC('')">📁 Documenti</button><button class="sm" style="flex:none;width:auto" onclick="mlScrivi('')">✉️ Scrivi mail</button><button class="sm" style="flex:none;width:auto" onclick="rubApri()">📇 Rubrica</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
   ${soc&&phone()?(tab=='cruscotto'?`<button class="sec" style="min-height:46px;margin:0 0 10px" onclick="tab='ore';msg='';render()">← Torna alle ore</button>`:`<button class="sec" style="min-height:46px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center" onclick="tab='cruscotto';msg='';render()"><span>📊 Situazione</span><span class="mu" style="font-weight:400">saldo e scadenze ›</span></button>`):''}
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
@@ -2150,13 +2150,14 @@ async function niMail(){
 async function mlScrivi(cid,a){
   if(typeof cid!='string')cid=DOC.cid||'';
   await mlCfg();
+  if(!DOC.rows.length&&!DOC.carMl){DOC.carMl=1;const d=await sb.from('cantiere_documenti').select('*');if(!d.error)DOC.rows=d.data||[]}
   if(!ML.cfg.link)return mlSetup(()=>mlScrivi(cid,a));
   const r=a?ML.rub.find(x=>x.email==a):null;
   ML.att=[];ML.cid=cid;ML.nc={};ML.nck='';
   const cs=C.slice().sort((x,y)=>(x.stato=='chiuso')-(y.stato=='chiuso')||String(x.nome).localeCompare(String(y.nome)));
   mlOv('ovml',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">✉️ Nuova mail</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="if(confirm('Chiudo senza inviare?'))mlChiudi('ovml')">Chiudi</button></div>
   <div class="mu">Parte da <b>${esc(ML.cfg.da||'il tuo Gmail')}</b> · <a href="#" onclick="mlSetup(()=>mlScrivi(ML.cid));return false">cambia</a></div>
-  <datalist id="mlrub">${ML.rub.map(x=>`<option value="${esc((x.nome?x.nome+' ':'')+'<'+x.email+'>')}">${esc(x.tipo||'')}</option>`).join('')}</datalist>
+  <datalist id="mlrub">${ML.rub.filter(x=>x.email).map(x=>`<option value="${esc((x.nome?x.nome+' ':'')+'<'+x.email+'>')}">${esc([x.azienda,x.tipo].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>
   <div class="row" style="gap:10px"><div style="flex:2"><label>Cantiere</label><select id="mlc" onchange="ML.cid=this.value;mlDocs()"><option value="">— scegli —</option><option value="az"${cid=='az'?' selected':''}>🏢 Azienda</option>${cs.map(c=>`<option value="${c.id}"${c.id==cid?' selected':''}>${c.stato=='chiuso'?'🔒 ':''}${esc(c.nome)}${c.cliente?' · '+esc(c.cliente):''}</option>`).join('')}</select></div>
    <div style="flex:1"><label>Tipo</label><select id="mlt">${DOCT.filter(x=>x!='Foto').map(x=>`<option${x=='Richiesta preventivo'?' selected':''}>${esc(x)}</option>`).join('')}</select></div></div>
   <label>A <span class="mu">(scrivi un nome o un indirizzo: la rubrica ti suggerisce)</span></label><input id="mla" list="mlrub" autocomplete="off" oninput="mlNcT()" onchange="mlNc()" value="${r?esc((r.nome?r.nome+' ':'')+'<'+r.email+'>'):''}" placeholder="fornitore@esempio.it">
@@ -2188,9 +2189,9 @@ function mlNc(){
   const l=[...mlLista($('#mla').value),...mlLista($('#mlcc').value)].filter((x,i,a)=>mlOkA(x.email)&&a.findIndex(y=>y.email==x.email)==i);
   const nuovi=l.filter(x=>!ML.rub.some(y=>y.email==x.email));
   const key=nuovi.map(x=>x.email).join(',');if(key===ML.nck)return;ML.nck=key;
-  nuovi.forEach(x=>{if(!ML.nc[x.email])ML.nc[x.email]={nome:x.nome||mlNome(x.email),tipo:'Fornitore',telefono:''}});
+  nuovi.forEach(x=>{if(!ML.nc[x.email])ML.nc[x.email]={nome:x.nome||mlNome(x.email),azienda:'',tipo:'Fornitore',telefono:''}});
   el.innerHTML=nuovi.map(x=>{const c=ML.nc[x.email],e=esc(x.email);return `<div style="background:#eef6ff;border-radius:10px;padding:8px 10px;margin:6px 0"><div style="font-size:14px"><b>Nuovo contatto:</b> ${e} <span class="mu">· viene salvato in rubrica quando invii</span></div>
-   <div class="row" style="gap:8px;margin-top:4px"><input value="${esc(c.nome)}" placeholder="Nome o ditta" oninput="ML.nc['${e}'].nome=this.value" style="flex:2;margin:0"><select onchange="ML.nc['${e}'].tipo=this.value" style="flex:1;margin:0">${RUBT.map(t=>`<option${t==c.tipo?' selected':''}>${t}</option>`).join('')}</select><input value="${esc(c.telefono)}" placeholder="Telefono (facoltativo)" oninput="ML.nc['${e}'].telefono=this.value" style="flex:1;margin:0"></div></div>`}).join('');
+   <div class="row" style="gap:8px;margin-top:4px"><input value="${esc(c.nome)}" placeholder="Nome e cognome" oninput="ML.nc['${e}'].nome=this.value" style="flex:2;margin:0"><input value="${esc(c.azienda)}" placeholder="Azienda (facoltativo)" oninput="ML.nc['${e}'].azienda=this.value" style="flex:2;margin:0"><select onchange="ML.nc['${e}'].tipo=this.value" style="flex:1;margin:0">${RUBT.map(t=>`<option${t==c.tipo?' selected':''}>${t}</option>`).join('')}</select><input value="${esc(c.telefono)}" placeholder="Telefono (facoltativo)" oninput="ML.nc['${e}'].telefono=this.value" style="flex:1;margin:0"></div></div>`}).join('');
 }
 function mlAgg(fs){[...(fs||[])].forEach(f=>ML.att.push(f));mlAl()}
 function mlAl(){const el=$('#mlal');if(el)el.innerHTML=ML.att.map((f,i)=>`<div>📎 ${esc(f.name)} <span class="mu">(${Math.max(1,Math.round(f.size/1024))} KB)</span> <span class="fl" onclick="ML.att.splice(${i},1);mlAl()">togli</span></div>`).join('')}
@@ -2238,28 +2239,55 @@ async function rubAgg(l){
   if(!ML.rubOk)return;const ora=new Date().toISOString();
   for(const x of l){if(!mlOkA(x.email))continue;const r=ML.rub.find(y=>y.email==x.email);
     if(r){const up={ultimo_uso:ora};if(!r.nome&&x.nome)up.nome=x.nome;const {error}=await sb.from('rubrica').update(up).eq('id',r.id);if(!error)Object.assign(r,up)}
-    else{const c=(ML.nc||{})[x.email]||{};const {data,error}=await sb.from('rubrica').insert({email:x.email,nome:String(c.nome||'').trim()||x.nome||mlNome(x.email),tipo:c.tipo||'Fornitore',telefono:String(c.telefono||'').trim()||null,ultimo_uso:ora}).select().single();if(error){if(docMiss(error)||/rubrica/.test(error.message||'')){ML.rubOk=false;return}}else ML.rub.push(data)}}
+    else{const c=(ML.nc||{})[x.email]||{};const ins={email:x.email,nome:String(c.nome||'').trim()||x.nome||mlNome(x.email),tipo:c.tipo||'Fornitore',telefono:String(c.telefono||'').trim()||null,ultimo_uso:ora};if(String(c.azienda||'').trim())ins.azienda=String(c.azienda).trim();let {data,error}=await sb.from('rubrica').insert(ins).select().single();if(error&&ins.azienda){delete ins.azienda;({data,error}=await sb.from('rubrica').insert(ins).select().single())}if(error){if(docMiss(error)||/rubrica/.test(error.message||'')){ML.rubOk=false;return}}else ML.rub.push(data)}}
 }
-let RUB={ff:''};
-async function rubApri(){await mlCfg();rubR()}
+let RUB={ff:'',ft:'',det:true};
+const RUBF=[['nome','Nome e cognome','Es. Mario Rossi'],['azienda','Azienda / ditta','Es. Rossi Serramenti srl'],['tipo','Tipo',''],['email','Email','mario@rossi.it'],['telefono','Telefono','Fisso o ufficio'],['cellulare','Cellulare',''],['partita_iva','Partita IVA',''],['pec','PEC',''],['indirizzo','Indirizzo','Via, numero, città'],['sito','Sito internet','www.…'],['note','Note','Cosa fa, con chi parlare, come lavora…']];
+async function rubApri(){await mlCfg();const t=await sb.from('rubrica').select('azienda').limit(1);RUB.det=!t.error;rubR()}
+const rubTit=r=>r.nome&&r.azienda&&r.nome!=r.azienda?r.nome+' · '+r.azienda:(r.azienda||r.nome||r.email||'(senza nome)');
 function rubR(){
   const ff=RUB.ff.trim().toLowerCase();
-  const rows=ML.rub.filter(r=>!ff||(String(r.nome||'')+' '+r.email+' '+String(r.note||'')+' '+String(r.tipo||'')).toLowerCase().includes(ff)).sort((a,b)=>String(a.nome||a.email).localeCompare(String(b.nome||b.email)));
-  const inp=(r,k,ph,w)=>`<input value="${esc(r[k]||'')}" placeholder="${ph}" onchange="rubSet('${r.id}','${k}',this.value.trim())" style="min-width:${w}px">`;
+  const rows=ML.rub.filter(r=>(!RUB.ft||r.tipo==RUB.ft)&&(!ff||RUBF.map(f=>r[f[0]]||'').join(' ').toLowerCase().includes(ff))).sort((a,b)=>String(a.azienda||a.nome||a.email).localeCompare(String(b.azienda||b.nome||b.email)));
   const sy=(document.getElementById('ovrb')||{}).scrollTop||0;
   const o=mlOv('ovrb',`<div class="row" style="align-items:center;margin-bottom:8px"><h2 style="margin:0;flex:1">📇 Rubrica</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovrb')">Chiudi</button></div>
    ${!ML.rubOk?`<div class="card"><h2>Manca un passaggio su Supabase</h2><p>Per usare la rubrica bisogna fare una volta sola il passaggio del file <b>tappa_rubrica.sql</b>. Dopo, ricarica la pagina.</p></div>`:`
-   <p class="mu" style="margin-top:0">Si riempie da sola: ogni volta che scrivi una mail dall'app, o trascini in Documenti una mail scaricata da Gmail, la persona viene aggiunta qui. Puoi correggere nome e tipo.</p>
-   <div class="row" style="gap:8px;align-items:center;margin-bottom:8px"><input class="rubff" placeholder="Cerca…" value="${esc(RUB.ff)}" oninput="RUB.ff=this.value;clearTimeout(RUB.t);RUB.t=setTimeout(()=>{rubR();const i=document.querySelector('#ovrb .rubff');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)" style="max-width:280px;margin:0"><button class="sec sm" style="flex:none;width:auto;margin:0" onclick="rubNuovo()">＋ Nuovo contatto</button><span class="mu">${ML.rub.length} contatt${ML.rub.length==1?'o':'i'}</span></div>
-   <div style="overflow-x:auto"><table class="doct"><tr><th>Nome</th><th>Email</th><th>Tipo</th><th>Telefono</th><th>Note</th><th>Ultima mail</th><th></th></tr>
-   ${rows.map(r=>`<tr><td>${inp(r,'nome','Nome o ditta',170)}</td><td>${inp(r,'email','email',200)}</td><td><select onchange="rubSet('${r.id}','tipo',this.value)" style="min-width:120px">${RUBT.map(t=>`<option${t==r.tipo?' selected':''}>${t}</option>`).join('')}</select></td><td>${inp(r,'telefono','',110)}</td><td>${inp(r,'note','',160)}</td><td class="mu" style="white-space:nowrap">${r.ultimo_uso?esc(r.ultimo_uso.slice(0,10).split('-').reverse().join('/')):''}</td><td style="white-space:nowrap"><button class="sm" title="Scrivi una mail" onclick="mlChiudi('ovrb');mlScrivi(DOC.cid||'','${esc(r.email)}')">✉️</button> <button class="sec sm" title="Elimina" onclick="rubDel('${r.id}')">🗑</button></td></tr>`).join('')||'<tr><td colspan=7 class="mu">Ancora nessun contatto. Si aggiungono da soli quando scrivi una mail.</td></tr>'}</table></div>`}`,1200);
+   ${RUB.det?'':`<div style="background:#fff4e0;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:14px">Per salvare azienda, partita IVA, cellulare e gli altri dati nuovi manca un passaggio su Supabase: il file <b>tappa_rubrica_dettagli.sql</b>.</div>`}
+   <p class="mu" style="margin-top:0">I contatti li aggiungi tu con <b>＋ Nuovo contatto</b>, oppure si aggiungono da soli quando scrivi una mail. Clicca su un contatto per vedere e cambiare i suoi dati.</p>
+   <div class="row" style="gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><input class="rubff" placeholder="Cerca nome, azienda, telefono, note…" value="${esc(RUB.ff)}" oninput="RUB.ff=this.value;clearTimeout(RUB.t);RUB.t=setTimeout(()=>{rubR();const i=document.querySelector('#ovrb .rubff');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)" style="max-width:320px;margin:0">
+    <select onchange="RUB.ft=this.value;rubR()" style="max-width:170px;margin:0"><option value="">Tutti i tipi</option>${RUBT.map(t=>`<option${t==RUB.ft?' selected':''}>${t}</option>`).join('')}</select>
+    <button class="sm" style="flex:none;width:auto;margin:0" onclick="rubForm()">＋ Nuovo contatto</button><span class="mu">${rows.length} contatt${rows.length==1?'o':'i'}</span></div>
+   ${rows.map(r=>`<div onclick="rubForm('${r.id}')" style="cursor:pointer;border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin:6px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+     <div style="flex:2;min-width:200px"><b>${esc(rubTit(r))}</b> <span class="mu" style="font-size:13px">· ${esc(r.tipo||'')}</span>${r.note?`<div class="mu" style="font-size:13px">${esc(String(r.note).slice(0,90))}</div>`:''}</div>
+     <div style="flex:2;min-width:200px;font-size:14px">${r.email?'✉️ '+esc(r.email):''}${(r.cellulare||r.telefono)?`<div>📞 ${esc([r.cellulare,r.telefono].filter(Boolean).join(' · '))}</div>`:''}</div>
+     <div style="flex:none">${r.email?`<button class="sm" style="width:auto;margin:0" title="Scrivi una mail" onclick="event.stopPropagation();mlChiudi('ovrb');mlScrivi(DOC.cid||'','${esc(r.email)}')">✉️ Scrivi</button>`:''}</div></div>`).join('')||`<div class="mu">${ff||RUB.ft?'Nessun contatto trovato.':'Ancora nessun contatto.'}</div>`}`}`,1000);
   o.scrollTop=sy;
 }
-async function rubSet(id,k,v){const r=ML.rub.find(x=>x.id==id);if(!r)return;if(k=='email'){v=v.toLowerCase();if(!mlOkA(v)){alert('Indirizzo non valido.');return rubR()}}
-  const {error}=await sb.from('rubrica').update({[k]:v||null}).eq('id',id);if(error){alert('Non salvato: '+error.message);return rubR()}r[k]=v||null}
-async function rubNuovo(){const e=(prompt('Indirizzo email del nuovo contatto:')||'').trim().toLowerCase();if(!e)return;if(!mlOkA(e))return alert('Indirizzo non valido.');if(ML.rub.some(x=>x.email==e))return alert('Questo indirizzo è già in rubrica.');
-  const {data,error}=await sb.from('rubrica').insert({email:e,nome:mlNome(e),tipo:'Fornitore'}).select().single();if(error)return alert('Errore: '+error.message);ML.rub.push(data);rubR()}
-async function rubDel(id){const r=ML.rub.find(x=>x.id==id);if(!r||!confirm('Tolgo '+(r.nome||r.email)+' dalla rubrica?'))return;const {error}=await sb.from('rubrica').delete().eq('id',id);if(error)return alert('Errore: '+error.message);ML.rub=ML.rub.filter(x=>x.id!=id);rubR()}
+function rubForm(id){
+  const r=id?ML.rub.find(x=>x.id==id):{tipo:'Fornitore'};if(!r)return;
+  const f=RUBF.filter(x=>RUB.det||['nome','tipo','email','telefono','note'].includes(x[0]));
+  const fld=([k,l,ph])=>k=='tipo'?`<div style="flex:1 1 200px"><label>${l}</label><select id="rbf_${k}">${RUBT.map(t=>`<option${t==r.tipo?' selected':''}>${t}</option>`).join('')}</select></div>`
+    :k=='note'?`<div style="flex:1 1 100%"><label>${l}</label><textarea id="rbf_${k}" rows="3" placeholder="${ph}" style="font-family:inherit;width:100%">${esc(r[k]||'')}</textarea></div>`
+    :`<div style="flex:1 1 ${k=='indirizzo'?'100%':'240px'}"><label>${l}</label><input id="rbf_${k}" value="${esc(r[k]||'')}" placeholder="${ph}"${k=='email'||k=='pec'?' type="email"':k=='telefono'||k=='cellulare'?' type="tel"':''}></div>`;
+  mlOv('ovrf',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">${id?'✏️ '+esc(rubTit(r)):'＋ Nuovo contatto'}</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovrf')">Chiudi</button></div>
+   <div class="mu">Niente è obbligatorio: basta un nome, un'azienda, un'email o un telefono.</div>
+   <div class="row" style="gap:0 12px;flex-wrap:wrap">${f.map(fld).join('')}</div>
+   ${id&&r.ultimo_uso?`<div class="mu" style="margin-top:6px">Ultima mail: ${esc(r.ultimo_uso.slice(0,10).split('-').reverse().join('/'))}</div>`:''}
+   <div class="row" style="gap:10px;margin-top:14px;align-items:center"><button style="flex:none;width:auto;padding:10px 26px" onclick="rubSalva(${id?`'${id}'`:'null'})">Salva</button>${id?`<div style="flex:1"></div><button class="sec sm" style="flex:none;width:auto;margin:0" onclick="rubDel('${id}')">🗑 Elimina</button>`:''}</div>`,720);
+}
+async function rubSalva(id){
+  const v={};RUBF.forEach(([k])=>{const el=document.getElementById('rbf_'+k);if(el)v[k]=el.value.trim()||null});
+  if(v.email)v.email=v.email.toLowerCase();
+  if(v.email&&!mlOkA(v.email))return alert('L\'email non sembra giusta.');
+  if(!v.nome&&!v.azienda&&!v.email&&!v.telefono&&!v.cellulare)return alert('Scrivi almeno un nome, un\'azienda, un\'email o un telefono.');
+  if(v.email&&ML.rub.some(x=>x.email==v.email&&x.id!=id))return alert('Questa email è già in rubrica.');
+  v.tipo=v.tipo||'Fornitore';
+  const q=id?sb.from('rubrica').update(v).eq('id',id).select().single():sb.from('rubrica').insert(v).select().single();
+  const {data,error}=await q;
+  if(error)return alert('Non salvato: '+(/null value.*email/i.test(error.message)?'per salvare un contatto senza email manca il passaggio tappa_rubrica_dettagli.sql su Supabase.':error.message));
+  if(id)Object.assign(ML.rub.find(x=>x.id==id),data);else ML.rub.push(data);
+  mlChiudi('ovrf');if(document.getElementById('ovrb'))rubR();
+}
+async function rubDel(id){const r=ML.rub.find(x=>x.id==id);if(!r||!confirm('Tolgo '+rubTit(r)+' dalla rubrica?'))return;const {error}=await sb.from('rubrica').delete().eq('id',id);if(error)return alert('Errore: '+error.message);ML.rub=ML.rub.filter(x=>x.id!=id);mlChiudi('ovrf');if(document.getElementById('ovrb'))rubR()}
 /* ===== PREVENTIVI (solo soci, solo computer) ===== */
 let PV={all:null,ld:0,ldD:0,fl:'tutti',cur:null,D:null,sg:[],cp:{p:'',f:[]}};
 const pvNorm=t=>String(t||'').replace(/\s+/g,' ').trim().toLowerCase();
