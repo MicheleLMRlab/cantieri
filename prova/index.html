@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-14-149';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-15-150';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -3210,7 +3210,7 @@ function apVai(i){
 }
 function apTb(){
   const t=APE.tool,b=(k,ic,ti)=>`<button class="aptl${t.t==k?' on':''}" title="${ti}" onclick="APE.tool.t='${k}';apTool()">${ic}</button>`;
-  $('#aptb').innerHTML=`<button class="apsv" onclick="apFatto()">✓ Fatto</button><span class="apsep"></span>${b('p','🖊️','Penna')}${b('h','🖍️','Evidenziatore')}${b('e','🧽','Gomma')}<span class="apsep"></span>${APCOL.map((c,i)=>`<button class="apcol${t.c==i&&t.t!='e'?' on':''}" style="background:${c}" onclick="APE.tool.c=${i};if(APE.tool.t=='e')APE.tool.t='p';apTool()"></button>`).join('')}<span class="apsep"></span>${APSZ.map((z,i)=>`<button class="apsz${t.z==i?' on':''}" onclick="APE.tool.z=${i};apTool()"><span style="width:${4+i*5}px;height:${4+i*5}px"></span></button>`).join('')}<span class="apsep"></span><button class="aptl" title="Annulla" onclick="apUndo()" ${APE.s.length?'':'disabled'}>↩️</button><button class="aptl" title="Rifai" onclick="apRedo()" ${APE.redo.length?'':'disabled'}>↪️</button><button class="aptl" title="Sfondo: ${APSF[APE.sf]}" onclick="apSf()">${APE.sf=='q'?'▦':APE.sf=='r'?'☰':'▢'}</button>${APE.pen?'':'<!--'}<button class="aptl${APE.dito?' on':''}" title="Scrivere anche con il dito" onclick="APE.dito=!APE.dito;localStorage.setItem('ap_dito',APE.dito?'1':'0');apTb()">☝️</button>${APE.pen?'':'-->'}<span class="apsep"></span><button class="sec apcl appgb" title="Pagine" onclick="apPgDlg()">📄 ${APE.pi+1}/${APE.pages.length}</button><button class="aptl" title="Foto" onclick="$('#apfi').click()">📷</button>${apCur().img?`<button class="aptl" title="Gira la foto" onclick="apRuota()">🔄</button>`:''}<span class="apsep"></span><button class="aptl" title="Rimpicciolisci" onclick="apZoomB(1/1.5)" ${(APE.z||1)>.31?'':'disabled'}>🔍−</button><span class="apzl">${Math.round((APE.z||1)*100)}%</span><button class="aptl" title="Ingrandisci" onclick="apZoomB(1.5)" ${(APE.z||1)>=5?'disabled':''}>🔍+</button><span style="flex:1"></span><span class="mu aphint">${APE.dito||!APE.pen?'Due dita: ingrandisci e sposta':'Pencil scrive · dito sposta · due dita ingrandiscono'}</span><button class="sec apcl" onclick="apIaMenu()">✨ IA${APE.testo||APE.disegno?' ✓':''}</button><button class="aptl${APE.mod?' apmod':''}" id="apsvb" title="Salva e continua" onclick="apSalva('resta')">💾</button>`;
+  $('#aptb').innerHTML=`<button class="apsv" onclick="apFatto()">✓ Fatto</button><span class="apsep"></span>${b('p','🖊️','Penna')}${b('h','🖍️','Evidenziatore')}${b('e','🧽','Gomma')}${b('l','📏','Linea dritta')}${b('q','↔️','Quota (misura)')}<span class="apsep"></span>${APCOL.map((c,i)=>`<button class="apcol${t.c==i&&t.t!='e'?' on':''}" style="background:${c}" onclick="APE.tool.c=${i};if(APE.tool.t=='e')APE.tool.t='p';apTool()"></button>`).join('')}<span class="apsep"></span><button class="apsz on" title="Spessore (tocca per cambiare)" onclick="APE.tool.z=(APE.tool.z+1)%3;apTool()"><span style="width:${4+t.z*5}px;height:${4+t.z*5}px"></span></button><span class="apsep"></span><button class="aptl" title="Annulla" onclick="apUndo()" ${APE.s.length?'':'disabled'}>↩️</button><button class="aptl" title="Rifai" onclick="apRedo()" ${APE.redo.length?'':'disabled'}>↪️</button><button class="aptl" title="Sfondo: ${APSF[APE.sf]}" onclick="apSf()">${APE.sf=='q'?'▦':APE.sf=='r'?'☰':'▢'}</button>${APE.pen?'':'<!--'}<button class="aptl${APE.dito?' on':''}" title="Scrivere anche con il dito" onclick="APE.dito=!APE.dito;localStorage.setItem('ap_dito',APE.dito?'1':'0');apTb()">☝️</button>${APE.pen?'':'-->'}<span class="apsep"></span><button class="sec apcl appgb" title="Pagine" onclick="apPgDlg()">📄 ${APE.pi+1}/${APE.pages.length}</button><button class="aptl" title="Foto" onclick="$('#apfi').click()">📷</button>${apCur().img?`<button class="aptl" title="Gira la foto" onclick="apRuota()">🔄</button>`:''}<span class="apsep"></span><button class="aptl" title="Rimpicciolisci" onclick="apZoomB(1/1.5)" ${(APE.z||1)>.31?'':'disabled'}>🔍−</button><span class="apzl">${Math.round((APE.z||1)*100)}%</span><button class="aptl" title="Ingrandisci" onclick="apZoomB(1.5)" ${(APE.z||1)>=5?'disabled':''}>🔍+</button><span style="flex:1"></span><span class="mu aphint">${APE.dito||!APE.pen?'Due dita: ingrandisci e sposta':'Pencil scrive · dito sposta · due dita ingrandiscono'}</span><button class="sec apcl" onclick="apIaMenu()">✨ IA${APE.testo||APE.disegno?' ✓':''}</button><button class="aptl${APE.mod?' apmod':''}" id="apsvb" title="Salva e continua" onclick="apSalva('resta')">💾</button>`;
 }
 function apTool(){try{localStorage.setItem('ap_tool',JSON.stringify(APE.tool))}catch(e){}apTb()}
 function apSf(){APE.sf={q:'r',r:'b',b:'q'}[APE.sf];apCur().sf=APE.sf;localStorage.setItem('ap_sf',APE.sf);APE.mod=true;apBg();apTb()}
@@ -3270,6 +3270,7 @@ function apTogliPg(){
 }
 function apStroke(c,st,s){
   const p=st.p,n=p.length/3;if(!n)return;
+  if((st.t=='l'||st.t=='q')&&n>=2){apDritta(c,st,s);return}
   c.save();c.lineCap='round';c.lineJoin='round';
   if(st.t=='e'){c.globalCompositeOperation='destination-out';c.strokeStyle='#000';c.fillStyle='#000'}
   else{c.strokeStyle=st.c;c.fillStyle=st.c}
@@ -3301,7 +3302,7 @@ function apDown(e){
   }
   if(APE.cur||APE.pin)return;
   e.preventDefault();try{$('#appg').setPointerCapture(e.pointerId)}catch(x){}
-  const t=APE.tool;APE.cur={id:e.pointerId,touch:e.pointerType=='touch',st:{t:t.t,c:APCOL[t.c]||APCOL[0],w:(t.t=='p'?APSZ[t.z]:t.t=='h'?APSZ[t.z]*5:APSZ[t.z]*6)/Math.sqrt(APE.z||1),p:apPt(e)}};
+  const t=APE.tool;APE.cur={id:e.pointerId,touch:e.pointerType=='touch',st:{t:t.t,c:APCOL[t.c]||APCOL[0],w:(t.t=='p'||t.t=='l'||t.t=='q'?APSZ[t.z]:t.t=='h'?APSZ[t.z]*5:APSZ[t.z]*6)/Math.sqrt(APE.z||1),p:apPt(e)}};if(t.t=='l'||t.t=='q'){APE.cur.st.p[2]=.5;APE.cur.p0=APE.cur.st.p.slice(0,2)}
   apLive();
 }
 function apMove(e){
@@ -3316,6 +3317,7 @@ function apMove(e){
   if(APE.pan&&APE.pan.id==e.pointerId){const sc=$('#apsc');sc.scrollLeft-=e.clientX-APE.pan.x;sc.scrollTop-=e.clientY-APE.pan.y;APE.pan.x=e.clientX;APE.pan.y=e.clientY;return}
   if(!APE.cur||APE.cur.id!=e.pointerId)return;
   e.preventDefault();
+  if(APE.cur.p0){const [x0,y0]=APE.cur.p0;let [x,y]=apPt(e);const a=Math.abs(Math.atan2(y-y0,x-x0))*180/Math.PI;if(a<7||a>173)y=y0;else if(Math.abs(a-90)<7)x=x0;APE.cur.st.p=[x0,y0,.5,x,y,.5];apLive();return}
   const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];(ev.length?ev:[e]).forEach(x=>APE.cur.st.p.push(...apPt(x)));
   apLive();
 }
@@ -3330,9 +3332,10 @@ function apUp(e){
   if(APE.pin){if(Object.keys(APE.tp||{}).length<2){APE.pin=null;if(Math.abs(APE.z-1)<.06)APE.z=1;const sc=$('#apsc'),l=sc.scrollLeft,t=sc.scrollTop;apSize();sc.scrollLeft=l;sc.scrollTop=t;apTb()}return}
   if(APE.pan&&APE.pan.id==e.pointerId){APE.pan=null;return}
   if(!APE.cur||APE.cur.id!=e.pointerId)return;
-  const st=APE.cur.st;APE.cur=null;
+  const st=APE.cur.st,dritta=!!APE.cur.p0;APE.cur=null;
   const lv=$('#aplive');lv.getContext('2d').clearRect(0,0,lv.width,lv.height);
-  APE.s.push(st);APE.redo=[];APE.mod=true;
+  if(dritta&&(st.p.length<6||Math.hypot(st.p[3]-st.p[0],st.p[4]-st.p[1])<12))return;
+  APE.s.push(st);if(st.t=='q'){st.tx='';apDrawAll($('#apink').getContext('2d'),APE.k*APE.r,[st]);APE.redo=[];APE.mod=true;apTb();return apQuotaTx(st)}APE.redo=[];APE.mod=true;
   if(st.t=='e')apInk();else apDrawAll($('#apink').getContext('2d'),APE.k*APE.r,[st]);
   apTb();
 }
@@ -3569,5 +3572,30 @@ function apQuoteUsa(k){
   if(k=='aggiungi'){apNuovaPg(q.img,q.fb);apToast('Foglio dell\'IA aggiunto dopo il tuo ✓');return}
   const P=apCur();if(P.foto)APE.rmFoto.push(P.foto);
   P.foto=null;P.fb=q.fb;P.img=q.img;P.ih=APW*q.img.naturalHeight/q.img.naturalWidth;P.s.length=0;P.redo=[];APE.redo=P.redo;P.sf='b';APE.sf='b';APE.mod=true;apSize();apTb();apToast('Fatto: ora c\'è il foglio dell\'IA ✓');
+}
+
+// --- linee dritte e quote fatte a mano
+function apDritta(c,st,s){
+  const p=st.p,x1=p[0]*s,y1=p[1]*s,x2=p[3]*s,y2=p[4]*s,w=Math.max(1,st.w*s),a=Math.atan2(y2-y1,x2-x1);
+  c.save();c.lineCap='round';c.strokeStyle=st.c;c.fillStyle=st.c;c.lineWidth=w;
+  c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+  if(st.t=='q'){
+    const L=(10+st.w*2.5)*s;
+    [[x1,y1,a],[x2,y2,a+Math.PI]].forEach(([x,y,b])=>{c.beginPath();c.moveTo(x,y);c.lineTo(x+L*Math.cos(b+.38),y+L*Math.sin(b+.38));c.lineTo(x+L*Math.cos(b-.38),y+L*Math.sin(b-.38));c.closePath();c.fill();
+      c.beginPath();c.moveTo(x-L*.75*Math.sin(b),y+L*.75*Math.cos(b));c.lineTo(x+L*.75*Math.sin(b),y-L*.75*Math.cos(b));c.stroke()});
+    const t=String(st.tx||'').trim();
+    if(t){let r=a;if(r>Math.PI/2)r-=Math.PI;if(r<-Math.PI/2)r+=Math.PI;const fs=(24+st.w*2)*s;
+      c.translate((x1+x2)/2,(y1+y2)/2);if(Math.abs(r)>.04)c.rotate(r);c.font='bold '+fs+'px Arial, sans-serif';const tw=c.measureText(t).width,pw=tw+fs*.6,ph=fs*1.35;
+      c.fillStyle='rgba(255,255,255,.93)';c.lineWidth=Math.max(1,2*s);c.beginPath();if(c.roundRect)c.roundRect(-pw/2,-ph/2,pw,ph,fs*.25);else c.rect(-pw/2,-ph/2,pw,ph);c.fill();c.stroke();
+      c.fillStyle=st.c;c.textAlign='center';c.textBaseline='middle';c.fillText(t,0,fs*.04)}
+  }
+  c.restore();
+}
+function apQuotaTx(st){
+  const o=document.createElement('div');o.className='apov';o.id='apqt';
+  o.innerHTML=`<div class="card apdlg" style="width:380px"><h2>↔️ Scrivi la misura</h2><input id="apqti" placeholder="es. 320 o 2,45 m" autocomplete="off" style="font-size:22px;text-align:center"><div class="row" style="margin-top:14px"><button class="sec" id="apqno">Togli la quota</button><button id="apqok">OK</button></div></div>`;
+  document.body.appendChild(o);const i=$('#apqti');setTimeout(()=>i.focus(),50);
+  const fine=ok=>{const v=i.value.trim();o.remove();if(ok&&v){st.tx=v}else{const j=APE.s.indexOf(st);if(j>=0)APE.s.splice(j,1)}apInk();apTb()};
+  $('#apqok').onclick=()=>fine(true);$('#apqno').onclick=()=>fine(false);i.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();fine(true)}};
 }
 </script></body></html>
