@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-15-173';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-15-174';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2275,7 +2275,9 @@ async function mlAppOk(){
   mlChiudi('ovma');mlAl();
 }
 /* PDF per il cliente di un preventivo qualsiasi, senza aprirlo: carica i dati, prepara il foglio nascosto e lo trasforma in PDF */
-async function mlPvPdf(id){
+let PVSO=null;
+const pvOptDef=p=>({uni:!!p.mostra_unitari,par:!!p.mostra_parziali,solo:pvOpz('solo',p.id,false),firma:pvOpz('firma',null,true)});
+async function mlPvPdf(id,opt){
   const sv={cur:PV.cur,D:PV.D,fresh:PV.fresh,SC:typeof SC!='undefined'?SC:null},old=document.getElementById('ov');if(old)old.remove();
   try{
     const [p,i,f,o,im]=await Promise.all([sb.from('preventivi').select('*').eq('id',id).single(),sb.from('prev_integrazioni').select('*').eq('preventivo_id',id).order('created_at'),sb.from('prev_fasi').select('*').eq('preventivo_id',id).order('ordine').order('created_at'),sb.from('prev_offerte').select('*').eq('preventivo_id',id).order('created_at'),sb.from('impostazioni').select('chiave,valore').in('chiave',['ricarico_default','ricarico_'+id])]);
@@ -2286,16 +2288,23 @@ async function mlPvPdf(id){
     await pvFixLoad();
     PV.cur=id;PV.D={p:p.data,i:i.data||[],f:fs,r:r.data||[],o:o.data||[]};
     (im.data||[]).forEach(x=>{const v=parseFloat(x.valore);if(isNaN(v))return;if(x.chiave=='ricarico_default')PV.D.ricDef=v;else PV.D.ric=v});
+    const op=opt||pvOptDef(p.data);PV.D.p={...p.data,mostra_unitari:op.uni,mostra_parziali:op.par};PVSO=op;
     pvStampa(true);const ov=document.getElementById('ov');if(ov)ov.style.visibility='hidden';
     const b=await pvPdfCli(),nm=(SC&&SC.file?SC.file:'Preventivo').replace(/[\/:*?"<>|]+/g,'-')+'.pdf';
-    return new File([b],nm,{type:'application/pdf'});
-  }finally{
+    const fl=new File([b],nm,{type:'application/pdf'});fl._pv={id,op};return fl;
+  }finally{PVSO=null;
     const ov=document.getElementById('ov');if(ov)ov.remove();if(old)document.body.appendChild(old);
     PV.cur=sv.cur;PV.D=sv.D;PV.fresh=sv.fresh;if(sv.SC)SC=sv.SC;
   }
 }
 function mlAgg(fs){[...(fs||[])].forEach(f=>ML.att.push(f));mlAl()}
-function mlAl(){const el=$('#mlal');if(el)el.innerHTML=ML.att.map((f,i)=>`<div>📎 ${esc(f.name)} <span class="mu">(${Math.max(1,Math.round(f.size/1024))} KB)</span> <span class="fl" onclick="ML.att.splice(${i},1);mlAl()">togli</span></div>`).join('')}
+function mlAl(){const el=$('#mlal');if(el)el.innerHTML=ML.att.map((f,i)=>`<div>📎 ${esc(f.name)} <span class="mu">(${Math.max(1,Math.round(f.size/1024))} KB)</span> <span class="fl" onclick="ML.att.splice(${i},1);mlAl()">togli</span></div>${f._pv?`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:4px 0 10px 22px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;font-size:14px;color:var(--tx)"><span class="mu">Cosa si vede nel PDF:</span>${[['uni','Prezzi unitari'],['par','Totali parziali'],['solo','Solo il totale'],['firma','Firma']].map(([k,t])=>`<label style="display:flex;gap:5px;align-items:center;margin:0;font-weight:400;font-size:14px;color:var(--tx)${(k=='uni'||k=='par')&&f._pv.op.solo?';opacity:.45':''}"><input type="checkbox" class="mlpvc" style="width:auto;min-height:0;margin:0" ${f._pv.op[k]?'checked':''} ${(k=='uni'||k=='par')&&f._pv.op.solo?'disabled':''} onchange="mlPvOpt(${i},'${k}',this.checked)"> ${t}</label>`).join('')}<span id="mlpvs${i}" class="mu"></span></div>`:''}`).join('')}
+async function mlPvOpt(i,k,v){
+  const f=ML.att[i];if(!f||!f._pv)return;const op={...f._pv.op,[k]:v};
+  document.querySelectorAll('#mlal .mlpvc').forEach(x=>x.disabled=true);const s=$('#mlpvs'+i);if(s)s.textContent='Preparo il PDF…';
+  try{const nf=await mlPvPdf(f._pv.id,op);const j=ML.att.indexOf(f);if(j>=0)ML.att[j]=nf}catch(e){alert('Non riesco a preparare il PDF: '+(e.message||e))}
+  mlAl();
+}
 const mlB64f=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=ko;r.readAsDataURL(b)});
 const mlU8b64=s=>{const u=new TextEncoder().encode(s);let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(b)};
 const mlRiga=s=>s.replace(/.{1,76}/g,'$&\r\n');
@@ -3034,7 +3043,7 @@ function pvEd(){
   return `<style>.pvt input,.pvt select{padding:6px 7px;border-radius:8px;font-size:14px}.pvt td,.pvt th{vertical-align:top}.pvt .n{text-align:right}.pvt input.n{text-align:right}</style>
   <datalist id="pvsg">${PV.sg.slice(0,700).map(s=>`<option value="${esc(pvOne(s.d))}"></option>`).join('')}</datalist><datalist id="pvcap">${(PV.cap||PVCAP0).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist><datalist id="pvsub">${(PV.sub||[]).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>
   <div class="full"><div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="sec sm" style="flex:none" onclick="pvBack()">← Elenco preventivi</button><b style="flex:1">Preventivo n. ${esc(p.numero||'')}</b>
-  <button class="sm" style="flex:none" onclick="pvStampa(true)">Stampa per il cliente</button><button class="sm" style="flex:none" onclick="pvMail(1)">✉ Invia per mail</button><button class="sec sm" style="flex:none" onclick="pvStampa(false)">Stampa interna</button><button class="sec sm" style="flex:none" onclick="pvDup()">Duplica</button><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDel()">Elimina</button></div>
+  <button class="sm" style="flex:none" onclick="pvStampa(true)">Stampa per il cliente</button><button class="sm" style="flex:none" onclick="pvMail(this)">✉ Invia per mail</button><button class="sec sm" style="flex:none" onclick="pvStampa(false)">Stampa interna</button><button class="sec sm" style="flex:none" onclick="pvDup()">Duplica</button><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDel()">Elimina</button></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
   <div><label>Spett.le (cliente)</label>${pvCliDl()}<input list="pvcli" value="${esc(p.cliente)}" onchange="this.value=pvCliUguale(this.value);pvHd('cliente',this)"></div>
   <div><label>Oggetto</label><input value="${esc(p.oggetto)}" onchange="pvHd('oggetto',this)"></div>
@@ -3237,7 +3246,7 @@ const PVTIMBRO='',PVFIRMA='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAggAAAC
 const pvOpz=(k,id,def)=>{try{const v=localStorage.getItem('pv_'+k+(id?'_'+id:''));return v==null?def:v=='1'}catch(e){return def}};
 const pvOpzSet=(k,id,v)=>{try{localStorage.setItem('pv_'+k+(id?'_'+id:''),v?'1':'0')}catch(e){}};
 function pvStampa(cli){PV.fresh=new Set();
-  const D=PV.D,p=D.p,off=D.o,ip=+p.iva_perc||0,n=pvNet(),pt=n.pt,nm=pvOrder(),solo=cli&&pvOpz('solo',p.id,false),par=!solo&&(!!p.mostra_parziali||!cli),uni=!solo&&!!p.mostra_unitari&&cli,firma=cli&&pvOpz('firma',null,true);
+  const D=PV.D,p=D.p,off=D.o,ip=+p.iva_perc||0,n=pvNet(),pt=n.pt,nm=pvOrder(),solo=cli&&(PVSO?!!PVSO.solo:pvOpz('solo',p.id,false)),par=!solo&&(!!p.mostra_parziali||!cli),uni=!solo&&!!p.mostra_unitari&&cli,firma=cli&&(PVSO?!!PVSO.firma:pvOpz('firma',null,true));
   const NC=cli?(solo?2:uni?4:3):5;
   const td=(t,al,ex)=>`<td style="text-align:${al||'left'};padding:5px 6px;border-top:1px solid #e2e2e2;font-size:13px;vertical-align:top;${ex||''}">${t}</td>`;
   const th=(t,al)=>`<th style="text-align:${al||'left'};padding:5px 6px;border-bottom:1.5px solid #333;font-size:12px">${t}</th>`;
@@ -3278,7 +3287,7 @@ function pvStampa(cli){PV.fresh=new Set();
     return `<div style="margin-top:22px;break-inside:avoid"><div style="font-weight:700;margin-bottom:4px">Riepilogo per capitolo</div><table style="width:100%;border-collapse:collapse"><tr>${th('Capitolo')}${cli?'':th('Costo €','right')}${th(cli?'Importo €':'Prezzo €','right')}</tr>${ordc.map(c=>'<tr>'+td(esc((m[c].n?m[c].n+' · ':'')+c))+(cli?'':td(fm(m[c].c),'right'))+td(fm(m[c].p),'right')+'</tr>').join('')}</table></div>`})();
   const row=(l,v,b)=>`<tr><td style="padding:3px 8px;${b?'font-weight:700;border-top:1px solid #333':''}">${l}</td><td style="text-align:right;padding:3px 8px;white-space:nowrap;${b?'font-weight:700;border-top:1px solid #333':''}">${v}</td></tr>`;
   const valid=(()=>{const d=new Date(p.data);d.setDate(d.getDate()+(+p.validita_giorni||0));return d.toISOString().slice(0,10)})();
-  const html=`<div style="max-width:800px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px;gap:8px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF / Stampa</button>${cli?'<button class="sm" style="margin:0" onclick="pvMail()">✉ Invia per mail</button><span id="pvMlS" class="mu" style="font-size:13px"></span>':''}${!cli&&off.some(o=>o.file_path)?`<label style="display:flex;align-items:center;gap:6px;margin:0;font-size:14px;cursor:pointer"><input type="checkbox" id="pvAllC" style="width:auto;min-height:0;margin:0" ${pvOpz('allega',null,true)?'checked':''} onchange="pvOpzSet('allega',null,this.checked);pvAllega()"> Allega offerte fornitori</label><span id="pvAllS" class="mu" style="font-size:13px"></span>`:''}</div>
+  const html=`<div style="max-width:800px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px;gap:8px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF / Stampa</button>${cli?'<button class="sm" style="margin:0" onclick="pvMail(this)">✉ Invia per mail</button><span id="pvMlS" class="mu" style="font-size:13px"></span>':''}${!cli&&off.some(o=>o.file_path)?`<label style="display:flex;align-items:center;gap:6px;margin:0;font-size:14px;cursor:pointer"><input type="checkbox" id="pvAllC" style="width:auto;min-height:0;margin:0" ${pvOpz('allega',null,true)?'checked':''} onchange="pvOpzSet('allega',null,this.checked);pvAllega()"> Allega offerte fornitori</label><span id="pvAllS" class="mu" style="font-size:13px"></span>`:''}</div>
   <div style="background:#fff;color:#1d2420;padding:26px 30px;border-radius:8px;font-size:14px">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px"><div style="max-width:330px"><div style="width:210px">${PVLOGO}</div><div style="white-space:pre-line;font-size:10.5px;line-height:1.35;color:#555;margin-top:6px">${esc(INTEST||INTEST0)}</div></div><div style="text-align:right"><div style="font-size:18px;font-weight:700;letter-spacing:.5px">${cli?'PREVENTIVO':'PREVENTIVO · COPIA INTERNA'}</div><div>n. ${esc(p.numero||'')} · ${dm(p.data)}</div></div></div>
   <div style="margin-bottom:4px">Spett.le <b>${esc(p.cliente)}</b></div><div style="margin-bottom:4px"><b>Oggetto:</b> ${esc(p.oggetto)}</div>${p.indirizzo?`<div style="margin-bottom:10px"><b>Cantiere:</b> ${esc(p.indirizzo)}</div>`:'<div style="margin-bottom:10px"></div>'}
@@ -3323,12 +3332,10 @@ async function pvPdfCli(){
     return pdf.output('blob');
   }finally{host.remove()}
 }
-async function pvMail(daEditor){
+async function pvMail(bt){
   const p=PV.D&&PV.D.p;if(!p)return;
-  if(daEditor||!document.getElementById('pvMlS'))pvStampa(true);
-  const st=document.getElementById('pvMlS');if(st)st.textContent='Preparo il PDF…';
-  let fl;try{const b=await pvPdfCli();fl=new File([b],(SC&&SC.file?SC.file:'Preventivo').replace(/[\/:*?"<>|]/g,'-')+'.pdf',{type:'application/pdf'})}catch(e){if(st)st.textContent='';return alert('Non riesco a preparare il PDF: '+(e.message||e))}
-  if(st)st.textContent='';
+  const t0=bt?bt.textContent:'';if(bt){bt.disabled=true;bt.textContent='Preparo il PDF…'}
+  let fl;try{fl=await mlPvPdf(p.id)}catch(e){return alert('Non riesco a preparare il PDF: '+(e.message||e))}finally{if(bt&&bt.isConnected){bt.disabled=false;bt.textContent=t0}}
   await mlCfg();
   const cl=String(p.cliente||'').trim().toLowerCase();
   const rr=cl?ML.rub.filter(x=>x.email&&[x.nome,x.azienda].some(v=>String(v||'').trim().toLowerCase()==cl)):[];
@@ -3336,8 +3343,7 @@ async function pvMail(daEditor){
   const ogg='Preventivo n. '+(p.numero||'')+(p.oggetto?' – '+p.oggetto:'');
   const testo='Buongiorno,\nin allegato il nostro preventivo n. '+(p.numero||'')+' del '+dm(p.data)+(p.oggetto?' per '+p.oggetto:'')+'.\n\nRestiamo a disposizione per qualsiasi chiarimento.\n\nCordiali saluti';
   let nota=a?'Ho preso l\'indirizzo di <b>'+esc(p.cliente)+'</b> dalla rubrica. Controllalo prima di inviare.':'Non ho trovato <b>'+esc(p.cliente||'il cliente')+'</b> in rubrica con una mail: scrivi tu l\'indirizzo.';
-  const so=pvOpz('solo',p.id,false),ver=so?'solo il totale':[p.mostra_unitari?'con i prezzi unitari':'senza prezzi unitari',p.mostra_parziali?'con i totali parziali':'senza totali parziali'].join(', ');
-  nota+='<br>Il PDF allegato è <b>'+ver+(pvOpz('firma',null,true)?', con la firma':', senza firma')+'</b>, come le caselle di stampa del preventivo. Per cambiarlo chiudi la mail, cambia le caselle e premi di nuovo ✉ Invia per mail.';
+  nota+='<br>Sotto, accanto al PDF allegato, puoi scegliere cosa si vede: prezzi unitari, totali parziali, solo il totale, firma.';
   const pid=p.id;
   await mlScrivi(p.cantiere_id||'az',a?a.email:'',{oggetto:ogg,testo,tipo:'Altro documento',att:[fl],nota,dopo:async()=>{if(PV.D&&PV.D.p&&PV.D.p.id==pid&&PV.D.p.stato=='bozza'&&await pvU('preventivi',pid,{stato:'inviato'})){PV.D.p.stato='inviato';render()}}});
 }
