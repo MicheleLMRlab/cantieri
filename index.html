@@ -92,6 +92,35 @@ body .aped .aptb button{min-height:0!important;box-sizing:border-box}.apcol,.aps
 .appg{margin:0 auto;background:#fff;position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.appg canvas{position:absolute;left:0;top:0;display:block}
 .apmore{text-align:center;padding:14px 0 30px}
 .apov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}.apdlg{width:520px;max-width:100%;padding:22px!important;box-shadow:0 10px 40px rgba(0,0,0,.25)}.apdlg h2{font-size:20px}.apkp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.apkp button{height:58px;font-size:24px;padding:0;border-radius:12px}.apkp button.u{font-size:18px}
+
+/* v176 menu a sinistra (solo PC e tablet; il telefono non cambia) */
+body.dk{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media(prefers-color-scheme:dark){body.dk{--bg:#111514;--card:#1a1f1d;--bd:#2a3330}}
+body.sbon main{margin:0 0 0 240px;max-width:1340px;padding:24px 32px 60px}
+body.sbon.pvfull main{max-width:none!important;padding:16px 24px 60px}
+body.sbon.sbc main{margin-left:72px}
+body.tb.sbon main{margin-left:210px;max-width:none;padding:18px 20px 60px}body.tb.sbon.sbc main{margin-left:72px}
+.sb{position:fixed;left:0;top:0;bottom:0;width:240px;z-index:40;background:var(--card);border-right:1px solid var(--bd);display:flex;flex-direction:column;padding:14px 12px;overflow-y:auto;-webkit-user-select:none;user-select:none}
+body.tb .sb{width:210px;padding:12px 10px}
+.sbbr{display:flex;align-items:center;gap:10px;padding:2px 6px 12px}.sbbr b{font-size:15px;letter-spacing:-.01em}.sbbr .mu{font-size:11.5px}
+.sblg{width:30px;height:30px;border-radius:8px;background:#fff url(icon-192.png) center/24px no-repeat;border:1px solid var(--bd);flex:none}
+.sbtg{margin:0 0 0 auto!important;width:30px!important;height:30px;padding:0!important;border-radius:8px;background:transparent!important;border:1px solid var(--bd)!important;color:var(--mu)!important;font-size:15px;flex:none}
+.sbgr{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);padding:12px 10px 5px}
+.sb .sbi{display:flex;align-items:center;gap:11px;width:100%;margin:0 0 1px;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:var(--tx);font-weight:500;font-size:14.5px;text-align:left;white-space:nowrap}
+.sb .sbi:hover{background:color-mix(in srgb,var(--tx) 6%,transparent)}
+.sb .sbi .ic{width:22px;text-align:center;font-size:16px;flex:none;filter:grayscale(1) opacity(.8)}
+.sb .sbi.on{background:color-mix(in srgb,var(--ac) 15%,transparent);color:var(--ac);font-weight:650}.sb .sbi.on .ic{filter:none}
+body.tb .sb .sbi{min-height:42px!important;padding:8px 10px;font-size:15px}
+.sbus{margin-top:auto;border-top:1px solid var(--bd);padding-top:10px}
+.sb .sbus .sbi{padding:8px}.sbav{width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.sbus .t2{line-height:1.2;overflow:hidden;text-overflow:ellipsis}.sbus .t2 .mu{font-size:11.5px}
+body.sbc .sb{width:72px;padding:14px 10px}body.sbc .sb .tx,body.sbc .sbbr>div,body.sbc .sbus .t2,body.sbc .sbus .dt{display:none}
+body.sbc .sbgr{font-size:0;padding:0;height:1px;background:var(--bd);margin:9px 6px}
+body.sbc .sb .sbi{justify-content:center;padding:10px 0}body.sbc .sb .sbi .ic{font-size:18px}
+body.sbc .sbbr{flex-direction:column;padding:2px 0 8px}body.sbc .sbtg{margin:0!important}
+.sbpop{position:fixed;z-index:45;min-width:240px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px}
+.sbpop button{display:flex;gap:10px;align-items:center;width:100%;margin:0;background:transparent;color:var(--tx);border:0;border-radius:8px;padding:10px 12px;font-weight:500;text-align:left;white-space:nowrap}
+.sbpop button:hover{background:color-mix(in srgb,var(--ac) 12%,transparent)}.sbpop hr{border:0;border-top:1px solid var(--bd);margin:4px 6px}.sbpop .esci{color:var(--er)}
 </style></head>
 <body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
@@ -104,7 +133,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-15-175';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-15-176';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -182,7 +211,29 @@ function tabsV(soc){
   }
   return soc?`<div class="tabs">${['cruscotto','ore','cantieri','persone','fatture','scadenze','pagamenti','riepilogo','report'].map(t=>`<button class="${tab==t?'on':''}" onclick="tab='${t}';msg='';render();scrollTo(0,0)"><span class="ti">${{cruscotto:'🏠',ore:'⏱️',cantieri:'🏗️',persone:'👥',fatture:'🧾',scadenze:'📅',pagamenti:'💶',riepilogo:'📊',report:'🚐',bilancio:'⚖️'}[t]}</span><span>${t=='ore'?'Ore e km':t=='persone'?'Persone e mezzi':t=='scadenze'?'Scadenziario':t=='report'?'Report Roland':t[0].toUpperCase()+t.slice(1)}</span></button>`).join('')}</div>`:'';
 }
+/* v176 menu a sinistra su PC e tablet */
+let SBPV=false;
+function sbOn(){return !!me&&!phone()}
+function sbC(){if(tab=='preventivi')return !SBPV;try{return localStorage.getItem('sbc')=='1'}catch(e){return false}}
+function sbTg(){if(tab=='preventivi'){SBPV=!SBPV}else{try{localStorage.setItem('sbc',sbC()?'0':'1')}catch(e){}}sbPopX();render()}
+function sbGo(t){sbPopX();if(t=='preventivi'){PV.cur=null;PV.D=null}if(t=='appunti')AP.rows=null;tab=t;msg='';render();scrollTo(0,0)}
+function sbPopX(){const o=document.getElementById('sbpop');if(o)o.remove()}
+function sbPop(k,el){const was=document.getElementById('sbpop');sbPopX();if(was&&was.dataset.k==k)return;const r=el.getBoundingClientRect(),o=document.createElement('div');o.id='sbpop';o.className='sbpop';o.dataset.k=k;
+ o.innerHTML=k=='mail'?`<button onclick="sbPopX();mlScrivi('')">✉️ Scrivi una mail</button><button onclick="sbPopX();rubApri()">📇 Rubrica</button>`:`<button onclick="sbPopX();myPw()">🔑 Cambia la mia password</button><button onclick="sbPopX();aggiorna()">↻ Aggiorna l'app</button><hr><button class="esci" onclick="sbPopX();out()">🚪 Esci</button>`;
+ document.body.appendChild(o);const h=o.offsetHeight;o.style.left=(r.right+8)+'px';o.style.top=Math.max(8,Math.min(r.top,innerHeight-h-8))+'px'}
+document.addEventListener('click',e=>{const o=document.getElementById('sbpop');if(o&&!o.contains(e.target)&&!e.target.closest('[data-sbp]'))o.remove()});
+function sbV(soc,adm){
+ const it=(t,ic,l,js)=>`<button class="sbi${tab==t?' on':''}" title="${l}" onclick="${js||`sbGo('${t}')`}"><span class="ic">${ic}</span><span class="tx">${l}</span></button>`;
+ let h='';
+ if(adm)h=`<div class="sbgr">Soldi</div>${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}`;
+ else if(soc)h=`<div class="sbgr">Lavoro</div>${it('cruscotto','🏠','Cruscotto')}${it('ore','⏱️','Ore e km')}${it('cantieri','🏗️','Cantieri')}${it('persone','👥','Persone e mezzi')}<div class="sbgr">Soldi</div>${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}${it('riepilogo','📊','Riepilogo')}${it('report','🚐','Report Roland')}<div class="sbgr">Strumenti</div>${it('preventivi','📄','Preventivi')}${APOK?it('appunti','✏️','Appunti'):''}${it('-','🪑','Calcolo costo arredi',"location.href='arredi/'")}${it('-','📁','Documenti',"sbPopX();docC('')")}<button class="sbi" data-sbp="1" title="Mail e rubrica" onclick="sbPop('mail',this)"><span class="ic">✉️</span><span class="tx">Mail e rubrica</span></button>`;
+ else h=`<div class="sbgr">Lavoro</div>${it('ore','⏱️','Ore e km')}`;
+ const ru=soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore';
+ return `<aside class="sb"><div class="sbbr"><span class="sblg"></span><div><b>LMR lab</b><div class="mu">Gestionale · ${VLAB.split(' ·')[0]}</div></div><button class="sbtg" title="${sbC()?'Allarga il menu':'Stringi il menu'}" onclick="sbTg()">${sbC()?'»':'«'}</button></div>${h}
+ <div class="sbus"><button class="sbi" data-sbp="1" title="${esc(me.nome)}" onclick="sbPop('me',this)"><span class="sbav">${esc((me.nome||'?').trim()[0]||'?').toUpperCase()}</span><span class="t2"><b>${esc(me.nome)}</b><div class="mu">${ru} · ${VLAB}</div></span><span class="dt mu" style="margin-left:auto">⋯</span></button></div></aside>`;
+}
 function render(){
+  sbPopX();document.body.classList.toggle('sbon',sbOn());
   if(!me){app.innerHTML=loginV();return}
   if(tab!='scadenze'&&tab!='cruscotto')SD.f=null;
   if(tab!='cruscotto'&&CR.d)CR.d=null;
@@ -194,14 +245,15 @@ function render(){
   if(tab!='fatture')FA.d=null;
   if(phone()&&soc&&tab!='ore'&&tab!='cantieri'&&tab!='persone'&&tab!='cruscotto')tab='ore';
   const pvP=soc&&tab=='preventivi'&&!phone();document.body.classList.toggle('pvfull',pvP);
-  if(pvP){app.innerHTML=`<div class="row" style="margin-bottom:12px;align-items:center"><button class="sec sm" style="flex:none;width:auto;margin:0" onclick="tab='cruscotto';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">← Gestionale</button><div style="flex:1"><b style="font-size:20px">📄 Preventivi</b> <span class="mu">· ${esc(me.nome)} · <b>${VLAB}</b></span></div></div>
+  if(tab!='preventivi')SBPV=false;const SB=sbOn()?sbV(soc,adm):'';document.body.classList.toggle('sbc',!!SB&&sbC());
+  if(pvP){app.innerHTML=`${SB}${SB?'':`<div class="row" style="margin-bottom:12px;align-items:center"><button class="sec sm" style="flex:none;width:auto;margin:0" onclick="tab='cruscotto';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">← Gestionale</button><div style="flex:1"><b style="font-size:20px">📄 Preventivi</b> <span class="mu">· ${esc(me.nome)} · <b>${VLAB}</b></span></div></div>`}
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}${msg?`<div class="card">${esc(msg)}</div>`:''}${pvV()}`;return}
-  app.innerHTML=`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="tab='preventivi';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">📄 Preventivi</button>${APOK?`<button class="sm" style="flex:none;width:auto" onclick="tab='appunti';AP.rows=null;msg='';render();scrollTo(0,0)">✏️ Appunti</button>`:''}<button class="sm" style="flex:none;width:auto" onclick="location.href='arredi/'">🪑 Calcolo costo arredi</button><button class="sm" style="flex:none;width:auto" onclick="docC('')">📁 Documenti</button><button class="sm" style="flex:none;width:auto" onclick="mlScrivi('')">✉️ Scrivi mail</button><button class="sm" style="flex:none;width:auto" onclick="rubApri()">📇 Rubrica</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>
+  app.innerHTML=`${SB}${SB?'':`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="tab='preventivi';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0)">📄 Preventivi</button>${APOK?`<button class="sm" style="flex:none;width:auto" onclick="tab='appunti';AP.rows=null;msg='';render();scrollTo(0,0)">✏️ Appunti</button>`:''}<button class="sm" style="flex:none;width:auto" onclick="location.href='arredi/'">🪑 Calcolo costo arredi</button><button class="sm" style="flex:none;width:auto" onclick="docC('')">📁 Documenti</button><button class="sm" style="flex:none;width:auto" onclick="mlScrivi('')">✉️ Scrivi mail</button><button class="sm" style="flex:none;width:auto" onclick="rubApri()">📇 Rubrica</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>`}
   ${soc&&phone()?(tab=='cruscotto'?`<button class="sec" style="min-height:46px;margin:0 0 10px" onclick="tab='ore';msg='';render()">← Torna alle ore</button>`:`<button class="sec" style="min-height:46px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center" onclick="tab='cruscotto';msg='';render()"><span>📊 Situazione</span><span class="mu" style="font-weight:400">saldo e scadenze ›</span></button>`):''}
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
-  ${tabsV(soc)}
+  ${SB?'':tabsV(soc)}
   ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='preventivi'?pvV():tab=='appunti'?apV():tab=='report'?rrV():riepV()}${vistaF()}`;
 }
 
