@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-15-171';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-15-172';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2160,7 +2160,7 @@ async function mlScrivi(cid,a,o){
    <button class="sec sm" style="width:auto" onclick="mlFirma()">Salva firma, nome e logo</button></details>
   ${ML.cfg.logo&&ML.cfg.ver<2?`<div style="background:#fff4e0;border-radius:10px;padding:8px 10px;margin-top:10px;font-size:14px">Per far comparire il <b>logo</b> nelle mail devi aggiornare il collegamento con Google una volta: <a href="#" onclick="mlAggiorna();return false">vedi come (2 minuti)</a>. Intanto le mail partono lo stesso, senza logo.</div>`:''}
   <div class="row" style="gap:10px;margin-top:14px;align-items:center"><button id="mlinv" style="flex:none;width:auto;padding:10px 26px" onclick="mlInvia()">Invia ✉️</button><span id="mlst" class="mu"></span></div>`,860);
-  mlDocs();mlAl();if(o.oggetto)$('#mlo').value=o.oggetto;if(o.testo)$('#mltx').value=o.testo;setTimeout(()=>{const i=$(r?'#mlo':'#mla');if(i)i.focus()},50);
+  mlDocs();mlAl();if(o.oggetto)$('#mlo').value=o.oggetto;if(o.testo)$('#mltx').value=o.testo;if(o.tipo)$('#mlt').value=o.tipo;ML.dopo=o.dopo||null;if(o.nota)$('#mla').insertAdjacentHTML('afterend','<div style="background:#e8f5ec;color:#1d2420;border-radius:10px;padding:8px 10px;margin:4px 0;font-size:14px">'+o.nota+'</div>');if(o.oggetto&&!r&&!$('#mla').value)setTimeout(()=>{const i=$('#mla');if(i)i.focus()},120);setTimeout(()=>{const i=$(r?'#mlo':'#mla');if(i)i.focus()},50);
 }
 async function mlFirma(){ML.cfg.firma=$('#mlfi').value;ML.cfg.nome=$('#mlnm').value.trim()||'LMR LAB SRL';ML.cfg.logo=$('#mllg').checked;const a=await mlSetU('mail_firma',ML.cfg.firma),b=await mlSetU('mail_nome',ML.cfg.nome);await mlSet('mail_logo',ML.cfg.logo?'si':'no');const fp=document.getElementById('mlfp');if(fp)fp.innerHTML=mlFirmaV();alert(a.error||b.error?'Non salvato: '+(a.error||b.error).message:'Salvato ✓')}
 function mlDocs(){
@@ -2240,7 +2240,7 @@ async function mlInvia(){
     await rubAgg([...a,...cc]);
     const ch=a[0],rr=ML.rub.find(x=>x.email==ch.email);ML.nc={};
     if(k&&!(await docIns(cid,{tipo,data:today(),fornitore:(rr&&rr.nome)||ch.nome||mlNome(ch.email),stato:tipo=='Richiesta preventivo'?'Inviata':tipo=='Ordine'?'Ordinato':null,descrizione:ogg||'(mail senza oggetto)',file_path:k,file_nome:nomeF})))throw new Error('La mail è partita, ma non sono riuscito a salvarla in Documenti.');
-    mlChiudi('ovml');if(document.getElementById('ov'))docR();
+    mlChiudi('ovml');if(ML.dopo){const d=ML.dopo;ML.dopo=null;try{await d()}catch(e){}}else if(document.getElementById('ov'))docR();
     alert('Mail inviata ✓ La trovi in Documenti e tra gli Inviati del tuo Gmail.');
   }catch(e){bt.disabled=false;st.textContent='';alert(e.message||e)}
 }
@@ -2943,7 +2943,7 @@ function pvEd(){
   return `<style>.pvt input,.pvt select{padding:6px 7px;border-radius:8px;font-size:14px}.pvt td,.pvt th{vertical-align:top}.pvt .n{text-align:right}.pvt input.n{text-align:right}</style>
   <datalist id="pvsg">${PV.sg.slice(0,700).map(s=>`<option value="${esc(pvOne(s.d))}"></option>`).join('')}</datalist><datalist id="pvcap">${(PV.cap||PVCAP0).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist><datalist id="pvsub">${(PV.sub||[]).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>
   <div class="full"><div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="sec sm" style="flex:none" onclick="pvBack()">← Elenco preventivi</button><b style="flex:1">Preventivo n. ${esc(p.numero||'')}</b>
-  <button class="sm" style="flex:none" onclick="pvStampa(true)">Stampa per il cliente</button><button class="sec sm" style="flex:none" onclick="pvStampa(false)">Stampa interna</button><button class="sec sm" style="flex:none" onclick="pvDup()">Duplica</button><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDel()">Elimina</button></div>
+  <button class="sm" style="flex:none" onclick="pvStampa(true)">Stampa per il cliente</button><button class="sm" style="flex:none" onclick="pvMail(1)">✉ Invia per mail</button><button class="sec sm" style="flex:none" onclick="pvStampa(false)">Stampa interna</button><button class="sec sm" style="flex:none" onclick="pvDup()">Duplica</button><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDel()">Elimina</button></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
   <div><label>Spett.le (cliente)</label>${pvCliDl()}<input list="pvcli" value="${esc(p.cliente)}" onchange="this.value=pvCliUguale(this.value);pvHd('cliente',this)"></div>
   <div><label>Oggetto</label><input value="${esc(p.oggetto)}" onchange="pvHd('oggetto',this)"></div>
@@ -3187,7 +3187,7 @@ function pvStampa(cli){PV.fresh=new Set();
     return `<div style="margin-top:22px;break-inside:avoid"><div style="font-weight:700;margin-bottom:4px">Riepilogo per capitolo</div><table style="width:100%;border-collapse:collapse"><tr>${th('Capitolo')}${cli?'':th('Costo €','right')}${th(cli?'Importo €':'Prezzo €','right')}</tr>${ordc.map(c=>'<tr>'+td(esc((m[c].n?m[c].n+' · ':'')+c))+(cli?'':td(fm(m[c].c),'right'))+td(fm(m[c].p),'right')+'</tr>').join('')}</table></div>`})();
   const row=(l,v,b)=>`<tr><td style="padding:3px 8px;${b?'font-weight:700;border-top:1px solid #333':''}">${l}</td><td style="text-align:right;padding:3px 8px;white-space:nowrap;${b?'font-weight:700;border-top:1px solid #333':''}">${v}</td></tr>`;
   const valid=(()=>{const d=new Date(p.data);d.setDate(d.getDate()+(+p.validita_giorni||0));return d.toISOString().slice(0,10)})();
-  const html=`<div style="max-width:800px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px;gap:8px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF / Stampa</button>${!cli&&off.some(o=>o.file_path)?`<label style="display:flex;align-items:center;gap:6px;margin:0;font-size:14px;cursor:pointer"><input type="checkbox" id="pvAllC" style="width:auto;min-height:0;margin:0" ${pvOpz('allega',null,true)?'checked':''} onchange="pvOpzSet('allega',null,this.checked);pvAllega()"> Allega offerte fornitori</label><span id="pvAllS" class="mu" style="font-size:13px"></span>`:''}</div>
+  const html=`<div style="max-width:800px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px;gap:8px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF / Stampa</button>${cli?'<button class="sm" style="margin:0" onclick="pvMail()">✉ Invia per mail</button><span id="pvMlS" class="mu" style="font-size:13px"></span>':''}${!cli&&off.some(o=>o.file_path)?`<label style="display:flex;align-items:center;gap:6px;margin:0;font-size:14px;cursor:pointer"><input type="checkbox" id="pvAllC" style="width:auto;min-height:0;margin:0" ${pvOpz('allega',null,true)?'checked':''} onchange="pvOpzSet('allega',null,this.checked);pvAllega()"> Allega offerte fornitori</label><span id="pvAllS" class="mu" style="font-size:13px"></span>`:''}</div>
   <div style="background:#fff;color:#1d2420;padding:26px 30px;border-radius:8px;font-size:14px">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px"><div style="max-width:330px"><div style="width:210px">${PVLOGO}</div><div style="white-space:pre-line;font-size:10.5px;line-height:1.35;color:#555;margin-top:6px">${esc(INTEST||INTEST0)}</div></div><div style="text-align:right"><div style="font-size:18px;font-weight:700;letter-spacing:.5px">${cli?'PREVENTIVO':'PREVENTIVO · COPIA INTERNA'}</div><div>n. ${esc(p.numero||'')} · ${dm(p.data)}</div></div></div>
   <div style="margin-bottom:4px">Spett.le <b>${esc(p.cliente)}</b></div><div style="margin-bottom:4px"><b>Oggetto:</b> ${esc(p.oggetto)}</div>${p.indirizzo?`<div style="margin-bottom:10px"><b>Cantiere:</b> ${esc(p.indirizzo)}</div>`:'<div style="margin-bottom:10px"></div>'}
@@ -3208,6 +3208,45 @@ function pvStampa(cli){PV.fresh=new Set();
   const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);
   SC={file:'Preventivo_'+(p.numero||'')+'_'+p.cliente.replace(/[^\w\-]+/g,'_')+(cli?'':'_interno'),sheets:{}};
   if(!cli)pvAllega();
+}
+/* invia il preventivo per mail: PDF del foglio per il cliente + Scrivi mail già compilata */
+const loadJs=(u,g)=>window[g]?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>ko(new Error('Non riesco a caricare un pezzo dell\'app (controlla la connessione).'));document.head.appendChild(s)});
+async function pvPdfCli(){
+  await loadJs('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','html2canvas');
+  await loadJs('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js','jspdf');
+  const sheet=document.querySelector('#ov > div > div:nth-child(2)');if(!sheet)throw new Error('Foglio non trovato');
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-20000px;top:0;width:794px;background:#fff';
+  const cl=sheet.cloneNode(true);cl.style.borderRadius='0';host.appendChild(cl);document.body.appendChild(host);
+  try{
+    await new Promise(r=>setTimeout(r,60));
+    const sc=2,cv=await html2canvas(host,{scale:sc,backgroundColor:'#ffffff',useCORS:true,logging:false,ignoreElements:e=>e.tagName=='MAIN'||e.id=='ov'});
+    const top=host.getBoundingClientRect().top,br=new Set();
+    host.querySelectorAll('tr,div,table').forEach(e=>{if(e.closest('td,th')&&e.tagName!='TR')return;br.add(Math.round((e.getBoundingClientRect().bottom-top)*sc))});
+    const bs=[...br].sort((a,b)=>a-b);
+    const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4'});
+    const mw=190,ppm=cv.width/mw,ph=Math.floor(277*ppm),H=cv.height;let y=0,n=0;
+    while(y<H-40*sc){let end=y+ph;
+      if(end>=H)end=H;else{const c=bs.filter(b=>b>y+ph*.4&&b<=end);if(c.length)end=c[c.length-1]}
+      const pc=document.createElement('canvas');pc.width=cv.width;pc.height=end-y;const cx=pc.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,pc.width,pc.height);cx.drawImage(cv,0,y,cv.width,end-y,0,0,cv.width,end-y);
+      if(n++)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',.82),'JPEG',10,10,mw,(end-y)/ppm);y=end}
+    return pdf.output('blob');
+  }finally{host.remove()}
+}
+async function pvMail(daEditor){
+  const p=PV.D&&PV.D.p;if(!p)return;
+  if(daEditor||!document.getElementById('pvMlS'))pvStampa(true);
+  const st=document.getElementById('pvMlS');if(st)st.textContent='Preparo il PDF…';
+  let fl;try{const b=await pvPdfCli();fl=new File([b],(SC&&SC.file?SC.file:'Preventivo')+'.pdf',{type:'application/pdf'})}catch(e){if(st)st.textContent='';return alert('Non riesco a preparare il PDF: '+(e.message||e))}
+  if(st)st.textContent='';
+  await mlCfg();
+  const cl=String(p.cliente||'').trim().toLowerCase();
+  const rr=cl?ML.rub.filter(x=>x.email&&[x.nome,x.azienda].some(v=>String(v||'').trim().toLowerCase()==cl)):[];
+  const a=rr.length==1?rr[0]:null;
+  const ogg='Preventivo n. '+(p.numero||'')+(p.oggetto?' – '+p.oggetto:'');
+  const testo='Buongiorno,\nin allegato il nostro preventivo n. '+(p.numero||'')+' del '+dm(p.data)+(p.oggetto?' per '+p.oggetto:'')+'.\n\nRestiamo a disposizione per qualsiasi chiarimento.\n\nCordiali saluti';
+  const nota=a?'Ho preso l\'indirizzo di <b>'+esc(p.cliente)+'</b> dalla rubrica. Controllalo prima di inviare.':'Non ho trovato <b>'+esc(p.cliente||'il cliente')+'</b> in rubrica con una mail: scrivi tu l\'indirizzo.';
+  const pid=p.id;
+  await mlScrivi(p.cantiere_id||'az',a?a.email:'',{oggetto:ogg,testo,tipo:'Altro documento',att:[fl],nota,dopo:async()=>{if(PV.D&&PV.D.p&&PV.D.p.id==pid&&PV.D.p.stato=='bozza'&&await pvU('preventivi',pid,{stato:'inviato'})){PV.D.p.stato='inviato';render()}}});
 }
 /* offerte dei fornitori in fondo alla stampa interna (pagine del PDF come immagini) */
 let PVALL=0;
