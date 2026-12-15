@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-15-174';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-15-175';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1786,9 +1786,9 @@ async function xlsS(){
   }
 }
 /* ===== DOCUMENTI E ORDINI DEL CANTIERE (solo soci) ===== */
-const DOCT=['Richiesta preventivo','Preventivo fornitore','Ordine','Conferma d\'ordine','Contratto','Disegno / Progetto','Foto','Permesso / Certificato','Appunto','Altro documento'];
+const DOCT=['Preventivo al cliente','Richiesta preventivo','Preventivo fornitore','Ordine','Conferma d\'ordine','Contratto','Disegno / Progetto','Foto','Permesso / Certificato','Appunto','Altro documento'];
 const DOCAZ={id:'az',nome:'🏢 Azienda',cliente:'documenti dell\'attività, non di un cantiere'};
-const DOCI={'Richiesta preventivo':'📨','Preventivo fornitore':'📄','Ordine':'🛒','Conferma d\'ordine':'✅','Contratto':'📑','Disegno / Progetto':'📐','Foto':'🖼','Permesso / Certificato':'🏛','Appunto':'📝','Altro documento':'📁'};
+const DOCI={'Preventivo al cliente':'💼','Richiesta preventivo':'📨','Preventivo fornitore':'📄','Ordine':'🛒','Conferma d\'ordine':'✅','Contratto':'📑','Disegno / Progetto':'📐','Foto':'🖼','Permesso / Certificato':'🏛','Appunto':'📝','Altro documento':'📁'};
 const docFi=n=>/\.eml$/i.test(n)?'✉️':/\.pdf$/i.test(n)?'📕':/\.(jpe?g|png|heic|webp|gif)$/i.test(n)?'🖼':/\.(xlsx?|csv)$/i.test(n)?'📊':/\.(docx?|odt)$/i.test(n)?'📘':'📎';
 const docDi=(r,cid)=>cid=='az'?!r.cantiere_id:r.cantiere_id==cid;
 const DOCS=['','Inviata','Da decidere','Ordinato','Pagata in anticipo','Arrivato','Annullato'];
@@ -2269,7 +2269,7 @@ async function mlAppOk(){
   const ks=Object.keys(MLA.sel);if(!ks.length)return alert('Scegli almeno un file.');
   const st=$('#mlast');const all=Object.values(MLA.all||{});
   for(const k of ks){const x=all.find(y=>y.k==k);if(!x)continue;st.textContent='Prendo '+x.n+'…';
-    if(x.pv){st.textContent='Preparo il PDF del preventivo…';try{ML.att.push(await mlPvPdf(x.pv))}catch(e){alert('Non riesco a preparare il PDF del preventivo: '+(e.message||e))}continue}
+    if(x.pv){st.textContent='Preparo il PDF del preventivo…';try{ML.att.push(await mlPvPdf(x.pv));const t=$('#mlt');if(t)t.value='Preventivo al cliente'}catch(e){alert('Non riesco a preparare il PDF del preventivo: '+(e.message||e))}continue}
     const {data,error}=await sb.storage.from('fatture').download(x.p);if(error){alert('Non riesco a prendere «'+x.n+'»: '+error.message);continue}
     ML.att.push(new File([data],x.n.replace(/[\\/:*?"<>|]/g,'_').trim(),{type:data.type||'application/octet-stream'}))}
   mlChiudi('ovma');mlAl();
@@ -2339,7 +2339,7 @@ async function mlInvia(){
     const k=await docUp(new File([eml],nomeF,{type:'message/rfc822'}),cid);
     await rubAgg([...a,...cc]);
     const ch=a[0],rr=ML.rub.find(x=>x.email==ch.email);ML.nc={};
-    if(k&&!(await docIns(cid,{tipo,data:today(),fornitore:(rr&&rr.nome)||ch.nome||mlNome(ch.email),stato:tipo=='Richiesta preventivo'?'Inviata':tipo=='Ordine'?'Ordinato':null,descrizione:ogg||'(mail senza oggetto)',file_path:k,file_nome:nomeF})))throw new Error('La mail è partita, ma non sono riuscito a salvarla in Documenti.');
+    if(k&&!(await docIns(cid,{tipo,data:today(),fornitore:(rr&&rr.nome)||ch.nome||mlNome(ch.email),stato:tipo=='Richiesta preventivo'||tipo=='Preventivo al cliente'?'Inviata':tipo=='Ordine'?'Ordinato':null,descrizione:ogg||'(mail senza oggetto)',file_path:k,file_nome:nomeF})))throw new Error('La mail è partita, ma non sono riuscito a salvarla in Documenti.');
     mlChiudi('ovml');if(ML.dopo){const d=ML.dopo;ML.dopo=null;try{await d()}catch(e){}}else if(document.getElementById('ov'))docR();
     alert('Mail inviata ✓ La trovi in Documenti e tra gli Inviati del tuo Gmail.');
   }catch(e){bt.disabled=false;st.textContent='';alert(e.message||e)}
@@ -3345,7 +3345,7 @@ async function pvMail(bt){
   let nota=a?'Ho preso l\'indirizzo di <b>'+esc(p.cliente)+'</b> dalla rubrica. Controllalo prima di inviare.':'Non ho trovato <b>'+esc(p.cliente||'il cliente')+'</b> in rubrica con una mail: scrivi tu l\'indirizzo.';
   nota+='<br>Sotto, accanto al PDF allegato, puoi scegliere cosa si vede: prezzi unitari, totali parziali, solo il totale, firma.';
   const pid=p.id;
-  await mlScrivi(p.cantiere_id||'az',a?a.email:'',{oggetto:ogg,testo,tipo:'Altro documento',att:[fl],nota,dopo:async()=>{if(PV.D&&PV.D.p&&PV.D.p.id==pid&&PV.D.p.stato=='bozza'&&await pvU('preventivi',pid,{stato:'inviato'})){PV.D.p.stato='inviato';render()}}});
+  await mlScrivi(p.cantiere_id||'az',a?a.email:'',{oggetto:ogg,testo,tipo:'Preventivo al cliente',att:[fl],nota,dopo:async()=>{if(PV.D&&PV.D.p&&PV.D.p.id==pid&&PV.D.p.stato=='bozza'&&await pvU('preventivi',pid,{stato:'inviato'})){PV.D.p.stato='inviato';render()}}});
 }
 /* offerte dei fornitori in fondo alla stampa interna (pagine del PDF come immagini) */
 let PVALL=0;
