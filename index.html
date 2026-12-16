@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-16-194';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-16-195';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1782,7 +1782,7 @@ try{OF.cid=localStorage.getItem('off_cant')||''}catch(e){}
 const ofKey=id=>'offcmp_'+id,ofK=s=>pvCn(s).toLowerCase();
 function ofGo(cid){OF.cid=cid;OF.ld=0;try{localStorage.setItem('off_cant',cid)}catch(e){}render()}
 async function ofLoad(){
-  const cid=OF.cid;OF.ld=1;OF.err='';OF.cap={};OF.pn='';OF.rows=[];OF.meta={};OF.man={};
+  const cid=OF.cid;OF.ld=1;await pvFixLoad();OF.err='';OF.cap={};OF.pn='';OF.rows=[];OF.meta={};OF.man={};
   try{
     const pv=await sb.from('preventivi').select('id,numero').eq('cantiere_id',cid);
     if(pv.error)throw pv.error;
@@ -1802,12 +1802,15 @@ async function ofLoad(){
 }
 const ofM=id=>OF.meta[id]||{};
 async function ofMan(k,el){const v=String(el.value).trim()===''?null:docNum(el.value);const m={...OF.man};if(v==null)delete m[k];else m[k]=v;const {error}=await sb.from('impostazioni').upsert({chiave:'offprev_'+OF.cid,valore:JSON.stringify(m)},{onConflict:'chiave'});if(error)return alert('Non salvato: '+error.message);OF.man=m;render()}
-function ofCapSet(id,el){const v=String(el.value).trim();ofMSet(id,{cap:v})}
+function ofCapSel(el){if(el.value=='__a'){const v=(prompt('Scrivi il capitolo o il lavoro:')||'').trim();if(!v){el.value='';return null}if(![...el.options].some(o=>o.value==v)){const o=document.createElement('option');o.value=v;o.textContent=v;el.insertBefore(o,el.lastElementChild)}el.value=v;return v}return el.value}
+function ofCapSet(id,el){const v=ofCapSel(el);if(v)ofMSet(id,{cap:v})}
+function ofCapOpts(extra){const fx=(PVFIX||[]).map((x,i)=>[x,i]).filter(([x])=>!x[2]),nf=new Set(fx.map(([x])=>ofK(x[0])));
+  return '<option value="">Scegli il capitolo…</option>'+fx.map(([x,i])=>`<option value="${esc(x[0])}">${String(i+1).padStart(2,'0')}. ${esc(x[0])}</option>`).join('')+[...new Set(extra)].filter(n=>n&&!nf.has(ofK(n))).map(n=>opt(n,n,'')).join('')+'<option value="__a">✏️ Scrivi tu un altro…</option>'}
 async function ofMSet(id,o){const m={...ofM(id),...o};const {error}=await sb.from('impostazioni').upsert({chiave:ofKey(id),valore:JSON.stringify(m)},{onConflict:'chiave'});if(error)return alert('Non salvato: '+error.message);OF.meta[id]=m;render()}
 function ofScegli(id,s){ofMSet(id,{s:ofM(id).s==s?'':s})}
 async function ofImp(id,el){const v=String(el.value).trim()===''?null:docNum(el.value);const {error}=await sb.from('cantiere_documenti').update({importo:v}).eq('id',id);if(error)return alert('Non salvato: '+error.message);const r=OF.rows.find(x=>x.id==id);if(r)r.importo=v;render()}
 async function ofAdd(){
-  const f=$('#of_f').value.trim(),cp=$('#of_c').value.trim(),iv=$('#of_i').value.trim(),fl=$('#of_p').files[0];
+  const f=$('#of_f').value.trim(),cp=($('#of_c').value=='__a'?'':$('#of_c').value).trim(),iv=$('#of_i').value.trim(),fl=$('#of_p').files[0];
   if(!f)return alert('Scrivi il nome del fornitore.');
   let path=null;if(fl){path=await docUp(fl,OF.cid);if(!path)return}
   const {data,error}=await sb.from('cantiere_documenti').insert({cantiere_id:OF.cid,data:today(),tipo:'Preventivo fornitore',fornitore:f,importo:iv?docNum(iv):null,file_path:path,file_nome:fl?fl.name:null}).select().single();
@@ -1826,7 +1829,7 @@ function offV(){
   OF.rows.forEach(r=>{const c=ofM(r.id).cap;const k=c?ofK(c):'';if(!caps[k])caps[k]={n:c?pvCn(c):'',o:c?999:9999,p:0,off:[],man:1};caps[k].off.push(r)});
   Object.entries(caps).forEach(([k,c])=>{if(c.man)c.p=k&&OF.man[k]!=null?+OF.man[k]:0});
   const lista=Object.values(caps).sort((a,b)=>a.o-b.o||a.n.localeCompare(b.n)),senza=[];
-  const capOpt=[...new Set([...lista.map(c=>c.n).filter(Boolean),...PVCAP0])];
+  const capOpt=[...new Set(lista.map(c=>c.n).filter(Boolean))];
   const f0=n=>Math.round(n).toLocaleString('it-IT',{useGrouping:'always'}),dif=d=>`<span style="font-weight:600;color:${d>=0?'#1e8a5a':'#c0392b'}">${d>=0?'+ ':'− '}${f0(Math.abs(d))}</span>`;
   const tag=(t,bg,fg,x)=>`<span style="display:inline-block;border-radius:6px;padding:3px 9px;font-size:12.5px;font-weight:600;background:${bg};color:${fg};${x||''}">${t}</span>`;
   let TP=0,TS=0,SAL=0,ND=0,NDP=0,SP=0,SN=0;
@@ -1837,18 +1840,18 @@ function offV(){
     if(sc.length){TS+=scT;if(c.p>0){SAL+=c.p-scT;SP++}else SN++;cd=c.p>0?dif(c.p-scT):'';st=tag('✓ Scelta','#e3f4ec','#1e8a5a')}
     else{if(c.n){ND++;NDP+=c.p}if(vive.length){const mn=Math.min(...vive.map(r=>+r.importo));cd=c.p>0?dif(c.p-mn):'';st=tag('Da decidere','#fdf0dc','#b06a00')}else st=tag('Nessuna offerta','#fdf0dc','#b06a00')}
     const ro=c.off.map(r=>{const m=ofM(r.id),scl=m.s=='scartata',has=r.importo!=null;
-      return `<tr style="${scl?'opacity:.55':''}"><td style="padding-left:22px">${esc(r.fornitore||'Fornitore')} ${r.file_path?`<a href="#" onclick="apriC('${r.file_path}');return false">📎 apri</a>`:`<label style="display:inline;cursor:pointer;color:var(--ac)">📎 allega<input type="file" style="display:none" onchange="ofFile('${r.id}',this)"></label>`} ${c.n?`<a href="#" class="mu" title="Sposta in un altro capitolo" onclick="ofMSet('${r.id}',{cap:''});return false">↪</a>`:`<input list="ofcl" placeholder="Capitolo o lavoro…" style="width:190px;padding:5px 7px;margin-left:6px" onchange="ofCapSet('${r.id}',this)">`}</td><td></td>
+      return `<tr style="${scl?'opacity:.55':''}"><td style="padding-left:22px">${esc(r.fornitore||'Fornitore')} ${r.file_path?`<a href="#" onclick="apriC('${r.file_path}');return false">📎 apri</a>`:`<label style="display:inline;cursor:pointer;color:var(--ac)">📎 allega<input type="file" style="display:none" onchange="ofFile('${r.id}',this)"></label>`} ${c.n?`<a href="#" class="mu" title="Sposta in un altro capitolo" onclick="ofMSet('${r.id}',{cap:''});return false">↪</a>`:`<select style="width:230px;padding:5px 7px;margin-left:6px" onchange="ofCapSet('${r.id}',this)">${ofCapOpts(capOpt)}</select>`}</td><td></td>
       <td style="text-align:right"><input class="n" style="width:110px;text-align:right;padding:5px 7px" value="${has?fm(r.importo):''}" placeholder="in attesa" onchange="ofImp('${r.id}',this)"></td>
       <td style="text-align:right">${has&&c.p>0&&!scl?dif(c.p-r.importo):''}</td>
       <td style="text-align:right;white-space:nowrap">${m.s=='scelta'?`<button class="sm" style="margin:0" onclick="ofScegli('${r.id}','scelta')" title="Togli la scelta">✓ Scelta</button>`:scl?`<button class="sec sm" style="margin:0" onclick="ofScegli('${r.id}','scartata')" title="Rimetti in gioco">Scartata ↺</button>`:has?`<button class="sec sm" style="margin:0" onclick="ofScegli('${r.id}','scelta')">✓ Scegli</button> <button class="sec sm" style="margin:0" onclick="ofScegli('${r.id}','scartata')">✕ Scarta</button>`:''}</td></tr>`}).join('');
-    const kk=ofK(c.n);return `<tr style="background:var(--sf2,rgba(127,127,127,.08))"><td><b>${c.n?esc(c.n):'Senza capitolo'}</b>${!c.n?' <span class="mu" style="font-size:12.5px">scrivi a che lavoro serve, nella riga dell\'offerta</span>':c.man&&OF.pn?' <span class="mu" style="font-size:12.5px">(non è nel preventivo)</span>':''}</td><td style="text-align:right">${c.man&&c.n?`<input style="width:110px;text-align:right;padding:5px 7px;font-weight:600" value="${OF.man[kk]!=null?fm(OF.man[kk]):''}" placeholder="previsto €" title="Quanto avevi previsto per questo lavoro" onchange="ofMan('${esc(kk).replace(/'/g,"\\'")}',this)">`:`<b>${c.p>0?f0(c.p):'—'}</b>`}</td><td></td><td style="text-align:right">${cd}</td><td style="text-align:right">${st}</td></tr>${ro}`}).join('');
+    const kk=ofK(c.n);return `<tr style="background:var(--sf2,rgba(127,127,127,.08))"><td><b>${c.n?esc(c.n):'Senza capitolo'}</b>${!c.n?' <span class="mu" style="font-size:12.5px">scegli il capitolo nella riga dell\'offerta</span>':c.man&&OF.pn?' <span class="mu" style="font-size:12.5px">(non è nel preventivo)</span>':''}</td><td style="text-align:right">${c.man&&c.n?`<input style="width:110px;text-align:right;padding:5px 7px;font-weight:600" value="${OF.man[kk]!=null?fm(OF.man[kk]):''}" placeholder="previsto €" title="Quanto avevi previsto per questo lavoro" onchange="ofMan('${esc(kk).replace(/'/g,"\\'")}',this)">`:`<b>${c.p>0?f0(c.p):'—'}</b>`}</td><td></td><td style="text-align:right">${cd}</td><td style="text-align:right">${st}</td></tr>${ro}`}).join('');
   const sz='';
   const k=(l,v,s,col)=>`<div style="border:1px solid var(--bd);border-radius:12px;padding:10px 12px;flex:1 1 170px"><div class="mu" style="font-size:12.5px">${l}</div><div style="font-size:21px;font-weight:650;${col?'color:'+col:''}">${v}</div>${s?`<div class="mu" style="font-size:12.5px">${s}</div>`:''}</div>`;
-  return top+`${OF.pn?'':`<div class="card full mu">Questo cantiere non ha un preventivo nell'app. Va bene lo stesso: per ogni offerta scrivi a che lavoro serve (es. «Serramenti») e, nella riga grigia, quanto avevi previsto tu.</div>`}
+  return top+`${OF.pn?'':`<div class="card full mu">Questo cantiere non ha un preventivo nell'app. Va bene lo stesso: per ogni offerta scegli il capitolo e, nella riga grigia, scrivi quanto avevi previsto tu.</div>`}
   <div class="card full"><h2 style="margin-bottom:4px">Confronto con il preventivato${OF.pn?` <span class="mu" style="font-weight:400;font-size:14px">· preventivo n. ${esc(OF.pn)}</span>`:''}</h2>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">${k(OF.pn?'Costo nel preventivo':'Previsto da te',f0(TP)+' €')}${k('Offerte scelte',f0(TS)+' €')}${SP?k('Saldo (preventivo − scelte)',(SAL>=0?'+ ':'− ')+f0(Math.abs(SAL))+' €',(SAL>=0?'risparmi rispetto al previsto':'spendi più del previsto')+(SN?' · '+SN+(SN==1?' scelta senza previsto':' scelte senza previsto'):''),SAL>=0?'#1e8a5a':'#c0392b'):k('Saldo (preventivo − scelte)','—',TS?'scrivi quanto avevi previsto nella riga grigia':'scegli un\'offerta')}${k('Ancora da decidere',ND+(ND==1?' capitolo':' capitoli'),f0(NDP)+' € a preventivo',ND?'#d4800c':'')}</div>
   <div style="overflow-x:auto"><table><tr><th>Capitolo · Fornitore</th><th style="text-align:right">Preventivato</th><th style="text-align:right">Offerta</th><th style="text-align:right">Differenza</th><th style="text-align:right">Scelta</th></tr>${righe||'<tr><td colspan=5 class="mu">Nessun capitolo</td></tr>'}</table></div>
-  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center"><b style="flex:none">+ Offerta arrivata:</b><input id="of_f" placeholder="Fornitore" style="min-width:150px;flex:1"><datalist id="ofcl">${capOpt.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist><input id="of_c" list="ofcl" placeholder="Capitolo o lavoro (se c'è)" style="min-width:180px;flex:1"><input id="of_i" placeholder="Importo € (vuoto se in attesa)" style="min-width:150px;flex:1"><label class="sec sm" style="flex:none;margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:10px;padding:8px 12px"><span id="of_pn">📎 Allega il PDF</span><input id="of_p" type="file" style="display:none" onchange="$('#of_pn').textContent='📎 '+(this.files[0]?this.files[0].name:'Allega il PDF')"></label><button class="sm" style="flex:none;margin:0" onclick="ofAdd()">Aggiungi</button></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center"><b style="flex:none">+ Offerta arrivata:</b><input id="of_f" placeholder="Fornitore" style="min-width:150px;flex:1"><select id="of_c" style="min-width:180px;flex:1" onchange="ofCapSel(this)">${ofCapOpts(capOpt).replace('Scegli il capitolo…','Capitolo (se c\'è)…')}</select><input id="of_i" placeholder="Importo € (vuoto se in attesa)" style="min-width:150px;flex:1"><label class="sec sm" style="flex:none;margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:10px;padding:8px 12px"><span id="of_pn">📎 Allega il PDF</span><input id="of_p" type="file" style="display:none" onchange="$('#of_pn').textContent='📎 '+(this.files[0]?this.files[0].name:'Allega il PDF')"></label><button class="sm" style="flex:none;margin:0" onclick="ofAdd()">Aggiungi</button></div>
   <div class="mu" style="margin-top:10px;font-size:13px">Le offerte si trovano anche in <b>Documenti</b> come «Preventivo fornitore» di questo cantiere. Importi senza IVA.</div></div>${sz}`;
 }
 let DOCDA=null;
