@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-16-191';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-16-192';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -218,7 +218,7 @@ let SBPV=false;
 function sbOn(){return !!me&&!phone()}
 function sbC(){if(tab=='preventivi')return !SBPV;try{return localStorage.getItem('sbc')=='1'}catch(e){return false}}
 function sbTg(){if(tab=='preventivi'){SBPV=!SBPV}else{try{localStorage.setItem('sbc',sbC()?'0':'1')}catch(e){}}sbPopX();render()}
-function sbGo(t){sbPopX();if(t=='preventivi'){PV.cur=null;PV.D=null}if(t=='appunti')AP.rows=null;tab=t;msg='';render();scrollTo(0,0)}
+function sbGo(t){sbPopX();if(t=='preventivi'){PV.cur=null;PV.D=null}if(t=='appunti')AP.rows=null;if(t=='offerte')OF.ld=0;tab=t;msg='';render();scrollTo(0,0)}
 function sbPopX(){const o=document.getElementById('sbpop');if(o)o.remove()}
 function sbPop(k,el){const was=document.getElementById('sbpop');sbPopX();if(was&&was.dataset.k==k)return;const r=el.getBoundingClientRect(),o=document.createElement('div');o.id='sbpop';o.className='sbpop';o.dataset.k=k;
  o.innerHTML=k=='mail'?`<button onclick="sbPopX();mlScrivi('')">✉️ Scrivi una mail</button><button onclick="sbPopX();rubApri()">📇 Rubrica</button>`:`<button onclick="sbPopX();myPw()">🔑 Cambia la mia password</button><button onclick="sbPopX();aggiorna()">↻ Aggiorna l'app</button><hr><button class="esci" onclick="sbPopX();out()">🚪 Esci</button>`;
@@ -228,7 +228,7 @@ function sbV(soc,adm){
  const it=(t,ic,l,js)=>`<button class="sbi${tab==t?' on':''}" title="${l}" onclick="${js||`sbGo('${t}')`}"><span class="ic">${ic}</span><span class="tx">${l}</span></button>`;
  let h='';
  if(adm)h=`<div class="sbgr">Soldi</div>${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}`;
- else if(soc)h=`<div class="sbgr">Lavoro</div>${it('cruscotto','🏠','Cruscotto')}${it('ore','⏱️','Ore e km')}${it('cantieri','🏗️','Cantieri')}${it('persone','👥','Persone e mezzi')}<div class="sbgr">Soldi</div>${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}${it('riepilogo','📊','Riepilogo')}${it('report','🚐','Report Roland')}<div class="sbgr">Strumenti</div>${it('preventivi','📄','Preventivi')}${APOK?it('appunti','✏️','Appunti'):''}${it('-','🪑','Calcolo costo arredi',"location.href='arredi/'")}${it('-','📁','Documenti',"sbPopX();docC('')")}<button class="sbi" data-sbp="1" title="Mail e rubrica" onclick="sbPop('mail',this)"><span class="ic">✉️</span><span class="tx">Mail e rubrica</span></button>`;
+ else if(soc)h=`<div class="sbgr">Lavoro</div>${it('cruscotto','🏠','Cruscotto')}${it('ore','⏱️','Ore e km')}${it('cantieri','🏗️','Cantieri')}${it('persone','👥','Persone e mezzi')}<div class="sbgr">Soldi</div>${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}${it('riepilogo','📊','Riepilogo')}${it('report','🚐','Report Roland')}<div class="sbgr">Strumenti</div>${it('preventivi','📄','Preventivi')}${it('offerte','⚖️','Offerte fornitori')}${APOK?it('appunti','✏️','Appunti'):''}${it('-','🪑','Calcolo costo arredi',"location.href='arredi/'")}${it('-','📁','Documenti',"sbPopX();docC('')")}<button class="sbi" data-sbp="1" title="Mail e rubrica" onclick="sbPop('mail',this)"><span class="ic">✉️</span><span class="tx">Mail e rubrica</span></button>`;
  else h=`<div class="sbgr">Lavoro</div>${it('ore','⏱️','Ore e km')}`;
  const ru=soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore';
  return `<aside class="sb"><div class="sbbr"><span class="sblg"></span><div><b>LMR lab</b><div class="mu">Gestionale · ${VLAB.split(' ·')[0]}</div></div><button class="sbtg" title="${sbC()?'Allarga il menu':'Stringi il menu'}" onclick="sbTg()">${sbC()?'»':'«'}</button></div>${soc&&APOK?`<button class="sbnew" title="Nuovo appunto" onclick="sbPopX();tab='appunti';msg='';render();apApri()"><span class="ic">✏️</span><span class="tx">Nuovo appunto</span></button>`:''}${h}
@@ -256,7 +256,7 @@ function render(){
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
   ${SB?'':tabsV(soc)}
-  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='preventivi'?pvV():tab=='appunti'?apV():tab=='report'?rrV():riepV()}${vistaF()}`;
+  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='preventivi'?pvV():tab=='appunti'?apV():tab=='offerte'?offV():tab=='report'?rrV():riepV()}${vistaF()}`;
 }
 
 function oreV(soc){
@@ -1776,6 +1776,79 @@ const DOCAZ={id:'az',nome:'🏢 Azienda',cliente:'documenti dell\'attività, non
 const DOCI={'Preventivo al cliente':'💼','Richiesta preventivo':'📨','Preventivo fornitore':'📄','Ordine':'🛒','Conferma d\'ordine':'✅','Contratto':'📑','Disegno / Progetto':'📐','Foto':'🖼','Permesso / Certificato':'🏛','Appunto':'📝','Altro documento':'📁'};
 const docFi=n=>/\.eml$/i.test(n)?'✉️':/\.pdf$/i.test(n)?'📕':/\.(jpe?g|png|heic|webp|gif)$/i.test(n)?'🖼':/\.(xlsx?|csv)$/i.test(n)?'📊':/\.(docx?|odt)$/i.test(n)?'📘':'📎';
 const DOCDAI={id:'da',nome:'📥 Da assegnare',cliente:'mail e preventivi a clienti che non hanno ancora un cantiere'};
+// ---- Offerte fornitori: confronto con il costo messo nel preventivo (pagina a parte, non tocca i preventivi) ----
+let OF={cid:'',ld:0,err:'',cap:{},pn:'',rows:[],meta:{}};
+try{OF.cid=localStorage.getItem('off_cant')||''}catch(e){}
+const ofKey=id=>'offcmp_'+id,ofK=s=>pvCn(s).toLowerCase();
+function ofGo(cid){OF.cid=cid;OF.ld=0;try{localStorage.setItem('off_cant',cid)}catch(e){}render()}
+async function ofLoad(){
+  const cid=OF.cid;OF.ld=1;OF.err='';OF.cap={};OF.pn='';OF.rows=[];OF.meta={};
+  try{
+    const pv=await sb.from('preventivi').select('id,numero').eq('cantiere_id',cid);
+    if(pv.error)throw pv.error;
+    if(pv.data&&pv.data.length){const ids=pv.data.map(x=>x.id);OF.pn=pv.data.map(x=>x.numero).filter(Boolean).join(', ');
+      const [fi,ii,oo]=await Promise.all([sb.from('prev_fasi').select('id,nome,capitolo,integrazione_id').in('preventivo_id',ids),sb.from('prev_integrazioni').select('id,stato').in('preventivo_id',ids),sb.from('prev_offerte').select('*').in('preventivo_id',ids)]);
+      const fs=(fi.data||[]).filter(f=>!f.integrazione_id||((ii.data||[]).find(i=>i.id==f.integrazione_id)||{}).stato=='accettata');
+      const rr=fs.length?await sb.from('prev_righe').select('*').in('fase_id',fs.map(f=>f.id)):{data:[]};
+      fs.forEach(f=>{const nome=pvCn(f.capitolo)||f.nome||'Senza capitolo',k=ofK(nome),m=String(f.capitolo||'').match(/^\s*(\d+)/);
+        const c=(rr.data||[]).filter(r=>r.fase_id==f.id).reduce((s,r)=>s+pvCalcR(r,oo.data||[]).costo,0);
+        const x=OF.cap[k]=OF.cap[k]||{n:nome,o:m?+m[1]:999,p:0};x.p+=c;if(m&&+m[1]<x.o)x.o=+m[1]})}
+    const d=await sb.from('cantiere_documenti').select('*').eq('cantiere_id',cid).eq('tipo','Preventivo fornitore').order('data');
+    if(d.error)throw d.error;OF.rows=d.data||[];
+    if(OF.rows.length){const im=await sb.from('impostazioni').select('chiave,valore').in('chiave',OF.rows.map(r=>ofKey(r.id)));
+      (im.data||[]).forEach(x=>{try{OF.meta[x.chiave.slice(7)]=JSON.parse(x.valore)}catch(e){}})}
+  }catch(e){OF.err=e.message||String(e)}
+  OF.ld=2;if(tab=='offerte')render();
+}
+const ofM=id=>OF.meta[id]||{};
+async function ofMSet(id,o){const m={...ofM(id),...o};const {error}=await sb.from('impostazioni').upsert({chiave:ofKey(id),valore:JSON.stringify(m)},{onConflict:'chiave'});if(error)return alert('Non salvato: '+error.message);OF.meta[id]=m;render()}
+function ofScegli(id,s){ofMSet(id,{s:ofM(id).s==s?'':s})}
+async function ofImp(id,el){const v=String(el.value).trim()===''?null:docNum(el.value);const {error}=await sb.from('cantiere_documenti').update({importo:v}).eq('id',id);if(error)return alert('Non salvato: '+error.message);const r=OF.rows.find(x=>x.id==id);if(r)r.importo=v;render()}
+async function ofAdd(){
+  const f=$('#of_f').value.trim(),cp=$('#of_c').value,iv=$('#of_i').value.trim(),fl=$('#of_p').files[0];
+  if(!f)return alert('Scrivi il nome del fornitore.');if(!cp)return alert('Scegli il capitolo.');
+  let path=null;if(fl){path=await docUp(fl,OF.cid);if(!path)return}
+  const {data,error}=await sb.from('cantiere_documenti').insert({cantiere_id:OF.cid,data:today(),tipo:'Preventivo fornitore',fornitore:f,importo:iv?docNum(iv):null,file_path:path,file_nome:fl?fl.name:null}).select().single();
+  if(error)return alert('Errore: '+error.message);
+  OF.rows.push(data);await ofMSet(data.id,{cap:cp});
+}
+async function ofFile(id,el){const fl=el.files[0];if(!fl)return;const path=await docUp(fl,OF.cid);if(!path)return;const {error}=await sb.from('cantiere_documenti').update({file_path:path,file_nome:fl.name}).eq('id',id);if(error)return alert('Errore: '+error.message);const r=OF.rows.find(x=>x.id==id);if(r){r.file_path=path;r.file_nome=fl.name}render()}
+function offV(){
+  const cs=[...C.filter(c=>c.stato!='chiuso'),...C.filter(c=>c.stato=='chiuso')];
+  const top=`<div class="card full"><div class="row" style="align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0;flex:none">⚖️ Offerte fornitori</h2><select style="max-width:420px" onchange="ofGo(this.value)"><option value="">Scegli il cantiere…</option>${cs.map(c=>opt(c.id,c.nome+(c.stato=='chiuso'?' (chiuso)':''),OF.cid)).join('')}</select></div><div class="mu" style="margin-top:6px">Confronti le offerte arrivate con il costo che avevi messo nel preventivo. Il preventivo non viene toccato.</div></div>`;
+  if(!OF.cid||!C.some(c=>c.id==OF.cid))return top;
+  if(!OF.ld){ofLoad();return top+'<div class="card full mu">Sto leggendo…</div>'}
+  if(OF.ld==1)return top+'<div class="card full mu">Sto leggendo…</div>';
+  if(OF.err)return top+`<div class="card full er">Problema nel leggere i dati: ${esc(OF.err)}</div>`;
+  const caps={};Object.entries(OF.cap).forEach(([k,v])=>caps[k]={...v,off:[]});
+  const senza=[];
+  OF.rows.forEach(r=>{const c=ofM(r.id).cap;if(!c){senza.push(r);return}const k=ofK(c);if(!caps[k])caps[k]={n:pvCn(c),o:999,p:0,off:[]};caps[k].off.push(r)});
+  const lista=Object.values(caps).sort((a,b)=>a.o-b.o||a.n.localeCompare(b.n));
+  const capOpt=[...new Set([...lista.map(c=>c.n),...PVCAP0])];
+  const f0=n=>Math.round(n).toLocaleString('it-IT',{useGrouping:'always'}),dif=d=>`<span style="font-weight:600;color:${d>=0?'#1e8a5a':'#c0392b'}">${d>=0?'+ ':'− '}${f0(Math.abs(d))}</span>`;
+  const tag=(t,bg,fg,x)=>`<span style="display:inline-block;border-radius:6px;padding:3px 9px;font-size:12.5px;font-weight:600;background:${bg};color:${fg};${x||''}">${t}</span>`;
+  let TP=0,TS=0,SAL=0,ND=0,NDP=0;
+  const righe=lista.map(c=>{
+    const sc=c.off.filter(r=>ofM(r.id).s=='scelta'),vive=c.off.filter(r=>ofM(r.id).s!='scartata'&&r.importo!=null);
+    const scT=sc.reduce((s,r)=>s+(+r.importo||0),0);TP+=c.p;
+    let cd='',st='';
+    if(sc.length){TS+=scT;SAL+=c.p-scT;cd=c.p>0?dif(c.p-scT):'';st=tag('✓ Scelta','#e3f4ec','#1e8a5a')}
+    else{ND++;NDP+=c.p;if(vive.length){const mn=Math.min(...vive.map(r=>+r.importo));cd=c.p>0?dif(c.p-mn):'';st=tag('Da decidere','#fdf0dc','#b06a00')}else st=tag('Nessuna offerta','#fdf0dc','#b06a00')}
+    const ro=c.off.map(r=>{const m=ofM(r.id),scl=m.s=='scartata',has=r.importo!=null;
+      return `<tr style="${scl?'opacity:.55':''}"><td style="padding-left:22px">${esc(r.fornitore||'Fornitore')} ${r.file_path?`<a href="#" onclick="apriC('${r.file_path}');return false">📎 apri</a>`:`<label style="display:inline;cursor:pointer;color:var(--ac)">📎 allega<input type="file" style="display:none" onchange="ofFile('${r.id}',this)"></label>`} <a href="#" class="mu" title="Sposta in un altro capitolo" onclick="ofMSet('${r.id}',{cap:''});return false">↪</a></td><td></td>
+      <td style="text-align:right"><input class="n" style="width:110px;text-align:right;padding:5px 7px" value="${has?fm(r.importo):''}" placeholder="in attesa" onchange="ofImp('${r.id}',this)"></td>
+      <td style="text-align:right">${has&&c.p>0&&!scl?dif(c.p-r.importo):''}</td>
+      <td style="text-align:right;white-space:nowrap">${m.s=='scelta'?`<button class="sm" style="margin:0" onclick="ofScegli('${r.id}','scelta')" title="Togli la scelta">✓ Scelta</button>`:scl?`<button class="sec sm" style="margin:0" onclick="ofScegli('${r.id}','scartata')" title="Rimetti in gioco">Scartata ↺</button>`:has?`<button class="sec sm" style="margin:0" onclick="ofScegli('${r.id}','scelta')">✓ Scegli</button> <button class="sec sm" style="margin:0" onclick="ofScegli('${r.id}','scartata')">✕ Scarta</button>`:''}</td></tr>`}).join('');
+    return `<tr style="background:var(--sf2,rgba(127,127,127,.08))"><td><b>${esc(c.n)}</b></td><td style="text-align:right"><b>${c.p>0?f0(c.p):'—'}</b></td><td></td><td style="text-align:right">${cd}</td><td style="text-align:right">${st}</td></tr>${ro}`}).join('');
+  const sz=senza.length?`<div class="card full" style="border-color:#f1d9a6"><b>Offerte senza capitolo</b> <span class="mu">(caricate da Documenti): scegli il capitolo e finiscono nel confronto.</span><table style="margin-top:6px">${senza.map(r=>`<tr><td>${esc(r.fornitore||'Fornitore')} ${r.file_path?`<a href="#" onclick="apriC('${r.file_path}');return false">📎 apri</a>`:''}</td><td style="text-align:right">${r.importo!=null?f0(r.importo)+' €':'<span class="mu">in attesa</span>'}</td><td style="width:260px"><select onchange="if(this.value)ofMSet('${r.id}',{cap:this.value})"><option value="">Scegli il capitolo…</option>${capOpt.map(n=>opt(n,n,'')).join('')}</select></td></tr>`).join('')}</table></div>`:'';
+  const k=(l,v,s,col)=>`<div style="border:1px solid var(--bd);border-radius:12px;padding:10px 12px;flex:1 1 170px"><div class="mu" style="font-size:12.5px">${l}</div><div style="font-size:21px;font-weight:650;${col?'color:'+col:''}">${v}</div>${s?`<div class="mu" style="font-size:12.5px">${s}</div>`:''}</div>`;
+  return top+`${OF.pn?'':`<div class="card full mu">Questo cantiere non ha un preventivo collegato: vedi le offerte, ma non c'è un costo previsto con cui confrontarle.</div>`}
+  <div class="card full"><h2 style="margin-bottom:4px">Confronto con il preventivato${OF.pn?` <span class="mu" style="font-weight:400;font-size:14px">· preventivo n. ${esc(OF.pn)}</span>`:''}</h2>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">${k('Costo nel preventivo',f0(TP)+' €')}${k('Offerte scelte',f0(TS)+' €')}${k('Saldo (preventivo − scelte)',(SAL>=0?'+ ':'− ')+f0(Math.abs(SAL))+' €',SAL>=0?'risparmi rispetto al previsto':'spendi più del previsto',SAL>=0?'#1e8a5a':'#c0392b')}${k('Ancora da decidere',ND+(ND==1?' capitolo':' capitoli'),f0(NDP)+' € a preventivo',ND?'#d4800c':'')}</div>
+  <div style="overflow-x:auto"><table><tr><th>Capitolo · Fornitore</th><th style="text-align:right">Preventivato</th><th style="text-align:right">Offerta</th><th style="text-align:right">Differenza</th><th style="text-align:right">Scelta</th></tr>${righe||'<tr><td colspan=5 class="mu">Nessun capitolo</td></tr>'}</table></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center"><b style="flex:none">+ Offerta arrivata:</b><input id="of_f" placeholder="Fornitore" style="min-width:150px;flex:1"><select id="of_c" style="min-width:180px;flex:1"><option value="">Capitolo…</option>${capOpt.map(n=>opt(n,n,'')).join('')}</select><input id="of_i" placeholder="Importo € (vuoto se in attesa)" style="min-width:150px;flex:1"><label class="sec sm" style="flex:none;margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:10px;padding:8px 12px"><span id="of_pn">📎 Allega il PDF</span><input id="of_p" type="file" style="display:none" onchange="$('#of_pn').textContent='📎 '+(this.files[0]?this.files[0].name:'Allega il PDF')"></label><button class="sm" style="flex:none;margin:0" onclick="ofAdd()">Aggiungi</button></div>
+  <div class="mu" style="margin-top:10px;font-size:13px">Le offerte si trovano anche in <b>Documenti</b> come «Preventivo fornitore» di questo cantiere. Importi senza IVA.</div></div>${sz}`;
+}
 let DOCDA=null;
 async function docChk(){if(DOCDA===null){const {error}=await sb.from('cantiere_documenti').select('da_assegnare').limit(1);DOCDA=!error}return DOCDA}
 const docK=r=>r.cantiere_id||(r.da_assegnare?'da':'az');
