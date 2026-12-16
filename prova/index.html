@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-16-190';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-16-191';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2302,7 +2302,7 @@ async function mlAppOk(){
 }
 /* PDF per il cliente di un preventivo qualsiasi, senza aprirlo: carica i dati, prepara il foglio nascosto e lo trasforma in PDF */
 let PVSO=null;
-const pvOptDef=p=>({uni:!!p.mostra_unitari,par:!!p.mostra_parziali,solo:pvOpz('solo',p.id,false),firma:pvOpz('firma',null,true)});
+const pvOptDef=p=>({uni:!!p.mostra_unitari,par:!!p.mostra_parziali,solo:false,firma:pvOpz('firma',null,true)});
 async function mlPvPdf(id,opt,ig){
   const sv={cur:PV.cur,D:PV.D,fresh:PV.fresh,SC:typeof SC!='undefined'?SC:null},old=document.getElementById('ov');if(old)old.remove();
   try{
@@ -2324,7 +2324,7 @@ async function mlPvPdf(id,opt,ig){
   }
 }
 function mlAgg(fs){[...(fs||[])].forEach(f=>ML.att.push(f));mlAl()}
-function mlAl(){const el=$('#mlal');if(el)el.innerHTML=ML.att.map((f,i)=>`<div>📎 ${esc(f.name)} <span class="mu">(${Math.max(1,Math.round(f.size/1024))} KB)</span> <span class="fl" onclick="ML.att.splice(${i},1);mlAl()">togli</span></div>${f._pv?`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:4px 0 10px 22px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;font-size:14px;color:var(--tx)"><span class="mu">Cosa si vede nel PDF:</span>${[['uni','Prezzo di ogni voce'],['par','Totale di ogni capitolo'],['solo','Solo il totale'],['firma','Firma']].map(([k,t])=>`<label style="display:flex;gap:5px;align-items:center;margin:0;font-weight:400;font-size:14px;color:var(--tx)${(k=='uni'||k=='par')&&f._pv.op.solo?';opacity:.45':''}"><input type="checkbox" class="mlpvc" style="width:auto;min-height:0;margin:0" ${f._pv.op[k]?'checked':''} ${(k=='uni'||k=='par')&&f._pv.op.solo?'disabled':''} onchange="mlPvOpt(${i},'${k}',this.checked)"> ${t}</label>`).join('')}<span id="mlpvs${i}" class="mu"></span></div>`:''}`).join('')}
+function mlAl(){const el=$('#mlal');if(el)el.innerHTML=ML.att.map((f,i)=>`<div>📎 ${esc(f.name)} <span class="mu">(${Math.max(1,Math.round(f.size/1024))} KB)</span> <span class="fl" onclick="ML.att.splice(${i},1);mlAl()">togli</span></div>${f._pv?`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:4px 0 10px 22px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;font-size:14px;color:var(--tx)"><span class="mu">Cosa si vede nel PDF:</span>${[['par','Totale di ogni capitolo'],['uni','Prezzo di ogni voce'],['firma','Firma']].map(([k,t])=>`<label style="display:flex;gap:5px;align-items:center;margin:0;font-weight:400;font-size:14px;color:var(--tx)${(k=='uni'||k=='par')&&f._pv.op.solo?';opacity:.45':''}"><input type="checkbox" class="mlpvc" style="width:auto;min-height:0;margin:0" ${f._pv.op[k]?'checked':''} ${(k=='uni'||k=='par')&&f._pv.op.solo?'disabled':''} onchange="mlPvOpt(${i},'${k}',this.checked)"> ${t}</label>`).join('')}<span id="mlpvs${i}" class="mu"></span></div>`:''}`).join('')}
 async function mlPvOpt(i,k,v){
   const f=ML.att[i];if(!f||!f._pv)return;const op={...f._pv.op,[k]:v};
   document.querySelectorAll('#mlal .mlpvc').forEach(x=>x.disabled=true);const s=$('#mlpvs'+i);if(s)s.textContent='Preparo il PDF…';
@@ -3155,7 +3155,7 @@ function pvEd(){setTimeout(pvLockApply,0);
   <div class="row pvlk" style="gap:8px;align-items:center;flex-wrap:wrap;flex:1 1 380px;min-width:0">${p.cantiere_id?`<span class="mu" style="flex:none">🔗 <b style="color:var(--tx)">${esc(cn(p.cantiere_id))}</b></span><select style="max-width:300px" onchange="pvLink(this.value);this.value=''"><option value="">Cambia cantiere…</option>${pvCantOpt(p.cantiere_id)}</select><button class="sec sm" style="flex:none;margin:0" onclick="pvUnlink()">Scollega</button>`:`<span class="mu" style="flex:none">🔗 Cantiere:</span><select style="max-width:320px" onchange="pvLink(this.value);this.value=''"><option value="">Scegli il cantiere…</option>${pvCantOpt('')}</select>${p.stato=='accettato'?`<span class="mu" style="flex:none">oppure</span><button class="sm" style="flex:none;margin:0" onclick="pvCantiere()">Crea cantiere da questo preventivo</button>`:''}`}</div>
   </div>
   ${p.stato=='perso'?`<label>Perché non è andato in porto</label><input value="${esc(p.motivo_perso||'')}" placeholder="prezzo troppo alto, tempi, ha scelto un altro…" onchange="pvHd('motivo_perso',this)">`:''}
-  <div class="pvpr"><span class="pvprt">🖨️ Nella stampa per il cliente:</span><label class="pvck"><input type="checkbox" ${p.mostra_parziali?'checked':''} onchange="pvHd('mostra_parziali',this)"><span>Totale di ogni capitolo</span></label><label class="pvck"><input type="checkbox" ${p.mostra_unitari?'checked':''} onchange="pvHd('mostra_unitari',this)"><span>Prezzo di ogni voce</span></label><label class="pvck"><input type="checkbox" ${pvOpz('solo',p.id,false)?'checked':''} onchange="pvOpzSet('solo','${p.id}',this.checked)"><span>Solo il totale finale</span></label><label class="pvck"><input type="checkbox" ${pvOpz('firma',null,true)?'checked':''} onchange="pvOpzSet('firma',null,this.checked)"><span>La mia firma</span></label></div>
+  <div class="pvpr"><span class="pvprt">🖨️ Nella stampa per il cliente:</span><label class="pvck"><input type="checkbox" ${p.mostra_parziali?'checked':''} onchange="pvHd('mostra_parziali',this)"><span>Totale di ogni capitolo</span></label><label class="pvck"><input type="checkbox" ${p.mostra_unitari?'checked':''} onchange="pvHd('mostra_unitari',this)"><span>Prezzo di ogni voce</span></label><label class="pvck"><input type="checkbox" ${pvOpz('firma',null,true)?'checked':''} onchange="pvOpzSet('firma',null,this.checked)"><span>La mia firma</span></label></div>
   <div id="pvtot">${pvTotH()}</div>
   </div>
   <div class="pvL">${iaCard()}${sec(null,null)}</div>${D.i.map(i=>sec(i.id,i)).join('')}
@@ -3354,7 +3354,7 @@ const PVTIMBRO='',PVFIRMA='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAggAAAC
 const pvOpz=(k,id,def)=>{try{const v=localStorage.getItem('pv_'+k+(id?'_'+id:''));return v==null?def:v=='1'}catch(e){return def}};
 const pvOpzSet=(k,id,v)=>{try{localStorage.setItem('pv_'+k+(id?'_'+id:''),v?'1':'0')}catch(e){}};
 function pvStampa(cli,igId){PV.fresh=new Set();
-  const D=PV.D,p=D.p,off=D.o,ip=+p.iva_perc||0,n=pvNet(),pt=n.pt,IG=cli&&igId?D.i.find(x=>x.id==igId):null,nm=pvOrder(),solo=cli&&((PVSO?!!PVSO.solo:pvOpz('solo',p.id,false))||!(PVSO?(PVSO.par||PVSO.uni):(p.mostra_parziali||p.mostra_unitari))),par=!solo&&(!!p.mostra_parziali||!cli),uni=!solo&&!!p.mostra_unitari&&cli,firma=cli&&(PVSO?!!PVSO.firma:pvOpz('firma',null,true));
+  const D=PV.D,p=D.p,off=D.o,ip=+p.iva_perc||0,n=pvNet(),pt=n.pt,IG=cli&&igId?D.i.find(x=>x.id==igId):null,nm=pvOrder(),solo=cli&&!(PVSO?(PVSO.par||PVSO.uni):(p.mostra_parziali||p.mostra_unitari)),par=!solo&&(!!p.mostra_parziali||!cli),uni=!solo&&!!p.mostra_unitari&&cli,firma=cli&&(PVSO?!!PVSO.firma:pvOpz('firma',null,true));
   const NC=cli?(solo?2:uni?4:3):5;
   const td=(t,al,ex)=>`<td style="text-align:${al||'left'};padding:5px 6px;border-top:1px solid #e2e2e2;font-size:13px;vertical-align:top;${ex||''}">${t}</td>`;
   const th=(t,al)=>`<th style="text-align:${al||'left'};padding:5px 6px;border-bottom:1.5px solid #333;font-size:12px">${t}</th>`;
@@ -3463,7 +3463,7 @@ async function pvMail(bt){
   const ogg='Preventivo n. '+(p.numero||'')+(p.oggetto?' – '+p.oggetto:'');
   const testo='Buongiorno,\nin allegato il nostro preventivo n. '+(p.numero||'')+' del '+dm(p.data)+(p.oggetto?' per '+p.oggetto:'')+'.\n\nRestiamo a disposizione per qualsiasi chiarimento.\n\nCordiali saluti';
   let nota=a?'Ho preso l\'indirizzo di <b>'+esc(p.cliente)+'</b> dalla rubrica. Controllalo prima di inviare.':'Non ho trovato <b>'+esc(p.cliente||'il cliente')+'</b> in rubrica con una mail: scrivi tu l\'indirizzo.';
-  nota+='<br>Sotto, accanto al PDF allegato, puoi scegliere cosa si vede: prezzo di ogni voce, totale di ogni capitolo, solo il totale, firma.';
+  nota+='<br>Sotto, accanto al PDF allegato, puoi scegliere cosa si vede: totale di ogni capitolo, prezzo di ogni voce, firma (senza spunte resta solo il totale finale).';
   const pid=p.id;
   await mlScrivi(p.cantiere_id||'da',a?a.email:'',{oggetto:ogg,testo,tipo:'Preventivo al cliente',att:[fl],nota,dopo:async()=>{if(PV.D&&PV.D.p&&PV.D.p.id==pid&&PV.D.p.stato=='bozza'&&await pvU('preventivi',pid,{stato:'inviato'})){pvStLog('bozza','inviato',' (mail)');PV.D.p.stato='inviato';render()}}});
 }
