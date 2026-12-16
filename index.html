@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-16-206';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-16-207';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1873,7 +1873,7 @@ function offV(){
   const caps={};Object.entries(OF.cap).forEach(([k,v])=>caps[k]={...v,off:[]});
   OF.rows.forEach(r=>{const c=ofM(r.id).cap;const k=c?ofK(c):'';if(!caps[k])caps[k]={n:c?pvCn(c):'',o:c?999:9999,p:0,off:[],man:1};caps[k].off.push(r)});
   Object.entries(caps).forEach(([k,c])=>{if(c.man)c.p=k&&OF.man[k]!=null?+OF.man[k]:0});
-  const lista=Object.values(caps).sort((a,b)=>a.o-b.o||a.n.localeCompare(b.n)),senza=[];
+  const lista=Object.values(caps).filter(c=>c.p>0.005||c.off.length).sort((a,b)=>a.o-b.o||a.n.localeCompare(b.n)),senza=[];
   const capOpt=[...new Set(lista.map(c=>c.n).filter(Boolean))];
   const f0=n=>Math.round(n).toLocaleString('it-IT',{useGrouping:'always'}),dif=d=>`<span style="font-weight:600;color:${d>=0?'#1e8a5a':'#c0392b'}">${d>=0?'+ ':'− '}${f0(Math.abs(d))}</span>`;
   const tag=(t,bg,fg,x)=>`<span style="display:inline-block;border-radius:6px;padding:3px 9px;font-size:12.5px;font-weight:600;background:${bg};color:${fg};${x||''}">${t}</span>`;
