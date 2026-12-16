@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-16-200';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-16-201';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2440,29 +2440,63 @@ async function rubAgg(l){
     if(r){const up={ultimo_uso:ora};if(!r.nome&&x.nome)up.nome=x.nome;const {error}=await sb.from('rubrica').update(up).eq('id',r.id);if(!error)Object.assign(r,up)}
     else{const c=(ML.nc||{})[x.email]||{};const ins={email:x.email,nome:String(c.nome||'').trim()||x.nome||mlNome(x.email),tipo:c.tipo||'Fornitore',telefono:String(c.telefono||'').trim()||null,ultimo_uso:ora};if(String(c.azienda||'').trim())ins.azienda=String(c.azienda).trim();let {data,error}=await sb.from('rubrica').insert(ins).select().single();if(error&&ins.azienda){delete ins.azienda;({data,error}=await sb.from('rubrica').insert(ins).select().single())}if(error){if(docMiss(error)||/rubrica/.test(error.message||'')){ML.rubOk=false;return}}else ML.rub.push(data)}}
 }
-let RUB={ff:'',ft:'',det:true};
+let RUB={ff:'',ft:'',det:true,sel:null};
 const RUBF=[['nome','Nome e cognome','Es. Mario Rossi','p',3],['tipo','Tipo','','p',2],['email','Email','mario@rossi.it','p',3],['telefono','Telefono','Fisso o ufficio','p',2],['cellulare','Cellulare','','p',2],
  ['azienda','Ragione sociale (intestazione)','Es. Rossi Serramenti S.r.l.','s',6],['partita_iva','Partita IVA','','s',2],['codice_fiscale','Codice fiscale','','s',2],['codice_sdi','Codice SDI','7 caratteri','s',2],['indirizzo','Indirizzo (via e numero)','Via Roma 10','s',6],['cap','CAP','','s',1],['citta','Città','','s',3],['provincia','Prov.','RE','s',1],['pec','PEC','','s',3],['sito','Sito internet','www.…','s',3],
  ['note','Note','Cosa fa, con chi parlare, come lavora…','n',6]];
 const RUBB=['nome','tipo','email','telefono','note'];
-async function rubApri(){await mlCfg();const t=await sb.from('rubrica').select('codice_sdi').limit(1);RUB.det=!t.error;rubR()}
+async function rubApri(){await mlCfg();const t=await sb.from('rubrica').select('codice_sdi').limit(1);RUB.det=!t.error;if(!DOC.rows.length&&!DOC.carMl){DOC.carMl=1;const d=await sb.from('cantiere_documenti').select('*');if(!d.error)DOC.rows=d.data||[]}rubR()}
 const rubTit=r=>r.nome&&r.azienda&&r.nome!=r.azienda?r.nome+' · '+r.azienda:(r.azienda||r.nome||r.email||'(senza nome)');
+const rubNm=r=>r.nome||r.azienda||r.email||'(senza nome)';
+const rubIni=r=>{const w=String(rubNm(r)).replace(/[^\p{L}\p{N} ]/gu,'').trim().split(/\s+/);return ((w[0]||'?')[0]+((w[1]||'')[0]||'')).toUpperCase()};
+const rubCol=r=>{const c=['#3f86d9','#1f9a5a','#c9822a','#8a63e0','#d9474f','#2a9d9a','#b5568f'];let h=0;for(const ch of String(rubNm(r)))h=(h*31+ch.charCodeAt(0))>>>0;return c[h%c.length]};
+const rubTel=v=>{let t=String(v||'').replace(/[^\d+]/g,'');if(!t)return '';if(t.startsWith('00'))t='+'+t.slice(2);if(!t.startsWith('+'))t='+39'+t;return t};
 function rubR(){
   const ff=RUB.ff.trim().toLowerCase();
-  const rows=ML.rub.filter(r=>(!RUB.ft||r.tipo==RUB.ft)&&(!ff||RUBF.map(f=>r[f[0]]||'').join(' ').toLowerCase().includes(ff))).sort((a,b)=>String(a.azienda||a.nome||a.email).localeCompare(String(b.azienda||b.nome||b.email)));
-  const sy=(document.getElementById('ovrb')||{}).scrollTop||0;
-  const o=mlOv('ovrb',`<div class="row" style="align-items:center;margin-bottom:8px"><h2 style="margin:0;flex:1">📇 Rubrica</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovrb')">Chiudi</button></div>
+  const rows=ML.rub.filter(r=>(!RUB.ft||r.tipo==RUB.ft)&&(!ff||RUBF.map(f=>r[f[0]]||'').join(' ').toLowerCase().includes(ff))).sort((a,b)=>String(rubNm(a)).localeCompare(String(rubNm(b))));
+  if(!rows.some(r=>r.id==RUB.sel))RUB.sel=rows.length?rows[0].id:null;
+  const r=ML.rub.find(x=>x.id==RUB.sel);
+  const pc=t=>t=='Cliente'?'rbp-c':t=='Fornitore'?'rbp-f':t=='Professionista'?'rbp-p':'rbp-a';
+  const cnt={};ML.rub.forEach(x=>{cnt[x.tipo||'']=(cnt[x.tipo||'']||0)+1});
+  const lista=`<input class="rubff" placeholder="🔍 Cerca nome, azienda, telefono…" value="${esc(RUB.ff)}" oninput="RUB.ff=this.value;clearTimeout(RUB.t);RUB.t=setTimeout(()=>{rubR();const i=document.querySelector('#ovrb .rubff');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)" style="margin:0 0 8px">
+   <div class="rbch"><span class="${RUB.ft?'':'on'}" onclick="RUB.ft='';rubR()">Tutti</span>${RUBT.filter(t=>cnt[t]).map(t=>`<span class="${RUB.ft==t?'on':''}" onclick="RUB.ft='${t}';rubR()">${t=='Altro'?'Altri':t.replace(/e$/,'i').replace(/a$/,'i')}</span>`).join('')}</div>
+   ${rows.map(x=>`<div class="rbit${x.id==RUB.sel?' on':''}" onclick="RUB.sel='${x.id}';rubR();if(innerWidth<800){const d=document.querySelector('#ovrb .rbdx');if(d)d.scrollIntoView({behavior:'smooth'})}"><div class="rbav" style="background:${rubCol(x)}">${esc(rubIni(x))}</div><div style="min-width:0"><b>${esc(rubNm(x))}</b><div class="mu">${esc([x.nome&&x.azienda&&x.azienda!=x.nome?x.azienda:'',x.tipo].filter(Boolean).join(' · '))}</div></div></div>`).join('')||`<div class="mu" style="padding:10px">${ff||RUB.ft?'Nessun contatto trovato.':'Ancora nessun contatto.'}</div>`}`;
+  const v=(l,x,h)=>x?`<div><span>${l}</span><b>${h||esc(x)}</b></div>`:'';
+  let det='<div class="mu" style="padding:30px;text-align:center">Scegli un contatto a sinistra, oppure premi ＋ Nuovo contatto.</div>';
+  if(r){
+    const cel=r.cellulare||'',tel=r.telefono||'',wa=rubTel(cel||tel).replace('+','');
+    const ind=[r.indirizzo,[r.cap,r.citta].filter(Boolean).join(' ')+(r.provincia?' ('+r.provincia+')':'')].map(x=>String(x||'').trim()).filter(Boolean).join(', ');
+    const g1=v('Email',r.email,r.email?`<a href="#" onclick="mlChiudi('ovrb');mlScrivi(DOC.cid&&DOC.cid!='all'?DOC.cid:'','${esc(r.email)}');return false">${esc(r.email)}</a>`:'')+v('Cellulare',cel,cel?`<a href="tel:${esc(rubTel(cel))}">${esc(cel)}</a>`:'')+v('Telefono',tel,tel?`<a href="tel:${esc(rubTel(tel))}">${esc(tel)}</a>`:'')+v('PEC',r.pec)+v('Sito',r.sito,r.sito?`<a href="${esc(/^https?:/i.test(r.sito)?r.sito:'https://'+r.sito)}" target="_blank" rel="noopener">${esc(r.sito)}</a>`:'');
+    const g2=v('Ragione sociale',r.azienda)+v('P.IVA',r.partita_iva)+v('Codice fiscale',r.codice_fiscale)+v('Codice SDI',r.codice_sdi)+v('Indirizzo',ind);
+    const k=[r.nome,r.azienda].filter(Boolean).map(x=>String(x).trim().toLowerCase());
+    const ds=k.length?DOC.rows.filter(d=>k.includes(String(d.fornitore||'').trim().toLowerCase())).sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))).slice(0,6):[];
+    det=`<div class="rbhd"><div class="rbav rbbig" style="background:${rubCol(r)}">${esc(rubIni(r))}</div><div style="flex:1;min-width:0"><div class="rbtt">${esc(rubNm(r))}</div><div class="rbst">${r.nome&&r.azienda&&r.azienda!=r.nome?esc(r.azienda)+' · ':''}${r.tipo?`<span class="rbp ${pc(r.tipo)}">${esc(r.tipo)}</span>`:''}</div></div><button class="sec sm" style="flex:none;width:auto;margin:0" onclick="rubForm('${r.id}')">✏ Modifica</button></div>
+     <div class="rbbt">${r.email?`<button class="sm" onclick="mlChiudi('ovrb');mlScrivi(DOC.cid&&DOC.cid!='all'?DOC.cid:'','${esc(r.email)}')">✉️ Scrivi mail</button>`:''}${cel||tel?`<button class="sec sm" onclick="location.href='tel:${esc(rubTel(cel||tel))}'">📞 Chiama</button>`:''}${wa?`<button class="sec sm" onclick="window.open('https://wa.me/${esc(wa)}','_blank')">💬 WhatsApp</button>`:''}</div>
+     ${g1?`<div class="rbsz">Contatti</div><div class="rbgv">${g1}</div>`:''}
+     ${g2?`<div class="rbsz">Società</div><div class="rbgv">${g2}</div>`:''}
+     ${r.note?`<div class="rbsz">Note</div><div style="white-space:pre-wrap;font-size:15px">${esc(r.note)}</div>`:''}
+     ${ds.length?`<div class="rbsz">Ultimi documenti</div>${ds.map(d=>`<div class="rbdoc"${d.file_path?` onclick="docApri('${d.id}')"`:''}>${DOCI[d.tipo]||'📁'} <b>${esc(d.descrizione||d.nota||d.tipo||'')}</b> <span class="mu">· ${esc(d.tipo||'')} · ${d.data?esc(d.data.split('-').reverse().join('/')):''}</span></div>`).join('')}`:''}
+     ${!g1&&!g2&&!r.note?`<div class="mu" style="margin-top:14px">Nessun altro dato. Premi ✏ Modifica per aggiungerli.</div>`:''}
+     ${r.ultimo_uso?`<div class="mu" style="margin-top:16px;font-size:13px">Ultima mail: ${esc(r.ultimo_uso.slice(0,10).split('-').reverse().join('/'))}</div>`:''}`;
+  }
+  const sy=((document.querySelector('#ovrb .rbsx')||{}).scrollTop)||0;
+  const o=document.createElement('div');o.id='ovrb';o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
+  o.innerHTML=`<style>#ovrb .rbtw{display:flex;gap:16px;align-items:flex-start}#ovrb .rbsx{width:330px;flex:none;border:1px solid var(--bd);border-radius:14px;padding:12px;background:var(--card);position:sticky;top:0;max-height:calc(100vh - 90px);overflow:auto}#ovrb .rbdx{flex:1;min-width:0;border:1px solid var(--bd);border-radius:14px;padding:22px 26px;background:var(--card)}
+   #ovrb .rbch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#ovrb .rbch span{border:1px solid var(--bd);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer}#ovrb .rbch span.on{background:var(--ac);border-color:var(--ac);color:#fff}
+   #ovrb .rbit{display:flex;gap:11px;align-items:center;padding:9px 8px;border-radius:10px;cursor:pointer}#ovrb .rbit:hover{background:rgba(127,127,127,.08)}#ovrb .rbit.on{background:rgba(46,125,90,.16)}#ovrb .rbit b{font-size:15px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ovrb .rbit .mu{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+   #ovrb .rbav{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none;font-size:15px}#ovrb .rbbig{width:64px;height:64px;font-size:22px}
+   #ovrb .rbhd{display:flex;gap:16px;align-items:center}#ovrb .rbtt{font-size:24px;font-weight:800;line-height:1.2}#ovrb .rbst{font-size:15px;color:var(--mu);margin-top:3px}
+   #ovrb .rbp{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px}.rbp-c{background:rgba(63,134,217,.15);color:#3f86d9}.rbp-f{background:rgba(201,130,42,.16);color:#b9740e}.rbp-p{background:rgba(138,99,224,.15);color:#8a63e0}.rbp-a{background:rgba(127,127,127,.15);color:var(--mu)}
+   #ovrb .rbbt{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#ovrb .rbbt>*{flex:none;width:auto;margin:0;text-decoration:none;display:inline-flex;align-items:center}
+   #ovrb .rbsz{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);font-weight:700;margin:20px 0 8px}
+   #ovrb .rbgv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 20px}#ovrb .rbgv span{display:block;font-size:12px;color:var(--mu)}#ovrb .rbgv b{font-weight:500;font-size:15px;overflow-wrap:anywhere}
+   #ovrb .rbgv a{color:var(--ac);text-decoration:none}#ovrb .rbdoc{padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px;cursor:pointer}
+   @media(max-width:800px){#ovrb .rbtw{flex-direction:column}#ovrb .rbsx{width:auto;position:static;max-height:300px;align-self:stretch}#ovrb .rbdx{padding:16px;align-self:stretch}#ovrb .rbgv{grid-template-columns:1fr 1fr}}</style>
+   <div style="max-width:1400px;margin:0 auto"><div class="row" style="margin-bottom:12px;align-items:center;gap:10px;flex-wrap:wrap"><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovrb')">← Chiudi</button><h2 style="margin:0;flex:none">📇 Rubrica</h2><span class="mu">${ML.rub.length} contatt${ML.rub.length==1?'o':'i'}</span><div style="flex:1"></div>${ML.rubOk?`<button class="sm" style="margin:0;flex:none;width:auto" onclick="rubForm()">＋ Nuovo contatto</button>`:''}</div>
    ${!ML.rubOk?`<div class="card"><h2>Manca un passaggio su Supabase</h2><p>Per usare la rubrica bisogna fare una volta sola il passaggio del file <b>tappa_rubrica.sql</b>. Dopo, ricarica la pagina.</p></div>`:`
-   ${RUB.det?'':`<div style="background:#fff4e0;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:14px">Per salvare azienda, partita IVA, cellulare e gli altri dati nuovi manca un passaggio su Supabase: il file <b>tappa_rubrica_dettagli.sql</b>.</div>`}
-   <p class="mu" style="margin-top:0">I contatti li aggiungi tu con <b>＋ Nuovo contatto</b>, oppure si aggiungono da soli quando scrivi una mail. Clicca su un contatto per vedere e cambiare i suoi dati.</p>
-   <div class="row" style="gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><input class="rubff" placeholder="Cerca nome, azienda, telefono, note…" value="${esc(RUB.ff)}" oninput="RUB.ff=this.value;clearTimeout(RUB.t);RUB.t=setTimeout(()=>{rubR();const i=document.querySelector('#ovrb .rubff');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)" style="max-width:320px;margin:0">
-    <select onchange="RUB.ft=this.value;rubR()" style="max-width:170px;margin:0"><option value="">Tutti i tipi</option>${RUBT.map(t=>`<option${t==RUB.ft?' selected':''}>${t}</option>`).join('')}</select>
-    <button class="sm" style="flex:none;width:auto;margin:0" onclick="rubForm()">＋ Nuovo contatto</button><span class="mu">${rows.length} contatt${rows.length==1?'o':'i'}</span></div>
-   <style>.rbt{border-collapse:collapse;width:100%}.rbt th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);font-weight:600;border-bottom:2px solid var(--bd);text-align:left;padding:6px 8px}.rbt td{border-bottom:1px solid var(--bd);padding:9px 8px;vertical-align:top;font-size:14px}.rbt tr.rr{cursor:pointer}.rbt tr.rr:nth-child(even){background:rgba(127,127,127,.05)}.rbt tr.rr:hover{background:rgba(127,127,127,.12)}.rbt .mo{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px}.rbt .tg{display:inline-block;font-size:12px;padding:2px 8px;border:1px solid var(--bd);border-radius:6px;white-space:nowrap}</style>
-   <div style="overflow-x:auto"><table class="rbt"><tr><th>Società</th><th>Riferimento</th><th>Tipo</th><th>Email</th><th>Telefono</th><th>Città</th><th>P.IVA</th><th></th></tr>
-   ${rows.map(r=>`<tr class="rr" onclick="rubForm('${r.id}')"><td><b>${esc(r.azienda||'')}</b></td><td>${esc(r.nome||'')}</td><td><span class="tg">${esc(r.tipo||'')}</span></td><td>${esc(r.email||'')}</td><td class="mo" style="white-space:nowrap">${esc([r.cellulare,r.telefono].filter(Boolean).join(' · '))}</td><td>${esc([r.citta,r.provincia?'('+r.provincia+')':''].filter(Boolean).join(' '))}</td><td class="mo">${esc(r.partita_iva||'')}</td>
-     <td style="white-space:nowrap;width:1%">${r.email?`<button class="sec sm" style="width:auto;margin:0;padding:4px 8px;min-height:0" title="Scrivi una mail" onclick="event.stopPropagation();mlChiudi('ovrb');mlScrivi(DOC.cid||'','${esc(r.email)}')">✉️</button>`:''}</td></tr>`).join('')||`<tr><td colspan=8 class="mu">${ff||RUB.ft?'Nessun contatto trovato.':'Ancora nessun contatto.'}</td></tr>`}</table></div>`}`,1000);
-  o.scrollTop=sy;
+   ${RUB.det?'':`<div style="background:#fff4e0;color:#7a4a00;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:14px">Per salvare azienda, partita IVA, cellulare e gli altri dati nuovi manca un passaggio su Supabase: il file <b>tappa_rubrica_dettagli.sql</b>.</div>`}
+   <div class="rbtw"><div class="rbsx">${lista}</div><div class="rbdx">${det}</div></div>`}</div>`;
+  const old=document.getElementById('ovrb');const sy2=old?old.scrollTop:0;if(old)old.remove();document.body.appendChild(o);o.scrollTop=sy2;const sx=o.querySelector('.rbsx');if(sx)sx.scrollTop=sy;
 }
 function rubForm(id){
   const r=id?ML.rub.find(x=>x.id==id):{tipo:'Fornitore'};if(!r)return;
@@ -2489,7 +2523,7 @@ async function rubSalva(id){
   const q=id?sb.from('rubrica').update(v).eq('id',id).select().single():sb.from('rubrica').insert(v).select().single();
   const {data,error}=await q;
   if(error)return alert('Non salvato: '+(/null value.*email/i.test(error.message)?'per salvare un contatto senza email manca il passaggio tappa_rubrica_dettagli.sql su Supabase.':error.message));
-  if(id)Object.assign(ML.rub.find(x=>x.id==id),data);else ML.rub.push(data);
+  if(id)Object.assign(ML.rub.find(x=>x.id==id),data);else{ML.rub.push(data);RUB.sel=data.id;RUB.ff='';RUB.ft=''}
   mlChiudi('ovrf');if(document.getElementById('ovrb'))rubR();
 }
 async function rubDel(id){const r=ML.rub.find(x=>x.id==id);if(!r||!confirm('Tolgo '+rubTit(r)+' dalla rubrica?'))return;const {error}=await sb.from('rubrica').delete().eq('id',id);if(error)return alert('Errore: '+error.message);ML.rub=ML.rub.filter(x=>x.id!=id);mlChiudi('ovrf');if(document.getElementById('ovrb'))rubR()}
