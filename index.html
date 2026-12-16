@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-16-203';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-16-204';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -373,7 +373,7 @@ async function crLoad(){
   const im={};(i.data||[]).forEach(x=>{im[x.chiave]=x.valore});
   const v=im.saldo_banca!=null&&im.saldo_banca!==''?parseFloat(im.saldo_banca):null;
   CR.s={v:isNaN(v)?null:v,d:im.saldo_banca_data||null,diff:im.saldo_diff!=null&&im.saldo_diff!==''?parseFloat(im.saldo_diff):null,u:0,e:0,sf:(()=>{try{const a=JSON.parse(im.spese_fisse||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}})(),h:(()=>{try{const a=JSON.parse(im.saldo_storico||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}})()};
-  CR.s.tx=0;if(CR.s.v!=null&&CR.s.d){try{const ta=JSON.parse(im.tasse_pagate||'[]');if(Array.isArray(ta))ta.forEach(x=>{if(x&&x.sc&&x.d>CR.s.d)CR.s.tx+=+x.v||0})}catch(e){}CR.s.tx=Math.round(CR.s.tx*100)/100;CR.s.u+=CR.s.tx}if(CR.s.v!=null&&CR.s.d){const pg=await sb.from('pagamenti').select('data,verso,importo').gt('data',CR.s.d).limit(20000);
+  CR.s.tx=0;try{const ta=JSON.parse(im.tasse_pagate||'[]');CR.s.ta=Array.isArray(ta)?ta:[]}catch(e){CR.s.ta=[]}if(CR.s.v!=null&&CR.s.d){try{const ta=JSON.parse(im.tasse_pagate||'[]');if(Array.isArray(ta))ta.forEach(x=>{if(x&&x.sc&&x.d>CR.s.d)CR.s.tx+=+x.v||0})}catch(e){}CR.s.tx=Math.round(CR.s.tx*100)/100;CR.s.u+=CR.s.tx}if(CR.s.v!=null&&CR.s.d){const pg=await sb.from('pagamenti').select('data,verso,importo').gt('data',CR.s.d).limit(20000);
     if(pg.error)throw new Error(pg.error.message);(pg.data||[]).forEach(x=>{if(x.verso=='entrata')CR.s.e+=+x.importo||0;else CR.s.u+=+x.importo||0})}
 }
 function crAm(m,n){const [y,mm]=m.split('-').map(Number),d=new Date(y,mm-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
@@ -503,7 +503,9 @@ function cruV(){
   }
   const hb=(l,v,sub,bg,big)=>`<div style="border-radius:14px;padding:18px 20px;background:${bg};border:1px solid var(--bd)"><div style="font-size:15px;font-weight:600;opacity:.85">${l}</div><div style="font-size:${big?'38':'34'}px;font-weight:800;line-height:1.15;margin-top:6px;white-space:nowrap">${v}</div>${sub?`<div style="font-size:13px;margin-top:4px;opacity:.85">${sub}</div>`:''}</div>`;
   const hero=`<div class="full" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:14px">${hb('Stimato oggi',stim==null?'—':fm(stim)+' €',stim==null?'Inserisci il saldo della banca qui sotto':'saldo in banca + incassi − pagamenti registrati','var(--card)',1)}${sp===undefined?'':hb('Saldo previsto a fine '+crMn(km).toLowerCase(),sp==null?'—':fm(sp)+' €',nota,col)}</div>`;
-  return hero+cassa+sfB+glob+pagB+incB+mese+carta+ps+cs2;
+  const ty=today().slice(0,4),ta=(s.ta||[]).filter(x=>x&&x.d&&x.d.slice(0,4)==ty).sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:0),tat=ta.reduce((a,x)=>a+(+x.v||0),0),tam={};ta.forEach(x=>{const k=x.d.slice(0,7);(tam[k]=tam[k]||[]).push(x)});
+  const tasB=`<details class="mm card full" ${TGS['ctas']?'open':''} ontoggle="TGS['ctas']=this.open"><summary><b>🏛️ Tasse e F24 del ${ty}</b><span>${fm(tat)} € · ${ta.length} ${ta.length==1?'pagamento':'pagamenti'} ▾</span></summary>${ta.length?`<table><tr><th>Data</th><th>Cosa</th><th>Nota</th><th style="text-align:right">Importo €</th></tr>${Object.keys(tam).sort().reverse().map(k=>{const l=tam[k];return `<tr style="background:color-mix(in srgb,var(--ac) 8%,transparent)"><td colspan="3"><b>${crMn(k)}</b></td><td style="text-align:right"><b>${fm(l.reduce((a,x)=>a+(+x.v||0),0))}</b></td></tr>`+l.map(x=>`<tr><td>${dm(x.d)}</td><td>${esc(x.t||'')}</td><td class="mu">${esc(x.n||'')}${x.sc?'':' <span class="mu">(non scalato da banca)</span>'}</td><td style="text-align:right">${fm(x.v)}</td></tr>`).join('')}).join('')}<tr style="font-weight:700"><td colspan="3">Totale ${ty}</td><td style="text-align:right">${fm(tat)}</td></tr></table>`:'<div class="mu">Nessun pagamento registrato quest\'anno.</div>'}<button class="sec sm" style="margin-top:8px" onclick="sbGo('tasse')">Apri la pagina Tasse e F24 →</button></details>`;
+  return hero+cassa+sfB+glob+pagB+incB+mese+carta+ps+cs2+tasB;
 }
 function rqF(){const q=(S.rq||'').toLowerCase();document.querySelectorAll('#rqT [data-q]').forEach(tr=>{tr.style.display=!q||tr.dataset.q.includes(q)?'':'none'})}
 function riepV(){
