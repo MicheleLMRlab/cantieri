@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-16-208';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-16-209';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1755,7 +1755,10 @@ async function schedaC(id){
       PS={n:pv.data.map(x=>x.numero).filter(Boolean).join(', '),m:{},v:0};
       pv.data.forEach(pp=>{const fids=new Set(fs.filter(f=>f.preventivo_id==pp.id).map(f=>f.id));const lordo=(rr.data||[]).filter(r=>fids.has(r.fase_id)).reduce((s,r)=>s+pvCalcR(r,oo.data||[]).prezzo,0);PS.v+=pvR2(lordo-pvScE(pp,lordo))});
       fs.forEach(f=>{const c=(rr.data||[]).filter(r=>r.fase_id==f.id).reduce((s,r)=>s+pvCalcR(r,oo.data||[]).costo,0);const kk=pvCn(f.capitolo)||f.nome;PS.m[kk]=(PS.m[kk]||0)+c});
-    }}catch(e){PS=null}}
+    }}catch(e){PS=null}
+    if(PS){try{const od=await sb.from('cantiere_documenti').select('id,fornitore').eq('cantiere_id',id).eq('tipo','Preventivo fornitore');
+      if(!od.error&&od.data&&od.data.length){const im=await sb.from('impostazioni').select('chiave,valore').in('chiave',od.data.map(r=>'offcmp_'+r.id));const mm={};(im.data||[]).forEach(x=>{try{mm[x.chiave.slice(7)]=JSON.parse(x.valore)}catch(e){}});
+        PS.of=od.data.map(r=>({f:ofNF(r.fornitore),cap:(mm[r.id]||{}).cap||'',s:(mm[r.id]||{}).s||''})).filter(x=>x.f&&x.cap)}}catch(e){}}}
   const cx=G?{}:(C.find(x=>x.id==id)||{}),nome=G?'Costi della società (PC, software, materiali non di una sede)':(cx.nome||'Cantiere');
   const ore=(a.data||[]).filter(o=>o.addebita_cantiere_id?o.addebita_cantiere_id==id:o.cantiere_id==id).sort((p,q)=>p.data.localeCompare(q.data));
   const costo=o=>o.ore*rate(o.persona_id,o.data),pp={},pl={};
@@ -1791,10 +1794,12 @@ async function schedaC(id){
   ${PS?(()=>{const lv={},nn=x=>String(x||'').trim().toLowerCase(),key={};const k0=n=>{const k=nn(n);if(!key[k])key[k]=n;return k};
     Object.entries(PS.m).forEach(([n,v])=>{const k=k0(n);lv[k]=lv[k]||{p:0,o:0,a:0};lv[k].p+=v});
     let nonO=Object.values(pl).reduce((s,v)=>s+v.c,0),nonA=0;
-    acq.forEach(r=>{const cp=pvCn(r.capitolo||'');if(!cp){nonA+=+r.importo;return}const k=k0(cp);lv[k]=lv[k]||{p:0,o:0,a:0};lv[k].a+=+r.importo});
-    const P=Object.values(lv).reduce((s,x)=>s+x.p,0),rest=nonO+nonA+TR+AA;
+    const ofc=f=>{const n=ofNF(f);if(!n||!PS.of)return '';const m=PS.of.filter(x=>x.f==n||(Math.min(x.f.length,n.length)>=5&&(x.f.includes(n)||n.includes(x.f))));const sc=m.filter(x=>x.s=='scelta');const c=[...new Set((sc.length?sc:m).map(x=>x.cap))];return c.length==1?pvCn(c[0]):''};
+    let AAn=0;at.forEach(x=>{const cp=ofc(x.fornitore);if(!cp){AAn+=+x.importo;return}const k=k0(cp);lv[k]=lv[k]||{p:0,o:0,a:0};lv[k].a+=+x.importo});
+    acq.forEach(r=>{const cp=pvCn(r.capitolo||'')||ofc(r.fatture.fornitore);if(!cp){nonA+=+r.importo;return}const k=k0(cp);lv[k]=lv[k]||{p:0,o:0,a:0};lv[k].a+=+r.importo});
+    const P=Object.values(lv).reduce((s,x)=>s+x.p,0),rest=nonO+nonA+TR+AAn;
     const row=(n,p,s,b)=>{const d=p-s,u=p>0?Math.round(s/p*100)+' %':'—',bad=p>0?s>p:s>0&&b;return '<tr>'+td([b?'<b>'+n+'</b>':esc(n),p?fm(p):'—',fm(s),'<span class="'+(d<0&&p?'er':'')+'">'+(p?fm(d):'—')+'</span>','<span class="'+(p>0&&s>p?'er':'')+'">'+u+'</span>'])+'</tr>'};
-    return `<div class="card"><h2>Previsto e speso per capitolo</h2><div class="mu">Previsto = costo delle voci del preventivo ${esc(PS.n)}. Speso = fatture di acquisto assegnate a quel capitolo.${all?'':' <b>Stai guardando solo il mese scelto: per il confronto completo scegli «tutto».</b>'}</div>${tb(['Capitolo','Previsto €','Speso €','Differenza €','Usato'],Object.keys(lv).filter(k=>Math.abs(lv[k].p)>0.005||Math.abs(lv[k].o+lv[k].a)>0.005).map(k=>row(key[k],lv[k].p,lv[k].o+lv[k].a)).join('')+(rest>0?row('Costi non assegnati a un capitolo',0,rest):'')+row('Totale',P,CT,true))}<p class="mu">${rest>0?'«Costi non assegnati» comprende la mano d\'opera (le ore restano sulle lavorazioni), le fatture senza capitolo, le trasferte e le fatture ancora da ricevere. ':''}${LAVF?'Per assegnare una fattura a un capitolo: quando inserisci la fattura, accanto al cantiere scegli il capitolo (facoltativo).':'Per assegnare le fatture ai capitoli va eseguito una volta lo script «tappa_capitoli_fatture.sql» nel database.'}</p></div>`})():''}
+    return `<div class="card"><h2>Previsto e speso per capitolo</h2><div class="mu">Previsto = costo delle voci del preventivo ${esc(PS.n)}. Speso = fatture di acquisto assegnate a quel capitolo.${all?'':' <b>Stai guardando solo il mese scelto: per il confronto completo scegli «tutto».</b>'}</div>${tb(['Capitolo','Previsto €','Speso €','Differenza €','Usato'],Object.keys(lv).filter(k=>Math.abs(lv[k].p)>0.005||Math.abs(lv[k].o+lv[k].a)>0.005).map(k=>row(key[k],lv[k].p,lv[k].o+lv[k].a)).join('')+(rest>0?row('Costi non assegnati a un capitolo',0,rest):'')+row('Totale',P,CT,true))}<p class="mu">${rest>0?'«Costi non assegnati» comprende la mano d\'opera (le ore restano sulle lavorazioni), le fatture senza capitolo, le trasferte e le fatture ancora da ricevere. Una fattura senza capitolo va comunque nel capitolo che hai dato all\'offerta dello stesso fornitore in «Offerte fornitori». ':''}${LAVF?'Per assegnare una fattura a un capitolo: quando inserisci la fattura, accanto al cantiere scegli il capitolo (facoltativo).':'Per assegnare le fatture ai capitoli va eseguito una volta lo script «tappa_capitoli_fatture.sql» nel database.'}</p></div>`})():''}
   <div class="card"><h2>Ore per persona</h2>${tb(['Persona','Ore','Costo €'],Object.entries(pp).map(([k,v])=>'<tr>'+td([esc(nm(k)),v.h,isS(k)&&FX>0?fm(v.h*FX)+' *':fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}${FX>0&&oS.length?'<p class="mu">* Ore dei soci valorizzate a '+fm(FX)+' €/h (tariffa del cantiere): sono il costo pieno, non sono comprese nei costi vivi della Sintesi.</p>':''}</div>
   <div class="card"><h2>Ore per lavorazione</h2>${tb(['Lavorazione','Ore','Costo €'],Object.entries(pl).map(([k,v])=>'<tr>'+td([esc(k),v.h,fm(v.c)])+'</tr>').join('')||'<tr><td colspan=3 class="mu">Nessuna ora</td></tr>')}</div>
   <div class="card"><h2>Acquisti (fatture ricevute)</h2><div class="mu noprint">Clicca su una fattura per aprirla.</div>${tb(['Data · Fornitore','N.','Imponibile €','IVA €'],acq.map(r=>'<tr>'+td([fl(r,dm(r.fatture.data)+' · '+esc(r.fatture.fornitore)),nl(r),fm(r.importo),fm(ivR(r))+(r.fatture.regime=='reverse'?' (rev.)':'')])+'</tr>').join('')||'<tr><td colspan=4 class="mu">Nessuna fattura</td></tr>')}</div>
@@ -1825,7 +1830,7 @@ const DOCDAI={id:'da',nome:'📥 Da assegnare',cliente:'mail e preventivi a clie
 // ---- Offerte fornitori: confronto con il costo messo nel preventivo (pagina a parte, non tocca i preventivi) ----
 let OF={cid:'',ld:0,err:'',cap:{},pn:'',rows:[],meta:{},man:{}};
 try{OF.cid=localStorage.getItem('off_cant')||''}catch(e){}
-const ofKey=id=>'offcmp_'+id,ofK=s=>pvCn(s).toLowerCase();
+const ofNF=s=>String(s||'').toLowerCase().replace(/\b(s\.?p\.?a|s\.?r\.?l|s\.?n\.?c|s\.?a\.?s)\b\.?/g,'').replace(/[^a-z0-9]/g,''),ofKey=id=>'offcmp_'+id,ofK=s=>pvCn(s).toLowerCase();
 function ofGo(cid){OF.cid=cid;OF.ld=0;try{localStorage.setItem('off_cant',cid)}catch(e){}render()}
 async function ofLoad(){
   const cid=OF.cid;OF.ld=1;await pvFixLoad();OF.err='';OF.cap={};OF.pn='';OF.rows=[];OF.meta={};OF.man={};
