@@ -104,7 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-16-185';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-16-186';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2494,7 +2494,7 @@ async function pvGAddIn(k,cap,sub,key){
   {const o=pvCcGet();if(o[key]){delete o[key];pvCcSet(o)}}
   const D=PV.D,ord=Math.max(-1,...D.r.filter(x=>x.fase_id==f.id).map(x=>x.ordine||0))+1;
   const {data,error}=await sb.from('prev_righe').insert({fase_id:f.id,ordine:ord,descrizione:'',metodo:'ricarico',ricarico:pvRicP(),quantita:1}).select().single();if(error)return alert('Errore: '+error.message);
-  D.r.push(data);PV.gl={c:cap,s:sub||''};render();setTimeout(()=>{const e=document.getElementById('d'+data.id);if(e){e.scrollIntoView({block:'center'});e.focus()}},60);
+  D.r.push(data);pvModMark(data.id);PV.gl={c:cap,s:sub||''};render();setTimeout(()=>{const e=document.getElementById('d'+data.id);if(e){e.scrollIntoView({block:'center'});e.focus()}},60);
 }
 function pvGVaiNuova(k){const e=document.getElementById('gn'+k);if(!e)return;e.scrollIntoView({block:'center'});setTimeout(()=>e.focus(),250)}
 async function pvGNew(k,el){
@@ -2503,7 +2503,7 @@ async function pvGNew(k,el){
   const D=PV.D,ord=Math.max(-1,...D.r.filter(x=>x.fase_id==f.id).map(x=>x.ordine||0))+1,s=PV.sg.find(x=>pvNorm(x.d)==pvNorm(t));
   const ins=s?{fase_id:f.id,ordine:ord,descrizione:s.d,codice:s.cod||null,unita:s.u||null,metodo:s.m,quantita:1,costo_unit:s.c,prezzo_unit:s.p,ricarico:s.r,...(PVFC&&s.fo?{fornitore:s.fo}:{})}:{fase_id:f.id,ordine:ord,descrizione:t,metodo:'ricarico',ricarico:pvRicP(),quantita:1};
   const {data,error}=await sb.from('prev_righe').insert(ins).select().single();if(error)return alert('Errore: '+error.message);
-  D.r.push(data);render();setTimeout(()=>{const e=document.getElementById('q'+data.id);if(e){e.focus();e.select();e.scrollIntoView({block:'center'})}},60);
+  D.r.push(data);pvModMark(data.id);render();setTimeout(()=>{const e=document.getElementById('q'+data.id);if(e){e.focus();e.select();e.scrollIntoView({block:'center'})}},60);
 }
 const PVUM=['ml','mq','mc','cad','Kg','a corpo','h'];
 function pvUmOpts(cur){const c=String(cur||'').trim(),i=PVUM.findIndex(x=>x.toLowerCase()==c.toLowerCase());return `<option value="">—</option>`+(c&&i<0?opt(c,c,c):'')+PVUM.map((x,k)=>`<option value="${x}" ${k==i?'selected':''}>${x}</option>`).join('')}
@@ -2512,7 +2512,7 @@ function pvGRow(r,f,num,k){
   const D=PV.D,x=pvCalcR(r,D.o),ric=r.metodo=='ricarico',co=r.metodo=='corpo',pu=x.q?x.prezzo/x.q:x.prezzo,mis=!!(r.misure&&String(r.misure).trim());
   const inp=(id,v,nx,ch,dis,tt,ph)=>`<input id="${id}" class="n" value="${v}" ${ph?`placeholder="${ph}"`:''} ${dis?`disabled title="${tt}"`:''} onchange="${ch}" onkeydown="pvKey(event,'${nx}')">`;
   const cp=(l,w,h)=>`<label class="pvf" style="width:${w}px"><span>${l}</span>${h}</label>`;
-  return `<tr id="r${r.id}" class="pva"><td style="width:4px;padding:0"></td>
+  return `<tr id="r${r.id}" class="pva"><td style="width:4px;padding:0;${pvModOf(r.id)?'background:#f39c12':''}" title="${pvModOf(r.id)?'Modificata dopo l\'invio':''}"></td>
   <td style="width:190px"><select onchange="pvGMove('${r.id}',this.value,null)" title="Capitolo">${pvCapOpts(pvCn(f.capitolo))}</select></td>
   <td style="width:180px"><select onchange="pvGMove('${r.id}',null,this.value)" title="Sottocapitolo">${pvSubOpts(pvCn(f.capitolo),pvSoloCap(f)?'':f.nome)}</select></td>
   <td><textarea id="d${r.id}" class="pvd" rows="1" placeholder="Descrizione" title="Clicca per vedere e scrivere tutta la descrizione" style="width:100%;font-size:15px;line-height:1.4;padding:7px 9px;border-radius:8px;resize:none;overflow:hidden" oninput="pvAuto(this)" onfocus="pvAuto(this)" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea></td></tr>
@@ -2525,7 +2525,7 @@ function pvGRow(r,f,num,k){
   ${cp('Ric. %',74,inp('k'+r.id,ric?pvFmt(r.ricarico):'','gn'+k,`pvGRic('${r.id}',this)`,false,'','a mano'))}
   ${cp('Prezzo €',100,inp('u'+r.id,pvFmt(pu),'gn'+k,`pvPu('${r.id}',this)`))}
   ${cp('Totale €',110,`<b class="pvtt" id="rp${r.id}">${fm(x.prezzo)}</b>`)}
-  <span style="flex:1"></span><button class="sec sm" style="flex:none;width:auto;color:#c0392b;align-self:flex-end;margin:0" onclick="pvDelR('${r.id}')" title="Elimina riga">✕</button></div></td></tr>`;
+  <span style="flex:1"></span>${pvModOf(r.id)?`<span style="align-self:flex-end;padding:0 0 9px;font-size:12.5px;color:#c26a00;white-space:nowrap">● modificata il ${dm(pvModOf(r.id))}</span>`:''}<button class="sec sm" style="flex:none;width:auto;color:#c0392b;align-self:flex-end;margin:0" onclick="pvDelR('${r.id}')" title="Elimina riga">✕</button></div></td></tr>`;
 }
 /* 📎 offerta del fornitore attaccata alla singola voce */
 function pvClip(r){const o=r.offerta_id?PV.D.o.find(x=>x.id==r.offerta_id):null;
@@ -2600,7 +2600,7 @@ async function pvAddQ(fid,el){
   el.value='';const D=PV.D,rows=D.r.filter(r=>r.fase_id==fid),ord=Math.max(-1,...rows.map(r=>r.ordine||0))+1;
   const {data,error}=await sb.from('prev_righe').insert({fase_id:fid,ordine:ord,descrizione:t,metodo:'ricarico',ricarico:pvRicP(),quantita:1}).select().single();
   if(error)return alert('Errore: '+error.message);
-  D.r.push(data);render();setTimeout(()=>{const e=document.getElementById('q'+data.id);if(e){e.focus();e.select()}},60);
+  D.r.push(data);pvModMark(data.id);render();setTimeout(()=>{const e=document.getElementById('q'+data.id);if(e){e.focus();e.select()}},60);
 }
 const PVCAP0=['Cartongessi e Controsoffitti','Pavimenti e rivestimenti','Serramenti','Idrico sanitario','Tinteggiature e Finiture'];
 const pvCn=s=>String(s||'').replace(/^\s*\d+\s*[.)\-–:]+\s*/,'').trim();
@@ -2812,7 +2812,7 @@ async function pvImp(){
 }
 function pvNum(){const y=new Date().getFullYear(),n=(PV.all||[]).filter(x=>(x.p.numero||'').startsWith(y+'-')).reduce((m,x)=>Math.max(m,parseInt(x.p.numero.split('-')[1])||0),0)+1;return y+'-'+String(n).padStart(3,'0')}
 function pvOpen(id){PV.cur=id;PV.D=null;PV.fresh=new Set();render();window.scrollTo(0,0)}
-function pvBack(){PV.cur=null;PV.D=null;PV.all=null;PV.fresh=new Set();render()}
+function pvBack(){PV.unl=null;PV.cur=null;PV.D=null;PV.all=null;PV.fresh=new Set();render()}
 /* integrazioni: numero, data (salvata in impostazioni, senza toccare il database) */
 const pvIgN=id=>PV.D.i.findIndex(x=>x.id==id)+1;
 const pvIgD=ig=>(PV.D.igd&&PV.D.igd[ig.id])||String(ig.created_at||'').slice(0,10)||today();
@@ -2827,7 +2827,7 @@ async function pvLoad(){
   await pvFixLoad();
   PV.D={p:p.data,i:i.data||[],f:fs,r:r.data||[],o:o.data||[]};
   {const {data:im}=await sb.from('impostazioni').select('chiave,valore').in('chiave',['ricarico_default','ricarico_'+id]);(im||[]).forEach(x=>{const v=parseFloat(x.valore);if(isNaN(v))return;if(x.chiave=='ricarico_default')PV.D.ricDef=v;else PV.D.ric=v})}
-  await pvIgDLoad();
+  await pvIgDLoad();await pvModLoad();
   if(!PV.all&&!PV.ld){PV.ld=1;loadPV().finally(()=>{PV.ld=0})}
   render();pvSgFill();
 }
@@ -2956,7 +2956,7 @@ async function iaAggiungi(btn){
       const um=$('#iau'+i).value||null,ord=Math.max(-1,...D.r.filter(x=>x.fase_id==f.id).map(x=>x.ordine||0))+1,c=nv($('#iap'+i).value);
       const q=um=='a corpo'?1:(nv($('#iaq'+i).value)||1),fo=PVFC?(pf||IA.r[i].fo||null):null;
       const {data,error}=await sb.from('prev_righe').insert({fase_id:f.id,ordine:ord,descrizione:d,unita:um,quantita:q,metodo:'ricarico',ricarico:ric,costo_unit:c>0?pvR2(c):null,...(fo?{fornitore:fo}:{})}).select().single();
-      if(error)throw new Error(error.message);D.r.push(data);n++;tot+=q*(c>0?c:0);
+      if(error)throw new Error(error.message);D.r.push(data);pvModMark(data.id);n++;tot+=q*(c>0?c:0);
     }
     let om='';
     if(off&&n){const fl=IA.pdf.file,path='preventivi/'+crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');
@@ -3099,7 +3099,28 @@ async function iaTesto2(k){
   b.disabled=false;b.textContent='✨ Sistema testo';
 }
 async function iaTxTorna(k){const x=IA.tx&&IA.tx[k];if(!x)return;const el=$('#pvtx_'+k);el.value=x.mio;await pvHd(k,el);delete IA.tx[k];const m=$('#pvtxm_'+k);if(m)m.textContent='Hai di nuovo il tuo testo.'}
-function pvEd(){
+/* preventivo già inviato: bloccato, salvo integrazioni, stato, stampe, mail, cantiere */
+const pvLocked=()=>{const p=PV.D&&PV.D.p;return !!(p&&p.stato!='bozza'&&PV.unl!=p.id)};
+const PVSTL={inviato:'inviato al cliente',accettato:'accettato dal cliente',perso:'segnato come perso'};
+/* voci cambiate dopo l'invio: segno arancione (solo per noi, non in stampa). Salvate in impostazioni pv_mod_<id> */
+const pvModOf=id=>PV.D&&PV.D.mod&&PV.D.mod.r&&PV.D.mod.r[id];
+async function pvModLoad(){PV.D.mod={r:{},del:[]};const {data}=await sb.from('impostazioni').select('valore').eq('chiave','pv_mod_'+PV.D.p.id).maybeSingle();try{if(data&&data.valore)PV.D.mod=Object.assign({r:{},del:[]},JSON.parse(data.valore))}catch(e){}}
+async function pvModSave(){await sb.from('impostazioni').upsert({chiave:'pv_mod_'+PV.D.p.id,valore:JSON.stringify(PV.D.mod)},{onConflict:'chiave'})}
+function pvModMark(id,del){const D=PV.D;if(!D||!D.p||D.p.stato=='bozza'||!D.mod)return;const r=D.r.find(x=>x.id==id),f=r&&D.f.find(x=>x.id==r.fase_id);if(f&&f.integrazione_id)return;
+  if(del){delete D.mod.r[id];D.mod.del.push({d:del,t:today()})}else{if(D.mod.r[id]==today())return;D.mod.r[id]=today()}pvModSave()}
+async function pvModReset(){if(!await conferma('Togliere i segni arancioni dalle voci modificate? (Fallo dopo aver rimandato il preventivo al cliente.)'))return;PV.D.mod={r:{},del:[]};await pvModSave();render()}
+function pvModInfo(){const m=PV.D.mod;if(!m)return '';const n=Object.keys(m.r).length,d=m.del.length;if(!n&&!d)return '';
+  return `<div style="font-size:13px;margin-top:4px;color:#c26a00">● Cambiate dopo l'invio: ${n?n+(n==1?' voce':' voci'):''}${n&&d?', ':''}${d?d+(d==1?' eliminata':' eliminate')+' ('+m.del.map(x=>esc(x.d)).join('; ')+')':''}. <a href="#" onclick="pvModReset();return false">Togli i segni</a></div>`}
+function pvLockBar(){const p=PV.D.p;if(p.stato=='bozza')return PV.D.mod&&(Object.keys(PV.D.mod.r).length||PV.D.mod.del.length)?`<div style="margin:0 0 8px">${pvModInfo()}</div>`:'';
+  if(pvLocked())return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 8px;padding:8px 12px;border-radius:10px;background:#fff4d6;color:#5c4400;border:1px solid #f0d58a;font-size:14px"><span style="flex:1;min-width:240px">🔒 <b>Preventivo già ${PVSTL[p.stato]||p.stato}</b>: le voci e i dati sono bloccati. Per lavori in più usa «+ Aggiungi integrazione».${pvModInfo()}</span><button class="sec sm" style="flex:none;margin:0;background:#fff;color:#5c4400;border-color:#e2c46a" onclick="pvUnlock()">✏ Modifica lo stesso</button></div>`;
+  return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 8px;padding:8px 12px;border-radius:10px;background:#ffe3d6;color:#7a2e0e;border:1px solid #f0a88a;font-size:14px"><span style="flex:1;min-width:240px">✏ <b>Stai modificando un preventivo già ${PVSTL[p.stato]||p.stato}.</b> Ricordati di rimandarlo al cliente se cambi qualcosa. Le voci che tocchi restano segnate in arancione.${pvModInfo()}</span><button class="sec sm" style="flex:none;margin:0" onclick="PV.unl=null;render()">🔒 Blocca di nuovo</button></div>`}
+async function pvUnlock(){const p=PV.D.p;if(!await conferma('Questo preventivo è già '+(PVSTL[p.stato]||p.stato)+'. Vuoi davvero modificarlo? Se cambi qualcosa, il cliente ha in mano una versione diversa.'))return;PV.unl=p.id;render()}
+const PVLOK=/pvStato|pvLink|pvUnlink|pvCantiere|pvStampa|pvMail|pvOpz|mostra_|pvBack|pvDup|pvDel\b|pvCcAll|pvCcTog|apri\(|pvUnlock|PV\.unl|iaTxTorna/;
+function pvLockApply(){if(!PV.D||!pvLocked())return;document.querySelectorAll('.pvL input,.pvL select,.pvL textarea,.pvL button').forEach(e=>{const a=(e.getAttribute('onchange')||'')+(e.getAttribute('onclick')||'');if(PVLOK.test(a))return;e.disabled=true;e.style.opacity='.75'});document.querySelectorAll('.pvL label input[type=file]').forEach(e=>{const l=e.closest('label');if(l){l.style.pointerEvents='none';l.style.opacity='.5'}})}
+/* menu ⋯ in alto: si apre e si chiude toccando ⋯, si chiude toccando fuori */
+function pvMoreT(ev){const m=document.getElementById('pvmorem');if(!m)return;if(ev)ev.stopPropagation();const on=m.style.display=='none';m.style.display=on?'flex':'none'}
+document.addEventListener('click',e=>{const m=document.getElementById('pvmorem');if(m&&m.style.display!='none'&&!e.target.closest('.pvmore'))m.style.display='none'});
+function pvEd(){setTimeout(pvLockApply,0);
   const D=PV.D,p=D.p,lk=D.o,nm=pvOrder();
   const sec=(id,ig)=>{const fs=pvSX(D.f.filter(f=>(f.integrazione_id||null)==id));
     return `<div class="card"><div class="row" style="margin-bottom:8px;gap:8px">${ig?`<input value="${esc(ig.titolo)}" style="font-weight:600" onchange="pvIg('${ig.id}','titolo',this)"><select style="max-width:150px" onchange="pvIg('${ig.id}','stato',this)">${[['bozza','Bozza'],['inviata','Inviata'],['accettata','Accettata'],['rifiutata','Rifiutata']].map(([k,l])=>opt(k,l,ig.stato)).join('')}</select><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDelI('${ig.id}')">Elimina integrazione</button>`:'<h2 style="margin:0;flex:1">Preventivo base</h2>'}</div>
@@ -3111,18 +3132,18 @@ function pvEd(){
   <datalist id="pvsg">${PV.sg.slice(0,700).map(s=>`<option value="${esc(pvOne(s.d))}"></option>`).join('')}</datalist><datalist id="pvcap">${(PV.cap||PVCAP0).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist><datalist id="pvsub">${(PV.sub||[]).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>
   <style>.pvh label{font-size:11.5px;margin:0 0 2px;color:var(--mu)}.pvh input,.pvh select{min-height:36px!important;height:36px;padding:5px 9px!important;font-size:15px!important;border-radius:8px}.pvh .sm{min-height:36px!important;padding:6px 12px!important;margin:0!important;font-size:14px!important}.pvhg{display:grid;gap:8px 10px;align-items:end}.pvhg1{grid-template-columns:minmax(150px,2fr) minmax(170px,3fr) minmax(150px,2.2fr) 140px 120px}.pvhg2{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:flex-end;margin-top:8px}
   @media(max-width:900px){.pvhg1{grid-template-columns:1fr 1fr}}
-  .pvmore{position:relative}.pvmore>summary{list-style:none;cursor:pointer}.pvmore>summary::-webkit-details-marker{display:none}.pvmore[open]>div{position:absolute;right:0;top:42px;z-index:30;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:4px;min-width:170px}.pvmore[open]>div button{width:100%;text-align:left;margin:0!important}
+  .pvmore{position:relative}.pvmore>summary{list-style:none;cursor:pointer}.pvmore>summary::-webkit-details-marker{display:none}#pvmorem{position:absolute;right:0;top:42px;z-index:30;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:4px;min-width:170px}#pvmorem button{width:100%;text-align:left;margin:0!important}
   .pvpr{margin-top:8px;font-size:14px}.pvpr>summary{cursor:pointer;color:var(--mu);list-style:none}.pvpr>summary::-webkit-details-marker{display:none}.pvpr>summary b{color:var(--tx);font-weight:600}.pvpr>div{display:flex;gap:8px 22px;flex-wrap:wrap;margin-top:8px}.pvck{display:flex!important;gap:8px;align-items:center;margin:0!important;font-size:14px!important;color:var(--tx)!important;cursor:pointer}.pvck input{width:20px!important;height:20px!important;min-height:0!important;flex:none;margin:0}
   .pvts{display:flex;gap:6px 22px;flex-wrap:wrap;align-items:baseline;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}.pvts b{font-size:18px}.pvts .mu{font-size:13px}</style>
   <div class="full"><div class="card pvh" style="padding-top:12px;padding-bottom:12px"><div class="row" style="gap:6px;flex-wrap:nowrap;align-items:center;margin-bottom:8px"><button class="sec sm" style="flex:none" onclick="pvBack()" title="Elenco preventivi">← Elenco</button><b style="flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Preventivo n. ${esc(p.numero||'')}</b>
-  <button class="sm" style="flex:none" onclick="pvStampa(true)">🖨️ Stampa per il cliente</button><button class="sm" style="flex:none" onclick="pvMail(this)">✉ Invia per mail</button><details class="pvmore" style="flex:none"><summary class="sec sm" style="display:flex;align-items:center;border:1px solid var(--bd);border-radius:8px;padding:6px 12px;min-height:36px;font-weight:700">⋯</summary><div><button class="sec sm" onclick="this.closest('details').open=false;pvStampa(false)">Stampa interna</button><button class="sec sm" onclick="this.closest('details').open=false;pvDup()">Duplica</button><button class="sec sm" style="color:#c0392b" onclick="this.closest('details').open=false;pvDel()">Elimina</button></div></details></div>
-  <div class="pvhg pvhg1">
+  <button class="sm" style="flex:none" onclick="pvStampa(true)">🖨️ Stampa per il cliente</button><button class="sm" style="flex:none" onclick="pvMail(this)">✉ Invia per mail</button><span class="pvmore" style="flex:none"><button class="sec sm" style="font-weight:700;min-width:44px" onclick="pvMoreT(event)" title="Altro">⋯</button><div id="pvmorem" style="display:none"><button class="sec sm" onclick="pvMoreT();pvStampa(false)">Stampa interna</button><button class="sec sm" onclick="pvMoreT();pvDup()">Duplica</button><button class="sec sm" style="color:#c0392b" onclick="pvMoreT();pvDel()">Elimina</button></div></span></div>
+  ${pvLockBar()}<div class="pvhg pvhg1 pvL">
   <div><label>Cliente</label>${pvCliDl()}<input list="pvcli" value="${esc(p.cliente)}" onchange="this.value=pvCliUguale(this.value);pvHd('cliente',this)"></div>
   <div><label>Oggetto</label><input value="${esc(p.oggetto)}" onchange="pvHd('oggetto',this)"></div>
   <div><label>Indirizzo del cantiere</label><input value="${esc(p.indirizzo||'')}" onchange="pvHd('indirizzo',this)"></div>
   <div><label>Data</label><input type="date" value="${p.data}" onchange="pvHd('data',this)"></div>
   <div><label>Stato</label><select onchange="pvStato(this.value)">${Object.entries(PVST).map(([k,l])=>opt(k,l,p.stato)).join('')}</select></div></div>
-  <div class="pvhg2">
+  <div class="pvhg2 pvL">
   <div style="width:84px"><label>Validità gg</label><input value="${p.validita_giorni}" onchange="pvHd('validita_giorni',this)"></div>
   <div style="width:70px"><label>IVA %</label><input value="${pvFmt(p.iva_perc)}" onchange="pvHd('iva_perc',this)"></div>
   <div style="width:160px"><label>Sconto cliente</label><div class="row" style="gap:4px;flex-wrap:nowrap"><input value="${pvFmt(p.sconto)}" onchange="pvHd('sconto',this)"><select style="width:62px;flex:none" onchange="pvHd('sconto_tipo',this)">${opt('euro','€',p.sconto_tipo||'euro')}${opt('perc','%',p.sconto_tipo)}</select></div></div>
@@ -3133,16 +3154,16 @@ function pvEd(){
   <details class="pvpr"><summary>🖨️ Stampa per il cliente: <b>${[p.mostra_parziali?'totali dei capitoli':'',p.mostra_unitari?'prezzi unitari':'',pvOpz('solo',p.id,false)?'solo il totale finale':'',pvOpz('firma',null,true)?'firma':''].filter(Boolean).join(' · ')||'solo le voci'}</b> <span style="color:var(--ac)">▸ cambia</span></summary><div><label class="pvck"><input type="checkbox" ${p.mostra_parziali?'checked':''} onchange="pvHd('mostra_parziali',this)"><span>Totale di ogni capitolo</span></label><label class="pvck"><input type="checkbox" ${p.mostra_unitari?'checked':''} onchange="pvHd('mostra_unitari',this)"><span>Prezzo unitario di ogni voce</span></label><label class="pvck"><input type="checkbox" ${pvOpz('solo',p.id,false)?'checked':''} onchange="pvOpzSet('solo','${p.id}',this.checked)"><span>Solo il totale finale</span></label><label class="pvck"><input type="checkbox" ${pvOpz('firma',null,true)?'checked':''} onchange="pvOpzSet('firma',null,this.checked)"><span>La mia firma</span></label></div></details>
   <div id="pvtot">${pvTotH()}</div>
   </div>
-  ${iaCard()}${sec(null,null)}${D.i.map(i=>sec(i.id,i)).join('')}
+  <div class="pvL">${iaCard()}${sec(null,null)}</div>${D.i.map(i=>sec(i.id,i)).join('')}
   <div class="card"><button class="sec sm" onclick="pvAddI()">+ Aggiungi integrazione</button><span class="mu"> Lavori in più chiesti dopo aver mandato il preventivo. Ogni integrazione ha il suo foglio da mandare al cliente; entra nel totale quando la segni «Accettata».</span></div>
   <details class="card" ${TGS['pvoff']?'open':''} ontoggle="TGS['pvoff']=this.open"><summary style="cursor:pointer"><b>📎 Offerte dei fornitori</b> <span class="mu">(${lk.length}) · si allegano a ogni voce con 📎 Allega; qui le vedi tutte insieme</span></summary>
   ${lk.length?`<table><tr><th>Fornitore</th><th style="text-align:right">Importo €</th><th>Stato</th><th>PDF</th><th>Usata in</th><th></th></tr>${lk.map(o=>`<tr><td><input value="${esc(o.fornitore)}" onchange="pvOf('${o.id}','fornitore',this)"><input value="${esc(o.note||'')}" placeholder="note" style="margin-top:4px" onchange="pvOf('${o.id}','note',this)"></td><td style="width:120px"><input class="n" style="text-align:right" value="${o.importo==null?'':pvFmt(o.importo)}" placeholder="da ricevere" onchange="pvOf('${o.id}','importo',this)"></td><td style="width:130px"><select onchange="pvOf('${o.id}','stato',this)">${[['richiesto','In attesa'],['ricevuto','Ricevuta'],['scartato','Scartata']].map(([k,l])=>opt(k,l,o.stato)).join('')}</select></td><td>${o.file_path?`<button class="sec sm" onclick="apri('${esc(o.file_path)}')">Apri</button>`:`<input type="file" style="padding:4px;font-size:12px" onchange="pvOfFile('${o.id}',this)">`}</td><td class="mu">${esc(usata(o))||'—'}</td><td><button class="sec sm" style="color:#c0392b" onclick="pvOfDel('${o.id}')">✕</button></td></tr>`).join('')}</table>`:'<p class="mu">Nessuna offerta registrata.</p>'}
   <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><input id="of_f" placeholder="Fornitore" style="min-width:160px"><input id="of_i" placeholder="Importo € (vuoto se in attesa)" style="min-width:160px"><input id="of_p" type="file" style="min-width:200px"><button class="sm" style="flex:none" onclick="pvOfAdd()">Aggiungi offerta</button></div></details>
-  <div class="card"><h2>Oggetto e descrizione dell'opera</h2><textarea id="pvtx_note_cliente" rows="3" placeholder="Descrizione generale dell'intervento, che compare in stampa dopo i totali" onchange="pvHd('note_cliente',this)">${esc(p.note_cliente||'')}</textarea>${iaTxB('note_cliente')}<h2 style="margin-top:12px">Condizioni</h2><textarea id="pvtx_condizioni" rows="${Math.min(16,Math.max(6,String(p.condizioni||'').split('\n').length+1))}" placeholder="Pagamenti, tempi, esclusioni, validità… (scrivi anche di fretta, poi premi ✨ Sistema testo)" onchange="pvHd('condizioni',this)">${esc(p.condizioni||'')}</textarea>${iaTxB('condizioni')}</div>
-  ${others.length?`<div class="card"><h2>Copia un sottocapitolo da un altro preventivo</h2><div class="row" style="gap:8px;flex-wrap:wrap"><select id="cpp" onchange="pvCpP(this.value)" style="min-width:200px"><option value="">Scegli il preventivo</option>${others.map(x=>opt(x.p.id,(x.p.numero||'')+' · '+x.p.cliente+' · '+x.p.oggetto,'')).join('')}</select><select id="cpf" style="min-width:160px"><option value="">Scegli il sottocapitolo</option></select><select id="cpd" style="min-width:160px"><option value="">Dentro: preventivo base</option>${D.i.map(i=>opt(i.id,'Dentro: '+i.titolo,'')).join('')}</select><button class="sm" style="flex:none" onclick="pvCpGo()">Copia</button></div></div>`:''}</div>`;
+  <div class="card pvL"><h2>Oggetto e descrizione dell'opera</h2><textarea id="pvtx_note_cliente" rows="3" placeholder="Descrizione generale dell'intervento, che compare in stampa dopo i totali" onchange="pvHd('note_cliente',this)">${esc(p.note_cliente||'')}</textarea>${iaTxB('note_cliente')}<h2 style="margin-top:12px">Condizioni</h2><textarea id="pvtx_condizioni" rows="${Math.min(16,Math.max(6,String(p.condizioni||'').split('\n').length+1))}" placeholder="Pagamenti, tempi, esclusioni, validità… (scrivi anche di fretta, poi premi ✨ Sistema testo)" onchange="pvHd('condizioni',this)">${esc(p.condizioni||'')}</textarea>${iaTxB('condizioni')}</div>
+  ${others.length?`<div class="card pvL"><h2>Copia un sottocapitolo da un altro preventivo</h2><div class="row" style="gap:8px;flex-wrap:wrap"><select id="cpp" onchange="pvCpP(this.value)" style="min-width:200px"><option value="">Scegli il preventivo</option>${others.map(x=>opt(x.p.id,(x.p.numero||'')+' · '+x.p.cliente+' · '+x.p.oggetto,'')).join('')}</select><select id="cpf" style="min-width:160px"><option value="">Scegli il sottocapitolo</option></select><select id="cpd" style="min-width:160px"><option value="">Dentro: preventivo base</option>${D.i.map(i=>opt(i.id,'Dentro: '+i.titolo,'')).join('')}</select><button class="sm" style="flex:none" onclick="pvCpGo()">Copia</button></div></div>`:''}</div>`;
 }
 const pvNumF=['quantita','costo_unit','prezzo_unit','ricarico'];
-async function pvU(tb,id,o){const {error}=await sb.from(tb).update(o).eq('id',id);if(error){alert('Errore nel salvataggio: '+error.message+(/column|schema/i.test(error.message)?'\n\nHai eseguito lo script SQL della tappa 11?':''));return false}return true}
+async function pvU(tb,id,o){if(tb=='prev_righe')pvModMark(id);const {error}=await sb.from(tb).update(o).eq('id',id);if(error){alert('Errore nel salvataggio: '+error.message+(/column|schema/i.test(error.message)?'\n\nHai eseguito lo script SQL della tappa 11?':''));return false}return true}
 async function pvHd(k,el){
   const p=PV.D.p;let v=el.value;
   if(k=='iva_perc'||k=='sconto'){v=Math.max(0,nv(v));el.value=pvFmt(v)}
@@ -3156,6 +3177,7 @@ async function pvHd(k,el){
 }
 async function pvStato(v){
   const p=PV.D.p,old=p.stato;let extra={};
+  if(v=='bozza'&&old!='bozza'&&!await conferma('Riporto il preventivo a Bozza? Così si sblocca e lo puoi modificare. Il cliente ha già in mano la versione inviata.')){render();return}
   if(v=='perso'){const m=prompt('Perché non è andato in porto? (facoltativo: prezzo alto, tempi, ha scelto altri…)',p.motivo_perso||'');if(m===null){render();return}extra.motivo_perso=m.trim()||null}
   if(!await pvU('preventivi',p.id,{stato:v,...extra})){render();return}
   Object.assign(p,{stato:v},extra);render();
@@ -3206,7 +3228,7 @@ async function pvAddR(fid){
   const D=PV.D,rows=D.r.filter(r=>r.fase_id==fid),ord=Math.max(-1,...rows.map(r=>r.ordine||0))+1,last=pvS(rows).pop();
   const {data,error}=await sb.from('prev_righe').insert({fase_id:fid,ordine:ord,descrizione:'',metodo:'ricarico',ricarico:pvRicP(),quantita:1}).select().single();
   if(error)return alert('Errore: '+error.message);
-  D.r.push(data);render();setTimeout(()=>{const e=document.getElementById('d'+data.id);if(e)e.focus()},50);
+  D.r.push(data);pvModMark(data.id);render();setTimeout(()=>{const e=document.getElementById('d'+data.id);if(e)e.focus()},50);
 }
 async function pvAddFrom(fid,el){
   const v=pvNorm(el.value);if(!v)return;const s=PV.sg.find(x=>pvNorm(x.d)==v||pvNorm(x.d).startsWith(v));
@@ -3214,9 +3236,9 @@ async function pvAddFrom(fid,el){
   const D=PV.D,rows=D.r.filter(r=>r.fase_id==fid),ord=Math.max(-1,...rows.map(r=>r.ordine||0))+1;
   const {data,error}=await sb.from('prev_righe').insert({fase_id:fid,ordine:ord,descrizione:s.d,codice:s.cod||null,unita:s.u||null,metodo:s.m,quantita:1,costo_unit:s.c,prezzo_unit:s.p,ricarico:s.r}).select().single();
   if(error)return alert('Errore: '+error.message);
-  D.r.push(data);render();setTimeout(()=>{const e=document.getElementById('d'+data.id);if(e)e.scrollIntoView({block:'center'})},50);
+  D.r.push(data);pvModMark(data.id);render();setTimeout(()=>{const e=document.getElementById('d'+data.id);if(e)e.scrollIntoView({block:'center'})},50);
 }
-async function pvDelR(id){if(!await conferma('Eliminare questa voce?'))return;const {error}=await sb.from('prev_righe').delete().eq('id',id);if(error)return alert('Errore: '+error.message);PV.D.r=PV.D.r.filter(r=>r.id!=id);render()}
+async function pvDelR(id){if(!await conferma('Eliminare questa voce?'))return;{const r0=PV.D.r.find(r=>r.id==id);if(r0)pvModMark(id,pvOne(r0.descrizione).slice(0,60)||'voce')}const {error}=await sb.from('prev_righe').delete().eq('id',id);if(error)return alert('Errore: '+error.message);PV.D.r=PV.D.r.filter(r=>r.id!=id);render()}
 async function pvDelF(id){const n=PV.D.r.filter(r=>r.fase_id==id).length;if(!await conferma('Eliminare questo sottocapitolo'+(n?' e le sue '+n+' voci?':'?')))return;const {error}=await sb.from('prev_fasi').delete().eq('id',id);if(error)return alert('Errore: '+error.message);await pvLoad()}
 async function pvMv(t,id,d){
   const D=PV.D,it=t=='r'?D.r.find(x=>x.id==id):D.f.find(x=>x.id==id),sib=pvS(t=='r'?D.r.filter(x=>x.fase_id==it.fase_id):D.f.filter(x=>(x.integrazione_id||null)==(it.integrazione_id||null)));
