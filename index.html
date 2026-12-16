@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-16-189';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-16-190';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2731,7 +2731,7 @@ function pvV(){
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">${kp('Bozze',cnt('bozza'),sm('bozza'))}${kp('Inviati',cnt('inviato'),sm('inviato'))}${kp('Accettati',ac,sm('accettato'))}${kp('Persi',pe,sm('perso'))}${kp('Tasso di successo',ac+pe?Math.round(ac/(ac+pe)*100)+' %':'—',null)}</div>
   <div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${fl.map(([k,l])=>`<button class="sm ${PV.fl==k?'':'sec'}" style="flex:none" onclick="PV.fl='${k}';render()">${l}</button>`).join('')}<input id="pvq" placeholder="Cerca cliente, oggetto o numero" value="${esc(PV.q||'')}" style="min-width:220px;max-width:320px;padding:7px 10px" oninput="PV.q=this.value;clearTimeout(PV.qt);PV.qt=setTimeout(()=>{render();const e=document.getElementById('pvq');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)"><label style="display:flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--tx);flex:none"><input type="checkbox" style="width:auto" ${PV.gr?'checked':''} onchange="PV.gr=this.checked;render()"> Raggruppa per cliente</label></div>
   <table><tr><th>N.</th><th>Cliente e oggetto</th><th>Stato</th><th style="text-align:right">Prezzo €</th><th style="text-align:right">Margine</th><th></th></tr>
-  ${(()=>{const riga=x=>{const p=x.p,m=x.pr-x.c;return `<tr style="cursor:pointer" onclick="pvOpen('${p.id}')"><td>${esc(p.numero||'')}<div class="mu">${dm(p.data)}</div></td><td><b>${esc(p.cliente)}</b><div class="mu">${esc(p.oggetto)}${p.cantiere_id?' · cantiere: '+esc(cn(p.cantiere_id)):''}${p.stato=='perso'&&p.motivo_perso?' · '+esc(p.motivo_perso):''}${x.att?' · '+x.att+' offerte fornitore in attesa':''}</div></td><td><b style="color:${bd(p.stato)}">${PVST[p.stato]}</b></td><td style="text-align:right">${fm(x.pr)}</td><td style="text-align:right"><span class="${m<0?'er':''}">${fm(m)}</span><div class="mu">${pvPc(m,x.pr)}</div></td><td><button class="sec sm" onclick="event.stopPropagation();pvOpen('${p.id}')">Apri</button></td></tr>`};if(!L.length)return '<tr><td colspan="6" class="mu">Nessun preventivo'+(qq?' con questa ricerca':'')+'.</td></tr>';
+  ${(()=>{const riga=x=>{const p=x.p,m=x.pr-x.c;return `<tr style="cursor:pointer" onclick="pvOpen('${p.id}')"><td style="white-space:nowrap">${esc(p.numero||'')}<div class="mu">${dm(p.data)}</div></td><td><b>${esc(p.cliente)}</b><div class="mu">${esc(p.oggetto)}${p.cantiere_id?' · cantiere: '+esc(cn(p.cantiere_id)):''}${p.stato=='perso'&&p.motivo_perso?' · '+esc(p.motivo_perso):''}${x.att?' · '+x.att+' offerte fornitore in attesa':''}</div></td><td><b style="color:${bd(p.stato)}">${PVST[p.stato]}</b></td><td style="text-align:right">${fm(x.pr)}</td><td style="text-align:right"><span class="${m<0?'er':''}">${fm(m)}</span><div class="mu">${pvPc(m,x.pr)}</div></td><td><button class="sec sm" onclick="event.stopPropagation();pvOpen('${p.id}')">Apri</button></td></tr>`};if(!L.length)return '<tr><td colspan="6" class="mu">Nessun preventivo'+(qq?' con questa ricerca':'')+'.</td></tr>';
     if(!PV.gr)return L.map(riga).join('');
     const g={},ord=[];L.forEach(x=>{const k=pvNorm(x.p.cliente);if(!g[k]){g[k]=[];ord.push(k)}g[k].push(x)});
     return ord.map(k=>{const a=g[k],tp=a.reduce((s,x)=>s+x.pr,0),tm=a.reduce((s,x)=>s+x.pr-x.c,0);return `<tr><td colspan="3" style="background:var(--bg);border-top:2px solid var(--bd)"><b>${esc(a[0].p.cliente)}</b> <span class="mu">· ${a.length} ${a.length==1?'preventivo':'preventivi'}</span></td><td style="background:var(--bg);border-top:2px solid var(--bd);text-align:right" class="mu">${a.length>1?fm(tp):''}</td><td style="background:var(--bg);border-top:2px solid var(--bd);text-align:right" class="mu">${a.length>1?fm(tm):''}</td><td style="background:var(--bg);border-top:2px solid var(--bd)"></td></tr>`+a.map(riga).join('')}).join('')})()}</table></div></div>`;
@@ -3096,7 +3096,11 @@ async function pvModLoad(){PV.D.mod={r:{},del:[]};const {data}=await sb.from('im
 async function pvModSave(){await sb.from('impostazioni').upsert({chiave:'pv_mod_'+PV.D.p.id,valore:JSON.stringify(PV.D.mod)},{onConflict:'chiave'})}
 function pvModMark(id,del){const D=PV.D;if(!D||!D.p||D.p.stato=='bozza'||!D.mod)return;const r=D.r.find(x=>x.id==id),f=r&&D.f.find(x=>x.id==r.fase_id);if(f&&f.integrazione_id)return;
   if(del){delete D.mod.r[id];D.mod.del.push({d:del,t:today()})}else{if(D.mod.r[id]==today())return;D.mod.r[id]=today()}pvModSave()}
-async function pvModReset(){if(!await conferma('Togliere i segni arancioni dalle voci modificate? (Fallo dopo aver rimandato il preventivo al cliente.)'))return;PV.D.mod={r:{},del:[]};await pvModSave();render()}
+/* storia dello stato: chi l'ha cambiato e quando (in pv_mod_<id>.st) */
+function pvStLog(da,a,x){const D=PV.D;if(!D||!D.mod)return;D.mod.st=D.mod.st||[];D.mod.st.push({da,a,t:new Date().toISOString(),chi:((me&&me.nome)||'')+(x||'')});pvModSave()}
+function pvStInfo(){const st=(PV.D.mod&&PV.D.mod.st)||[];if(!st.length)return '';const f=x=>{const d=new Date(x.t);return (PVST[x.a]||x.a)+' il '+d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+' alle '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+(x.chi?' ('+esc(x.chi)+')':'')};
+  return `<div class="mu" style="font-size:12.5px;margin:-2px 0 8px">Storia dello stato: ${st.slice(-4).reverse().map(f).join(' · ')}</div>`}
+async function pvModReset(){if(!await conferma('Togliere i segni arancioni dalle voci modificate? (Fallo dopo aver rimandato il preventivo al cliente.)'))return;PV.D.mod={r:{},del:[],st:(PV.D.mod&&PV.D.mod.st)||[]};await pvModSave();render()}
 function pvModInfo(){const m=PV.D.mod;if(!m)return '';const n=Object.keys(m.r).length,d=m.del.length;if(!n&&!d)return '';
   return `<div style="font-size:13px;margin-top:4px;color:#c26a00">● Cambiate dopo l'invio: ${n?n+(n==1?' voce':' voci'):''}${n&&d?', ':''}${d?d+(d==1?' eliminata':' eliminate')+' ('+m.del.map(x=>esc(x.d)).join('; ')+')':''}. <a href="#" onclick="pvModReset();return false">Togli i segni</a></div>`}
 function pvLockBar(){const p=PV.D.p;if(p.stato=='bozza')return PV.D.mod&&(Object.keys(PV.D.mod.r).length||PV.D.mod.del.length)?`<div style="margin:0 0 8px">${pvModInfo()}</div>`:'';
@@ -3122,7 +3126,7 @@ function pvEd(){setTimeout(pvLockApply,0);
   .pvts{display:flex;gap:6px 22px;flex-wrap:wrap;align-items:baseline;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}.pvts b{font-size:18px}.pvts .mu{font-size:13px}</style>
   <div class="full"><div class="card pvh" style="padding-top:12px;padding-bottom:12px"><div class="row" style="gap:6px;flex-wrap:nowrap;align-items:center;margin-bottom:8px"><button class="sec sm" style="flex:none" onclick="pvBack()" title="Elenco preventivi">← Elenco</button><b style="flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Preventivo n. ${esc(p.numero||'')}</b>
   <button class="sm" style="flex:none" onclick="pvStampa(true)">🖨️ Stampa per il cliente</button><button class="sm" style="flex:none" onclick="pvMail(this)">✉ Invia per mail</button><span class="pvmore" style="flex:none"><button class="sec sm" style="font-weight:700;min-width:44px" onclick="pvMoreT(event)" title="Altro">⋯</button><div id="pvmorem" style="display:none"><button class="sec sm" onclick="pvMoreT();pvStampa(false)">Stampa interna</button><button class="sec sm" onclick="pvMoreT();pvDup()">Duplica</button><button class="sec sm" style="color:#c0392b" onclick="pvMoreT();pvDel()">Elimina</button></div></span></div>
-  ${pvLockBar()}<div class="pvhg pvhg1 pvL">
+  ${pvLockBar()}${pvStInfo()}<div class="pvhg pvhg1 pvL">
   <div><label>Cliente</label>${pvCliDl()}<input list="pvcli" value="${esc(p.cliente)}" onchange="this.value=pvCliUguale(this.value);pvHd('cliente',this)"></div>
   <div><label>Oggetto</label><input value="${esc(p.oggetto)}" onchange="pvHd('oggetto',this)"></div>
   <div><label>Indirizzo del cantiere</label><input value="${esc(p.indirizzo||'')}" onchange="pvHd('indirizzo',this)"></div>
@@ -3165,7 +3169,7 @@ async function pvStato(v){
   if(v=='bozza'&&old!='bozza'&&!await conferma('Riporto il preventivo a Bozza? Così si sblocca e lo puoi modificare. Il cliente ha già in mano la versione inviata.')){render();return}
   if(v=='perso'){const m=prompt('Perché non è andato in porto? (facoltativo: prezzo alto, tempi, ha scelto altri…)',p.motivo_perso||'');if(m===null){render();return}extra.motivo_perso=m.trim()||null}
   if(!await pvU('preventivi',p.id,{stato:v,...extra})){render();return}
-  Object.assign(p,{stato:v},extra);render();
+  Object.assign(p,{stato:v},extra);pvStLog(old,v);render();
   if(v=='accettato'&&!p.cantiere_id&&old!='accettato'&&confirm('Preventivo accettato. Creo adesso il cantiere?'))pvCantiere();
 }
 async function pvRf(id,k,el){
@@ -3446,7 +3450,7 @@ async function pvMail(bt){
   let nota=a?'Ho preso l\'indirizzo di <b>'+esc(p.cliente)+'</b> dalla rubrica. Controllalo prima di inviare.':'Non ho trovato <b>'+esc(p.cliente||'il cliente')+'</b> in rubrica con una mail: scrivi tu l\'indirizzo.';
   nota+='<br>Sotto, accanto al PDF allegato, puoi scegliere cosa si vede: prezzo di ogni voce, totale di ogni capitolo, solo il totale, firma.';
   const pid=p.id;
-  await mlScrivi(p.cantiere_id||'da',a?a.email:'',{oggetto:ogg,testo,tipo:'Preventivo al cliente',att:[fl],nota,dopo:async()=>{if(PV.D&&PV.D.p&&PV.D.p.id==pid&&PV.D.p.stato=='bozza'&&await pvU('preventivi',pid,{stato:'inviato'})){PV.D.p.stato='inviato';render()}}});
+  await mlScrivi(p.cantiere_id||'da',a?a.email:'',{oggetto:ogg,testo,tipo:'Preventivo al cliente',att:[fl],nota,dopo:async()=>{if(PV.D&&PV.D.p&&PV.D.p.id==pid&&PV.D.p.stato=='bozza'&&await pvU('preventivi',pid,{stato:'inviato'})){pvStLog('bozza','inviato',' (mail)');PV.D.p.stato='inviato';render()}}});
 }
 async function pvMailI(igId,bt){
   const p=PV.D&&PV.D.p,ig=p&&PV.D.i.find(x=>x.id==igId);if(!ig)return;const k=pvIgN(igId);
