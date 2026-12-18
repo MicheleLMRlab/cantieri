@@ -3730,7 +3730,6 @@ async function apApri(id,foto){
   APE={id:id||null,row,pages,pi:0,old:apPngs(t,row),rmFoto:[],tool,testo:(row&&row.testo)||null,disegno:(row&&row.disegno)||null,pen:localStorage.getItem('ap_pen')=='1',dito:localStorage.getItem('ap_dito')=='1',cur:null,mod:false,pan:null};
   const o=document.createElement('div');o.id='aped';o.className='aped';
   o.innerHTML=`<div class="aptb" id="aptb"></div><div class="apsc" id="apsc"><div class="appg" id="appg"><canvas id="apbg"></canvas><canvas id="apink"></canvas><canvas id="aplive"></canvas><canvas id="appr"></canvas></div><div class="apmore"><button class="sec sm" onclick="apAllunga()">⬇️ Allunga il foglio</button> <button class="sec sm" onclick="apNuovaPg()">➕ Nuova pagina</button></div></div><input type="file" id="apfi" accept="image/*" style="display:none" onchange="apFotoOk(this)">`;
-  ['aplive','appr'].forEach(i=>{try{o.querySelector('#'+i).getContext('2d',{desynchronized:true})}catch(x){}});
   document.body.appendChild(o);document.body.classList.add('apopen');
   if(foto)$('#apfi').click();
   for(const p of pages)if(p.foto){try{const {data,error}=await sb.storage.from('fatture').download(p.foto);if(error)throw error;p.img=await apImgDaBlob(data)}catch(e){p.img=null}}
