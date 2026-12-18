@@ -3747,9 +3747,9 @@ function apVai(i){
 }
 function apTb(){
   const t=APE.tool,b=(k,ic,ti)=>`<button class="aptl${t.t==k?' on':''}" title="${ti}" onclick="APE.tool.t='${k}';apTool()">${ic}</button>`;
-  $('#aptb').innerHTML=`<button class="apsv" onclick="apFatto()">✓ Fatto</button><span class="apsep"></span>${b('p','🖊️','Penna')}${b('h','🖍️','Evidenziatore')}${b('e','🧽','Gomma')}${b('l','📏','Linea dritta')}${b('q','↔️','Quota (misura)')}<span class="apsep"></span>${APCOL.map((c,i)=>i==2?'':`<button class="apcol${t.c==i&&t.t!='e'&&t.t!='q'?' on':''}" style="background:${c}" onclick="APE.tool.c=${i};if(APE.tool.t=='e'||APE.tool.t=='q')APE.tool.t='p';apTool()"></button>`).join('')}<span class="apsep"></span><button class="apsz on wd" title="Spessore (tocca per cambiare)" onclick="APE.tool.z=(APE.tool.z+1)%3;apTool()"><span style="width:22px;height:${[1.5,3,6][t.z]}px;border-radius:3px"></span>${['Fine','Media','Grossa'][t.z]}</button><span class="apsep"></span><button class="aptl" title="Annulla" onclick="apUndo()" ${APE.s.length?'':'disabled'}>↩️</button><button class="aptl" title="Rifai" onclick="apRedo()" ${APE.redo.length?'':'disabled'}>↪️</button><button class="aptl" title="Sfondo: ${APSF[APE.sf]}" onclick="apSf()">${APE.sf=='q'?'▦':APE.sf=='r'?'☰':'▢'}</button>${APE.pen?'':'<!--'}<button class="aptl${APE.dito?' on':''}" title="Scrivere anche con il dito" onclick="APE.dito=!APE.dito;localStorage.setItem('ap_dito',APE.dito?'1':'0');apTb()">☝️</button>${APE.pen?'':'-->'}<span class="apsep"></span><button class="sec apcl appgb" title="Pagine" onclick="apPgDlg()">📄 ${APE.pi+1}/${APE.pages.length}</button><button class="aptl" title="Foto" onclick="$('#apfi').click()">📷</button>${apCur().img?`<button class="aptl" title="Gira la foto" onclick="apRuota()">🔄</button>`:''}<span class="apsep"></span><button class="aptl" title="Rimpicciolisci" onclick="apZoomB(1/1.5)" ${(APE.z||1)>.31?'':'disabled'}>🔍−</button><span class="apzl">${Math.round((APE.z||1)*100)}%</span><button class="aptl" title="Ingrandisci" onclick="apZoomB(1.5)" ${(APE.z||1)>=5?'disabled':''}>🔍+</button><span style="flex:1"></span><span class="mu aphint">${APE.dito||!APE.pen?'Due dita: ingrandisci e sposta':'Pencil scrive · dito sposta · due dita ingrandiscono'}</span><button class="sec apcl" onclick="apIaMenu()">✨ IA${APE.testo||APE.disegno?' ✓':''}</button><button class="aptl${APE.mod?' apmod':''}" id="apsvb" title="Salva e continua" onclick="apSalva('resta')">💾</button>`;
+  $('#aptb').innerHTML=`<button class="apsv" onclick="apFatto()">✓ Fatto</button><span class="apsep"></span>${b('p','🖊️','Penna')}${b('h','🖍️','Evidenziatore')}${b('e','🧽','Gomma')}${b('l','📏','Linea dritta')}${b('q','↔️','Quota (misura)')}${b('a','∠','Quota angolo')}<span class="apsep"></span>${APCOL.map((c,i)=>i==2?'':`<button class="apcol${t.c==i&&t.t!='e'&&t.t!='q'?' on':''}" style="background:${c}" onclick="APE.tool.c=${i};if(APE.tool.t=='e'||APE.tool.t=='q')APE.tool.t='p';apTool()"></button>`).join('')}<span class="apsep"></span><button class="apsz on wd" title="Spessore (tocca per cambiare)" onclick="APE.tool.z=(APE.tool.z+1)%3;apTool()"><span style="width:22px;height:${[1.5,3,6][t.z]}px;border-radius:3px"></span>${['Fine','Media','Grossa'][t.z]}</button><span class="apsep"></span><button class="aptl" title="Annulla" onclick="apUndo()" ${APE.s.length?'':'disabled'}>↩️</button><button class="aptl" title="Rifai" onclick="apRedo()" ${APE.redo.length?'':'disabled'}>↪️</button><button class="aptl" title="Sfondo: ${APSF[APE.sf]}" onclick="apSf()">${APE.sf=='q'?'▦':APE.sf=='r'?'☰':'▢'}</button>${APE.pen?'':'<!--'}<button class="aptl${APE.dito?' on':''}" title="Scrivere anche con il dito" onclick="APE.dito=!APE.dito;localStorage.setItem('ap_dito',APE.dito?'1':'0');apTb()">☝️</button>${APE.pen?'':'-->'}<span class="apsep"></span><button class="sec apcl appgb" title="Pagine" onclick="apPgDlg()">📄 ${APE.pi+1}/${APE.pages.length}</button><button class="aptl" title="Foto" onclick="$('#apfi').click()">📷</button>${apCur().img?`<button class="aptl" title="Gira la foto" onclick="apRuota()">🔄</button>`:''}<span class="apsep"></span><button class="aptl" title="Rimpicciolisci" onclick="apZoomB(1/1.5)" ${(APE.z||1)>.31?'':'disabled'}>🔍−</button><span class="apzl">${Math.round((APE.z||1)*100)}%</span><button class="aptl" title="Ingrandisci" onclick="apZoomB(1.5)" ${(APE.z||1)>=5?'disabled':''}>🔍+</button><span style="flex:1"></span><span class="mu aphint">${APE.dito||!APE.pen?'Due dita: ingrandisci e sposta':'Pencil scrive · dito sposta · due dita ingrandiscono'}</span><button class="sec apcl" onclick="apIaMenu()">✨ IA${APE.testo||APE.disegno?' ✓':''}</button><button class="aptl${APE.mod?' apmod':''}" id="apsvb" title="Salva e continua" onclick="apSalva('resta')">💾</button>`;
 }
-function apTool(){try{localStorage.setItem('ap_tool',JSON.stringify(APE.tool))}catch(e){}apGommaVia();apTb()}
+function apTool(){APE.ang=null;try{localStorage.setItem('ap_tool',JSON.stringify(APE.tool))}catch(e){}apGommaVia();apTb()}
 function apSf(){APE.sf={q:'r',r:'b',b:'q'}[APE.sf];apCur().sf=APE.sf;localStorage.setItem('ap_sf',APE.sf);APE.mod=true;apBg();apTb()}
 function apSize(){
   if(!APE)return;const sc=$('#apsc');if(!sc)return;
@@ -3808,6 +3808,7 @@ function apTogliPg(){
 function apStroke(c,st,s){
   const p=st.p,n=p.length/3;if(!n)return;
   if((st.t=='l'||st.t=='q')&&n>=2){apDritta(c,st,s);return}
+  if(st.t=='a'){if(n>=3){const p=st.p;apArco(c,p[0]*s,p[1]*s,p[3]*s,p[4]*s,p[6]*s,p[7]*s,st.tx,st.c,Math.max(1,st.w*s),(24+st.w*2)*s,null)}return}
   c.save();c.lineCap='round';c.lineJoin='round';
   if(st.t=='e'){c.globalCompositeOperation='destination-out';c.strokeStyle='#000';c.fillStyle='#000'}
   else{c.strokeStyle=st.c;c.fillStyle=st.c}
@@ -3843,6 +3844,7 @@ function apDown(e){
   if(APE.cur||APE.pin)return;
   e.preventDefault();try{$('#appg').setPointerCapture(e.pointerId)}catch(x){}
   const t=APE.tool;
+  if(t.t=='a'){apAngTap(e);return}
   if(t.t=='q'){const q0=apPt(e),hq=apQuotaHit(q0[0],q0[1]);if(hq){APE.cur={id:e.pointerId,touch:e.pointerType=='touch',drag:hq,o0:hq.o||0,x0:q0[0],y0:q0[1],mv:false};return}}APE.cur={id:e.pointerId,touch:e.pointerType=='touch',st:{t:t.t,c:t.t=='q'?APCOL[2]:APCOL[t.c]||APCOL[0],w:(t.t=='p'?APSZ[t.z]:t.t=='l'||t.t=='q'?APSZ[t.z]*.45:t.t=='h'?APSZ[t.z]*5:[16,40,90][t.z])/Math.sqrt(APE.z||1),p:apPt(e)}};if(t.t=='l'||t.t=='q'){let sp=apSnapPt(APE.cur.st.p[0],APE.cur.st.p[1]);if(!sp[2]){const se=apSnapEdge(sp[0],sp[1]);if(se)sp=[se[0],se[1],true]}APE.cur.st.p=[sp[0],sp[1],.5];APE.cur.p0=sp.slice(0,2);APE.cur.snap0=sp[2]}
   apLive();
 }
@@ -4099,8 +4101,8 @@ function apNoZoom(on){
 }
 
 // --- IA: metti in ordine le quote di QUESTA pagina (foto o disegno). Il risultato è un foglio nuovo da tenere al posto del tuo o dopo il tuo.
-const APIA_Q='Sei un geometra/disegnatore tecnico di LMR LAB SRL, impresa italiana di ristrutturazioni e arredi. Ricevi UNA pagina di appunti fatta su tablet: può essere una FOTO (di una stanza, parete, mobile) con sopra quote e note scritte a mano, oppure uno SCHIZZO a mano su foglio bianco/a quadretti con quote. Il tuo compito è leggere le quote scritte a mano e restituirle in forma pulita, con le coordinate, così l\'app le ridisegna in modo chiaro. COORDINATE: frazioni da 0 a 1 rispetto alla larghezza (x) e all\'altezza (y) dell\'immagine, origine in alto a sinistra. QUOTE: per ogni misura scritta, dai il testo ESATTAMENTE come scritto (numero + unità se c\'è, es. "320", "2,45 m", "h 220") e i due estremi x1,y1,x2,y2 del tratto che misura (dove l\'utente ha tirato la linea di quota o, se manca, il bordo misurato più vicino). Non inventare misure, non cambiare i numeri. LINEE: solo se è uno SCHIZZO (non una foto): le linee principali del disegno (pareti, mobili, aperture) rese dritte e ortogonali dove l\'intento è chiaro; se è una foto lascia linee vuoto. SCRITTE: le altre parole scritte a mano (es. WC, finestra, "togliere vasca") con il punto x,y dove stanno, corrette nell\'ortografia. NOTE: in italiano semplice, brevi: misure illeggibili, misure parziali che non fanno il totale, dubbi. Se non ci sono dubbi scrivi stringa vuota.';
-const APQS={type:'object',properties:{foto:{type:'boolean'},quote:{type:'array',items:{type:'object',properties:{testo:{type:'string'},x1:{type:'number'},y1:{type:'number'},x2:{type:'number'},y2:{type:'number'}},required:['testo','x1','y1','x2','y2'],additionalProperties:false}},linee:{type:'array',items:{type:'object',properties:{x1:{type:'number'},y1:{type:'number'},x2:{type:'number'},y2:{type:'number'}},required:['x1','y1','x2','y2'],additionalProperties:false}},scritte:{type:'array',items:{type:'object',properties:{testo:{type:'string'},x:{type:'number'},y:{type:'number'}},required:['testo','x','y'],additionalProperties:false}},note:{type:'string'}},required:['foto','quote','linee','scritte','note'],additionalProperties:false};
+const APIA_Q='Sei un geometra/disegnatore tecnico di LMR LAB SRL, impresa italiana di ristrutturazioni e arredi. Ricevi UNA pagina di appunti fatta su tablet: può essere una FOTO (di una stanza, parete, mobile) con sopra quote e note scritte a mano, oppure uno SCHIZZO a mano su foglio bianco/a quadretti con quote. Il tuo compito è leggere le quote scritte a mano e restituirle in forma pulita, con le coordinate, così l\'app le ridisegna in modo chiaro. COORDINATE: frazioni da 0 a 1 rispetto alla larghezza (x) e all\'altezza (y) dell\'immagine, origine in alto a sinistra. QUOTE: per ogni misura scritta, dai il testo ESATTAMENTE come scritto (numero + unità se c\'è, es. "320", "2,45 m", "h 220") e i due estremi x1,y1,x2,y2 del tratto che misura (dove l\'utente ha tirato la linea di quota o, se manca, il bordo misurato più vicino). Non inventare misure, non cambiare i numeri. LINEE: solo se è uno SCHIZZO (non una foto): le linee principali del disegno (pareti, mobili, aperture) rese dritte e ortogonali dove l\'intento è chiaro; se è una foto lascia linee vuoto. SCRITTE: le altre parole scritte a mano (es. WC, finestra, "togliere vasca") con il punto x,y (centro della scritta), corrette nell\'ortografia ma con le maiuscole e minuscole COME LE HA SCRITTE l\'utente (non trasformare in stampatello/maiuscolo). FRECCE: ogni freccia disegnata a mano (anche quelle che collegano una scritta a un punto del disegno), con x1,y1 = coda e x2,y2 = punta. ANGOLI: ogni quota angolare scritta (es. "45°", "90°") con il vertice vx,vy, un punto sul primo lato x1,y1, un punto sul secondo lato x2,y2 e il testo esattamente come scritto; se non ce ne sono lascia vuoto. NOTE: in italiano semplice, brevi: misure illeggibili, misure parziali che non fanno il totale, dubbi. Se non ci sono dubbi scrivi stringa vuota.';
+const APQS={type:'object',properties:{foto:{type:'boolean'},quote:{type:'array',items:{type:'object',properties:{testo:{type:'string'},x1:{type:'number'},y1:{type:'number'},x2:{type:'number'},y2:{type:'number'}},required:['testo','x1','y1','x2','y2'],additionalProperties:false}},linee:{type:'array',items:{type:'object',properties:{x1:{type:'number'},y1:{type:'number'},x2:{type:'number'},y2:{type:'number'}},required:['x1','y1','x2','y2'],additionalProperties:false}},scritte:{type:'array',items:{type:'object',properties:{testo:{type:'string'},x:{type:'number'},y:{type:'number'}},required:['testo','x','y'],additionalProperties:false}},frecce:{type:'array',items:{type:'object',properties:{x1:{type:'number'},y1:{type:'number'},x2:{type:'number'},y2:{type:'number'}},required:['x1','y1','x2','y2'],additionalProperties:false}},angoli:{type:'array',items:{type:'object',properties:{testo:{type:'string'},vx:{type:'number'},vy:{type:'number'},x1:{type:'number'},y1:{type:'number'},x2:{type:'number'},y2:{type:'number'}},required:['testo','vx','vy','x1','y1','x2','y2'],additionalProperties:false}},note:{type:'string'}},required:['foto','quote','linee','scritte','frecce','angoli','note'],additionalProperties:false};
 async function apQuote(){
   const P=apCur();if(apVuota(P))return alert('Questa pagina è vuota.');
   if(!(await iaPronto()))return;
@@ -4119,7 +4121,7 @@ async function apQuoteDisegna(P,r){
   const X=v=>Math.max(0,Math.min(1,+v||0))*APW,Y=v=>Math.max(0,Math.min(1,+v||0))*H;
   c.lineCap='round';
   if(!P.img){c.strokeStyle='#222';c.lineWidth=5;(r.linee||[]).forEach(l=>{c.beginPath();c.moveTo(X(l.x1),Y(l.y1));c.lineTo(X(l.x2),Y(l.y2));c.stroke()})}
-  const box=(t,x,y,col,fs,rot)=>{c.save();c.translate(x,y);if(rot)c.rotate(rot);c.font='bold '+fs+'px Arial, sans-serif';const w=c.measureText(t).width;c.fillStyle='rgba(255,255,255,.92)';c.strokeStyle=col;c.lineWidth=2;const pw=w+18,ph=fs+12;c.beginPath();c.roundRect?c.roundRect(-pw/2,-ph/2,pw,ph,8):c.rect(-pw/2,-ph/2,pw,ph);c.fill();c.stroke();c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';c.fillText(t,0,1);c.restore()};
+  const box=(t,x,y,col,fs,rot)=>{c.save();c.translate(x,y);if(rot)c.rotate(rot);c.font='bold '+fs+'px Arial, sans-serif';const w=c.measureText(t).width;c.fillStyle='#fff';c.strokeStyle=col;c.lineWidth=2;const pw=w+18,ph=fs+12;c.beginPath();c.roundRect?c.roundRect(-pw/2,-ph/2,pw,ph,8):c.rect(-pw/2,-ph/2,pw,ph);c.fill();c.stroke();c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';c.fillText(t,0,1);c.restore()};
   (r.quote||[]).forEach(q=>{
     const x1=X(q.x1),y1=Y(q.y1),x2=X(q.x2),y2=Y(q.y2),a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1),col='#c62828';
     c.strokeStyle=col;c.fillStyle=col;c.lineWidth=4;
@@ -4129,7 +4131,14 @@ async function apQuoteDisegna(P,r){
     let rot=a;if(rot>Math.PI/2)rot-=Math.PI;if(rot<-Math.PI/2)rot+=Math.PI;
     box(String(q.testo||'?'),(x1+x2)/2,(y1+y2)/2,col,34,Math.abs(rot)<0.05?0:rot);
   });
-  (r.scritte||[]).forEach(s=>box(String(s.testo||''),X(s.x),Y(s.y),'#1a3a8f',28,0));
+  const blu='#1a3a8f';c.strokeStyle=blu;c.fillStyle=blu;c.lineWidth=4;
+  (r.frecce||[]).forEach(f=>{const x1=X(f.x1),y1=Y(f.y1),x2=X(f.x2),y2=Y(f.y2),a=Math.atan2(y2-y1,x2-x1);if(Math.hypot(x2-x1,y2-y1)<6)return;
+    c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-26*Math.cos(a-.4),y2-26*Math.sin(a-.4));c.lineTo(x2-26*Math.cos(a+.4),y2-26*Math.sin(a+.4));c.closePath();c.fill()});
+  (r.angoli||[]).forEach(g=>apArco(c,X(g.vx),Y(g.vy),X(g.x1),Y(g.y1),X(g.x2),Y(g.y2),String(g.testo||''),'#c62828',4,34,null));
+  if((r.scritte||[]).length)await apFontCorsivo();
+  (r.scritte||[]).forEach(s=>{const t=String(s.testo||'').trim();if(!t)return;const fs=58;c.save();c.font=APFCV.replace('{fs}',fs);const w=c.measureText(t).width,x=X(s.x),y=Y(s.y);
+    c.fillStyle='rgba(255,255,255,.8)';c.beginPath();c.roundRect?c.roundRect(x-w/2-8,y-fs*.6,w+16,fs*1.2,10):c.rect(x-w/2-8,y-fs*.6,w+16,fs*1.2);c.fill();
+    c.fillStyle=blu;c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y);c.restore()});
   const fb=await new Promise(rr=>cv.toBlob(rr,'image/jpeg',.9));const img=await apImgDaBlob(fb);return {fb,img};
 }
 function apQuoteVedi(out,r){
@@ -4185,6 +4194,40 @@ function apQuotaHit(x,y){
   return best;
 }
 
+// quota angolare: tocca il vertice, poi un punto sul primo lato, poi uno sul secondo
+function apAngTap(e){
+  let [x,y]=apPt(e),sp=apSnapPt(x,y);if(!sp[2]){const se=apSnapEdge(x,y);if(se)sp=[se[0],se[1],true]}
+  const A=APE.ang=APE.ang||[];A.push([sp[0],sp[1]]);
+  if(A.length<3){apToast(A.length==1?'Ora tocca un punto sul primo lato':'Ora tocca un punto sul secondo lato');apAngTmp();return}
+  const [v,p1,p2]=A;APE.ang=null;const pr=$('#appr');pr.getContext('2d').clearRect(0,0,pr.width,pr.height);
+  if(Math.hypot(p1[0]-v[0],p1[1]-v[1])<5||Math.hypot(p2[0]-v[0],p2[1]-v[1])<5)return apToast('Punti troppo vicini, riprova');
+  let d=Math.atan2(p2[1]-v[1],p2[0]-v[0])-Math.atan2(p1[1]-v[1],p1[0]-v[0]);while(d>Math.PI)d-=2*Math.PI;while(d<=-Math.PI)d+=2*Math.PI;
+  const st={t:'a',c:APCOL[2],w:APSZ[APE.tool.z]*.45/Math.sqrt(APE.z||1),p:[v[0],v[1],.5,p1[0],p1[1],.5,p2[0],p2[1],.5],tx:(Math.round(Math.abs(d)*1800/Math.PI)/10).toString().replace('.',',')+'°'};
+  APE.s.push(st);APE.redo=[];APE.mod=true;apDrawAll($('#apink').getContext('2d'),APE.k*APE.r,[st]);apTb();apToast('Angolo: '+st.tx);
+}
+function apAngTmp(){const pr=$('#appr'),c=pr.getContext('2d'),s=APE.k*APE.r,A=APE.ang||[];c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,pr.width,pr.height);c.strokeStyle='#c62828';c.lineWidth=2*APE.r;
+  A.forEach(([x,y])=>{c.beginPath();c.arc(x*s,y*s,8*APE.r,0,7);c.stroke()});if(A.length==2){c.setLineDash([6*APE.r,4*APE.r]);c.beginPath();c.moveTo(A[0][0]*s,A[0][1]*s);c.lineTo(A[1][0]*s,A[1][1]*s);c.stroke();c.setLineDash([])}}
+// disegna una quota angolare (pixel): lati sottili, arco con frecce, gradi nel riquadro
+function apArco(c,vx,vy,x1,y1,x2,y2,tx,col,lw,fs,R){
+  const a1=Math.atan2(y1-vy,x1-vx);let d=Math.atan2(y2-vy,x2-vx)-a1;while(d>Math.PI)d-=2*Math.PI;while(d<=-Math.PI)d+=2*Math.PI;
+  R=R||Math.max(fs*1.6,Math.min(Math.hypot(x1-vx,y1-vy),Math.hypot(x2-vx,y2-vy))*.55);
+  c.save();c.lineCap='round';c.strokeStyle=col;c.fillStyle=col;c.lineWidth=Math.max(1,lw*.7);
+  [[x1,y1],[x2,y2]].forEach(([x,y])=>{const L=Math.hypot(x-vx,y-vy)||1;if(L>=R*1.05)return;const k=R*1.12/L;c.beginPath();c.moveTo(vx+(x-vx)*.9,vy+(y-vy)*.9);c.lineTo(vx+(x-vx)*k,vy+(y-vy)*k);c.stroke()});// prolunga il lato solo se è più corto dell'arco
+  c.lineWidth=lw;c.beginPath();c.arc(vx,vy,R,a1,a1+d,d<0);c.stroke();
+  const H=Math.max(10,lw*4+fs*.35);[[a1,1],[a1+d,-1]].forEach(([b,sg])=>{const px=vx+R*Math.cos(b),py=vy+R*Math.sin(b),dir=b+Math.sign(d)*sg*Math.PI/2;
+    c.beginPath();c.moveTo(px,py);c.lineTo(px+H*Math.cos(dir+.38),py+H*Math.sin(dir+.38));c.lineTo(px+H*Math.cos(dir-.38),py+H*Math.sin(dir-.38));c.closePath();c.fill()});
+  const t=String(tx||'').trim();if(t){const m=a1+d/2,tx0=vx+(R+fs*.9)*Math.cos(m),ty0=vy+(R+fs*.9)*Math.sin(m);c.font='bold '+fs+'px Arial, sans-serif';const tw=c.measureText(t).width,pw=tw+fs*.6,ph=fs*1.35;
+    c.fillStyle='rgba(255,255,255,.93)';c.lineWidth=Math.max(1,lw*.6);c.beginPath();if(c.roundRect)c.roundRect(tx0-pw/2,ty0-ph/2,pw,ph,fs*.25);else c.rect(tx0-pw/2,ty0-ph/2,pw,ph);c.fill();c.stroke();
+    c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';c.fillText(t,tx0,ty0+fs*.04)}
+  c.restore();
+}
+// carattere corsivo per le scritte rimesse in ordine dall'IA (si scarica una volta sola)
+async function apFontCorsivo(){
+  const T=new Promise(r=>setTimeout(r,5000));
+  try{if(!apFontCorsivo.p){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap';apFontCorsivo.p=new Promise(r=>{l.onload=r;l.onerror=r});document.head.appendChild(l)}
+    await Promise.race([apFontCorsivo.p.then(()=>document.fonts.load('600 40px Caveat')),T])}catch(e){}
+}
+const APFCV="600 {fs}px Caveat, 'Snell Roundhand', 'Segoe Script', 'Dancing Script', cursive";
 // aggancio sul bordo di una linea già fatta: se c'è la direzione (x0,y0) prende l'incrocio, altrimenti il punto più vicino
 function apSnapEdge(x,y,x0,y0){
   const R=22/Math.max(.5,(APE.k||1)*1.6);let best=null,bd=R;
