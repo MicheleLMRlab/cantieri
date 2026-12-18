@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-18-221';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-18-222';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -3758,7 +3758,10 @@ async function apApri(id,foto){
   for(const p of pages)if(p.foto){try{const {data,error}=await sb.storage.from('fatture').download(p.foto);if(error)throw error;p.img=await apImgDaBlob(data)}catch(e){p.img=null}}
   apVai(0);
   const pg2=$('#appg');
-  pg2.addEventListener('pointerdown',apDown);pg2.addEventListener('pointermove',apMove);pg2.addEventListener('pointerup',apUp);pg2.addEventListener('pointercancel',apUp);pg2.addEventListener('pointerleave',()=>apGommaVia());pg2.addEventListener('pointerleave',e=>{if(APE&&APE.cur&&e.pointerType=='mouse')apUp(e)});
+  pg2.addEventListener('pointerdown',apDown);
+  {const sc=document.getElementById('apsc'),fuori=e=>!(e.target&&e.target.closest&&e.target.closest('#appg'));// il dito sotto o accanto al foglio fa scorrere
+    sc.addEventListener('pointerdown',e=>{if(!APE||!fuori(e)||e.pointerType=='mouse'||APE.cur||APE.pin)return;APE.pan={id:e.pointerId,x:e.clientX,y:e.clientY};try{sc.setPointerCapture(e.pointerId)}catch(x){}});
+    sc.addEventListener('pointermove',e=>{if(fuori(e))apMove(e)});['pointerup','pointercancel'].forEach(t=>sc.addEventListener(t,e=>{if(fuori(e))apUp(e)}))}pg2.addEventListener('pointermove',apMove);pg2.addEventListener('pointerup',apUp);pg2.addEventListener('pointercancel',apUp);pg2.addEventListener('pointerleave',()=>apGommaVia());pg2.addEventListener('pointerleave',e=>{if(APE&&APE.cur&&e.pointerType=='mouse')apUp(e)});
   ['touchstart','touchmove'].forEach(k=>pg2.addEventListener(k,e=>e.preventDefault(),{passive:false}));
   addEventListener('resize',apSize);apNoZoom(true);
 }
@@ -3770,7 +3773,8 @@ function apVai(i){
 }
 // scorrendo oltre la fine (o l'inizio) del foglio si passa alla pagina dopo (o prima)
 function apOltre(sc,dy){
-  const giu=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2,su=sc.scrollTop<=1,n=APE.pages.length;
+  const giu=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-6,su=sc.scrollTop<=4,n=APE.pages.length;
+  if(dy<-8&&giu&&APE.pi==n-1&&!APE.ovU){APE.ovU=1;apToast('Questa è l\'ultima pagina: per aggiungerne una premi ➕ Nuova pagina qui sotto');setTimeout(()=>{if(APE)APE.ovU=0},4000)}
   if(dy<0&&giu&&APE.pi<n-1)APE.ov=Math.min(0,APE.ov||0)+dy;else if(dy>0&&su&&APE.pi>0)APE.ov=Math.max(0,APE.ov||0)+dy;else{APE.ov=0;APE.ovT=0;return false}
   const o=APE.ov,tr=150;if(Math.abs(o)>50&&!APE.ovT){APE.ovT=1;apToast((o<0?'⬇️ Continua per la pagina ':'⬆️ Continua per la pagina ')+(APE.pi+(o<0?2:0)))}
   if(Math.abs(o)<tr)return false;
@@ -3870,7 +3874,7 @@ function apDown(e){
       APE.pan=null;const a=APE.tp[ids[0]],b=APE.tp[ids[1]];
       APE.pin={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:APE.z||1,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};return;
     }
-    if(APE.pen&&!APE.dito){APE.pan={id:e.pointerId,x:e.clientX,y:e.clientY};return}
+    if(APE.pen&&!APE.dito){APE.pan={id:e.pointerId,x:e.clientX,y:e.clientY};try{$('#appg').setPointerCapture(e.pointerId)}catch(x){}return}
   }
   if(APE.cur||APE.pin)return;
   e.preventDefault();try{$('#appg').setPointerCapture(e.pointerId)}catch(x){}
