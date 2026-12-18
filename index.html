@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-18-218';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-18-219';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -4202,13 +4202,13 @@ function apDritta(c,st,s){
 }
 function apQuotaTx(st,mod){// tastierino numerico grande; "Abc" per scrivere lettere
   const o=document.createElement('div');o.className='apov';o.id='apqt';
-  const k=['7','8','9','⌫','4','5','6','cm','1','2','3','mm',',','0','Abc','m'];
-  o.innerHTML=`<div class="card apdlg" style="width:400px"><h2>↔️ ${mod?'Cambia la misura':'Scrivi la misura'}</h2><input id="apqti" inputmode="none" placeholder="es. 320 o 2,45 m" autocomplete="off" style="font-size:28px;text-align:center"><div class="apkp">${k.map(x=>`<button class="${/^[0-9,]$/.test(x)?'sec':'sec u'}" data-k="${x}">${x}</button>`).join('')}</div><div class="muted" style="font-size:13px;margin-top:10px">Per spostare la quota più in là dal disegno, trascina la sua misura con lo strumento ↔️. Toccala per cambiarla.</div><div class="row" style="margin-top:12px"><button class="sec" id="apqno">Togli la quota</button><button id="apqok">OK</button></div></div>`;
+  const ang=st.t=='a',k=ang?['7','8','9','⌫','4','5','6','°','1','2','3','',',','0','Abc','']:['7','8','9','⌫','4','5','6','cm','1','2','3','mm',',','0','Abc','m'];
+  o.innerHTML=`<div class="card apdlg" style="width:400px"><h2>${ang?'∠ '+(mod?'Cambia l\'angolo':'Scrivi l\'angolo'):'↔️ '+(mod?'Cambia la misura':'Scrivi la misura')}</h2><input id="apqti" inputmode="none" placeholder="${ang?'misurato: '+(st.auto||''):'es. 320 o 2,45 m'}" autocomplete="off" style="font-size:28px;text-align:center"><div class="apkp">${k.map(x=>x?`<button class="${/^[0-9,]$/.test(x)?'sec':'sec u'}" data-k="${x}">${x}</button>`:'<span></span>').join('')}</div><div class="muted" style="font-size:13px;margin-top:10px">${ang?'Se lasci vuoto metto l\'angolo misurato sul disegno ('+(st.auto||'')+'). Per cambiarlo dopo, tocca i gradi con lo strumento ∠.':'Per spostare la quota più in là dal disegno, trascina la sua misura con lo strumento ↔️. Toccala per cambiarla.'}</div><div class="row" style="margin-top:12px"><button class="sec" id="apqno">Togli la quota</button><button id="apqok">OK</button></div></div>`;
   document.body.appendChild(o);const i=$('#apqti');i.value=mod?(st.tx||''):'';
   o.querySelectorAll('.apkp button').forEach(b=>b.onclick=()=>{const x=b.dataset.k,v=i.value;
     if(x=='⌫')i.value=v.slice(0,-1);else if(x=='Abc'){i.setAttribute('inputmode','text');i.focus();return}
-    else if(x=='cm'||x=='mm'||x=='m')i.value=v.replace(/\s*(cm|mm|m)$/,'')+' '+x;else i.value=v.replace(/\s*(cm|mm|m)$/,'')+x+(v.match(/\s*(cm|mm|m)$/)||[''])[0]});
-  const fine=ok=>{const v=i.value.trim();o.remove();if(ok&&v){st.tx=v;APE.mod=true}else{const j=APE.s.indexOf(st);if(j>=0){APE.s.splice(j,1);APE.mod=true}}apInk();apTb()};
+    else if(x=='°')i.value=v.replace(/°$/,'')+'°';else if(x=='cm'||x=='mm'||x=='m')i.value=v.replace(/\s*(cm|mm|m)$/,'')+' '+x;else i.value=v.replace(/\s*(cm|mm|m|°)$/,'')+x+(v.match(/\s*(cm|mm|m|°)$/)||[''])[0]});
+  const fine=ok=>{let v=i.value.trim();o.remove();if(ang&&ok&&!v)v=st.auto||'';if(ang&&v&&/^[0-9.,]+$/.test(v))v+='°';if(ok&&v){st.tx=v;APE.mod=true}else{const j=APE.s.indexOf(st);if(j>=0){APE.s.splice(j,1);APE.mod=true}}apInk();apTb()};
   $('#apqok').onclick=()=>fine(true);$('#apqno').onclick=()=>fine(false);i.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();fine(true)}};
 }
 // tocco sulla misura di una quota già fatta (per spostarla o cambiarla)
@@ -4220,17 +4220,20 @@ function apQuotaHit(x,y){
 
 // quota angolare: tocca il vertice, poi un punto sul primo lato, poi uno sul secondo
 function apAngTap(e){
+  if(!(APE.ang&&APE.ang.length)){const [hx,hy]=apPt(e),R=36/Math.max(.3,APE.k||1),g=(APE.s||[]).find(st=>{if(st.t!='a'||st.p.length<9)return false;const t=apArcoTxt(st);return Math.hypot(t[0]-hx,t[1]-hy)<R});if(g)return apQuotaTx(g,true)}
   let [x,y]=apPt(e),sp=apSnapPt(x,y);if(!sp[2]){const se=apSnapEdge(x,y);if(se)sp=[se[0],se[1],true]}
   const A=APE.ang=APE.ang||[];A.push([sp[0],sp[1]]);
   if(A.length<3){apToast(A.length==1?'Ora tocca un punto sul primo lato':'Ora tocca un punto sul secondo lato');apAngTmp();return}
   const [v,p1,p2]=A;APE.ang=null;const pr=$('#appr');pr.getContext('2d').clearRect(0,0,pr.width,pr.height);
   if(Math.hypot(p1[0]-v[0],p1[1]-v[1])<5||Math.hypot(p2[0]-v[0],p2[1]-v[1])<5)return apToast('Punti troppo vicini, riprova');
   let d=Math.atan2(p2[1]-v[1],p2[0]-v[0])-Math.atan2(p1[1]-v[1],p1[0]-v[0]);while(d>Math.PI)d-=2*Math.PI;while(d<=-Math.PI)d+=2*Math.PI;
-  const st={t:'a',c:APCOL[2],w:APSZ[APE.tool.z]*.45/Math.sqrt(APE.z||1),p:[v[0],v[1],.5,p1[0],p1[1],.5,p2[0],p2[1],.5],tx:(Math.round(Math.abs(d)*1800/Math.PI)/10).toString().replace('.',',')+'°'};
-  APE.s.push(st);APE.redo=[];APE.mod=true;apDrawAll($('#apink').getContext('2d'),APE.k*APE.r,[st]);apTb();apToast('Angolo: '+st.tx);
+  const st={t:'a',c:APCOL[2],w:APSZ[APE.tool.z]*.45/Math.sqrt(APE.z||1),p:[v[0],v[1],.5,p1[0],p1[1],.5,p2[0],p2[1],.5],tx:''};st.auto=(Math.round(Math.abs(d)*1800/Math.PI)/10).toString().replace('.',',')+'°';
+  APE.s.push(st);APE.redo=[];APE.mod=true;apDrawAll($('#apink').getContext('2d'),APE.k*APE.r,[st]);apTb();apQuotaTx(st);
 }
 function apAngTmp(){const pr=$('#appr'),c=pr.getContext('2d'),s=APE.k*APE.r,A=APE.ang||[];c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,pr.width,pr.height);c.strokeStyle='#c62828';c.lineWidth=2*APE.r;
   A.forEach(([x,y])=>{c.beginPath();c.arc(x*s,y*s,8*APE.r,0,7);c.stroke()});if(A.length==2){c.setLineDash([6*APE.r,4*APE.r]);c.beginPath();c.moveTo(A[0][0]*s,A[0][1]*s);c.lineTo(A[1][0]*s,A[1][1]*s);c.stroke();c.setLineDash([])}}
+function apArcoTxt(st){const p=st.p,vx=p[0],vy=p[1],fs=24+st.w*2,a1=Math.atan2(p[4]-vy,p[3]-vx);let d=Math.atan2(p[7]-vy,p[6]-vx)-a1;while(d>Math.PI)d-=2*Math.PI;while(d<=-Math.PI)d+=2*Math.PI;
+  const R=Math.max(fs*1.6,Math.min(Math.hypot(p[3]-vx,p[4]-vy),Math.hypot(p[6]-vx,p[7]-vy))*.55),m=a1+d/2;return [vx+(R+fs*.9)*Math.cos(m),vy+(R+fs*.9)*Math.sin(m)]}
 // disegna una quota angolare (pixel): lati sottili, arco con frecce, gradi nel riquadro
 function apArco(c,vx,vy,x1,y1,x2,y2,tx,col,lw,fs,R){
   const a1=Math.atan2(y1-vy,x1-vx);let d=Math.atan2(y2-vy,x2-vx)-a1;while(d>Math.PI)d-=2*Math.PI;while(d<=-Math.PI)d+=2*Math.PI;
