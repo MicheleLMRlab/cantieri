@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-19-226';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-19-228';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -171,7 +171,7 @@ async function boot(){
   pvFixLoad();
   const q=t=>sb.from(t).select('*'),soc=x=>x;
   const {data:m}=await q('profiles').eq('id',session.user.id).single();
-  me=m;if(!me)return render();
+  me=m;if(!me){msg='Non riesco a leggere i tuoi dati: controlla la connessione e riprova. Se non va, chiedi in ufficio.';return render()}
   if(me.attivo===false){await sb.auth.signOut();me=null;msg='Il tuo accesso all\'app è stato tolto. Se pensi che sia un errore, chiedi in ufficio.';return render()}
   const s=me.ruolo=='socio';
   const r=await Promise.all([q('cantieri').order('nome'),q('lavorazioni').order('nome'),q('assegnazioni'),q('profiles').order('nome'),s?q('tariffe'):Promise.resolve({data:[]}),s?q('mezzi').order('nome'):sb.rpc('mezzi_elenco'),q('partenze').order('nome'),q('tratte')]);
@@ -187,14 +187,14 @@ async function loadH(){
 }
 async function login(){
   const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
-  if(error)return say('Accesso non riuscito: '+error.message);
+  if(error){const em=String(error.message||'');return say('Accesso non riuscito: '+(/invalid login/i.test(em)?'email o password sbagliata. Controlla bene (maiuscole, spazi) o chiedi una nuova password in ufficio.':/fetch|network/i.test(em)?'manca la connessione a internet. Riprova tra poco.':em))}
   msg='';boot();
 }
 async function reg(){
   const {error}=await sb.auth.signUp({email:$('#em').value.trim(),password:$('#pw').value});
   say(error?'Errore: '+error.message:'Registrazione fatta. Se arriva una mail, conferma il link, poi accedi.');
 }
-async function out(){await sb.auth.signOut();me=null;msg='';render()}
+async function out(){await sb.auth.signOut({scope:'local'});me=null;msg='';render()}
 
 const loginV=()=>`<h1>Gestionale LMRlab</h1><div class="mu" style="margin:-8px 0 12px">Versione <b>${VLAB}</b></div><form class="card" method="post" action="#" onsubmit="event.preventDefault();login()"><label for="em">Email</label><input id="em" name="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email"><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password"><button type="submit">Accedi</button><button type="button" class="sec" onclick="reg()">Registrati (nuovo utente)</button>${msg?`<p class="er">${esc(msg)}</p>`:''}</form>`;
 
