@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-22-237';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-22-238';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2814,7 +2814,7 @@ function mlTR(){
 async function mlFirma(){ML.cfg.firma=$('#mlfi').value;ML.cfg.nome=$('#mlnm').value.trim()||'LMR LAB SRL';ML.cfg.logo=$('#mllg').checked;const a=await mlSetU('mail_firma',ML.cfg.firma),b=await mlSetU('mail_nome',ML.cfg.nome);await mlSet('mail_logo',ML.cfg.logo?'si':'no');const fp=document.getElementById('mlfp');if(fp)fp.innerHTML=mlFirmaV();alert(a.error||b.error?'Non salvato: '+(a.error||b.error).message:'Salvato ✓')}
 function mlDocs(){
   const el=$('#mldo');if(!el)return;const cid=ML.cid;
-  const ds=cid?DOC.rows.filter(r=>docDi(r,cid)&&r.file_path&&!/\.eml$/i.test(r.file_path)):[];
+  const ds=cid&&cid!='da'&&cid!='az'&&cid!='all'?DOC.rows.filter(r=>docDi(r,cid)&&r.file_path&&!/\.eml$/i.test(r.file_path)):[];
   el.innerHTML=ds.length?`<div class="mu" style="margin-top:6px">Oppure allega un documento di questo cantiere:</div>${ds.map(r=>`<label style="display:block;font-weight:400;margin:2px 0"><input type="checkbox" class="mldc" value="${r.id}" style="width:auto;margin-right:6px">${esc(r.file_nome||'file')} <span class="mu">· ${esc(r.tipo||'')}${r.fornitore?' · '+esc(r.fornitore):''}</span></label>`).join('')}`:'';
 }
 function mlNcT(){clearTimeout(ML.nct);ML.nct=setTimeout(mlNc,700)}
