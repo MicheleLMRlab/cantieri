@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-22-231';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-22-232';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2070,14 +2070,15 @@ try{OF.cid=localStorage.getItem('off_cant')||''}catch(e){}
 const ofNF=s=>String(s||'').toLowerCase().replace(/\b(s\.?p\.?a|s\.?r\.?l|s\.?n\.?c|s\.?a\.?s)\b\.?/g,'').replace(/[^a-z0-9]/g,''),ofKey=id=>'offcmp_'+id,ofK=s=>pvCn(s).toLowerCase();
 function ofGo(cid){OF.cid=cid;OF.ld=0;try{localStorage.setItem('off_cant',cid)}catch(e){}render()}
 async function ofLoad(){
-  const cid=OF.cid;OF.ld=1;await pvFixLoad();OF.err='';OF.cap={};OF.pn='';OF.rows=[];OF.meta={};OF.man={};
+  const cid=OF.cid;OF.ld=1;await pvFixLoad();OF.err='';OF.cap={};OF.pn='';OF.rows=[];OF.meta={};OF.man={};OF.pz=null;
   try{
-    const pv=await sb.from('preventivi').select('id,numero').eq('cantiere_id',cid);
+    const pv=await sb.from('preventivi').select('id,numero,sconto,sconto_tipo').eq('cantiere_id',cid);
     if(pv.error)throw pv.error;
     if(pv.data&&pv.data.length){const ids=pv.data.map(x=>x.id);OF.pn=pv.data.map(x=>x.numero).filter(Boolean).join(', ');
-      const [fi,ii,oo]=await Promise.all([sb.from('prev_fasi').select('id,nome,capitolo,integrazione_id').in('preventivo_id',ids),sb.from('prev_integrazioni').select('id,stato').in('preventivo_id',ids),sb.from('prev_offerte').select('*').in('preventivo_id',ids)]);
+      const [fi,ii,oo]=await Promise.all([sb.from('prev_fasi').select('id,nome,capitolo,integrazione_id,preventivo_id').in('preventivo_id',ids),sb.from('prev_integrazioni').select('id,stato').in('preventivo_id',ids),sb.from('prev_offerte').select('*').in('preventivo_id',ids)]);
       const fs=(fi.data||[]).filter(f=>!f.integrazione_id||((ii.data||[]).find(i=>i.id==f.integrazione_id)||{}).stato=='accettata');
       const rr=fs.length?await sb.from('prev_righe').select('*').in('fase_id',fs.map(f=>f.id)):{data:[]};
+      OF.pz=0;pv.data.forEach(pp=>{const fids=new Set(fs.filter(f=>f.preventivo_id==pp.id).map(f=>f.id));const lordo=(rr.data||[]).filter(r=>fids.has(r.fase_id)).reduce((s,r)=>s+pvCalcR(r,oo.data||[]).prezzo,0);OF.pz+=pvR2(lordo-pvScE(pp,lordo))});
       fs.forEach(f=>{const nome=pvCn(f.capitolo)||f.nome||'Senza capitolo',k=ofK(nome),m=String(f.capitolo||'').match(/^\s*(\d+)/);
         const c=(rr.data||[]).filter(r=>r.fase_id==f.id).reduce((s,r)=>s+pvCalcR(r,oo.data||[]).costo,0);
         const x=OF.cap[k]=OF.cap[k]||{n:nome,o:m?+m[1]:999,p:0};x.p+=c;if(m&&+m[1]<x.o)x.o=+m[1]})}
@@ -2146,7 +2147,12 @@ function offV(){
   });
   const vp=vuoti.reduce((s,c)=>s+c.p,0);
   const add=OF.add?`<div class="oe" style="margin-top:10px"><input id="of_f" placeholder="Fornitore" style="min-width:150px;flex:1"><select id="of_c" style="min-width:180px;flex:1">${ofCapOpts('')}</select><input id="of_i" placeholder="Importo € (vuoto se in attesa)" style="min-width:150px;flex:1"><label class="sec sm" style="flex:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:8px;padding:4px 10px"><span id="of_pn">📎 Allega il PDF</span><input id="of_p" type="file" style="display:none" onchange="$('#of_pn').textContent='📎 '+(this.files[0]?this.files[0].name:'Allega il PDF')"></label><button class="sm" onclick="ofAdd()">Aggiungi</button><button class="sec sm" onclick="ofAddT()">Annulla</button></div>`:`<button class="sm" style="margin-top:12px!important;padding:6px 16px!important;min-height:36px!important" onclick="ofAddT()">+ Aggiungi un'offerta arrivata</button>`;
-  return css+top+`<div class="kp"><div class="kk"><div class="mu" style="font-size:12px">Previsto dei capitoli decisi</div><div class="v">${f0(PS)} €</div></div><div class="kk"><div class="mu" style="font-size:12px">Offerte scelte</div><div class="v">${f0(TS)} €</div></div><div class="kk" style="${TS?(SAL>=0?'background:rgba(30,138,90,.12)':'background:rgba(192,57,43,.12)'):''}"><div class="mu" style="font-size:12px">${SAL>=0?'Risparmio':'Spendi di più'}</div><div class="v" style="color:${!TS?'inherit':SAL>=0?'#1e8a5a':'#c0392b'}">${sg(SAL)} €</div></div></div></div>
+  const TC=Object.values(OF.cap).reduce((x,c)=>x+c.p,0),CA=TC-SAL,gp=(g,pz)=>pz>0?' <span style="font-size:13px;font-weight:600">('+Math.round(g/pz*100)+' %)</span>':'';
+  const box=(l,v,st,sub)=>`<div class="kk" style="${st||''}"><div class="mu" style="font-size:12px">${l}</div><div class="v">${v}</div>${sub?`<div class="mu" style="font-size:11.5px">${sub}</div>`:''}</div>`;
+  const gcol=g=>g>=0?'color:#1e8a5a':'color:#c0392b',gbg=g=>g>=0?'background:rgba(30,138,90,.12)':'background:rgba(192,57,43,.12)';
+  const kp=OF.pz!=null?`<h3 style="margin:12px 2px 6px">Nel preventivo · tutti gli importi senza IVA</h3><div class="kp">${box('Prezzo al cliente (senza IVA)',f0(OF.pz)+' €','','sconto compreso')}${box('Il tuo costo previsto',f0(TC)+' €')}${box(OF.pz-TC>=0?'Guadagno previsto':'Perdita prevista',`<span style="${gcol(OF.pz-TC)}">${sg(OF.pz-TC)} €${gp(OF.pz-TC,OF.pz)}</span>`,gbg(OF.pz-TC))}</div>
+  <h3 style="margin:12px 2px 6px">Con le offerte scelte · senza IVA</h3><div class="kp">${box('Costo aggiornato',f0(CA)+' €','',TS?`offerte scelte ${f0(TS)} € al posto di ${f0(PS)} € previsti`:'nessuna offerta scelta ancora')}${box(SAL>=0?'Risparmio sulle offerte':'Costo extra sulle offerte',`<span style="${TS?gcol(SAL):''}">${sg(SAL)} €</span>`,TS?gbg(SAL):'')}${box(OF.pz-CA>=0?'Guadagno aggiornato':'Perdita aggiornata',`<span style="${gcol(OF.pz-CA)}">${sg(OF.pz-CA)} €${gp(OF.pz-CA,OF.pz)}</span>`,gbg(OF.pz-CA))}</div>`:`<div class="kp"><div class="kk"><div class="mu" style="font-size:12px">Previsto dei capitoli decisi</div><div class="v">${f0(PS)} €</div></div><div class="kk"><div class="mu" style="font-size:12px">Offerte scelte</div><div class="v">${f0(TS)} €</div></div><div class="kk" style="${TS?(SAL>=0?'background:rgba(30,138,90,.12)':'background:rgba(192,57,43,.12)'):''}"><div class="mu" style="font-size:12px">${SAL>=0?'Risparmio':'Spendi di più'}</div><div class="v" style="color:${!TS?'inherit':SAL>=0?'#1e8a5a':'#c0392b'}">${sg(SAL)} €</div>`;
+  return css+top+kp+`</div></div></div>
   <div class="card full oc">${html||da?'<h3 style="margin-top:0">Capitoli con offerte</h3>':''}${html}${da}${!html&&!da?'<div class="mu">Nessuna offerta ancora per questo cantiere.</div>':''}
   ${vuoti.length?`<h3>Ancora senza offerta · ${vuoti.length} ${vuoti.length==1?'capitolo':'capitoli'} · ${f0(vp)} € previsti</h3><div>${vuoti.map(c=>`<span class="chip">${esc(c.n)}<b>${f0(c.p)}</b></span>`).join('')}</div>`:''}
   ${add}<div class="mu" style="margin-top:10px;font-size:12.5px">Le offerte sono anche in <b>Documenti</b> come «Preventivo fornitore». Importi senza IVA. Tocca il nome di un fornitore per cambiare capitolo o importo.</div></div>`;
