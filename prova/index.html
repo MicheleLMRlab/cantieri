@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-22-234';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-22-235';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -461,13 +461,13 @@ async function calGSync(){
 }
 function calGBadge(){const b=document.getElementById('calgb');if(b)b.outerHTML=calGBtn()}
 function calGBtn(){
-  const s=CALG.st,t=s=='sync'?'⏳ Google: copio…':s=='ok'?(CALG.err?'⚠️ Google: '+esc(CALG.err.slice(0,60)):'✓ Collegato a Google'):s=='err'?'⚠️ Google non risponde':s=='vecchio'||s=='no'?'🔗 Collega Google Calendar':'';
+  const s=CALG.st,t=s=='sync'?'⏳ Google: copio…':s=='ok'?(CALG.err?'⚠️ Google: '+esc(CALG.err.slice(0,60)):'✓ Collegato a Google'):s=='err'?'⚠️ Google non risponde':s=='vecchio'?'🔗 Collega Google Calendar':s=='no'?'🔗 Collega Google Calendar · prima collega la mail':'';
   if(!t)return '<span id="calgb"></span>';
   return `<button id="calgb" class="sm ${s=='ok'&&!CALG.err?'sec':''}" style="width:auto;flex:none;margin:0" onclick="calGInfo()">${t}</button>`;
 }
 function calGInfo(){
   const s=CALG.st;
-  if(s=='no')return mlOv('ovms',`<h2 style="margin-top:0">🔗 Collega Google Calendar</h2><p>Prima va collegato il tuo Gmail all'app: apri <b>✉️ Scrivi una mail</b> e segui i passaggi. Poi torna qui.</p><button onclick="mlChiudi('ovms');mlScrivi('')">✉️ Scrivi una mail</button> <button class="sec" onclick="mlChiudi('ovms')">Chiudi</button>`,560);
+  if(s=='no')return mlOv('ovms',`<h2 style="margin-top:0">🔗 Collega Google Calendar</h2><p><b>Prima va collegata la tua mail.</b> Per sicurezza il calendario usa lo stesso collegamento a Google della mail: così ognuno scrive solo nel proprio calendario.</p><p>Apri <b>✉️ Scrivi una mail</b> e segui i passaggi. Poi torna qui e premi di nuovo <b>🔗 Collega Google Calendar</b>.</p><button onclick="mlChiudi('ovms');mlScrivi('')">✉️ Scrivi una mail</button> <button class="sec" onclick="mlChiudi('ovms')">Chiudi</button>`,560);
   if(s=='vecchio')return calGAggiorna();
   mlOv('ovms',`<h2 style="margin-top:0">📆 Calendario Google</h2>
   <p>${s=='err'?'<b>Ultimo tentativo non riuscito:</b> '+esc(CALG.err):CALG.err?'<b>Attenzione:</b> '+esc(CALG.err):'✓ Funziona.'}</p>
@@ -476,7 +476,7 @@ function calGInfo(){
 }
 function calGAggiorna(){
   mlOv('ovms',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">🔗 Collega Google Calendar (una volta sola)</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovms')">Chiudi</button></div>
-  <p class="mu" style="margin-top:0">Va aggiornato lo script di Google delle mail, come le altre volte. Dal computer, 5 minuti.</p>
+  <p class="mu" style="margin-top:0">Per sicurezza il calendario usa lo stesso collegamento a Google della mail: la tua mail è già collegata ✓. Ora va aggiornato lo script di Google delle mail, come le altre volte. Dal computer, 5 minuti.</p>
   <ol style="line-height:1.6;padding-left:22px">
    <li>Apri <a href="https://script.google.com/home" target="_blank"><b>i tuoi script di Google</b></a> e apri lo script delle mail.</li>
    <li>Cancella tutto il testo. Premi qui <button class="sm" style="width:auto;margin:0 4px;display:inline-block" onclick="mlCopia()">📋 Copia il codice nuovo</button>, incollalo al suo posto e premi il dischetto 💾.</li>
