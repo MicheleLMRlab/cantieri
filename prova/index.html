@@ -2762,12 +2762,12 @@ async function mlScrivi(cid,a,o){
   <div class="mlbox" id="mlbox"><div style="font-weight:800;margin-bottom:4px">📁 Dove la salvo in Documenti</div>
    <div class="mu" style="margin:6px 0 6px">Cantiere <span id="mlcn"></span></div><div class="mlpk" id="mlcp"></div>
    <select id="mlc" style="display:none;margin-top:8px" onchange="ML.cid=this.value;ML.cauto='';mlCR();mlDocs()"><option value="">— scegli —</option>${DOCDA?`<option value="da"${cid=='da'?' selected':''}>📥 Da assegnare (cliente senza cantiere)</option>`:''}<option value="az"${cid=='az'?' selected':''}>🏢 Azienda</option>${cs.map(c=>`<option value="${c.id}"${c.id==cid?' selected':''}>${c.stato=='chiuso'?'🔒 ':''}${esc(c.nome)}${c.cliente?' · '+esc(c.cliente):''}</option>`).join('')}</select>
-   <div class="mu" style="margin:12px 0 6px">Tipo</div><div class="mlpk" id="mltp"></div>
-   <select id="mlt" style="display:none;margin-top:8px" onchange="mlTR()">${DOCT.filter(x=>x!='Foto').map(x=>`<option${x=='Richiesta preventivo'?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
+   <div class="mu" style="margin:12px 0 6px">Tipo <span style="font-size:12px">(se vuoi)</span></div><div class="mlpk" id="mltp"></div>
+   <select id="mlt" style="display:none;margin-top:8px" onchange="mlTR()">${DOCT.filter(x=>x!='Foto').map(x=>`<option${x=='Altro documento'?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
   <div class="row" style="gap:10px;margin-top:14px;align-items:center"><button id="mlinv" style="flex:none;width:auto;padding:10px 26px" onclick="mlInvia()">Invia ✉️</button><span id="mlst" class="mu"></span></div>`,860);
   ML.rc={a:r?[{email:r.email,nome:r.nome||''}]:(a&&mlOkA(a)?[{email:a,nome:''}]:[]),cc:[],bcc:[]};ML.rv={cc:0,bcc:0};ML.cauto='';
   {const st=document.createElement('style');st.textContent=MLCSS;$('#ovml').appendChild(st)}
-  ['a','cc','bcc'].forEach(mlRcR);mlCR();mlTR();if(!cid&&ML.rc.a.length)mlCAuto();
+  if(!cid){cid=DOCDA?'da':'az';ML.cid=cid;$('#mlc').value=cid}mlTipo(o.tipo||'Altro documento');['a','cc','bcc'].forEach(mlRcR);mlCR();mlTR();
   mlDocs();mlAl();if(o.oggetto)$('#mlo').value=o.oggetto;if(o.testo)$('#mltx').value=o.testo;if(o.tipo)mlTipo(o.tipo);ML.dopo=o.dopo||null;if(o.nota)$('#mlrw_bcc').insertAdjacentHTML('afterend','<div style="background:#e8f5ec;color:#1d2420;border-radius:10px;padding:8px 10px;margin:4px 0;font-size:14px">'+o.nota+'</div>');if(o.oggetto&&!r&&!$('#mla').value)setTimeout(()=>{const i=$('#mlin_a');if(i)i.focus()},120);setTimeout(()=>{const i=$(r?'#mlo':'#mlin_a');if(i)i.focus()},50);
 }
 const MLCSS=`#ovml .mlrw{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--bd);padding:8px 0;min-height:50px}#ovml .mlrl{width:44px;flex:none;color:var(--mu);font-size:14px}#ovml .mlrb{flex:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}#ovml .mlrb input{flex:1;min-width:180px;border:0;background:transparent;margin:0;padding:6px 2px;box-shadow:none;outline:none}
@@ -2788,7 +2788,7 @@ function mlRcAdd(k,soft){
   const i=$('#mlin_'+k);if(!i)return;const v=i.value.trim();if(!v)return;
   const l=mlLista(v);if(!l.length||l.some(x=>!mlOkA(x.email))){if(!soft)alert('Questo indirizzo non sembra giusto: '+v);return}
   l.forEach(x=>{if(!['a','cc','bcc'].some(q=>ML.rc[q].some(y=>y.email==x.email)))ML.rc[k].push({email:x.email,nome:x.nome||''})});
-  i.value='';mlRcR(k);mlNc();if(k=='a'&&!ML.cid)mlCAuto();setTimeout(()=>{const j=$('#mlin_'+k);if(j&&!soft)j.focus()},0);
+  i.value='';mlRcR(k);mlNc();setTimeout(()=>{const j=$('#mlin_'+k);if(j&&!soft)j.focus()},0);
 }
 function mlRcFlush(){['a','cc','bcc'].forEach(k=>{const i=$('#mlin_'+k);if(i&&i.value.trim())mlRcAdd(k,1)})}
 function mlCAuto(){
@@ -2799,13 +2799,13 @@ function mlCAuto(){
 function mlCR(){
   const box=$('#mlcp');if(!box)return;const sel=$('#mlc');const cur=ML.cid||'';
   const last={};DOC.rows.forEach(r=>{if(!r.cantiere_id)return;const d=String(r.data||r.created_at||'');if(!last[r.cantiere_id]||d>last[r.cantiere_id])last[r.cantiere_id]=d});
-  let top=C.filter(c=>c.stato!='chiuso').sort((a,b)=>String(last[b.id]||'').localeCompare(String(last[a.id]||''))||String(a.nome).localeCompare(String(b.nome))).slice(0,4).map(c=>[c.id,c.nome]);
+  let top=[];
   if(cur&&cur!='az'&&cur!='da'&&!top.some(x=>x[0]==cur)){const c=C.find(x=>x.id==cur);if(c)top.unshift([c.id,(c.stato=='chiuso'?'🔒 ':'')+c.nome])}
-  const it=[...top,...(DOCDA?[['da','📥 Da assegnare']]:[]),['az','🏢 Azienda']];
-  box.innerHTML=it.map(([id,n])=>`<span class="${id==cur?'on':''}" onclick="ML.cid='${id}';ML.cauto='';$('#mlc').value='${id}';mlCR();mlDocs()">${esc(n)}</span>`).join('')+`<span class="mo" onclick="const s=$('#mlc');s.style.display=s.style.display=='none'?'':'none'">🔍 Altro cantiere…</span>`;
+  const it=[...(DOCDA?[['da','📥 Da assegnare']]:[]),['az','🏢 Azienda'],...top];
+  box.innerHTML=it.map(([id,n])=>`<span class="${id==cur?'on':''}" onclick="ML.cid='${id}';ML.cauto='';$('#mlc').value='${id}';mlCR();mlDocs()">${esc(n)}</span>`).join('')+`<span class="mo" onclick="const s=$('#mlc');s.style.display='';s.focus();try{s.showPicker()}catch(e){}">🏗️ Seleziona cantiere…</span>`;
   const n=$('#mlcn');if(n)n.innerHTML=ML.cauto&&cur?`<span style="font-size:12px">· l'ho scelto da solo perché ${esc(ML.cauto)} è in questo cantiere</span>`:'';
 }
-const MLTP=[['Richiesta preventivo','📨 Richiesta preventivo'],['Preventivo al cliente','💼 Preventivo al cliente'],['Ordine','🛒 Ordine'],['Conferma d\'ordine','✅ Conferma d\'ordine'],['Altro documento','✉️ Altra mail']];
+const MLTP=[['Altro documento','Nessun tipo'],['Richiesta preventivo','📨 Richiesta preventivo'],['Preventivo al cliente','💼 Preventivo al cliente'],['Ordine','🛒 Ordine'],['Conferma d\'ordine','✅ Conferma d\'ordine']];
 function mlTipo(v){const s=$('#mlt');if(!s)return;if(![...s.options].some(o=>o.value==v)){const o=document.createElement('option');o.textContent=v;s.appendChild(o)}s.value=v;mlTR()}
 function mlTR(){
   const box=$('#mltp'),s=$('#mlt');if(!box||!s)return;const cur=s.value;
