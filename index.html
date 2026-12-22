@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-21-229';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-22-230';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -741,7 +741,7 @@ function fattV(){
   const ff=S.ff;
   const adv=(ff.c||ff.t||ff.s!='att');
   return tsV()+`<details class="card nf full" ${S.fo?'open':''} ontoggle="S.fo=this.open"><summary><span class="o">+ Nuova fattura</span><span class="x">✕ Chiudi nuova fattura</span></summary><div class="row" style="margin-top:12px"><button class="${S.ft=='emessa'?'sec':''}" onclick="S.ft='acquisto';S.attId=null;S.tsId=S.tsFile=null;S.rip=S.xml=null;render()">Fattura ricevuta</button><button class="${S.ft=='emessa'?'':'sec'}" onclick="S.ft='emessa';S.attId=null;S.tsId=S.tsFile=null;S.rip=S.xml=null;render()">Fattura emessa</button></div><h2 style="margin-top:12px">${S.ft=='emessa'?'Nuova fattura emessa':'Nuova fattura di acquisto'}</h2>
-  ${S.attId?attNote():''}${S.tsId?tsNote():''}<label>Fattura elettronica (file XML): compila da sola i campi</label><input type="file" accept=".xml,.p7m" onchange="leggiXml(this)">
+  ${S.attId&&!S.tsId?attNote():''}${S.tsId?tsNote():''}<label>Fattura elettronica (file XML): compila da sola i campi</label><input type="file" accept=".xml,.p7m" onchange="leggiXml(this)">
   <label>${S.ft=='emessa'?'Cliente':'Fornitore'}</label><input id="ff">
   <div class="row"><div><label>Numero</label><input id="fn"></div><div><label>Data</label><input id="fd" type="date" value="${today()}"></div></div>
   <div class="row"><div><label>Imponibile €</label><input id="fi" inputmode="decimal" oninput="chk()"></div><div><label>Regime IVA</label><select id="fg" onchange="$('#fv').disabled=this.value!='ordinaria';if(this.value!='ordinaria')$('#fv').value=''"><option value="ordinaria">Con IVA</option><option value="senza_iva">Senza IVA</option><option value="reverse">Reverse charge</option></select></div><div><label>IVA €</label><input id="fv" inputmode="decimal"></div></div>
@@ -775,7 +775,8 @@ async function salvaF(){
   const nu=$('#fn').value.trim();
   if(nu){const {data:dp}=await sb.from('fatture').select('id').eq('tipo',S.ft||'acquisto').eq('numero',nu).eq('data',$('#fd').value).ilike('fornitore',fo.replace(/[%_\\]/g,'\\$&'));
     if(dp&&dp.length)return alert('Questa fattura è già stata caricata (stesso fornitore, numero e data). Non l\'ho salvata di nuovo.')}
-  let fp=null,xp=null;
+  if(S.tsId&&!S.attId&&!S.tsNo&&tsAtt().some(a=>a.pagamento_id)&&!await conferma('Per '+fo+' c\'è un pagamento già fatto in anticipo e non l\'hai collegato. Se salvi così la fattura risulta separata da quel pagamento. Salvo lo stesso?'))return;
+  let fp=null,xp=null,ant='';
   const up=async fl=>{const k=crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');const {error}=await sb.storage.from('fatture').upload(k,fl);if(error)throw new Error(error.message);return k};
   try{const fl=$('#fx').files[0]||S.tsFile;if(fl)fp=await up(fl);if(S.xml)xp=await up(S.xml)}catch(e){return alert('Errore file: '+e.message)}
   const {data:f,error}=await insF({fornitore:fo,ritenuta:S.xr||0,pagamento:S.xmp||null,rate:S.xml?(S.xrate||[]):null,iban:S.xib||'',banca:S.xbn||'',tipo:S.ft||'acquisto',numero:$('#fn').value||null,data:$('#fd').value,imponibile:t,regime:$('#fg').value,iva:$('#fg').value=='ordinaria'?nv($('#fv').value):0,file_path:fp,xml_path:xp,scadenza:($('#fsc')||{}).value||null,pagata:!!($('#fpg')||{}).checked,inserita_da:me.id});
@@ -785,14 +786,14 @@ async function salvaF(){
   if(S.attId){const at=(AT||[]).find(a=>a.id==S.attId);
     if(at&&at.pagamento_id&&(S.ft||'acquisto')!='emessa'){const {data:pg}=await sb.from('pagamenti').select('importo').eq('id',at.pagamento_id).single();
       if(pg){const dv=Math.round(dovF(f)*100)/100,v=Math.min(+pg.importo,dv);const {error:e3}=await sb.from('pagamenti_fatture').insert({pagamento_id:at.pagamento_id,fattura_id:f.id,importo:v});
-        if(e3)alert('La fattura è salvata, ma non sono riuscito a collegarla al pagamento anticipato ('+e3.message+'). Segnala a Claude.');else if(v>=dv-0.005){await sb.from('fatture').update({pagata:true}).eq('id',f.id);f.pagata=true}}}
-    await sb.from('fatture_attese').delete().eq('id',S.attId);S.attId=null;AT=null}
+        if(e3)alert('La fattura è salvata, ma non sono riuscito a collegarla al pagamento anticipato ('+e3.message+'). Segnala a Claude.');else if(v>=dv-0.005){await sb.from('fatture').update({pagata:true}).eq('id',f.id);f.pagata=true;ant='Fattura salvata ✓ · già pagata in anticipo, la trovi in «Archivio»'}else ant='Fattura salvata ✓ · collegata all\'anticipo di '+fm(v)+' €, restano da pagare '+fm(dv-v)+' €'}}
+    await sb.from('fatture_attese').delete().eq('id',S.attId);S.attId=null;AT=null;PD=null}
   const gp=!!($('#fpg')||{}).checked,carta=gp&&($('#fcs')||{}).value=='si'&&(S.ft||'acquisto')!='emessa';let cok=false;
   if(carta){const dv=Math.round(dovF(f)*100)/100,dc=($('#fcd')||{}).value||today(),ko=m=>alert('La fattura è salvata, ma il pagamento con carta NON è stato registrato ('+m+'). Registralo da Scadenziario → Paga.');
     const {data:pp,error:e3}=await sb.from('pagamenti').insert({data:dc,metodo:'carta',riferimento:'Carta aziendale',importo:dv,inserito_da:me.id}).select().single();
     if(e3||!pp)ko(e3?e3.message:'errore');else{const e4=await sb.from('pagamenti_fatture').insert([{pagamento_id:pp.id,fattura_id:f.id,importo:dv}]);if(e4.error){await sb.from('pagamenti').delete().eq('id',pp.id);ko(e4.error.message)}else{cok=true;SD.f=null;PD=null;CR.d=null}}}
   if(S.tsId){const {error:e5}=await sb.from('fatture_in_arrivo').update({stato:'registrata',fattura_id:f.id,file_b64:null}).eq('id',S.tsId);if(e5)alert('La fattura è salvata, ma è rimasta anche tra quelle «da controllare» ('+e5.message+'): scartala tu da lì.');TS=null}
-  S.tsId=S.tsFile=null;S.rip=S.xml=null;S.xr=S.xmp=S.xrate=S.xib=S.xbn=null;R=null;say(cok?'Fattura salvata ✓ · pagata con carta aziendale, scalata dalla cassa':gp?'Fattura salvata ✓ · è già pagata, la trovi in «Archivio»':'Fattura salvata ✓');
+  S.tsId=S.tsFile=null;S.rip=S.xml=null;S.xr=S.xmp=S.xrate=S.xib=S.xbn=null;R=null;say(cok?'Fattura salvata ✓ · pagata con carta aziendale, scalata dalla cassa':ant?ant:gp?'Fattura salvata ✓ · è già pagata, la trovi in «Archivio»':'Fattura salvata ✓');
 }
 let FD=[],AT=null;
 async function loadF(){
@@ -849,7 +850,7 @@ function attV(){
 }
 async function loadAT(){
   const {data,error}=await sb.from('fatture_attese').select('*').order('created_at',{ascending:false});
-  AT=error?[]:(data||[]);drawAT(error);
+  AT=error?[]:(data||[]);drawAT(error);drawLk();
 }
 function drawAT(er){
   const e=$('#atl');if(!e)return;
@@ -866,6 +867,7 @@ async function atAdd(){
 }
 function atRic(id){
   const x=(AT||[]).find(a=>a.id==id);if(!x)return;
+  if(S.tsId&&$('#tslk')){tsLega(id);$('#tslk').scrollIntoView({block:'center'});return}
   S.ft='acquisto';S.xml=null;S.attId=id;S.fo=true;S.rip=[{c:x.cantiere_id,i:(+x.importo).toFixed(2)}];S.pre={fo:x.fornitore,imp:(+x.importo).toFixed(2)};
   render();setTimeout(()=>{const e=$('#ff');if(e)e.scrollIntoView({block:'center'})},150);
 }
@@ -967,27 +969,51 @@ async function tsScarta(id){
 }
 function tsApri(id){
   const x=(TS||[]).find(a=>a.id==id);if(!x)return;const p=TSP[id]||{};
-  S.ft='acquisto';S.attId=null;S.tsId=id;S.fo=true;
+  S.ft='acquisto';S.attId=null;S.tsNo=false;S.tsId=id;S.fo=true;
   const f=tsFile(x);if(p.xml){S.xml=f;S.tsFile=null;S.xrate=p.rate||[]}else{S.xml=null;S.tsFile=f;S.xrate=null}
   S.xr=p.rit||0;S.xmp=p.mp?pgL(p.mp):null;S.xib=p.iban||'';S.xbn=p.banca||'';
   S.rip=[{c:'',i:p.imponibile?(+p.imponibile).toFixed(2):''}];S.tsPre=p;
-  render();setTimeout(()=>{const e=$('#ff');if(e)e.scrollIntoView({block:'center'})},150);
+  render();setTimeout(()=>{const e=tsAtt().length?$('#tslk'):$('#ff');if(e)e.scrollIntoView({block:'center'})},150);
 }
 function preTS(){
   const p=S.tsPre;if(!p||!$('#ff'))return;S.tsPre=null;
   $('#ff').value=p.fornitore||'';$('#fn').value=p.numero||'';if(p.data)$('#fd').value=p.data;
   $('#fi').value=p.imponibile?(+p.imponibile).toFixed(2):'';if(p.regime)$('#fg').value=p.regime;
   $('#fv').value=p.iva?(+p.iva).toFixed(2):'';$('#fv').disabled=$('#fg').value!='ordinaria';
-  const sc=$('#fsc');if(sc&&p.scadenza)sc.value=p.scadenza;chk();
+  const sc=$('#fsc');if(sc&&p.scadenza)sc.value=p.scadenza;chk();drawLk();
 }
 function tsNote(){
   const x=(TS||[]).find(a=>a.id==S.tsId),p=TSP[S.tsId]||{};
   const ops=['Bonifico','Addebito SEPA','RiBa','Carta di pagamento','Contanti','Assegno'];if(S.xmp&&!ops.includes(S.xmp))ops.unshift(S.xmp);
   return `<div class="card" style="border-color:var(--ac);margin:8px 0"><b>📥 Compilata dalla mail di TeamSystem</b>${p.fornitore?': '+esc(p.fornitore):''}. Controlla i dati con la fattura (<a href="#" onclick="tsVedi('${S.tsId}');return false">apri la fattura</a>), poi scegli <b>il cantiere</b> qui sotto e <b>la modalità di pagamento</b>. La fattura viene allegata da sola. Quando premi «Salva fattura» esce dalle fatture da controllare.
   ${p.nota_credito?'<div class="er" style="margin-top:6px"><b>È una nota di credito</b>: inseriscila a mano come fai di solito, poi scarta questa.</div>':''}${(p.avvisi||[]).includes('ritenuta')?'<div class="er" style="margin-top:6px">C\'è una <b>ritenuta d\'acconto</b>: controlla l\'importo da pagare.</div>':''}${(p.avvisi||[]).includes('totale')?'<div class="er" style="margin-top:6px">Il totale della fattura non torna con imponibile + IVA: controlla bene.</div>':''}
+  <div id="tslk"></div>
   <label>Modalità di pagamento</label><select onchange="S.xmp=this.value||null"><option value="">Non indicata</option>${ops.map(o=>opt(o,o,S.xmp||'')).join('')}</select>
-  <button class="sec sm" style="margin-top:8px" onclick="S.tsId=S.tsFile=null;S.xml=null;render()">Scollega dalla mail</button></div>`;
+  <button class="sec sm" style="margin-top:8px" onclick="S.tsId=S.tsFile=null;S.xml=null;S.attId=null;render()">Scollega dalla mail</button></div>`;
 }
+
+/* Fattura arrivata da TS che era già tra le «attese» (es. «Pagata in anticipo» dai Documenti): si collega con un tasto, senza perdere i dati già compilati */
+const foK=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\./g,'').replace(/[^a-z0-9]+/g,' ').replace(/\b(srls?|spa|snc|sas|societa|unipersonale|soc|coop|di|e|the|ditta|dei|del|della)\b/g,' ').split(' ').filter(w=>w.length>1);
+function foSim(a,b){const x=foK(a),y=foK(b);if(!x.length||!y.length)return false;const [p,g]=x.length<=y.length?[x,y]:[y,x];return p.every(w=>g.includes(w))}
+function tsAtt(){const fo=($('#ff')||{}).value||(TSP[S.tsId]||{}).fornitore||'';return (AT||[]).filter(a=>foSim(a.fornitore,fo))}
+function drawLk(){
+  const e=$('#tslk');if(!e)return;
+  const cb=$('#fpg'),at=(AT||[]).find(a=>a.id==S.attId),pp=!!(at&&at.pagamento_id);
+  if(cb){if(pp&&cb.checked){cb.checked=false;const f=$('#fcb');if(f)f.style.display='none'}cb.disabled=pp}
+  const ri=a=>`<b>${esc(a.fornitore)}</b> · ${fm(a.importo)} € senza IVA<div class="mu">${a.descrizione?esc(a.descrizione)+' · ':''}${esc(cn(a.cantiere_id))}</div>`;
+  const box=h=>`<div style="border:2px solid var(--ac);border-radius:10px;padding:10px;margin:10px 0">${h}</div>`;
+  if(at){e.innerHTML=box(`<b>✓ Collegata ${pp?'al pagamento già fatto':'alla fattura in attesa'}</b><div style="margin-top:4px">${ri(at)}</div><div style="margin-top:4px">${pp?'Quando salvi, la fattura prende quel pagamento: il saldo non scende di nuovo.':'Quando salvi, l\'attesa sparisce e il costo non conta due volte.'}</div><button class="sec sm" style="margin-top:8px" onclick="tsSlega()">Scollega</button>`);return}
+  if(!AT||!AT.length||(TSP[S.tsId]||{}).nota_credito){e.innerHTML='';return}
+  const m=S.tsNo?[]:tsAtt(),al=AT.filter(a=>!m.includes(a));
+  e.innerHTML=(m.length?box(`<b>${m.some(a=>a.pagamento_id)?'💶 Questa fattura l\'hai già pagata in anticipo?':'Stavi aspettando questa fattura?'}</b>${m.map(a=>`<div style="margin-top:8px">${ri(a)}<button class="sm" style="margin-top:6px" onclick="tsLega('${a.id}')">${a.pagamento_id?'Sì, è già pagata: collega':'Sì, è questa: collega'}</button></div>`).join('')}<button class="sec sm" style="margin-top:8px" onclick="S.tsNo=true;drawLk()">No, è un'altra fattura</button>`):'')
+   +(al.length?`<label>${m.length?'Oppure era un\'altra tra quelle in attesa':'Era già in attesa o pagata in anticipo?'}</label><select onchange="if(this.value)tsLega(this.value)"><option value="">No</option>${al.map(a=>opt(a.id,(a.pagamento_id?'💶 già pagata · ':'')+a.fornitore+' · '+fm(a.importo)+' € · '+cn(a.cantiere_id),'')).join('')}</select>`:'');
+}
+function tsLega(id){
+  const a=(AT||[]).find(x=>x.id==id);if(!a)return;S.attId=id;
+  if(S.rip.length==1&&!S.rip[0].c){S.rip[0].c=a.cantiere_id||'';drawRip()}
+  drawLk();
+}
+function tsSlega(){S.attId=null;drawLk()}
 
 /* ===== TARIFFA SOCI DAL CANTIERE + REPORT COLLABORATORI (solo super) ===== */
 const figCant=async id=>{
