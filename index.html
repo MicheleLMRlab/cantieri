@@ -123,6 +123,7 @@ body.sbc .sbbr{flex-direction:column;padding:2px 0 8px}body.sbc .sbtg{margin:0!i
 .sbpop{position:fixed;z-index:45;min-width:240px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px}
 .sbpop button{display:flex;gap:10px;align-items:center;width:100%;margin:0;background:transparent;color:var(--tx);border:0;border-radius:8px;padding:10px 12px;font-weight:500;text-align:left;white-space:nowrap}
 .sbpop button:hover{background:color-mix(in srgb,var(--ac) 12%,transparent)}.sbpop hr{border:0;border-top:1px solid var(--bd);margin:4px 6px}.sbpop .esci{color:var(--er)}
+.sbpop .pit{padding:8px 12px 4px;font-size:13px;color:var(--mu)}.sbpop button.on{font-weight:700;background:color-mix(in srgb,var(--ac) 12%,transparent)}.sbpop .ck{margin-left:auto;color:var(--ac);font-weight:700}
 </style></head>
 <body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
@@ -135,7 +136,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-22-240';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-22-241';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -497,9 +498,14 @@ function sbOn(){return !!me&&!phone()}
 function sbC(){if(tab=='preventivi')return !SBPV;try{return localStorage.getItem('sbc')=='1'}catch(e){return false}}
 function sbTg(){if(tab=='preventivi'){SBPV=!SBPV}else{try{localStorage.setItem('sbc',sbC()?'0':'1')}catch(e){}}sbPopX();render()}
 function sbGo(t){sbPopX();if(t=='preventivi'){PV.cur=null;PV.D=null}if(t=='appunti')AP.rows=null;if(t=='offerte')OF.ld=0;tab=t;msg='';render();scrollTo(0,0)}
+/* v241 pagina iniziale: scelta da ogni socio, vale solo sul dispositivo dove la sceglie (il telefono apre sempre le ore) */
+const PAGINIZ=[['cruscotto','🏠','Cruscotto'],['calendario','📆','Calendario'],['ore','⏱️','Ore e km']];
+function piGet(){try{const v=localStorage.getItem('pagina_iniziale_'+me.id);if(PAGINIZ.some(x=>x[0]==v))return v}catch(e){}return 'cruscotto'}
+function piSet(t){try{localStorage.setItem('pagina_iniziale_'+me.id,t)}catch(e){}document.querySelectorAll('#sbpop [data-pi]').forEach(b=>{const on=b.dataset.pi==t;b.classList.toggle('on',on);b.querySelector('.ck').textContent=on?'✓':''})}
+function piV(){const c=piGet();return `<div class="pit">Pagina iniziale su questo dispositivo</div>${PAGINIZ.map(([t,ic,l])=>`<button data-pi="${t}" class="${c==t?'on':''}" onclick="piSet('${t}')">${ic} ${l}<span class="ck">${c==t?'✓':''}</span></button>`).join('')}<hr>`}
 function sbPopX(){const o=document.getElementById('sbpop');if(o)o.remove()}
 function sbPop(k,el){const was=document.getElementById('sbpop');sbPopX();if(was&&was.dataset.k==k)return;const r=el.getBoundingClientRect(),o=document.createElement('div');o.id='sbpop';o.className='sbpop';o.dataset.k=k;
- o.innerHTML=k=='mail'?`<button onclick="sbPopX();mlScrivi('')">✉️ Scrivi una mail</button><button onclick="sbPopX();paApri()">📥 Posta in arrivo</button><button onclick="sbPopX();rubApri()">📇 Rubrica</button>`:`<button onclick="sbPopX();myPw()">🔑 Cambia la mia password</button><button onclick="sbPopX();aggiorna()">↻ Aggiorna l'app</button><hr><button class="esci" onclick="sbPopX();out()">🚪 Esci</button>`;
+ o.innerHTML=k=='mail'?`<button onclick="sbPopX();mlScrivi('')">✉️ Scrivi una mail</button><button onclick="sbPopX();paApri()">📥 Posta in arrivo</button><button onclick="sbPopX();rubApri()">📇 Rubrica</button>`:`${me.ruolo=='socio'?piV():''}<button onclick="sbPopX();myPw()">🔑 Cambia la mia password</button><button onclick="sbPopX();aggiorna()">↻ Aggiorna l'app</button><hr><button class="esci" onclick="sbPopX();out()">🚪 Esci</button>`;
  document.body.appendChild(o);const h=o.offsetHeight;o.style.left=(r.right+8)+'px';o.style.top=Math.max(8,Math.min(r.top,innerHeight-h-8))+'px'}
 document.addEventListener('click',e=>{const o=document.getElementById('sbpop');if(o&&!o.contains(e.target)&&!e.target.closest('[data-sbp]'))o.remove()});
 function sbV(soc,adm){
@@ -519,7 +525,7 @@ function render(){
   if(tab!='cruscotto'&&CR.d)CR.d=null;
   if(tab!='persone')S.nuovo=null;
   const soc=me.ruolo=='socio',adm=me.ruolo=='amministrazione';
-  if(soc&&!S.cruInit){S.cruInit=1;if(!phone())tab='cruscotto'}
+  if(soc&&!S.cruInit){S.cruInit=1;if(!phone())tab=piGet()}
   if(tab=='cruscotto'&&!soc)tab='ore';
   if(adm&&tab!='scadenze'&&tab!='pagamenti'&&tab!='fatture')tab='scadenze';
   if(tab!='fatture')FA.d=null;
