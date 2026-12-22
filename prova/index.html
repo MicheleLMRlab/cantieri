@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-22-240';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-22-242';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2948,7 +2948,7 @@ async function paApri(ok6){
   PIN.sel=null;PIN.m=null;PIN.l=[];PIN.da=0;PIN.fine=false;paR();paCarica();
 }
 async function paCarica(piu){
-  if(PIN.car)return;PIN.car=true;PIN.err='';if(!piu){PIN.da=0;PIN.fine=false}paR();
+  if(PIN.car)return;PIN.car=true;PIN.err='';if(!piu){PIN.da=0;PIN.fine=false;PIN.mul={}}paR();
   try{const j=await mlChiama({azione:'posta',da:PIN.da,n:25,q:PIN.q,solo:PIN.f=='att',salvate:PIN.f=='sal'});
     const l=j.lista||[];PIN.l=piu?PIN.l.concat(l):l;PIN.da+=l.length;PIN.fine=l.length<25;
     if(!PIN.sel&&PIN.l.length&&innerWidth>=800)paSel(PIN.l[0].tid)}
@@ -2975,7 +2975,8 @@ function paR(){
   let o=document.getElementById('ovpa');const ny=!o;if(ny){o=document.createElement('div');o.id='ovpa';o.style.cssText='position:fixed;inset:0;z-index:99;background:var(--bg);overflow:auto;padding:16px';document.body.appendChild(o)}
   const ls=o.querySelector('.pasx'),sy=ls?ls.scrollTop:0;
   const ch=(k,l)=>`<span class="${PIN.f==k?'on':''}" onclick="PIN.f='${k}';PIN.sel=null;PIN.m=null;paCarica()">${l}</span>`;
-  const lista=PIN.l.map(x=>`<div class="pait${x.tid==PIN.sel?' on':''}${x.nuova?' nw':''}" onclick="paSel('${esc(x.tid)}')"><div class="paa"><b>${esc(x.da)}</b><span class="mu">${esc(paData(x.data))}</span></div><div class="pao">${esc(x.oggetto)}${x.n>1?` <span class="mu">(${x.n})</span>`:''}</div><div class="pap">${esc(x.pezzo)}</div>${x.allegati||x.salvata?`<div class="pacl">${x.allegati?`📎 ${x.allegati} allegat${x.allegati==1?'o':'i'}`:''}${x.salvata?` <span style="color:#1a7f37">✅ salvata</span>`:''}</div>`:''}</div>`).join('');
+  PIN.mul=PIN.mul||{};const nmul=PIN.l.filter(x=>PIN.mul[x.tid]).length;
+  const lista=PIN.l.map(x=>`<div class="pait${x.tid==PIN.sel?' on':''}${x.nuova?' nw':''}${PIN.mul[x.tid]?' mk':''}" onclick="paSel('${esc(x.tid)}')"><label class="pack" onclick="event.stopPropagation()"><input type="checkbox" ${PIN.mul[x.tid]?'checked':''} onchange="PIN.mul['${esc(x.tid)}']=this.checked;paR()"></label><div class="pabd"><div class="paa"><b>${esc(x.da)}</b><span class="mu">${esc(paData(x.data))}</span></div><div class="pao">${esc(x.oggetto)}${x.n>1?` <span class="mu">(${x.n})</span>`:''}</div><div class="pap">${esc(x.pezzo)}</div>${x.allegati||x.salvata?`<div class="pacl">${x.allegati?`📎 ${x.allegati} allegat${x.allegati==1?'o':'i'}`:''}${x.salvata?` <span style="color:#1a7f37">✅ salvata</span>`:''}</div>`:''}</div></div>`).join('');
   const vuoto=PIN.car&&!PIN.l.length?'<div class="mu" style="padding:16px">Sto leggendo la tua posta…</div>':PIN.err?`<div style="padding:14px;background:#fde8e8;border-radius:10px;margin:10px">Non riesco a leggere la posta: ${esc(PIN.err)}</div>`:!PIN.l.length?'<div class="mu" style="padding:16px">Nessuna mail.</div>':'';
   let det='<div class="mu" style="padding:40px;text-align:center">Scegli una mail a sinistra.</div>';
   const m=PIN.m;
@@ -3003,12 +3004,12 @@ function paR(){
   }
   o.innerHTML=`<style>#ovpa .patw{display:flex;gap:16px;align-items:flex-start;max-width:1500px;margin:0 auto}#ovpa .pasx{width:380px;flex:none;border:1px solid var(--bd);border-radius:14px;background:var(--card);position:sticky;top:0;max-height:calc(100vh - 90px);overflow:auto}#ovpa .padx{flex:1;min-width:0;border:1px solid var(--bd);border-radius:14px;padding:20px 24px;background:var(--card)}
    #ovpa .pahd{padding:10px 12px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--card);z-index:1}#ovpa .pach{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#ovpa .pach span{padding:6px 12px;border:1px solid var(--bd);border-radius:18px;cursor:pointer;font-size:14px;user-select:none}#ovpa .pach span.on{background:var(--pri,#1f6f5c);border-color:var(--pri,#1f6f5c);color:#fff}#ovpa .pach span.mo{border-style:dashed}
-   #ovpa .pait{padding:11px 14px;border-bottom:1px solid var(--bd);cursor:pointer;border-left:4px solid transparent}#ovpa .pait:hover{background:color-mix(in srgb,var(--tx) 4%,transparent)}#ovpa .pait.on{background:color-mix(in srgb,#1f6f5c 12%,var(--card));border-left-color:#1f6f5c}#ovpa .paa{display:flex;justify-content:space-between;gap:8px}#ovpa .paa b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}#ovpa .paa .mu{flex:none;font-size:13px}#ovpa .pait.nw .paa b{font-weight:700}#ovpa .pait.nw .paa b::before{content:'● ';color:#1f6f5c}#ovpa .pao{margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ovpa .pait.nw .pao{font-weight:600}#ovpa .pap{color:var(--mu);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}#ovpa .pacl{font-size:12px;color:#1f6f5c;margin-top:4px}
+   #ovpa .pait{padding:11px 14px 11px 6px;border-bottom:1px solid var(--bd);cursor:pointer;border-left:4px solid transparent;display:flex;gap:6px;align-items:flex-start}#ovpa .pabd{flex:1;min-width:0}#ovpa .pack{flex:none;padding:2px 6px;margin:0;cursor:pointer}#ovpa .pack input{width:20px;height:20px;margin:0}#ovpa .pait.mk{background:color-mix(in srgb,#b42318 7%,var(--card))}#ovpa .pamb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:14px}#ovpa .pamb.on{background:color-mix(in srgb,#b42318 8%,var(--card));border-radius:10px;padding:6px 10px}#ovpa .pait:hover{background:color-mix(in srgb,var(--tx) 4%,transparent)}#ovpa .pait.on{background:color-mix(in srgb,#1f6f5c 12%,var(--card));border-left-color:#1f6f5c}#ovpa .paa{display:flex;justify-content:space-between;gap:8px}#ovpa .paa b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}#ovpa .paa .mu{flex:none;font-size:13px}#ovpa .pait.nw .paa b{font-weight:700}#ovpa .pait.nw .paa b::before{content:'● ';color:#1f6f5c}#ovpa .pao{margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ovpa .pait.nw .pao{font-weight:600}#ovpa .pap{color:var(--mu);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}#ovpa .pacl{font-size:12px;color:#1f6f5c;margin-top:4px}
    #ovpa .patt{font-size:21px;font-weight:700;margin-bottom:4px}#ovpa .pabox{border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin-top:12px}#ovpa .patx{white-space:pre-wrap;word-break:break-word;line-height:1.5;font-size:15px}#ovpa .patx.pabox{max-height:46vh;overflow:auto}#ovpa .papre summary{cursor:pointer;color:var(--mu);font-size:14px}#ovpa .pams{border-left:3px solid var(--bd);padding:6px 10px;margin:8px 0}#ovpa .pams .patx{font-size:14px;color:var(--mu);max-height:200px;overflow:auto}
    #ovpa .paf{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--bd);font-weight:400;cursor:pointer;margin:0}#ovpa .paf input{width:22px;height:22px;flex:none;margin:0}#ovpa .paic{width:40px;height:44px;border-radius:7px;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}#ovpa .palb{font-size:13px;color:var(--mu);margin:14px 0 6px}
    @media(max-width:800px){#ovpa .patw{flex-direction:column}#ovpa .pasx{width:auto;position:static;max-height:340px;align-self:stretch}#ovpa .padx{padding:16px;align-self:stretch}}</style>
    <div style="max-width:1500px;margin:0 auto 12px" class="row"><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovpa')">← Chiudi</button><h2 style="margin:0 0 0 6px;flex:1">📥 Posta in arrivo</h2><span class="mu" style="flex:none;font-size:13px;align-self:center">La tua Gmail${ML.cfg&&ML.cfg.da?' ('+esc(ML.cfg.da)+')':''} · le mail restano anche in Gmail</span></div>
-   <div class="patw"><div class="pasx"><div class="pahd"><div class="row" style="gap:6px;margin:0 0 8px"><input id="paq" placeholder="🔍 Cerca mittente o oggetto" value="${esc(PIN.q)}" style="margin:0" onkeydown="if(event.key=='Enter'){PIN.q=this.value.trim();PIN.sel=null;PIN.m=null;paCarica()}"><button class="sec sm" style="flex:none;width:auto;margin:0" title="Aggiorna" onclick="PIN.q=$('#paq').value.trim();paCarica()">${PIN.car?'⏳':'🔄'}</button></div><div class="pach">${ch('','Tutte')}${ch('att','📎 Con allegati')}${ch('sal','✅ Già salvate')}</div></div>${lista}${vuoto}${PIN.l.length&&!PIN.fine?`<div style="padding:10px;text-align:center"><button class="sec sm" style="width:auto" ${PIN.car?'disabled':''} onclick="paCarica(true)">${PIN.car?'Carico…':'Mostra altre'}</button></div>`:''}</div>
+   <div class="patw"><div class="pasx"><div class="pahd"><div class="row" style="gap:6px;margin:0 0 8px"><input id="paq" placeholder="🔍 Cerca mittente o oggetto" value="${esc(PIN.q)}" style="margin:0" onkeydown="if(event.key=='Enter'){PIN.q=this.value.trim();PIN.sel=null;PIN.m=null;paCarica()}"><button class="sec sm" style="flex:none;width:auto;margin:0" title="Aggiorna" onclick="PIN.q=$('#paq').value.trim();paCarica()">${PIN.car?'⏳':'🔄'}</button></div><div class="pach">${ch('','Tutte')}${ch('att','📎 Con allegati')}${ch('sal','✅ Già salvate')}</div>${PIN.l.length?`<div class="pamb${nmul?' on':''}">${nmul?`<b>${nmul} selezionat${nmul==1?'a':'e'}</b><button class="sm" style="flex:none;width:auto;margin:0;background:#b42318;border-color:#b42318" onclick="paCestinaSel(this)">🗑 Cestina ${nmul==1?'la selezionata':'le selezionate'}</button><a href="#" onclick="PIN.mul={};paR();return false">Annulla</a>`:`<a href="#" onclick="PIN.l.forEach(x=>PIN.mul[x.tid]=true);paR();return false">☑ Seleziona tutte</a><span class="mu" style="font-size:13px">oppure spunta le caselle per cestinarne più insieme</span>`}</div>`:''}</div>${lista}${vuoto}${PIN.l.length&&!PIN.fine?`<div style="padding:10px;text-align:center"><button class="sec sm" style="width:auto" ${PIN.car?'disabled':''} onclick="paCarica(true)">${PIN.car?'Carico…':'Mostra altre'}</button></div>`:''}</div>
    <div class="padx">${det}</div></div>`;
   const ls2=o.querySelector('.pasx');if(ls2)ls2.scrollTop=sy;
 }
@@ -3034,13 +3035,24 @@ async function paSalva(b){
   PIN.msg=(ok?`<b style="color:#1a7f37">✅ Salvat${ok==1?'o 1 documento':'i '+ok+' documenti'} in ${esc(dove)}.</b> <a href="#" onclick="mlChiudi('ovpa');docC('${cid}');return false">Apri Documenti</a>`:'')+(err.length?`<div style="color:#b42318">Non salvati: ${esc(err.join(' · '))}</div>`:'');
   PIN.ck={};paR();
 }
+async function paCestinaSel(b){
+  const ts=PIN.l.filter(x=>PIN.mul[x.tid]).map(x=>x.tid);if(!ts.length)return;
+  if(ML.cfg.ver<7){ML.minV=7;ML.dopoV=()=>{};return mlAggiorna('Per <b>cestinare le mail</b> dall\'app serve aggiornare ancora una volta il collegamento con Google (stessi passi di prima).')}
+  if(!confirm('Sposto '+(ts.length==1?'questa mail':'queste '+ts.length+' mail')+' nel cestino di Gmail?\nLe puoi recuperare dal cestino di Gmail per 30 giorni.'))return;
+  b.disabled=true;let ok=0,ko=[];
+  for(let i=0;i<ts.length;i+=5){b.textContent='⏳ Cestino '+Math.min(i+5,ts.length)+' di '+ts.length+'…';
+    await Promise.all(ts.slice(i,i+5).map(async t=>{try{await mlChiama({azione:'posta_cestina',tid:t});ok++;const k=PIN.l.findIndex(x=>x.tid==t);if(k>=0)PIN.l.splice(k,1);delete PIN.mul[t];if(PIN.sel==t){PIN.sel=null;PIN.m=null}}catch(e){ko.push(e.message)}}))}
+  PIN.da=Math.max(0,PIN.da-ok);paR();
+  if(ko.length)alert('Cestinate '+ok+' mail. Non riuscite: '+ko.length+' ('+ko[0]+')');
+  if(!PIN.l.length&&!PIN.fine)paCarica();
+}
 async function paCestina(b){
   const m=PIN.m;if(!m||!m.tid)return;
   if(ML.cfg.ver<7){ML.minV=7;ML.dopoV=()=>{};return mlAggiorna('Per <b>cestinare le mail</b> dall\'app serve aggiornare ancora una volta il collegamento con Google (stessi passi di prima).')}
   if(!confirm('Sposto questa mail nel cestino di Gmail?\nLa puoi recuperare dal cestino di Gmail per 30 giorni.'))return;
   b.disabled=true;b.textContent='⏳ Cestino…';
   try{await mlChiama({azione:'posta_cestina',tid:m.tid});
-    const k=PIN.l.findIndex(x=>x.tid==m.tid);if(k>=0)PIN.l.splice(k,1);PIN.da=Math.max(0,PIN.da-1);
+    const k=PIN.l.findIndex(x=>x.tid==m.tid);if(k>=0)PIN.l.splice(k,1);PIN.da=Math.max(0,PIN.da-1);if(PIN.mul)delete PIN.mul[m.tid];
     PIN.sel=null;PIN.m=null;const nx=PIN.l[Math.min(Math.max(k,0),PIN.l.length-1)];if(nx&&innerWidth>=800)paSel(nx.tid);else paR()}
   catch(e){b.disabled=false;b.textContent='🗑 Cestina';alert('Non sono riuscito a cestinarla: '+e.message)}
 }
