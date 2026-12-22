@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-22-235';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-22-236';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2610,7 +2610,7 @@ function mlSetup(dopo){
   <div class="row" style="gap:8px;margin-top:10px"><button style="flex:none;width:auto" onclick="mlProva()">Prova il collegamento</button><span id="mlpr" class="mu" style="align-self:center"></span></div>`,760);
 }
 function mlAggiorna(){
-  mlOv('ovms',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">🖼 Aggiorna il collegamento (per il logo)</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovms')">Chiudi</button></div>
+  mlOv('ovms',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">🔄 Aggiorna il collegamento con Google</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovms')">Chiudi</button></div>
   <ol style="line-height:1.6;padding-left:22px">
    <li>Apri <a href="https://script.google.com/home" target="_blank"><b>i tuoi script di Google</b></a> e apri lo script che hai creato prima.</li>
    <li>Cancella tutto il testo. Premi qui <button class="sm" style="width:auto;margin:0 4px;display:inline-block" onclick="mlCopia()">📋 Copia il codice nuovo</button>, incollalo al suo posto e premi il dischetto 💾.</li>
@@ -2619,7 +2619,7 @@ function mlAggiorna(){
    <li>Torna qui e premi <button class="sm" style="width:auto;margin:0 4px;display:inline-block" onclick="mlVerifica()">Controlla</button> <span id="mlpr" class="mu"></span></li>
   </ol>`,760);
 }
-async function mlVerifica(){const p=$('#mlpr');p.textContent='Controllo…';try{const j=await mlChiama({azione:'prova'});ML.cfg.ver=j.ver||1;await mlSetU('mail_ver',String(ML.cfg.ver));p.innerHTML=ML.cfg.ver>=2?'<b style="color:#1a7f37">✓ Fatto! Da ora le mail hanno il logo.</b>':'Non è ancora aggiornato: controlla di aver scelto "Nuova versione" al punto 4.';if(ML.cfg.ver>=2)setTimeout(()=>{mlChiudi('ovms');const b=document.querySelector('#ovml [onclick^="mlAggiorna"]');if(b)b.parentElement.remove()},1500)}catch(e){p.textContent='Non funziona: '+e.message}}
+async function mlVerifica(){const p=$('#mlpr');p.textContent='Controllo…';try{const j=await mlChiama({azione:'prova'});ML.cfg.ver=j.ver||1;await mlSetU('mail_ver',String(ML.cfg.ver));p.innerHTML=ML.cfg.ver>=2?'<b style="color:#1a7f37">✓ Fatto! Collegamento aggiornato.</b>':'Non è ancora aggiornato: controlla di aver scelto "Nuova versione" al punto 4.';if(ML.cfg.ver>=2)setTimeout(()=>{mlChiudi('ovms');if(document.getElementById('mlrb_bcc'))mlRcR('bcc');const b=document.querySelector('#ovml [onclick^="mlAggiorna"]');if(b)b.parentElement.remove()},1500)}catch(e){p.textContent='Non funziona: '+e.message}}
 let MLLOGO=null;
 async function mlLogo(){
   if(MLLOGO)return MLLOGO;
@@ -2743,10 +2743,14 @@ async function mlScrivi(cid,a,o){
   mlOv('ovml',`<div class="row" style="align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">✉️ Nuova mail</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="if(confirm('Chiudo senza inviare?'))mlChiudi('ovml')">Chiudi</button></div>
   <div class="mu">Parte da <b>${esc(ML.cfg.da||'il tuo Gmail')}</b> · <a href="#" onclick="mlSetup(()=>mlScrivi(ML.cid));return false">cambia</a></div>
   <datalist id="mlrub">${ML.rub.filter(x=>x.email).map(x=>`<option value="${esc((x.nome?x.nome+' ':'')+'<'+x.email+'>')}">${esc([x.azienda,x.tipo].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>
-  <div class="row" style="gap:10px"><div style="flex:2"><label>Cantiere</label><select id="mlc" onchange="ML.cid=this.value;mlDocs()"><option value="">— scegli —</option>${DOCDA?`<option value="da"${cid=='da'?' selected':''}>📥 Da assegnare (cliente senza cantiere)</option>`:''}<option value="az"${cid=='az'?' selected':''}>🏢 Azienda</option>${cs.map(c=>`<option value="${c.id}"${c.id==cid?' selected':''}>${c.stato=='chiuso'?'🔒 ':''}${esc(c.nome)}${c.cliente?' · '+esc(c.cliente):''}</option>`).join('')}</select></div>
-   <div style="flex:1"><label>Tipo</label><select id="mlt">${DOCT.filter(x=>x!='Foto').map(x=>`<option${x=='Richiesta preventivo'?' selected':''}>${esc(x)}</option>`).join('')}</select></div></div>
-  <label>A <span class="mu">(scrivi un nome o un indirizzo: la rubrica ti suggerisce)</span></label><input id="mla" list="mlrub" autocomplete="off" oninput="mlNcT()" onchange="mlNc()" value="${r?esc((r.nome?r.nome+' ':'')+'<'+r.email+'>'):''}" placeholder="fornitore@esempio.it">
-  <label>Copia a <span class="mu">(facoltativo)</span></label><input id="mlcc" list="mlrub" autocomplete="off" oninput="mlNcT()" onchange="mlNc()"><div id="mlnc"></div>
+  <div class="mlrw"><span class="mlrl">A</span><div class="mlrb" id="mlrb_a"></div><span class="mlccb"><a href="#" id="mlccl" onclick="ML.rv.cc=1;mlRcR('cc');this.style.display='none';return false">Cc</a></span></div>
+  <div class="mlrw" id="mlrw_cc" style="display:none"><span class="mlrl">Cc</span><div class="mlrb" id="mlrb_cc"></div></div>
+  <input type="hidden" id="mla"><input type="hidden" id="mlcc"><div id="mlnc"></div>
+  <div class="mlbox" id="mlbox"><div style="font-weight:800;margin-bottom:4px">📁 Dove la salvo in Documenti</div>
+   <div class="mu" style="margin:6px 0 6px">Cantiere <span id="mlcn"></span></div><div class="mlpk" id="mlcp"></div>
+   <select id="mlc" style="display:none;margin-top:8px" onchange="ML.cid=this.value;ML.cauto='';mlCR();mlDocs()"><option value="">— scegli —</option>${DOCDA?`<option value="da"${cid=='da'?' selected':''}>📥 Da assegnare (cliente senza cantiere)</option>`:''}<option value="az"${cid=='az'?' selected':''}>🏢 Azienda</option>${cs.map(c=>`<option value="${c.id}"${c.id==cid?' selected':''}>${c.stato=='chiuso'?'🔒 ':''}${esc(c.nome)}${c.cliente?' · '+esc(c.cliente):''}</option>`).join('')}</select>
+   <div class="mu" style="margin:12px 0 6px">Tipo <span style="font-size:12px">(se vuoi)</span></div><div class="mlpk" id="mltp"></div>
+   <select id="mlt" style="display:none;margin-top:8px" onchange="mlTR()">${DOCT.filter(x=>x!='Foto').map(x=>`<option${x=='Altro documento'?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
   <label>Oggetto</label><input id="mlo" placeholder="Es. Richiesta preventivo serramenti">
   <div class="row" style="align-items:flex-end;gap:8px"><label style="flex:1">Testo</label><button id="mlsib" class="sec sm" style="flex:none;width:auto;margin:0 0 4px" onclick="mlSistema()" title="L'intelligenza artificiale riscrive la tua mail in modo corretto e professionale">✨ Sistema testo</button></div><textarea id="mltx" rows="14" style="font-family:inherit;width:100%;resize:vertical" placeholder="Scrivi qui la mail. La firma la aggiungo io in fondo."></textarea><div id="mlsi"></div><div id="mlfp">${mlFirmaV()}</div>
   <label>Allegati</label>
@@ -2760,7 +2764,52 @@ async function mlScrivi(cid,a,o){
    <button class="sec sm" style="width:auto" onclick="mlFirma()">Salva firma, nome e logo</button></details>
   ${ML.cfg.logo&&ML.cfg.ver<2?`<div style="background:color-mix(in srgb,#f0b400 20%,var(--card));color:var(--tx);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:14px">Per far comparire il <b>logo</b> nelle mail devi aggiornare il collegamento con Google una volta: <a href="#" onclick="mlAggiorna();return false">vedi come (2 minuti)</a>. Intanto le mail partono lo stesso, senza logo.</div>`:''}
   <div class="row" style="gap:10px;margin-top:14px;align-items:center"><button id="mlinv" style="flex:none;width:auto;padding:10px 26px" onclick="mlInvia()">Invia ✉️</button><span id="mlst" class="mu"></span></div>`,860);
-  mlDocs();mlAl();if(o.oggetto)$('#mlo').value=o.oggetto;if(o.testo)$('#mltx').value=o.testo;if(o.tipo)$('#mlt').value=o.tipo;ML.dopo=o.dopo||null;if(o.nota)$('#mla').insertAdjacentHTML('afterend','<div style="background:#e8f5ec;color:#1d2420;border-radius:10px;padding:8px 10px;margin:4px 0;font-size:14px">'+o.nota+'</div>');if(o.oggetto&&!r&&!$('#mla').value)setTimeout(()=>{const i=$('#mla');if(i)i.focus()},120);setTimeout(()=>{const i=$(r?'#mlo':'#mla');if(i)i.focus()},50);
+  ML.rc={a:r?[{email:r.email,nome:r.nome||''}]:(a&&mlOkA(a)?[{email:a,nome:''}]:[]),cc:[],bcc:[]};ML.rv={cc:0,bcc:0};ML.cauto='';
+  {const st=document.createElement('style');st.textContent=MLCSS;$('#ovml').appendChild(st)}
+  if(!cid){cid=DOCDA?'da':'az';ML.cid=cid;$('#mlc').value=cid}mlTipo(o.tipo||'Altro documento');['a','cc','bcc'].forEach(mlRcR);mlCR();mlTR();
+  mlDocs();mlAl();if(o.oggetto)$('#mlo').value=o.oggetto;if(o.testo)$('#mltx').value=o.testo;if(o.tipo)mlTipo(o.tipo);ML.dopo=o.dopo||null;if(o.nota)$('#mlrw_cc').insertAdjacentHTML('afterend','<div style="background:#e8f5ec;color:#1d2420;border-radius:10px;padding:8px 10px;margin:4px 0;font-size:14px">'+o.nota+'</div>');if(o.oggetto&&!r&&!$('#mla').value)setTimeout(()=>{const i=$('#mlin_a');if(i)i.focus()},120);setTimeout(()=>{const i=$(r?'#mlo':'#mlin_a');if(i)i.focus()},50);
+}
+const MLCSS=`#ovml .mlrw{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--bd);padding:8px 0;min-height:50px}#ovml .mlrl{width:44px;flex:none;color:var(--mu);font-size:14px}#ovml .mlrb{flex:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}#ovml .mlrb input{flex:1;min-width:180px;border:0;background:transparent;margin:0;padding:6px 2px;box-shadow:none;outline:none}
+ #ovml .mlch{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--ac) 10%,var(--card));border:1px solid color-mix(in srgb,var(--ac) 30%,var(--card));border-radius:999px;padding:3px 4px 3px 3px;font-size:14px;max-width:100%}#ovml .mlch .av{width:24px;height:24px;border-radius:50%;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}#ovml .mlch .em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ovml .mlch .x{cursor:pointer;color:var(--mu);font-weight:700;padding:0 6px}
+ #ovml .mlccb{flex:none;font-weight:600;font-size:14px}#ovml .mlccb a{color:var(--ac);text-decoration:none;margin-left:8px}
+ #ovml .mlbox{border:1px solid var(--bd);border-radius:14px;padding:12px 16px;margin:12px 0 4px;background:color-mix(in srgb,var(--mu) 6%,var(--card))}#ovml .mlpk{display:flex;flex-wrap:wrap;gap:8px}#ovml .mlpk span{border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer}#ovml .mlpk span.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}#ovml .mlpk span.mo{border-style:dashed;color:var(--ac)}`;
+const mlCol=e=>{const c=['#3f86d9','#1f9a5a','#c9822a','#8a63e0','#d9474f','#2a9d9a','#b5568f'];let h=0;for(const ch of String(e))h=(h*31+ch.charCodeAt(0))>>>0;return c[h%c.length]};
+function mlRcSync(){const f=l=>l.map(x=>(x.nome?String(x.nome).replace(/[<>,;"]/g,' ').trim()+' ':'')+'<'+x.email+'>').join(', ');['a','cc','bcc'].forEach(k=>{const el=$(k=='a'?'#mla':k=='cc'?'#mlcc':'#mlbcc');if(el)el.value=f(ML.rc[k])})}
+function mlRcR(k){
+  const box=$('#mlrb_'+k);if(!box)return;const show=k=='a'||ML.rv[k]||ML.rc[k].length;const rw=$('#mlrw_'+k);if(rw)rw.style.display=show?'':'none';
+  if(k!='a'&&show){const l=$(k=='cc'?'#mlccl':'#mlbccl');if(l)l.style.display='none'}
+  const ph=k=='a'?'Scrivi un nome o un indirizzo…':k=='cc'?'Copia: anche loro vedono la mail':'Copia nascosta: gli altri non la vedono';
+  box.innerHTML=ML.rc[k].map((x,i)=>{const r=ML.rub.find(y=>y.email==x.email),n=(r&&r.nome)||x.nome||'';const ini=(n||x.email).replace(/[^\p{L}\p{N} ]/gu,'').trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'@';return `<span class="mlch" title="${esc(x.email)}"><span class="av" style="background:${mlCol(x.email)}">${esc(ini)}</span><span class="em">${n?esc(n)+' <span class="mu">&lt;'+esc(x.email)+'&gt;</span>':esc(x.email)}</span><span class="x" onclick="ML.rc.${k}.splice(${i},1);mlRcR('${k}');mlNc()">×</span></span>`}).join('')+`<input id="mlin_${k}" list="mlrub" autocomplete="off" placeholder="${ML.rc[k].length?'':ph}" onkeydown="if(event.key=='Enter'||event.key==','||event.key==';'){event.preventDefault();mlRcAdd('${k}')}else if(event.key=='Backspace'&&!this.value&&ML.rc.${k}.length){ML.rc.${k}.pop();mlRcR('${k}');mlNc();$('#mlin_${k}').focus()}" onchange="mlRcAdd('${k}',1)" onblur="mlRcAdd('${k}',1)">`;
+  if(k=='bcc'&&show&&(ML.cfg.ver||1)<6)box.insertAdjacentHTML('beforeend',`<div class="mu" style="width:100%;font-size:13px">Per la copia nascosta va aggiornato una volta il collegamento con Google: <a href="#" onclick="mlAggiorna();return false">vedi come</a>.</div>`);
+  mlRcSync();
+}
+function mlRcAdd(k,soft){
+  const i=$('#mlin_'+k);if(!i)return;const v=i.value.trim();if(!v)return;
+  const l=mlLista(v);if(!l.length||l.some(x=>!mlOkA(x.email))){if(!soft)alert('Questo indirizzo non sembra giusto: '+v);return}
+  l.forEach(x=>{if(!['a','cc','bcc'].some(q=>ML.rc[q].some(y=>y.email==x.email)))ML.rc[k].push({email:x.email,nome:x.nome||''})});
+  i.value='';mlRcR(k);mlNc();setTimeout(()=>{const j=$('#mlin_'+k);if(j&&!soft)j.focus()},0);
+}
+function mlRcFlush(){['a','cc','bcc'].forEach(k=>{const i=$('#mlin_'+k);if(i&&i.value.trim())mlRcAdd(k,1)})}
+function mlCAuto(){
+  const e=(ML.rc.a[0]||{}).email;if(!e)return;const r=ML.rub.find(y=>y.email==e);const ks=[r&&r.nome,r&&r.azienda,ML.rc.a[0].nome].filter(Boolean).map(x=>String(x).trim().toLowerCase());if(!ks.length)return;
+  const d=DOC.rows.filter(x=>ks.includes(String(x.fornitore||'').trim().toLowerCase())&&(x.cantiere_id?C.some(c=>c.id==x.cantiere_id&&c.stato!='chiuso'):true)).sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))[0];
+  if(!d)return;const k=docK(d);if(k=='da'&&!DOCDA)return;ML.cid=k;ML.cauto=(r&&r.nome)||ML.rc.a[0].nome||e;const s=$('#mlc');if(s)s.value=k;mlCR();mlDocs();
+}
+function mlCR(){
+  const box=$('#mlcp');if(!box)return;const sel=$('#mlc');const cur=ML.cid||'';
+  const last={};DOC.rows.forEach(r=>{if(!r.cantiere_id)return;const d=String(r.data||r.created_at||'');if(!last[r.cantiere_id]||d>last[r.cantiere_id])last[r.cantiere_id]=d});
+  let top=[];
+  if(cur&&cur!='az'&&cur!='da'&&!top.some(x=>x[0]==cur)){const c=C.find(x=>x.id==cur);if(c)top.unshift([c.id,(c.stato=='chiuso'?'🔒 ':'')+c.nome])}
+  const it=[...(DOCDA?[['da','📥 Da assegnare']]:[]),['az','🏢 Azienda'],...top];
+  box.innerHTML=it.map(([id,n])=>`<span class="${id==cur?'on':''}" onclick="ML.cid='${id}';ML.cauto='';$('#mlc').value='${id}';mlCR();mlDocs()">${esc(n)}</span>`).join('')+`<span class="mo" onclick="const s=$('#mlc');s.style.display='';s.focus();try{s.showPicker()}catch(e){}">🏗️ Seleziona cantiere…</span>`;
+  const n=$('#mlcn');if(n)n.innerHTML=ML.cauto&&cur?`<span style="font-size:12px">· l'ho scelto da solo perché ${esc(ML.cauto)} è in questo cantiere</span>`:'';
+}
+const MLTP=[['Altro documento','Nessun tipo'],['Richiesta preventivo','📨 Richiesta preventivo'],['Preventivo al cliente','💼 Preventivo al cliente'],['Ordine','🛒 Ordine'],['Conferma d\'ordine','✅ Conferma d\'ordine']];
+function mlTipo(v){const s=$('#mlt');if(!s)return;if(![...s.options].some(o=>o.value==v)){const o=document.createElement('option');o.textContent=v;s.appendChild(o)}s.value=v;mlTR()}
+function mlTR(){
+  const box=$('#mltp'),s=$('#mlt');if(!box||!s)return;const cur=s.value;
+  const it=MLTP.slice();if(!it.some(x=>x[0]==cur))it.push([cur,(DOCI[cur]||'📁')+' '+cur]);
+  box.innerHTML=it.map(([v,l])=>`<span class="${v==cur?'on':''}" data-v="${esc(v)}" onclick="mlTipo(this.dataset.v)">${esc(l)}</span>`).join('')+`<span class="mo" onclick="const s=$('#mlt');s.style.display=s.style.display=='none'?'':'none'">Altro tipo…</span>`;
 }
 async function mlFirma(){ML.cfg.firma=$('#mlfi').value;ML.cfg.nome=$('#mlnm').value.trim()||'LMR LAB SRL';ML.cfg.logo=$('#mllg').checked;const a=await mlSetU('mail_firma',ML.cfg.firma),b=await mlSetU('mail_nome',ML.cfg.nome);await mlSet('mail_logo',ML.cfg.logo?'si':'no');const fp=document.getElementById('mlfp');if(fp)fp.innerHTML=mlFirmaV();alert(a.error||b.error?'Non salvato: '+(a.error||b.error).message:'Salvato ✓')}
 function mlDocs(){
@@ -2771,7 +2820,7 @@ function mlDocs(){
 function mlNcT(){clearTimeout(ML.nct);ML.nct=setTimeout(mlNc,700)}
 function mlNc(){
   const el=$('#mlnc');if(!el||!ML.rubOk)return;
-  const l=[...mlLista($('#mla').value),...mlLista($('#mlcc').value)].filter((x,i,a)=>mlOkA(x.email)&&a.findIndex(y=>y.email==x.email)==i);
+  const l=[...mlLista($('#mla').value),...mlLista($('#mlcc').value),...mlLista(($('#mlbcc')||{}).value)].filter((x,i,a)=>mlOkA(x.email)&&a.findIndex(y=>y.email==x.email)==i);
   const nuovi=l.filter(x=>!ML.rub.some(y=>y.email==x.email));
   const key=nuovi.map(x=>x.email).join(',');if(key===ML.nck)return;ML.nck=key;
   nuovi.forEach(x=>{if(!ML.nc[x.email])ML.nc[x.email]={nome:x.nome||mlNome(x.email),azienda:'',tipo:'Fornitore',telefono:''}});
@@ -2800,7 +2849,7 @@ async function mlAppOk(){
   const ks=Object.keys(MLA.sel);if(!ks.length)return alert('Scegli almeno un file.');
   const st=$('#mlast');const all=Object.values(MLA.all||{});
   for(const k of ks){const x=all.find(y=>y.k==k);if(!x)continue;st.textContent='Prendo '+x.n+'…';
-    if(x.pv){st.textContent='Preparo il PDF del preventivo…';try{ML.att.push(await mlPvPdf(x.pv));const t=$('#mlt');if(t)t.value='Preventivo al cliente'}catch(e){alert('Non riesco a preparare il PDF del preventivo: '+(e.message||e))}continue}
+    if(x.pv){st.textContent='Preparo il PDF del preventivo…';try{ML.att.push(await mlPvPdf(x.pv));mlTipo('Preventivo al cliente')}catch(e){alert('Non riesco a preparare il PDF del preventivo: '+(e.message||e))}continue}
     const {data,error}=await sb.storage.from('fatture').download(x.p);if(error){alert('Non riesco a prendere «'+x.n+'»: '+error.message);continue}
     ML.att.push(new File([data],x.n.replace(/[\\/:*?"<>|]/g,'_').trim(),{type:data.type||'application/octet-stream'}))}
   mlChiudi('ovma');mlAl();
@@ -2849,11 +2898,13 @@ function mlEml(m){
   return s+`--${b}--\r\n`;
 }
 async function mlInvia(){
-  const st=$('#mlst'),bt=$('#mlinv'),cid=$('#mlc').value,tipo=$('#mlt').value;
-  const a=mlLista($('#mla').value),cc=mlLista($('#mlcc').value),ogg=$('#mlo').value.trim(),testo=mlConFirma($('#mltx').value);
-  if(!cid)return alert('Scegli il cantiere (o Azienda): la mail verrà salvata lì, in Documenti.');
+  mlRcFlush();
+  const st=$('#mlst'),bt=$('#mlinv'),cid=ML.cid||$('#mlc').value,tipo=$('#mlt').value;
+  const a=mlLista($('#mla').value),cc=mlLista($('#mlcc').value),ccn=mlLista(($('#mlbcc')||{}).value),ogg=$('#mlo').value.trim(),testo=mlConFirma($('#mltx').value);
+  if(!cid){const b=$('#mlbox');if(b)b.scrollIntoView({behavior:'smooth',block:'center'});return alert('In fondo, in «Dove la salvo», tocca il cantiere (o Azienda): la mail verrà salvata lì, in Documenti.')}
+  if(ccn.length&&(ML.cfg.ver||1)<6)return alert('Per mandare in copia nascosta (Ccn) va aggiornato una volta il collegamento con Google: tocca «vedi come» sotto Ccn. Oppure togli gli indirizzi da Ccn.');
   if(!a.length)return alert('Scrivi a chi mandare la mail.');
-  const bad=[...a,...cc].find(x=>!mlOkA(x.email));if(bad)return alert('Questo indirizzo non sembra giusto: '+(bad.email||'?'));
+  const bad=[...a,...cc,...ccn].find(x=>!mlOkA(x.email));if(bad)return alert('Questo indirizzo non sembra giusto: '+(bad.email||'?'));
   if(!ogg&&!confirm('La mail non ha oggetto. La mando lo stesso?'))return;
   bt.disabled=true;st.textContent='Preparo gli allegati…';
   try{
@@ -2863,12 +2914,12 @@ async function mlInvia(){
     const tot=att.reduce((s,x)=>s+x.b64.length*.75,0);if(tot>20e6)throw new Error('Gli allegati sono troppo pesanti ('+Math.round(tot/1e6)+' MB). Il massimo è circa 20 MB.');
     st.textContent='Invio in corso…';
     let lg=null;if(ML.cfg.logo&&ML.cfg.ver>=2&&(document.getElementById('mllg')||{checked:true}).checked){try{lg=await mlLogo()}catch(e){lg=null}}
-    const j=await mlChiama({a:mlFmtA(a),cc:mlFmtA(cc),oggetto:ogg,testo,nome:ML.cfg.nome,allegati:att,...(lg?{html:mlHtml(testo,true),immagini:[{cid:'logo',b64:lg,tipo:'image/png'}]}:{})});
+    const j=await mlChiama({a:mlFmtA(a),cc:mlFmtA(cc),...(ccn.length?{ccn:mlFmtA(ccn)}:{}),oggetto:ogg,testo,nome:ML.cfg.nome,allegati:att,...(lg?{html:mlHtml(testo,true),immagini:[{cid:'logo',b64:lg,tipo:'image/png'}]}:{})});
     st.textContent='Inviata ✓ La salvo in Documenti…';
     const eml=mlEml({nome:ML.cfg.nome,da:j.da||ML.cfg.da,a,cc,ogg,testo,att});
     const nomeF=(ogg||'mail').replace(/[^\w àèéìòù\-]/gi,'').trim().slice(0,50)+'.eml';
     const k=await docUp(new File([eml],nomeF,{type:'message/rfc822'}),cid);
-    await rubAgg([...a,...cc]);
+    await rubAgg([...a,...cc,...ccn]);
     const ch=a[0],rr=ML.rub.find(x=>x.email==ch.email);ML.nc={};
     if(k&&!(await docIns(cid,{tipo,data:today(),fornitore:(rr&&rr.nome)||ch.nome||mlNome(ch.email),stato:tipo=='Richiesta preventivo'||tipo=='Preventivo al cliente'?'Inviata':tipo=='Ordine'?'Ordinato':null,descrizione:ogg||'(mail senza oggetto)',file_path:k,file_nome:nomeF})))throw new Error('La mail è partita, ma non sono riuscito a salvarla in Documenti.');
     mlChiudi('ovml');if(ML.dopo){const d=ML.dopo;ML.dopo=null;try{await d()}catch(e){}}else if(document.getElementById('ov'))docR();
@@ -4480,10 +4531,10 @@ async function apMail(id){
   await mlScrivi(cid);
   if(!document.getElementById('ovml'))return;
   ML.att.push(...files);mlAl();
-  const t=$('#mlt');if(t)t.value='Appunto';
+  mlTipo('Appunto');
   const o=$('#mlo');if(o&&!o.value)o.value=x.titolo||'Appunto';
   const tx=$('#mltx');if(tx&&!tx.value)tx.value='Buongiorno,\nin allegato in PDF l\'appunto «'+(x.titolo||'appunto')+'».'+(x.testo?'\n\n'+x.testo:'')+'\n\nGrazie';
-  const a=$('#mla');if(a)a.focus();
+  const a=$('#mlin_a');if(a)a.focus();
 }
 
 function apAltro(id){
