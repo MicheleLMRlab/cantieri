@@ -2825,8 +2825,9 @@ function mlNc(){
   const key=nuovi.map(x=>x.email).join(',');if(key===ML.nck)return;ML.nck=key;
   nuovi.forEach(x=>{if(!ML.nc[x.email])ML.nc[x.email]={nome:x.nome||'',azienda:'',tipo:'Fornitore',telefono:''}});
   el.innerHTML=nuovi.map(x=>{const e=esc(x.email);return `<div style="background:color-mix(in srgb,#3f86d9 10%,var(--card));border-radius:10px;padding:8px 12px;margin:6px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:14px;flex:1;min-width:200px">🆕 <b>${e}</b> non è in rubrica <span class="mu">· se non metti i dati la salvo solo con l'indirizzo</span></span><button class="sec sm" style="flex:none;width:auto;margin:0" onclick="mlNcApri('${e}')">＋ Inserisci i dati</button></div>`}).join('');
-  ML.ncAp=ML.ncAp||{};const nx=nuovi.find(x=>!ML.ncAp[x.email]);if(nx&&!document.getElementById('ovrf'))setTimeout(()=>mlNcApri(nx.email),150);
+  ML.ncAp=ML.ncAp||{};const nx=nuovi.find(x=>!ML.ncAp[x.email]);if(nx&&!document.getElementById('ovrf')&&!document.getElementById('ovnq'))setTimeout(()=>mlNcChiedi(nx.email),150);
 }
+function mlNcChiedi(e){ML.ncAp=ML.ncAp||{};ML.ncAp[e]=1;mlOv('ovnq',`<h2 style="margin:0 0 6px">📇 Indirizzo non in rubrica</h2><p style="margin:0 0 14px"><b>${esc(e)}</b> non è ancora in rubrica. Vuoi inserire i suoi dati (nome, azienda, telefono…)?</p><div class="row" style="gap:10px;flex-wrap:wrap"><button style="flex:none;width:auto" onclick="mlChiudi('ovnq');mlNcApri('${esc(e)}')">Sì, inserisci i dati</button><button class="sec" style="flex:none;width:auto" onclick="mlChiudi('ovnq');const i=$('#mlin_a');if(i)i.focus()">No, continua la mail</button></div>`,480)}
 function mlNcApri(e){ML.ncAp=ML.ncAp||{};ML.ncAp[e]=1;if(ML.rub.some(y=>y.email==e))return;const x=(ML.rc.a.concat(ML.rc.cc)).find(y=>y.email==e)||{};rubForm(null,{email:e,nome:x.nome||''})}
 /* --- allega file che sono già nell'app (documenti e fatture) --- */
 let MLA={t:'doc',ff:'',sel:{},fat:null,pv:null};
