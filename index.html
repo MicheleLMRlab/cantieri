@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-22-232';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-22-233';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -237,7 +237,7 @@ async function calLoad(){
 function calScad(){
   if(!calScOn()||!SD.f)return {};if(CAL.scK===SD.f)return CAL.scM;
   const o={},v0=SD.v,q0=SD.q,f0=SD.fl;SD.q='';SD.fl='aperte';
-  try{[['acquisto','Paga'],['emessa','Incassa']].forEach(([v,l])=>{SD.v=v;sdRows().list.forEach(r=>{const g=r.f.scadenza;if(!g)return;(o[g]=o[g]||[]).push({_sc:v,_fid:r.f.id,giorno:g,titolo:l+': '+(r.f.fornitore||'')+' · '+fm(r.res)+' €'})})})}catch(e){}
+  try{[['acquisto','Paga'],['emessa','Incassa']].forEach(([v,l])=>{SD.v=v;sdRows().list.forEach(r=>{const g=r.f.scadenza;if(!g)return;(o[g]=o[g]||[]).push({_sc:v,_fid:r.f.id,_f:r.f,_dov:r.dov,_pag:r.pag,_res:r.res,giorno:g,titolo:l+': '+(r.f.fornitore||'')+' · '+fm(r.res)+' €'})})})}catch(e){}
   SD.v=v0;SD.q=q0;SD.fl=f0;CAL.scK=SD.f;CAL.scM=o;return o;
 }
 function calDay(g){
@@ -247,7 +247,7 @@ function calDay(g){
 }
 function calNomeG(g,lungo){const d=calD(g),t=today();const pre=g==t?'Oggi · ':g==calAdd(t,1)?'Domani · ':'';return pre+(lungo?CALGL[d.getDay()]:CALGL[d.getDay()].slice(0,3))+' '+d.getDate()+' '+CALMM[d.getMonth()]}
 function calOra(r){if(r._sc)return 'scade';return r.ora_da?calHM(r.ora_da)+(r.ora_a?'–'+calHM(r.ora_a):''):'tutto il giorno'}
-function calClick(r){return r._sc?`tab='scadenze';SD.v='${r._sc}';SD.fl='aperte';msg='';render();scrollTo(0,0)`:`calEdit('${r.id}')`}
+function calClick(r){return r._sc?`calScPop('${r.giorno}','${r._fid}',${r._f&&r._f._i!=null?r._f._i:-1})`:`calEdit('${r.id}')`}
 const CALCSS=`<style>
 .calh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.calh h2{margin:0 8px 0 0;font-size:22px}.calh .sp{flex:1}.calh button{width:auto;margin:0;flex:none}
 .calh .lb{font-size:17px;font-weight:700;margin:0 6px;text-transform:capitalize}
@@ -311,6 +311,19 @@ function calV(){
 }
 function calVai(n){const v=CAL.v;if(n==0)CAL.d=today();else if(phone()||v=='w')CAL.d=calAdd(CAL.d,7*n);else{const d=calD(CAL.d);d.setDate(1);d.setMonth(d.getMonth()+n);CAL.d=calS(d)}CAL.n=14;render()}
 function calSetV(v){CAL.v=v;calLs('cal_v_'+modoV(),v);render()}
+/* v233: pagamento / incasso in scadenza: finestra con i dettagli invece di cambiare pagina */
+function calScPop(g,fid,ri){
+  const r=(calScad()[g]||[]).find(x=>x._fid==fid&&(ri<0||(x._f&&x._f._i==ri)));if(!r)return;
+  const f=r._f||{},em=r._sc=='emessa',t=today(),sc=r.giorno<t,col=sc?'var(--er)':r.giorno<=calAdd(t,7)?'#d29b20':'var(--tx)';
+  const riga=(l,v)=>v?`<div class="row" style="justify-content:space-between;gap:12px;margin:0;padding:8px 0;border-top:1px solid var(--bd)"><span class="mu">${l}</span><span style="text-align:right">${v}</span></div>`:'';
+  mlOv('ovcal',`<div class="row" style="align-items:center;margin:0 0 8px"><h2 style="margin:0;flex:1">${em?'💶 Da incassare':'💶 Da pagare'}</h2><button class="sec sm" style="width:auto;flex:none;margin:0" onclick="document.getElementById('ovcal').remove()">✕</button></div>
+  <div style="font-size:19px;font-weight:700;margin:4px 0 2px">${esc(f.fornitore||'')}</div>
+  <div style="font-size:28px;font-weight:700;letter-spacing:-.02em;margin:2px 0 10px;color:${col}">${fm(r._res)} €</div>
+  ${riga(em?'Cliente':'Fornitore',esc(f.fornitore||''))}${riga('Fattura',(f.numero?'n. '+esc(f.numero):'')+(f.data?' del '+dm(f.data):''))}${riga('Scadenza','<b style="color:'+col+'">'+dm(r.giorno)+'</b>'+(sc?' · già scaduta':r.giorno==t?' · oggi':'')+(f._n>1?' · rata '+(f._i+1)+' di '+f._n:''))}
+  ${riga('Importo',fm(r._dov)+' €')}${r._pag>0.005?riga(em?'Già incassato':'Già pagato',fm(r._pag)+' €'):''}${riga(em?'Resta da incassare':'Resta da pagare','<b>'+fm(r._res)+' €</b>')}
+  ${f.cantiere_id&&cn(f.cantiere_id)?riga('Cantiere',esc(cn(f.cantiere_id))):''}${!em&&f.iban?riga('IBAN','<span style="font-family:ui-monospace,Menlo,monospace;font-size:13.5px">'+esc(f.iban)+'</span>'):''}
+  <div class="row" style="margin-top:16px;gap:8px"><button class="sec" style="flex:none;width:auto" onclick="document.getElementById('ovcal').remove();tab='scadenze';SD.v='${r._sc}';SD.fl='aperte';msg='';render();scrollTo(0,0)">Apri lo scadenziario</button><span style="flex:1"></span><button style="flex:none;width:auto;min-width:120px" onclick="document.getElementById('ovcal').remove()">Chiudi</button></div>`,460);
+}
 /* ---- telefono ---- */
 function calTel(){
   const lu=calLun(CAL.d),t=today(),md=calD(calAdd(lu,3));
@@ -323,7 +336,7 @@ function calTel(){
 }
 function calRiga(r){
   const c=calCol(r);
-  if(r._sc)return `<div class="calr" style="border-left-color:${c}" onclick="${calClick(r)}"><div class="o">💶<small>scade</small></div><div class="m"><b>${esc(r.titolo)}</b><div class="mu">Scadenza fattura · tocca per aprire lo scadenziario</div></div></div>`;
+  if(r._sc)return `<div class="calr" style="border-left-color:${c}" onclick="${calClick(r)}"><div class="o">💶<small>scade</small></div><div class="m"><b>${esc(r.titolo)}</b><div class="mu">Scadenza fattura · tocca per i dettagli</div></div></div>`;
   const ru=r.rubrica_id&&CAL.rub.find(x=>x.id==r.rubrica_id),tel=ru&&(ru.cellulare||ru.telefono),sub=[cn(r.cantiere_id)&&'🏗️ '+esc(cn(r.cantiere_id)),ru&&'📇 '+esc(calRubN(r.rubrica_id)),esc(calChi(r))].filter(Boolean).join(' · ');
   return `<div class="calr" style="border-left-color:${c}" onclick="${calClick(r)}"><div class="o">${r.ora_da?calHM(r.ora_da):'Tutto'}<small>${r.ora_da?(r.ora_a?'→ '+calHM(r.ora_a):''):'il giorno'}</small></div><div class="m"><b>${esc(r.titolo)}</b><div class="mu">${sub}</div>${r.dove?`<div class="mu">📍 ${esc(r.dove)}</div>`:''}${r.note?`<div class="mu" style="white-space:pre-wrap">${esc(r.note)}</div>`:''}</div><div class="ac" onclick="event.stopPropagation()">${tel?`<a href="tel:${esc(String(tel).replace(/[^\d+]/g,''))}" title="Chiama">📞</a>`:''}${r.dove?`<a href="https://maps.google.com/?q=${encodeURIComponent(r.dove)}" target="_blank" rel="noopener" title="Apri in Maps">📍</a>`:''}</div></div>`;
 }
