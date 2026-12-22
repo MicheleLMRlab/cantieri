@@ -135,7 +135,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-22-236';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-22-237';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2764,7 +2764,7 @@ async function mlScrivi(cid,a,o){
    <button class="sec sm" style="width:auto" onclick="mlFirma()">Salva firma, nome e logo</button></details>
   ${ML.cfg.logo&&ML.cfg.ver<2?`<div style="background:color-mix(in srgb,#f0b400 20%,var(--card));color:var(--tx);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:14px">Per far comparire il <b>logo</b> nelle mail devi aggiornare il collegamento con Google una volta: <a href="#" onclick="mlAggiorna();return false">vedi come (2 minuti)</a>. Intanto le mail partono lo stesso, senza logo.</div>`:''}
   <div class="row" style="gap:10px;margin-top:14px;align-items:center"><button id="mlinv" style="flex:none;width:auto;padding:10px 26px" onclick="mlInvia()">Invia ✉️</button><span id="mlst" class="mu"></span></div>`,860);
-  ML.rc={a:r?[{email:r.email,nome:r.nome||''}]:(a&&mlOkA(a)?[{email:a,nome:''}]:[]),cc:[],bcc:[]};ML.rv={cc:0,bcc:0};ML.cauto='';
+  ML.ncAp={};ML.rc={a:r?[{email:r.email,nome:r.nome||''}]:(a&&mlOkA(a)?[{email:a,nome:''}]:[]),cc:[],bcc:[]};ML.rv={cc:0,bcc:0};ML.cauto='';
   {const st=document.createElement('style');st.textContent=MLCSS;$('#ovml').appendChild(st)}
   if(!cid){cid=DOCDA?'da':'az';ML.cid=cid;$('#mlc').value=cid}mlTipo(o.tipo||'Altro documento');['a','cc','bcc'].forEach(mlRcR);mlCR();mlTR();
   mlDocs();mlAl();if(o.oggetto)$('#mlo').value=o.oggetto;if(o.testo)$('#mltx').value=o.testo;if(o.tipo)mlTipo(o.tipo);ML.dopo=o.dopo||null;if(o.nota)$('#mlrw_cc').insertAdjacentHTML('afterend','<div style="background:#e8f5ec;color:#1d2420;border-radius:10px;padding:8px 10px;margin:4px 0;font-size:14px">'+o.nota+'</div>');if(o.oggetto&&!r&&!$('#mla').value)setTimeout(()=>{const i=$('#mlin_a');if(i)i.focus()},120);setTimeout(()=>{const i=$(r?'#mlo':'#mlin_a');if(i)i.focus()},50);
@@ -2823,10 +2823,11 @@ function mlNc(){
   const l=[...mlLista($('#mla').value),...mlLista($('#mlcc').value),...mlLista(($('#mlbcc')||{}).value)].filter((x,i,a)=>mlOkA(x.email)&&a.findIndex(y=>y.email==x.email)==i);
   const nuovi=l.filter(x=>!ML.rub.some(y=>y.email==x.email));
   const key=nuovi.map(x=>x.email).join(',');if(key===ML.nck)return;ML.nck=key;
-  nuovi.forEach(x=>{if(!ML.nc[x.email])ML.nc[x.email]={nome:x.nome||mlNome(x.email),azienda:'',tipo:'Fornitore',telefono:''}});
-  el.innerHTML=nuovi.map(x=>{const c=ML.nc[x.email],e=esc(x.email);return `<div style="background:#eef6ff;border-radius:10px;padding:8px 10px;margin:6px 0"><div style="font-size:14px"><b>Nuovo contatto:</b> ${e} <span class="mu">· viene salvato in rubrica quando invii</span></div>
-   <div class="row" style="gap:8px;margin-top:4px"><input value="${esc(c.nome)}" placeholder="Nome e cognome" oninput="ML.nc['${e}'].nome=this.value" style="flex:2;margin:0"><input value="${esc(c.azienda)}" placeholder="Azienda (facoltativo)" oninput="ML.nc['${e}'].azienda=this.value" style="flex:2;margin:0"><select onchange="ML.nc['${e}'].tipo=this.value" style="flex:1;margin:0">${RUBT.map(t=>`<option${t==c.tipo?' selected':''}>${t}</option>`).join('')}</select><input value="${esc(c.telefono)}" placeholder="Telefono (facoltativo)" oninput="ML.nc['${e}'].telefono=this.value" style="flex:1;margin:0"></div></div>`}).join('');
+  nuovi.forEach(x=>{if(!ML.nc[x.email])ML.nc[x.email]={nome:x.nome||'',azienda:'',tipo:'Fornitore',telefono:''}});
+  el.innerHTML=nuovi.map(x=>{const e=esc(x.email);return `<div style="background:color-mix(in srgb,#3f86d9 10%,var(--card));border-radius:10px;padding:8px 12px;margin:6px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:14px;flex:1;min-width:200px">🆕 <b>${e}</b> non è in rubrica <span class="mu">· se non metti i dati la salvo solo con l'indirizzo</span></span><button class="sec sm" style="flex:none;width:auto;margin:0" onclick="mlNcApri('${e}')">＋ Inserisci i dati</button></div>`}).join('');
+  ML.ncAp=ML.ncAp||{};const nx=nuovi.find(x=>!ML.ncAp[x.email]);if(nx&&!document.getElementById('ovrf'))setTimeout(()=>mlNcApri(nx.email),150);
 }
+function mlNcApri(e){ML.ncAp=ML.ncAp||{};ML.ncAp[e]=1;if(ML.rub.some(y=>y.email==e))return;const x=(ML.rc.a.concat(ML.rc.cc)).find(y=>y.email==e)||{};rubForm(null,{email:e,nome:x.nome||''})}
 /* --- allega file che sono già nell'app (documenti e fatture) --- */
 let MLA={t:'doc',ff:'',sel:{},fat:null,pv:null};
 async function mlApp(){MLA.sel={};MLA.all={};MLA.ff='';if(!MLA.fat){const {data}=await sb.from('fatture').select('id,tipo,numero,data,fornitore,file_path,xml_path').order('data',{ascending:false}).limit(600);MLA.fat=(data||[]).filter(f=>f.file_path||f.xml_path)}if(!MLA.pv){const {data}=await sb.from('preventivi').select('id,numero,cliente,oggetto,data,stato,cantiere_id').order('data',{ascending:false}).limit(400);MLA.pv=data||[]}mlAppR()}
@@ -2991,16 +2992,16 @@ function rubR(){
    <div class="rbtw"><div class="rbsx">${lista}</div><div class="rbdx">${det}</div></div>`}</div>`;
   const old=document.getElementById('ovrb');const sy2=old?old.scrollTop:0;if(old)old.remove();document.body.appendChild(o);o.scrollTop=sy2;const sx=o.querySelector('.rbsx');if(sx)sx.scrollTop=sy;
 }
-function rubForm(id){
-  const r=id?ML.rub.find(x=>x.id==id):{tipo:'Fornitore'};if(!r)return;
+function rubForm(id,pre){
+  const r=id?ML.rub.find(x=>x.id==id):{tipo:'Fornitore',...(pre||{})};if(!r)return;
   const f=RUBF.filter(x=>RUB.det||RUBB.includes(x[0]));
   const fld=([k,l,ph,,w])=>{const st=`grid-column:span ${w}`;return k=='tipo'?`<div style="${st}"><label>${l}</label><select id="rbf_${k}">${RUBT.map(t=>`<option${t==r.tipo?' selected':''}>${t}</option>`).join('')}</select></div>`
     :k=='note'?`<div style="${st}"><label>${l}</label><textarea id="rbf_${k}" rows="3" placeholder="${ph}" style="font-family:inherit;width:100%">${esc(r[k]||'')}</textarea></div>`
     :`<div style="${st}"><label>${l}</label><input id="rbf_${k}" value="${esc(r[k]||'')}" placeholder="${ph}"${k=='email'||k=='pec'?' type="email"':k=='telefono'||k=='cellulare'?' type="tel"':''}${['codice_sdi','provincia','codice_fiscale'].includes(k)?' style="text-transform:uppercase"':''}${k=='codice_sdi'?' maxlength="7"':k=='provincia'?' maxlength="2"':''}></div>`};
   const sez=(t,c)=>{const x=f.filter(y=>y[3]==c);return x.length?`<div class="rbsz">${t}</div><div class="rbg">${x.map(fld).join('')}</div>`:''};
   mlOv('ovrf',`<style>.rbsz{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);font-weight:700;border-bottom:1px solid var(--bd);padding-bottom:4px;margin:16px 0 2px}.rbg{display:grid;grid-template-columns:repeat(6,1fr);gap:0 12px}.rbg label{font-size:12px;margin-top:8px}.rbg input,.rbg select,.rbg textarea{margin-top:2px}@media(max-width:620px){.rbg{grid-template-columns:1fr}.rbg>div{grid-column:auto!important}}</style>
-   <div class="row" style="align-items:center;margin-bottom:2px"><h2 style="margin:0;flex:1">${id?esc(rubTit(r)):'＋ Nuovo contatto'}</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovrf')">Chiudi</button></div>
-   <div class="mu" style="font-size:13px">Niente è obbligatorio: riempi solo quello che ti serve.</div>
+   <div class="row" style="align-items:center;margin-bottom:2px"><h2 style="margin:0;flex:1">${id?esc(rubTit(r)):pre?'＋ Nuovo contatto in rubrica':'＋ Nuovo contatto'}</h2><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovrf')">Chiudi</button></div>
+   <div class="mu" style="font-size:13px">${pre?'Hai scritto a un indirizzo nuovo. Se vuoi, metti qui i suoi dati: li trovi poi in Rubrica. ':''}Niente è obbligatorio: riempi solo quello che ti serve.</div>
    ${sez('Persona di riferimento','p')}${sez('Dati della società','s')}${sez('Note','n')}
    ${RUB.det?'':`<div style="background:#fff4e0;color:#7a4a00;border-radius:10px;padding:8px 10px;margin-top:12px;font-size:14px">Per i dati della società (ragione sociale, P.IVA, codice SDI, indirizzo…) manca un passaggio su Supabase: il file <b>tappa_rubrica_dettagli.sql</b>.</div>`}
    ${id&&r.ultimo_uso?`<div class="mu" style="margin-top:8px;font-size:13px">Ultima mail: ${esc(r.ultimo_uso.slice(0,10).split('-').reverse().join('/'))}</div>`:''}
@@ -3018,6 +3019,7 @@ async function rubSalva(id){
   if(error)return alert('Non salvato: '+(/null value.*email/i.test(error.message)?'per salvare un contatto senza email manca il passaggio tappa_rubrica_dettagli.sql su Supabase.':error.message));
   if(id)Object.assign(ML.rub.find(x=>x.id==id),data);else{ML.rub.push(data);RUB.sel=data.id;RUB.ff='';RUB.ft=''}
   mlChiudi('ovrf');if(document.getElementById('ovrb'))rubR();
+  if(document.getElementById('ovml')){ML.nck=null;mlNc();['a','cc'].forEach(mlRcR)}
 }
 async function rubDel(id){const r=ML.rub.find(x=>x.id==id);if(!r||!confirm('Tolgo '+rubTit(r)+' dalla rubrica?'))return;const {error}=await sb.from('rubrica').delete().eq('id',id);if(error)return alert('Errore: '+error.message);ML.rub=ML.rub.filter(x=>x.id!=id);mlChiudi('ovrf');if(document.getElementById('ovrb'))rubR()}
 /* ===== PREVENTIVI (solo soci, solo computer) ===== */
