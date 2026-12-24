@@ -418,7 +418,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-22-56';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-24-57';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -449,7 +449,66 @@ function mergeParametri(d) {
 }
 function buildMaps() {
   const mk = a => { const m = new Map(); a.forEach(x => { const k = String(x.nome).trim(); if (!m.has(k)) m.set(k, x); }); return m; };
-  S.maps = { materiali: mk(S.L.materiali), accessori: mk(S.L.accessori), frontali: mk(S.L.frontali) };
+  S.maps = S.mapsOggi = { materiali: mk(S.L.materiali), accessori: mk(S.L.accessori), frontali: mk(S.L.frontali) };
+}
+// ---------- costi con cui è stato fatto un preventivo ----------
+// Ogni preventivo salva i parametri e i prezzi di listino usati (nel primo arredo, chiave costi_salvati):
+// se poi cambiano, il preventivo resta con i suoi e un avviso propone di passare a quelli di oggi.
+const stessiTotali = (t, p) => Math.abs(t.costo_pieno - (+p.totale_costo || 0)) < 0.011 && Math.abs(t.imponibile - (+p.totale_imponibile || 0)) < 0.011;
+function costiDiOggi() { S.P = S.POggi; S.maps = S.mapsOggi; }
+function usaCosti(k) {
+  S.P = mergeParametri(k.P);
+  const L = k.L || {}, m = {};
+  for (const t of ['materiali', 'accessori', 'frontali']) { m[t] = new Map(S.mapsOggi[t]); (L[t] || []).forEach(x => m[t].set(String(x.nome).trim(), x)); }
+  S.maps = m;
+}
+function costiInUso() {
+  const L = { materiali: [], accessori: [], frontali: [] }, visti = new Set();
+  const add = (t, nome) => { const n = String(nome || '').trim(), x = S.maps[t].get(n); if (!x || visti.has(t + n)) return; visti.add(t + n); const y = clone(x); delete y.aggiornato_il; delete y.creato_il; L[t].push(y); };
+  S.cur.arredi.forEach(a => { add('materiali', a.mat_struttura); add('materiali', a.mat_frontali); (a.accessori || []).forEach(x => add('accessori', x.nome)); (a.frontali || []).forEach(x => add('frontali', x.nome)); });
+  return { P: clone(S.P), L };
+}
+// da chiamare quando si apre S.cur: rimette i costi con cui era stato salvato
+function preparaCosti() {
+  S.costiPrima = null; S.costiIgnoti = null;
+  let k = null; S.cur.arredi.forEach(a => { if (a.costi_salvati) { k = k || a.costi_salvati; delete a.costi_salvati; } });
+  costiDiOggi(); if (S.cur.totale_imponibile == null) return;
+  // i preventivi salvati prima di questa novità non hanno i costi: si riconoscono dal totale salvato (oggi, oppure i 20 €/h di partenza)
+  const prove = [k, { P: S.POggi }, { P: Object.assign({}, S.POggi, { montaggio_eur_h: PARAMETRI_DEFAULT.montaggio_eur_h }) }].filter(Boolean);
+  for (const p of prove) { usaCosti(p); if (stessiTotali(calc().totali, S.cur)) return; }
+  if (k) usaCosti(k); else costiDiOggi();
+  S.costiIgnoti = { imponibile: +S.cur.totale_imponibile || 0 };
+}
+function totaliOggi() {
+  const P = S.P, m = S.maps; costiDiOggi();
+  try { return calcolaPreventivo({ arredi: clone(S.cur.arredi), rilievo: S.cur.rilievo }, S.maps, S.P).totali; } finally { S.P = P; S.maps = m; }
+}
+function costiCambiati() {
+  const v = PAR_SCALARI.flatMap(g => g[1]).filter(([k]) => _n(S.P[k]) !== _n(S.POggi[k])).map(([k, l]) => `${l}: ${nf(_n(S.P[k]))} → ${nf(_n(S.POggi[k]))}`);
+  return v.length > 3 ? v.slice(0, 3).concat('e altri') : v;
+}
+function aggiornaCosti() { // passa ai costi di oggi: vale davvero solo dopo Salva
+  if (!S.costiIgnoti) S.costiPrima = { P: S.P, maps: S.maps };
+  S.costiIgnoti = null; costiDiOggi(); vistaEditor(); setDirty(); toast('Costi aggiornati: premi Salva per confermare');
+}
+function avvisoCosti(tot) {
+  const box = $('#avvisoCosti'); if (!box) return;
+  let h = '';
+  if (S.costiIgnoti) {
+    if (Math.abs(S.costiIgnoti.imponibile - tot.imponibile) > 0.011) h = `<div style="flex:1"><b>Il totale di questo preventivo è cambiato.</b> Salvato: <b>${eur(S.costiIgnoti.imponibile)}</b> · Ora: <b>${eur(tot.imponibile)}</b> (imponibile)<div class="hint">Se esci senza salvare resta il totale vecchio.</div></div>`;
+  } else if (S.costiPrima) {
+    h = `<div style="flex:1"><b>Ora questo preventivo usa i costi di oggi.</b> Premi Salva per confermare.</div><button id="costiIndietro">Torna ai costi di prima</button>`;
+  } else {
+    const o = totaliOggi();
+    if (Math.abs(o.imponibile - tot.imponibile) > 0.011 || Math.abs(o.costo_pieno - tot.costo_pieno) > 0.011 || o.errori !== tot.errori) {
+      const c = costiCambiati();
+      h = `<div style="flex:1"><b>I costi sono cambiati da quando hai fatto questo preventivo.</b><div style="margin-top:3px">Con i costi di prima: <b>${eur(tot.imponibile)}</b> · Con i costi di oggi: <b>${eur(o.imponibile)}</b> (imponibile)</div>
+        <div class="hint">${c.length ? esc(c.join(' · ')) : 'Sono cambiati i prezzi dei listini o altri parametri'}${o.errori > tot.errori ? ' · <b>Attenzione:</b> qualche voce non è più nel listino' : ''}</div></div><button class="pri" id="costiAggiorna">Aggiorna ai costi di oggi</button>`;
+    }
+  }
+  box.innerHTML = h ? `<div class="avviso row" style="margin-bottom:14px;border:1px solid #f0d48a;flex-wrap:wrap">${h}</div>` : '';
+  const b = $('#costiAggiorna'); if (b) b.onclick = aggiornaCosti;
+  const i = $('#costiIndietro'); if (i) i.onclick = () => { S.P = S.costiPrima.P; S.maps = S.costiPrima.maps; S.costiPrima = null; vistaEditor(); };
 }
 function calc() { return calcolaPreventivo(S.cur, S.maps, S.P); }
 function setDirty(v = true) { S.dirty = v; const b = $('#salva'); if (b) b.textContent = v ? 'Salva *' : 'Salvato'; }
@@ -506,7 +565,7 @@ async function caricaTutto() {
     sb.from('arredi_preventivi').select('*').order('data', { ascending: false }).order('id', { ascending: false })
   ]);
   for (const r of [p, m, a, f, pr]) if (r.error) return dbErr(r.error, 'caricamento');
-  S.P = mergeParametri(p.data && p.data.dati);
+  S.P = S.POggi = mergeParametri(p.data && p.data.dati);
   S.L = { materiali: m.data, accessori: a.data, frontali: f.data };
   buildMaps();
   S.prevs = pr.data;
@@ -516,7 +575,7 @@ async function caricaTutto() {
 $('#nav').onclick = e => { const v = e.target.dataset.view; if (v) vai(v); };
 function vai(v) {
   if (S.view === 'editor' && v !== 'editor' && S.dirty && !confirm('Ci sono modifiche non salvate al preventivo. Uscire lo stesso?')) return;
-  if (S.view === 'editor' && v !== 'editor') { S.dirty = false; S.cur = null; }
+  if (S.view === 'editor' && v !== 'editor') { S.dirty = false; S.cur = null; S.costiPrima = S.costiIgnoti = null; costiDiOggi(); }
   S.view = v;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === (v === 'editor' ? 'preventivi' : v)));
   ({ preventivi: vistaPreventivi, listini: vistaListini, parametri: vistaParametri, editor: vistaEditor })[v]();
@@ -549,12 +608,14 @@ function nuovoArredo(n) {
     progettazione: false, imballaggio: '', ricarico: S.P.ricarico_default, provvigione: S.P.provvigione_default };
 }
 function nuovoPreventivo() {
+  S.costiPrima = S.costiIgnoti = null; costiDiOggi();
   S.cur = { id: null, numero: prossimoNumero(), revisione: 0, cliente: '', riferimento: '', data: oggi(), stato: 'bozza', rilievo: '', note: '', arredi: [nuovoArredo(1)] };
   S.sel = 0; S.view = 'editor'; vistaEditor(); setDirty(true);
 }
 function apriPreventivo(id) {
   const p = S.prevs.find(x => x.id === id); if (!p) return;
   S.cur = clone(p); if (!Array.isArray(S.cur.arredi)) S.cur.arredi = [];
+  preparaCosti();
   S.sel = 0; S.view = 'editor'; S.dirty = false; vistaEditor();
 }
 
@@ -575,6 +636,7 @@ function vistaEditor() {
     <div class="f"><label>Rilievo & collaudo</label><select data-p="rilievo">${opt(Object.keys(S.P.rilievi).map(k => [k, `${k} (${eur(S.P.rilievi[k])})`]), c.rilievo, 'Nessuno')}</select></div>
     <div class="f" style="grid-column:1/-1"><label>Note interne</label><input data-p="note" value="${esc(c.note)}"></div>
   </div>
+  <div id="avvisoCosti"></div>
   <datalist id="dl-clienti">${clientiNoti().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
   <datalist id="dl-mat">${S.L.materiali.filter(x => x.attivo !== false).map(x => `<option value="${esc(x.nome)}">${esc((x.tipo || '') + ' · ' + nf(+x.eur_m2 || 0) + ' €/m²')}</option>`).join('')}</datalist>
   <datalist id="dl-acc">${S.L.accessori.filter(x => x.attivo !== false).map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>
@@ -865,6 +927,7 @@ function adattaAnte(a, aperto) {
 function aggiorna() {
   if (S.cur) S.cur.arredi.forEach((x, k) => adattaAnte(x, k === S.sel));
   const res = calc();
+  avvisoCosti(res.totali);
   renderSide(res);
   const r = res.righe[S.sel], a = S.cur.arredi[S.sel];
   // costi riga e info listino
@@ -967,14 +1030,16 @@ function renderTot(res) {
 
 async function salvaPreventivo() {
   const c = S.cur, res = calc();
+  if (S.costiIgnoti && Math.abs(S.costiIgnoti.imponibile - res.totali.imponibile) > 0.011 && !confirm(`Il totale imponibile passa da ${eur(S.costiIgnoti.imponibile)} a ${eur(res.totali.imponibile)}. Salvare?`)) return;
+  const arrediRiga = pulisci(c.arredi); if (arrediRiga[0]) arrediRiga[0].costi_salvati = costiInUso();
   const row = { numero: c.numero, revisione: c.revisione || 0, cliente: c.cliente, riferimento: c.riferimento, data: c.data || oggi(), stato: c.stato, rilievo: c.rilievo || null, note: c.note,
-    arredi: pulisci(c.arredi), totale_costo: Math.round(res.totali.costo_pieno * 100) / 100, totale_imponibile: Math.round(res.totali.imponibile * 100) / 100, margine_pct: Math.round(res.totali.margine_pct * 10) / 10, aggiornato_il: new Date().toISOString() };
+    arredi: arrediRiga, totale_costo: Math.round(res.totali.costo_pieno * 100) / 100, totale_imponibile: Math.round(res.totali.imponibile * 100) / 100, margine_pct: Math.round(res.totali.margine_pct * 10) / 10, aggiornato_il: new Date().toISOString() };
   const q = c.id ? sb.from('arredi_preventivi').update(row).eq('id', c.id).select().single() : sb.from('arredi_preventivi').insert(row).select().single();
   const { data, error } = await q;
   if (error) return dbErr(error, 'salvataggio');
   const i = S.prevs.findIndex(p => p.id === data.id); if (i >= 0) S.prevs[i] = data; else S.prevs.unshift(data);
-  const nuovo = !c.id; c.id = data.id; setDirty(false); toast('Preventivo salvato');
-  if (nuovo) vistaEditor();
+  const nuovo = !c.id; c.id = data.id; S.costiPrima = S.costiIgnoti = null; setDirty(false); toast('Preventivo salvato');
+  if (nuovo) vistaEditor(); else avvisoCosti(res.totali);
 }
 async function copiaPreventivo(rev) {
   if (S.dirty && !confirm('Prima di copiare conviene salvare. Continuare senza salvare le ultime modifiche?')) return;
@@ -983,7 +1048,7 @@ async function copiaPreventivo(rev) {
   if (rev) { c.revisione = Math.max(...S.prevs.filter(p => p.numero === base.numero).map(p => p.revisione || 0)) + 1; }
   else { c.numero = prossimoNumero(); c.revisione = 0; c.cliente = c.cliente; }
   c.stato = 'bozza'; c.data = oggi();
-  S.cur = Object.assign({ id: null }, c); S.sel = 0; vistaEditor(); setDirty(true);
+  S.cur = Object.assign({ id: null }, c); preparaCosti(); S.sel = 0; vistaEditor(); setDirty(true);
   toast(rev ? `Revisione ${c.revisione} creata: ricordati di salvare` : 'Copia creata: ricordati di salvare');
 }
 async function eliminaPreventivo() {
@@ -1990,7 +2055,7 @@ function vistaListini() {
   const rows = S.L[k].filter(r => !f || cols.some(c => String(r[c[0]] ?? '').toLowerCase().includes(f)));
   $('#app').innerHTML = `<div class="row" style="margin-bottom:12px"><h2>Listini</h2><div class="sp"></div><input id="lcerca" placeholder="Cerca…" style="max-width:280px" value="${esc(S.lfiltro)}"><button class="pri" id="lnuovo">+ Nuova voce</button></div>
   <div class="subtabs">${Object.keys(COLS).map(t => `<button data-lt="${t}" class="${t === k ? 'on' : ''}">${t[0].toUpperCase() + t.slice(1)} (${S.L[t].length})</button>`).join('')}</div>
-  <div class="avviso" style="margin-bottom:10px">Le modifiche si salvano da sole quando esci dalla cella. I prezzi nuovi valgono per tutti i preventivi quando li riapri. Per non usare più una voce togli la spunta “Attiva” invece di eliminarla.</div>
+  <div class="avviso" style="margin-bottom:10px">Le modifiche si salvano da sole quando esci dalla cella. I prezzi nuovi valgono per i preventivi nuovi; in quelli già fatti un avviso ti chiede se aggiornarli. Per non usare più una voce togli la spunta “Attiva” invece di eliminarla.</div>
   <div class="card" style="overflow:auto"><table class="lt"><thead><tr>${cols.map(c => `<th style="min-width:${c[3]}px">${c[1]}</th>`).join('')}<th>Attiva</th><th></th></tr></thead><tbody>
   ${rows.map(r => `<tr data-id="${r.id}" class="${r.attivo === false ? 'off' : ''}">${cols.map(c => `<td>${c[2] === 'sel' ? `<select data-c="${c[0]}">${opt(Object.entries(c[4]).map(([v, l]) => [v, v + ' · ' + l]), r[c[0]], '—')}</select>` : `<input data-c="${c[0]}" ${c[2] === 'num' ? 'type="number" step="any"' : ''} value="${esc(r[c[0]])}">`}</td>`).join('')}
     <td style="text-align:center"><input type="checkbox" data-c="attivo" ${r.attivo !== false ? 'checked' : ''}></td><td><button class="x" data-del="${r.id}" title="Elimina">✕</button></td></tr>`).join('')}
@@ -2052,7 +2117,7 @@ function vistaParametri() {
   $('#psalva').onclick = async () => {
     const { error } = await sb.from('arredi_parametri').upsert({ id: 1, dati: P, aggiornato_il: new Date().toISOString() });
     if (error) return dbErr(error, 'salvataggio parametri');
-    S.P = mergeParametri(P); S.paramDraft = null; toast('Parametri salvati'); vistaParametri();
+    S.P = S.POggi = mergeParametri(P); S.paramDraft = null; toast('Parametri salvati'); vistaParametri();
   };
 }
 
