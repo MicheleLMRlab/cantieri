@@ -419,7 +419,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-24-57';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-24-58';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -1087,6 +1087,20 @@ const capNorm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 async function capitoliPrev() { try { const { data } = await sb.from('impostazioni').select('valore').eq('chiave', 'capitoli_preventivi').maybeSingle(); if (data && data.valore) { const a = JSON.parse(data.valore); if (Array.isArray(a) && a.length) return a; } } catch (e) {} return CAP_DEF; }
 function capOpts(L, cur) { return L.map((x, i) => x[2] && capNorm(x[0]) !== capNorm(cur) ? '' : `<option value="${esc(x[0])}"${capNorm(x[0]) === capNorm(cur) ? ' selected' : ''}>${String(i + 1).padStart(2, '0')}. ${esc(x[0])}</option>`).join(''); }
 function subOpts(L, cap, cur) { const c = L.find(x => capNorm(x[0]) === capNorm(cap)), hid = c ? (c[3] || []).map(capNorm) : []; return '<option value="">— nessuno —</option>' + (c ? c[1] : []).map(x => hid.includes(capNorm(x)) && capNorm(x) !== capNorm(cur) ? '' : `<option value="${esc(x)}"${capNorm(x) === capNorm(cur) ? ' selected' : ''}>${esc(x)}</option>`).join(''); }
+// righe per il Gestionale: ogni arredo col suo ricarico e il montaggio in una voce a parte; il totale resta quello del preventivo arredi (al massimo qualche centesimo di arrotondamento)
+function righeGestionale(ok, tag) {
+  const c2 = n => Math.round(n * 100) / 100, mont = new Map();
+  const righe = ok.map(({ a, r }) => {
+    const qta = +a.qta || 1, k = 1 + r.ricarico / 100, m = r.voci.montaggio || 0, mis = [a.lung, a.prof, a.alt].map(v => String(v ?? '').trim()).filter(Boolean).join(' × ');
+    if (m > 0) { mont.set(r.ricarico, (mont.get(r.ricarico) || 0) + m * qta); }
+    const riga = { codice: tag, descrizione: `${a.nome || 'Arredo'}${a.descrizione ? ' — ' + String(a.descrizione).replace(/\s+/g, ' ').trim() : ''}${mis ? ` (${mis} mm)` : ''}`, unita: 'cad', quantita: qta, ricarico: r.ricarico };
+    // con la provvigione il costo pieno la comprende e il solo ricarico non darebbe il prezzo giusto: lì il prezzo resta scritto a mano
+    return r.provvigione_un > 0 ? { ...riga, metodo: 'misura', costo_unit: c2(r.costo_pieno_un - m), prezzo_unit: c2(r.imponibile_un - m * k) }
+      : { ...riga, metodo: 'ricarico', costo_unit: c2(r.imponibile_un / k - m), prezzo_unit: c2(r.imponibile_un - m * k) };
+  });
+  for (const [ric, costo] of mont) righe.push({ codice: tag, descrizione: 'Montaggio arredi', unita: 'a corpo', quantita: 1, metodo: 'ricarico', costo_unit: c2(costo), prezzo_unit: c2(costo * (1 + ric / 100)), ricarico: ric });
+  return righe;
+}
 async function inviaGestionale() {
   const c = S.cur; if (!c) return;
   if (S.dirty || !c.id) return alert('Prima salva il preventivo arredi.');
@@ -1103,41 +1117,76 @@ async function inviaGestionale() {
   o = document.createElement('div'); o.id = 'gestOv';
   o.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding-top:6vh';
   const simile = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const cl = simile(c.cliente);
-  const lista = prevs.slice().sort((p, q) => (simile(q.cliente).includes(cl.slice(0, 8)) ? 1 : 0) - (simile(p.cliente).includes(cl.slice(0, 8)) ? 1 : 0));
-  o.innerHTML = `<div class="card" style="width:min(760px,94vw);max-height:86vh;overflow:auto;padding:18px">
-    <div class="row"><h3 style="margin:0">Invia al Gestionale</h3><div class="sp"></div><button class="mini" id="gX">Chiudi</button></div>
-    <p class="hint" style="margin:6px 0 12px">Va nel preventivo scelto con <b>una riga per arredo</b> (${ok.length} arredi${ko ? `, <span style="color:#b00">${ko} da completare esclusi</span>` : ''}): quantità, <b>costo pieno</b> e <b>prezzo</b>. Totale prezzo ${eur(ok.reduce((s, x) => s + x.r.imponibile_tot, 0))}.</p>
-    <div class="f"><label>Nome di questa proposta (compare nel Gestionale)</label><input id="gTit" value="${esc(titolo0)}"></div>
-    <div class="f" style="margin-top:6px"><label>Nota per distinguerla (facoltativa)</label><input id="gNota" placeholder="es. interni laccati / interni in nobilitato"></div>
-    <div class="row" style="gap:10px;margin-top:6px"><div class="f" style="flex:1"><label>Capitolo del preventivo</label><select id="gCap">${capOpts(CAPL, cap0)}</select></div><div class="f" style="flex:1"><label>Sottocapitolo</label><select id="gSub">${subOpts(CAPL, cap0, sub0)}</select></div></div>
-    <div style="margin-top:10px"><label class="hint" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="radio" name="gDove" value="int" checked style="width:auto;margin-top:3px;flex:none"><span> <b>Come proposta separata</b> (integrazione): resta fuori dal totale finché non la segni accettata. Consigliato per più proposte degli stessi arredi.</span></label>
-      <label class="hint" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:6px"><input type="radio" name="gDove" value="base" style="width:auto;margin-top:3px;flex:none"><span> <b>Nel preventivo principale</b>: conta subito nel totale.</span></label></div>
-    <div style="margin-top:12px" class="row"><b>Preventivo del Gestionale</b><div class="sp"></div><input id="gCerca" placeholder="cerca cliente, oggetto o numero" style="width:240px"></div>
-    <div id="gLista" style="margin-top:6px;max-height:34vh;overflow:auto;border:1px solid #e1e3e6;border-radius:8px"></div>
-    <div class="row" style="margin-top:12px"><button id="gNuovo">+ Crea un preventivo nuovo per «${esc(c.cliente || 'cliente')}»</button><div class="sp"></div><span id="gScelto" class="hint" style="margin-right:8px">Clicca un preventivo nell'elenco</span><button class="pri" id="gInvia" disabled>Invia</button></div>
-    <div id="gMsg" class="hint" style="margin-top:8px"></div></div>`;
+  const cl = simile(c.cliente).slice(0, 8), suoi = cl ? prevs.filter(p => simile(p.cliente).includes(cl)) : [];
+  const totale = ok.reduce((s, x) => s + x.r.imponibile_tot, 0), tag0 = 'ARREDI ' + c.numero + (c.revisione ? ' rev.' + c.revisione : '');
+  const y = new Date().getFullYear(), numNuovo = y + '-' + String(prevs.filter(p => String(p.numero || '').startsWith(y + '-')).reduce((m, p) => Math.max(m, parseInt(String(p.numero).split('-')[1]) || 0), 0) + 1).padStart(3, '0');
+  const G = { modo: suoi.length ? 'esiste' : 'nuovo', scelto: null, creato: null, tutti: !suoi.length, tit: { nuovo: c.riferimento || 'Arredi su misura', int: titolo0 } };
+  o.innerHTML = `<style>#gestOv .sc{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--bordo);border-radius:10px;padding:12px 14px;cursor:pointer;margin-top:8px}
+    #gestOv .sc.on{border-color:var(--verde);background:var(--verde-ch)}#gestOv .sc input{width:auto;margin-top:3px;flex:none}#gestOv .dom{font-size:15px;font-weight:700;margin-top:18px}</style>
+  <div class="card" style="width:min(640px,94vw);max-height:88vh;overflow:auto;padding:20px">
+    <div class="row"><h2>Invia al Gestionale</h2><div class="sp"></div><button class="mini" id="gX">Chiudi</button></div>
+    <p style="margin:6px 0 0">${ok.length} ${ok.length === 1 ? 'arredo' : 'arredi'} · <b>${eur(totale)}</b> + IVA${c.cliente ? ' · ' + esc(c.cliente) : ''}</p>
+    ${ko ? `<div class="err" style="margin-top:8px">${ko} ${ko === 1 ? 'arredo è' : 'arredi sono'} da completare e non ${ko === 1 ? 'viene inviato' : 'vengono inviati'}.</div>` : ''}
+    <div id="gForm">
+      <div class="dom">Dove li metto?</div>
+      <label class="sc" data-sc="nuovo"><input type="radio" name="gModo" value="nuovo"><span><b>In un preventivo nuovo</b><br><span class="hint">Creo il preventivo ${esc(numNuovo)}${c.cliente ? ' per ' + esc(c.cliente) : ''} e ci metto gli arredi.</span></span></label>
+      <label class="sc" data-sc="esiste"><input type="radio" name="gModo" value="esiste"><span><b>In un preventivo che c'è già</b><br><span class="hint">${suoi.length ? (suoi.length === 1 ? 'Questo cliente ne ha uno.' : `Questo cliente ne ha ${suoi.length}.`) : 'Per questo cliente non ne ho trovati.'}</span></span></label>
+      <div id="gEsiste">
+        <div class="dom">Quale preventivo?</div>
+        <input id="gCerca" placeholder="Cerca cliente, oggetto o numero" style="margin-top:8px">
+        <div id="gLista" style="margin-top:6px;max-height:26vh;overflow:auto;border:1px solid #e1e3e6;border-radius:8px"></div>
+        <button class="mini" id="gTutti" style="margin-top:6px">Mostra anche quelli degli altri clienti</button>
+        <div class="dom">Il prezzo conta subito nel totale?</div>
+        <label class="sc" data-sc="base"><input type="radio" name="gDove" value="base"><span><b>Sì, aggiungilo al totale</b><br><span class="hint">Gli arredi fanno parte del preventivo.</span></span></label>
+        <label class="sc" data-sc="int"><input type="radio" name="gDove" value="int" checked><span><b>No, è una proposta</b><br><span class="hint">Resta a parte e conta solo quando la segni accettata. Utile se mandi più versioni degli stessi arredi.</span></span></label>
+      </div>
+      <details style="margin-top:16px"><summary style="cursor:pointer" class="hint">Altre opzioni: <span id="gRias"></span></summary>
+        <div class="f" id="gTitBox" style="margin-top:8px"><label id="gTitLab"></label><input id="gTit"></div>
+        <div class="row" style="gap:10px;margin-top:6px"><div class="f" style="flex:1"><label>Capitolo</label><select id="gCap">${capOpts(CAPL, cap0)}</select></div><div class="f" style="flex:1"><label>Sottocapitolo</label><select id="gSub">${subOpts(CAPL, cap0, sub0)}</select></div></div>
+      </details>
+      <div class="row" style="margin-top:18px"><div class="sp"></div><button class="pri" id="gInvia" style="padding:10px 20px;font-size:15px"></button></div>
+    </div>
+    <div id="gMsg" style="margin-top:10px"></div></div>`;
   document.body.appendChild(o);
-  let scelto = null;
-  const disegna = () => { const q = simile($('#gCerca').value);
-    $('#gLista').innerHTML = lista.filter(p => !q || simile(p.numero + p.cliente + p.oggetto).includes(q)).slice(0, 200).map(p => `<div data-gp="${p.id}" style="padding:7px 10px;border-bottom:1px solid #f0f0f0;cursor:pointer;${String(scelto) === String(p.id) ? 'background:#e7f3ea;font-weight:600;outline:2px solid #2f7a3e' : ''}"><b>${esc(p.numero || '')}</b> · ${esc(p.cliente || '')} — ${esc(p.oggetto || '')} <span class="hint">(${esc(p.stato || '')})</span></div>`).join('') || '<div class="hint" style="padding:10px">Nessun preventivo trovato.</div>';
-    o.querySelectorAll('[data-gp]').forEach(d => d.onclick = () => { scelto = (lista.find(p => String(p.id) === d.dataset.gp) || {}).id; $('#gInvia').disabled = !scelto; const pp = lista.find(p => String(p.id) === String(scelto)); $('#gScelto').innerHTML = pp ? 'Scelto: <b>' + esc(pp.numero || '') + '</b>' : ''; disegna(); }); };
+  const inBase = () => G.modo === 'nuovo' || o.querySelector('[name=gDove]:checked').value === 'base';
+  const chiaveTit = () => G.modo === 'nuovo' ? 'nuovo' : 'int';
+  const disegna = () => {
+    const base = inBase(), dove = o.querySelector('[name=gDove]:checked').value, p = prevs.find(x => String(x.id) === String(G.scelto));
+    o.querySelectorAll('[name=gModo]').forEach(r => r.checked = r.value === G.modo);
+    o.querySelectorAll('[data-sc]').forEach(l => l.classList.toggle('on', l.dataset.sc === G.modo || l.dataset.sc === dove));
+    $('#gEsiste').style.display = G.modo === 'esiste' ? '' : 'none';
+    $('#gTutti').style.display = G.tutti ? 'none' : '';
+    const q = simile($('#gCerca').value), elenco = (G.tutti || q ? suoi.concat(prevs.filter(x => !suoi.includes(x))) : suoi).filter(x => !q || simile(x.numero + x.cliente + x.oggetto).includes(q));
+    $('#gLista').innerHTML = elenco.slice(0, 200).map(x => `<div data-gp="${x.id}" style="padding:9px 12px;border-bottom:1px solid #f0f0f0;cursor:pointer;${String(G.scelto) === String(x.id) ? 'background:var(--verde-ch);box-shadow:inset 4px 0 0 var(--verde)' : ''}"><b>${esc(x.numero || '')} · ${esc(x.cliente || '')}</b> <span class="hint">(${esc(x.stato || '')})</span><br><span class="hint">${esc(x.oggetto || '')}</span></div>`).join('') || '<div class="hint" style="padding:10px">Nessun preventivo trovato.</div>';
+    o.querySelectorAll('[data-gp]').forEach(d => d.onclick = () => { G.scelto = (prevs.find(x => String(x.id) === d.dataset.gp) || {}).id; disegna(); });
+    $('#gTitBox').style.display = base && G.modo === 'esiste' ? 'none' : '';   // nel preventivo che c'è già le righe non hanno un titolo proprio
+    $('#gTitLab').textContent = G.modo === 'nuovo' ? 'Oggetto del preventivo nuovo' : 'Nome della proposta'; $('#gTit').value = G.tit[chiaveTit()];
+    $('#gRias').textContent = [$('#gCap').value, $('#gSub').value].filter(Boolean).join(' › ');
+    $('#gInvia').disabled = G.modo === 'esiste' && !p;
+    $('#gInvia').textContent = G.modo === 'nuovo' ? 'Crea il preventivo e invia' : p ? `Invia nel preventivo ${p.numero || ''}` : 'Scegli un preventivo';
+  };
   disegna(); $('#gCerca').oninput = disegna; $('#gX').onclick = () => o.remove();
-  $('#gCap').onchange = () => { $('#gSub').innerHTML = subOpts(CAPL, $('#gCap').value, ''); };
-  $('#gNuovo').onclick = async () => {
-    const y = new Date().getFullYear(), n = prevs.filter(p => String(p.numero || '').startsWith(y + '-')).reduce((m, p) => Math.max(m, parseInt(String(p.numero).split('-')[1]) || 0), 0) + 1;
+  $('#gTutti').onclick = () => { G.tutti = true; disegna(); };
+  $('#gTit').oninput = () => { G.tit[chiaveTit()] = $('#gTit').value; };
+  o.querySelectorAll('[name=gModo]').forEach(r => r.onchange = () => { G.modo = r.value; disegna(); });
+  o.querySelectorAll('[name=gDove]').forEach(r => r.onchange = disegna);
+  $('#gCap').onchange = () => { $('#gSub').innerHTML = subOpts(CAPL, $('#gCap').value, ''); disegna(); };
+  $('#gSub').onchange = disegna;
+  // crea il preventivo nel Gestionale solo quando si preme Invia; se poi l'invio si interrompe, riprovando usa lo stesso
+  const creaPreventivo = async () => {
+    if (G.creato) return G.creato;
     const { data: u } = await sb.auth.getUser();
-    const { data: np, error: e2 } = await sb.from('preventivi').insert({ numero: y + '-' + String(n).padStart(3, '0'), cliente: clienteUguale(c.cliente) || '', oggetto: (c.riferimento || 'Arredi su misura') + ($('#gNota').value.trim() ? ' — ' + $('#gNota').value.trim() : ''), creato_da: u && u.user ? u.user.id : null }).select().single();
-    if (e2) return alert('Non riesco a creare il preventivo: ' + e2.message);
-    lista.unshift(np); prevs.unshift(np); scelto = np.id; $('#gInvia').disabled = false; $('#gCerca').value = ''; $('#gScelto').innerHTML = 'Scelto: <b>' + esc(np.numero) + '</b>'; disegna();
-    $('#gMsg').textContent = `Creato il preventivo ${np.numero} nel Gestionale.`;
+    const { data: np, error: e2 } = await sb.from('preventivi').insert({ numero: numNuovo, cliente: clienteUguale(c.cliente) || '', oggetto: G.tit.nuovo.trim() || 'Arredi su misura', creato_da: u && u.user ? u.user.id : null }).select().single();
+    if (e2) throw e2;
+    prevs.unshift(np); return G.creato = np.id;
   };
   $('#gInvia').onclick = async () => {
-    const nota = $('#gNota').value.trim(); let tit = ($('#gTit').value.trim() || titolo0) + (nota ? ' · ' + nota : ''); const base = o.querySelector('[name=gDove]:checked').value === 'base';
+    const base = inBase(); let tit = G.tit.int.trim() || titolo0;
     const cap = $('#gCap').value || 'Falegnameria', sub = $('#gSub').value, nomeF = sub || cap;
-    let tag = 'ARREDI ' + c.numero + (c.revisione ? ' rev.' + c.revisione : '');   // segno sulle righe: serve per ritrovarle e sostituirle
+    let tag = tag0;   // segno sulle righe: serve per ritrovarle e sostituirle
     $('#gInvia').disabled = true; $('#gMsg').textContent = 'Invio in corso…';
     try {
+      const scelto = G.modo === 'nuovo' ? await creaPreventivo() : G.scelto;
       let integrId = null, faseId = null;
       const { data: fasi } = await sb.from('prev_fasi').select('id,nome,integrazione_id,ordine').eq('preventivo_id', scelto);
       let vecchie = [];   // nel principale: righe già mandate da questo preventivo arredi
@@ -1162,12 +1211,11 @@ async function inviaGestionale() {
       else if (faseId) { const { error: e7 } = await sb.from('prev_fasi').update({ capitolo: cap, nome: nomeF }).eq('id', faseId); if (e7) throw e7; }
       if (!faseId) { const { data: f, error: e5 } = await sb.from('prev_fasi').insert({ preventivo_id: scelto, integrazione_id: base ? null : integrId, nome: nomeF, capitolo: cap, ordine: ord }).select().single(); if (e5) throw e5; faseId = f.id; }
       const { data: gia } = await sb.from('prev_righe').select('ordine').eq('fase_id', faseId); const ord0 = Math.max(-1, ...(gia || []).map(r => r.ordine || 0)) + 1;
-      const righe = ok.map((x, k) => { const a = x.a, mis = [a.lung, a.prof, a.alt].map(v => String(v ?? '').trim()).filter(Boolean).join(' × ');
-        return { fase_id: faseId, ordine: ord0 + k, codice: tag, descrizione: `${a.nome || 'Arredo'}${a.descrizione ? ' — ' + String(a.descrizione).replace(/\s+/g, ' ').trim() : ''}${mis ? ` (${mis} mm)` : ''}`, unita: 'cad', metodo: 'misura',
-          quantita: +a.qta || 1, costo_unit: Math.round(x.r.costo_pieno_un * 100) / 100, prezzo_unit: Math.round(x.r.imponibile_un * 100) / 100, ricarico: x.r.ricarico }; });
+      const righe = righeGestionale(ok, tag).map((x, k) => ({ ...x, fase_id: faseId, ordine: ord0 + k }));
       const { error: e6 } = await sb.from('prev_righe').insert(righe); if (e6) throw e6;
       const p = prevs.find(x => String(x.id) === String(scelto)) || {};
-      $('#gMsg').innerHTML = `<b style="color:#2f7a3e">Inviato.</b> Nel Gestionale apri il preventivo <b>${esc(p.numero || '')}</b>: trovi ${base ? `le righe nel capitolo <b>${esc(cap)}${sub ? ' › ' + esc(sub) : ''}</b> del preventivo principale (codice ${esc(tag)})` : `«${esc(tit)}», capitolo <b>${esc(cap)}${sub ? ' › ' + esc(sub) : ''}</b>,`}${base ? '' : ' tra le integrazioni (proposta: segnala accettata quando il cliente sceglie)'}.`;
+      $('#gForm').style.display = 'none';
+      $('#gMsg').innerHTML = `<div style="background:var(--verde-ch);border-radius:10px;padding:14px"><b style="color:var(--verde-sc);font-size:16px">✓ Inviato nel preventivo ${esc(p.numero || '')}</b><div style="margin-top:6px">Aprilo nel Gestionale: trovi gli arredi ${base ? `nel capitolo <b>${esc(cap)}${sub ? ' › ' + esc(sub) : ''}</b>, già nel totale.` : `tra le integrazioni, con il nome <b>«${esc(tit)}»</b>. Quando il cliente sceglie, segnala accettata e il prezzo entra nel totale.`}</div></div>`;
     } catch (e) { $('#gMsg').innerHTML = `<span style="color:#b00">Errore: ${esc(e.message || String(e))}</span>`; $('#gInvia').disabled = false; }
   };
 }
