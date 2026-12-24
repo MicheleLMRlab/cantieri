@@ -74,8 +74,18 @@ tr.click:hover td{background:#f7faf7}
 .f.chk label{margin:0;font-size:14px;color:var(--testo)}
 .tb td{padding:4px 4px;border:none}
 .tb th{padding:4px;border:none}
-@media (min-width:700px){.tb input[data-af=qta],.tb input[data-ff=qta]{min-width:76px}}  /* la quantità resta leggibile anche sul portatile */
+@media (min-width:700px){.tb input[data-af=qta],.tb input[data-ff=qta]{min-width:76px}}
+@media (min-width:700px){.tb input[data-ff=lung],.tb input[data-ff=larg]{min-width:70px}}  /* la quantità resta leggibile anche sul portatile */
 @media (min-width:700px) and (max-width:1500px){.edbody{grid-template-columns:220px minmax(0,1fr) 340px}.tb th{white-space:normal}.tb input[data-af=misura]{min-width:110px}}
+/* colonne regolabili: si trascina la riga tra due titoli (PC e tablet) */
+.maniglia,.colNorm{display:none}
+@media (min-width:700px){.tb th[data-reg]{position:relative}
+.maniglia{display:block;position:absolute;top:0;bottom:0;right:-10px;width:20px;cursor:col-resize;touch-action:none;z-index:2}
+.maniglia::after{content:"";position:absolute;top:4px;bottom:4px;left:9px;width:2px;border-radius:2px;background:#c3c9d0}
+.maniglia:hover::after,.maniglia.on::after{background:var(--verde);width:4px;left:8px}
+.colNorm.vis{display:inline-block;margin-left:6px}
+.tb.fissa{table-layout:fixed}.tb.fissa th{white-space:normal;overflow-wrap:break-word}
+.tb.fissa input[data-af],.tb.fissa input[data-ff]{min-width:0!important}}
 .hint{font-size:12px;color:var(--grigio)}
 .ris{padding:14px}
 .ris-col{position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto}
@@ -409,7 +419,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-22-55';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-22-56';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -692,22 +702,22 @@ function renderForm() {
   </div>
   <div class="sez"><h3>Accessori</h3>
     <div class="hint" style="margin-bottom:4px">Nella misura puoi scrivere un numero o una formula con le misure del mobile in metri: <b>L</b> lunghezza, <b>P</b> profondità, <b>H</b> altezza. Esempi: <code>L+2*P</code> (zoccolo su 3 lati), <code>L*P</code> (top), <code>L*1,85</code> (pannello alto 1,85 m).<br>Per <b>fianchi intermedi</b> e <b>ripiani</b> lo stesso campo serve per le <b>posizioni in mm</b>, separate da <code>;</code>: fianchi = distanza dal lato <b>sinistro</b> esterno al centro del fianco (es. <code>450</code> oppure <code>L/2</code>), oppure dal lato <b>destro</b> scrivendo <code>dx 450</code>; ripiani = altezza dal basso del mobile (es. <code>350; 700; 1050</code>). Vuoto = a distanze uguali.</div>
-    <table class="tb"><thead><tr><th style="width:40%">Accessorio</th><th style="width:150px">Misura / formula / posizioni</th><th style="width:70px">Q.tà</th><th style="width:190px">Nel disegno</th><th class="num" style="width:90px">Costo</th><th></th></tr></thead><tbody>
+    <table class="tb" data-col="acc"><thead><tr><th style="width:40%">Accessorio</th><th style="width:150px">Misura / formula / posizioni</th><th style="width:70px">Q.tà</th><th style="width:190px">Nel disegno</th><th class="num" style="width:90px">Costo</th><th></th></tr></thead><tbody>
     ${a.accessori.map((x, i) => `<tr><td><input list="dl-acc" data-acc="${i}" data-af="nome" data-rr="1" value="${esc(x.nome)}" placeholder="Cerca accessorio…"><div class="hint" data-accinfo="${i}"></div></td>
       <td><input data-acc="${i}" data-af="misura" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(posTipo(x) ? (x.posiz || '') : (x.misura_f || (x.misura === '' || x.misura == null ? '' : Math.round(parseFloat(String(x.misura).replace(',', '.')) * 1000) / 1000)))}" style="text-align:right"><div class="hint" data-accmis="${i}"></div></td>
       <td><input type="number" step="any" data-acc="${i}" data-af="qta" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(x.qta)}"></td>
       <td>${posTipo(x) === 3 ? `<div class="row" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'dx' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos" data-rr="1">${opt(POS_ACC, x.pos || 'auto')}</select>${['led_lati', 'fianco_term'].includes(posizioniAccessori(a)[i]) ? `<div class="row" style="gap:3px;margin-top:4px">${[['sx', '◀ SX'], ['', 'Entrambi'], ['dx', 'DX ▶']].map(([v, lb]) => `<button type="button" class="mini ${(x.ledLato || '') === v ? 'pri' : ''}" data-ledlato="${i}" data-v="${v}" style="flex:1;padding:3px 2px">${lb}</button>`).join('')}</div>` : ''}${posizioniAccessori(a)[i] === 'fianco_term' && !isScriv(a) ? `<div class="row" style="gap:4px;margin-top:4px;align-items:center"><span class="hint" style="flex:none">Sopra la struttura</span><input type="number" step="any" min="0" data-acc="${i}" data-af="ftSopra" value="${esc(x.ftSopra ?? '')}" placeholder="0" style="width:80px;text-align:right"><span class="hint" style="flex:none">mm</span></div>` : ''}${posizioniAccessori(a)[i] === 'appendiabiti' ? barraVaniMulti(a, x, i) : ''}${/^led_/.test(posizioniAccessori(a)[i]) && nVani(a) > 1 ? '<div style="margin-top:4px">' + barraVani(a, x, i) + '</div>' : ''}`}<div class="hint" data-accpos="${i}"></div></td>
       <td class="num" data-acccost="${i}"></td><td><button class="x" data-delacc="${i}" title="Togli">✕</button></td></tr>`).join('')}
-    </tbody></table><button class="mini" id="addAcc">+ Accessorio</button>
+    </tbody></table><button class="mini" id="addAcc">+ Accessorio</button><button type="button" class="mini colNorm" data-colnorm="acc">↺ Colonne normali</button>
   </div>
   <div class="sez"><h3>Frontali (ante e cassetti)</h3>
-    <table class="tb"><thead><tr><th style="width:42%">Tipo frontale</th><th>Lung. (mm)</th><th>Alt./Larg. (mm)</th><th style="width:70px">Q.tà</th><th class="num" style="width:100px">Costo</th><th></th></tr></thead><tbody>
+    <table class="tb" data-col="fr"><thead><tr><th style="width:42%">Tipo frontale</th><th>Lung. (mm)</th><th>Alt./Larg. (mm)</th><th style="width:70px">Q.tà</th><th class="num" style="width:100px">Costo</th><th></th></tr></thead><tbody>
     ${a.frontali.map((x, i) => `<tr><td><input list="dl-fr" data-fr="${i}" data-ff="nome" data-rr="1" value="${esc(x.nome)}" placeholder="Cerca frontale…"><div class="hint" data-frinfo="${i}"></div>${nVani(a) > 1 ? `<div class="hint" style="margin-top:4px">In quale vano (visto di fronte):</div><div style="max-width:320px">${barraVani(a, x, i, 'data-vanofr')}</div>` : ''}${(() => { const l = S.maps.frontali.get(String(x.nome || '').trim()); return l && +l.id_tipo === 1 && a.tipo && !['MANUALE', 'ACCESSORI'].includes(a.tipo) ? `<div class="row" style="gap:3px;margin-top:4px;max-width:320px"><button type="button" class="mini ${x.dalto === '1' ? '' : 'pri'}" data-dalto="${i}" data-v="" style="flex:1">⬇ Parte da terra</button><button type="button" class="mini ${x.dalto === '1' ? 'pri' : ''}" data-dalto="${i}" data-v="1" style="flex:1">⬆ Parte dall'alto</button></div>` : ''; })()}<div class="hint" data-frwarn="${i}" style="color:#b26a00"></div></td>
       <td><input type="number" step="any" data-fr="${i}" data-ff="lung" value="${esc(x.lung)}"></td>
       <td><input type="number" step="any" data-fr="${i}" data-ff="larg" value="${esc(x.larg)}"></td>
       <td><input type="number" step="any" data-fr="${i}" data-ff="qta" value="${esc(x.qta)}"></td>
       <td class="num" data-frcost="${i}"></td><td><button class="x" data-delfr="${i}" title="Togli">✕</button></td></tr>`).join('')}
-    </tbody></table><button class="mini" id="addFr">+ Frontale</button>
+    </tbody></table><button class="mini" id="addFr">+ Frontale</button><button type="button" class="mini colNorm" data-colnorm="fr">↺ Colonne normali</button>
   </div>
   <div class="sez"><h3>Verniciatura, ferramenta e montaggio</h3>
     <div class="g g4">
@@ -729,6 +739,7 @@ function renderForm() {
       <div class="f chk"><input type="checkbox" id="prg" data-f="progettazione" ${a.progettazione ? 'checked' : ''}><label for="prg">Progettazione (${P.progettazione_pct}%)</label></div>
     </div>
   </div>`;
+  colonneRegolabili();
   $('#addAcc').onclick = () => { a.accessori.push({ nome: '', misura: '', qta: 1 }); setDirty(); renderForm(); aggiorna(); focusLast('[data-af=nome]'); };
   $('#addFr').onclick = () => { a.frontali.push({ nome: '', lung: '', larg: '', qta: 1 }); setDirty(); renderForm(); aggiorna(); focusLast('[data-ff=nome]'); };
   $('#addLav').onclick = () => { a.lavorazioni_extra.push({ descr: '', importo: '' }); setDirty(); renderForm(); aggiorna(); };
@@ -752,6 +763,34 @@ function renderForm() {
   $('#form').querySelectorAll('[data-delacc]').forEach(b => b.onclick = () => { a.accessori.splice(+b.dataset.delacc, 1); setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-delfr]').forEach(b => b.onclick = () => { a.frontali.splice(+b.dataset.delfr, 1); setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-dellav]').forEach(b => b.onclick = () => { a.lavorazioni_extra.splice(+b.dataset.dellav, 1); setDirty(); renderForm(); aggiorna(); });
+}
+// larghezza delle colonne scelta dalla persona: resta salvata su questo dispositivo (percentuali, così va bene con ogni schermo)
+const COL_MIN = { acc: [90, 70, 70, 124, 70, 30], fr: [110, 64, 64, 70, 70, 30] };
+function leggiColonne(k) { try { const v = JSON.parse(localStorage.getItem('arrediColonne_' + k)); return Array.isArray(v) && v.length === COL_MIN[k].length && v.every(n => n > 0) ? v : null; } catch (e) { return null; } }
+function salvaColonne(k, v) { try { if (v) localStorage.setItem('arrediColonne_' + k, JSON.stringify(v)); else localStorage.removeItem('arrediColonne_' + k); } catch (e) { } }
+function colonneRegolabili() {
+  const largo = matchMedia('(min-width:700px)').matches;
+  $('#form').querySelectorAll('table[data-col]').forEach(tb => {
+    const k = tb.dataset.col, min = COL_MIN[k], ths = [...tb.querySelectorAll('thead th')], orig = ths.map(t => t.style.width), norm = $(`[data-colnorm="${k}"]`);
+    const metti = w => { // w in pixel o in percentuale: rispetta sempre i minimi, senza uscire dalla pagina
+      const tot = tb.parentElement.clientWidth, s = w.reduce((x, y) => x + y, 0); let px = w.map(n => n / s * tot);
+      const manca = px.reduce((m, n, i) => m + Math.max(0, min[i] - n), 0), avanzo = px.reduce((m, n, i) => m + Math.max(0, n - min[i]), 0);
+      if (manca > 0 && avanzo > 0) px = px.map((n, i) => n < min[i] ? min[i] : n - (n - min[i]) * Math.min(1, manca / avanzo));
+      const f = px.reduce((x, y) => x + y, 0);
+      tb.classList.add('fissa'); ths.forEach((t, i) => t.style.width = (px[i] / f * 100) + '%'); norm.classList.add('vis');
+    };
+    const sv = leggiColonne(k); if (sv && largo) metti(sv);
+    norm.onclick = () => { salvaColonne(k, null); tb.classList.remove('fissa'); ths.forEach((t, i) => t.style.width = orig[i]); norm.classList.remove('vis'); };
+    ths.slice(0, -2).forEach((th, i) => {
+      th.dataset.reg = '1'; const h = document.createElement('span'); h.className = 'maniglia'; h.title = 'Trascina per allargare o stringere la colonna'; th.appendChild(h);
+      h.onpointerdown = e => {
+        e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('on');
+        const w0 = ths.map(t => t.getBoundingClientRect().width), x0 = e.clientX; let w = null;
+        h.onpointermove = ev => { const d = Math.max(Math.min(0, min[i] - w0[i]), Math.min(Math.max(0, w0[i + 1] - min[i + 1]), ev.clientX - x0)); if (!w && Math.abs(ev.clientX - x0) < 3) return; w = w0.slice(); w[i] += d; w[i + 1] -= d; metti(w); };
+        h.onpointerup = h.onpointercancel = () => { h.onpointermove = h.onpointerup = h.onpointercancel = null; h.classList.remove('on'); if (w) { const s = w.reduce((x, y) => x + y, 0); salvaColonne(k, w.map(n => Math.round(n / s * 10000) / 100)); } };
+      };
+    });
+  });
 }
 function focusLast(sel) { const l = $('#form').querySelectorAll(sel); if (l.length) l[l.length - 1].focus(); }
 
