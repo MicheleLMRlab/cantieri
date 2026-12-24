@@ -124,6 +124,16 @@ body.sbc .sbbr{flex-direction:column;padding:2px 0 8px}body.sbc .sbtg{margin:0!i
 .sbpop button{display:flex;gap:10px;align-items:center;width:100%;margin:0;background:transparent;color:var(--tx);border:0;border-radius:8px;padding:10px 12px;font-weight:500;text-align:left;white-space:nowrap}
 .sbpop button:hover{background:color-mix(in srgb,var(--ac) 12%,transparent)}.sbpop hr{border:0;border-top:1px solid var(--bd);margin:4px 6px}.sbpop .esci{color:var(--er)}
 .sbpop .pit{padding:8px 12px 4px;font-size:13px;color:var(--mu)}.sbpop button.on{font-weight:700;background:color-mix(in srgb,var(--ac) 12%,transparent)}.sbpop .ck{margin-left:auto;color:var(--ac);font-weight:700}
+.pwx{max-width:760px;margin:0 auto;width:100%}.pwx button svg,.pwx .sr svg,.pwk svg{width:18px;height:18px;flex:none;display:block}.pwx button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.pwh{display:flex;align-items:center;gap:10px;margin:6px 0 18px}.pwh h1{margin:0;flex:1;font-size:28px;letter-spacing:-.02em}.pwh button{width:auto;margin:0;border-radius:99px;padding:11px 18px;font-size:15px}.pwx .gh{background:transparent;color:var(--mu);font-weight:500}
+.pwx .sr{position:relative;margin-bottom:12px}.pwx .sr svg{position:absolute;left:17px;top:50%;transform:translateY(-50%);color:var(--mu)}.pwx .sr input{background:var(--card);border-radius:16px;padding:15px 16px 15px 46px;font-size:16.5px}
+.pwsg{display:inline-flex;background:color-mix(in srgb,var(--tx) 7%,transparent);border-radius:12px;padding:3px;margin-bottom:14px}.pwsg button{margin:0;width:auto;background:transparent;color:var(--mu);border-radius:9px;padding:8px 16px;font-size:14px;font-weight:600}.pwsg button.on{background:var(--card);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.pwls{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 28px rgba(0,0,0,.05)}.pwi+.pwi{border-top:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}
+.pwr{display:flex;align-items:center;gap:15px;padding:14px 18px;cursor:pointer}.pwr:hover,.pwi.on{background:color-mix(in srgb,var(--ac) 5%,transparent)}.pwr .av,.pwk{width:46px;height:46px;border-radius:14px;font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center;flex:none}.pwr .n{flex:1;min-width:0}.pwr .n>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pwr .n b{font-size:16.5px;font-weight:650}.pwr .n svg{width:13px;height:13px;display:inline-block;vertical-align:-1px;margin-left:6px;color:var(--mu)}.pwr .n .mu{font-size:14px;margin-top:2px}
+.pwx .cp{margin:0;width:auto;flex:none;border-radius:99px;padding:10px 17px;font-size:14.5px;background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac)}.pwx .cp:hover{background:var(--ac);color:#fff}
+.pwd{padding:2px 18px 16px 79px}.pwd .rg{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px}.pwd .k{width:78px;flex:none;color:var(--mu);font-size:14px}.pwd .vv{flex:1;min-width:0;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}.pwd .vv a{color:var(--ac)}.pwd .v{font-family:ui-monospace,monospace;font-weight:600}.pwx .tl{margin:0;width:auto;flex:none;background:transparent;color:var(--ac);padding:8px 4px;font-size:14.5px;font-weight:600}
+.pwk{width:60px;height:60px;border-radius:20px;margin:0 auto 14px;background:color-mix(in srgb,var(--ac) 13%,transparent);color:var(--ac)}.pwk svg{width:28px;height:28px}
+.pwch{display:flex;gap:10px;flex-wrap:wrap}.pwch label{flex:1 1 200px;margin:0;border:2px solid var(--bd);border-radius:14px;padding:12px 14px;font-size:15px;color:var(--tx);cursor:pointer}.pwch label:has(input:checked){border-color:var(--ac);background:color-mix(in srgb,var(--ac) 7%,transparent)}.pwch input{position:absolute;opacity:0;width:1px;height:1px;padding:0}#ovpws .card{border-radius:22px;padding:24px;margin-top:4vh!important}@media(prefers-color-scheme:dark){.pwr .av{filter:brightness(1.25)}}
 </style></head>
 <body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
@@ -136,7 +146,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-22-244';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-24-245';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -195,7 +205,7 @@ async function reg(){
   const {error}=await sb.auth.signUp({email:$('#em').value.trim(),password:$('#pw').value});
   say(error?'Errore: '+error.message:'Registrazione fatta. Se arriva una mail, conferma il link, poi accedi.');
 }
-async function out(){await sb.auth.signOut({scope:'local'});me=null;msg='';render()}
+async function out(){pwsChiudi(1);await sb.auth.signOut({scope:'local'});me=null;msg='';render()}
 
 const loginV=()=>`<h1>Gestionale LMRlab</h1><div class="mu" style="margin:-8px 0 12px">Versione <b>${VLAB}</b></div><form class="card" method="post" action="#" onsubmit="event.preventDefault();login()"><label for="em">Email</label><input id="em" name="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email"><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password"><button type="submit">Accedi</button><button type="button" class="sec" onclick="reg()">Registrati (nuovo utente)</button>${msg?`<p class="er">${esc(msg)}</p>`:''}</form>`;
 
@@ -512,7 +522,7 @@ function sbV(soc,adm){
  const it=(t,ic,l,js)=>`<button class="sbi${tab==t?' on':''}" title="${l}" onclick="${js||`sbGo('${t}')`}"><span class="ic">${ic}</span><span class="tx">${l}</span></button>`;
  let h='';
  if(adm)h=`<div class="sbgr">Soldi</div>${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}`;
- else if(soc)h=`<div class="sbgr">Lavoro</div>${it('cruscotto','🏠','Cruscotto')}${it('calendario','📆','Calendario')}${it('ore','⏱️','Ore e km')}${it('cantieri','🏗️','Cantieri')}${it('persone','👥','Persone e mezzi')}<div class="sbgr">Soldi</div>${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}${it('tasse','🏛️','Tasse e F24')}${it('riepilogo','📊','Riepilogo')}${it('report','🚐','Report Roland')}<div class="sbgr">Strumenti</div>${it('preventivi','📄','Preventivi')}${it('offerte','⚖️','Controllo costi')}${APOK?it('appunti','✏️','Appunti'):''}${it('-','🪑','Calcolo costo arredi',"location.href='arredi/'")}${it('-','📁','Documenti',"sbPopX();docC('')")}<button class="sbi" data-sbp="1" title="Mail e rubrica" onclick="sbPop('mail',this)"><span class="ic">✉️</span><span class="tx">Mail e rubrica</span></button>`;
+ else if(soc)h=`<div class="sbgr">Lavoro</div>${it('cruscotto','🏠','Cruscotto')}${it('calendario','📆','Calendario')}${it('ore','⏱️','Ore e km')}${it('cantieri','🏗️','Cantieri')}${it('persone','👥','Persone e mezzi')}<div class="sbgr">Soldi</div>${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}${it('tasse','🏛️','Tasse e F24')}${it('riepilogo','📊','Riepilogo')}${it('report','🚐','Report Roland')}<div class="sbgr">Strumenti</div>${it('preventivi','📄','Preventivi')}${it('offerte','⚖️','Controllo costi')}${APOK?it('appunti','✏️','Appunti'):''}${it('-','🪑','Calcolo costo arredi',"location.href='arredi/'")}${it('-','📁','Documenti',"sbPopX();docC('')")}<button class="sbi" data-sbp="1" title="Mail e rubrica" onclick="sbPop('mail',this)"><span class="ic">✉️</span><span class="tx">Mail e rubrica</span></button>${it('password','🔐','Password')}`;
  else h=`<div class="sbgr">Lavoro</div>${it('ore','⏱️','Ore e km')}`;
  const ru=soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore';
  return `<aside class="sb"><div class="sbbr"><span class="sblg"></span><div><b>LMR lab</b><div class="mu">Gestionale · ${VLAB.split(' ·')[0]}</div></div><button class="sbtg" title="${sbC()?'Allarga il menu':'Stringi il menu'}" onclick="sbTg()">${sbC()?'»':'«'}</button></div>${soc&&APOK?`<button class="sbnew" title="Nuovo appunto" onclick="sbPopX();tab='appunti';msg='';render();apApri()"><span class="ic">✏️</span><span class="tx">Nuovo appunto</span></button>`:''}${h}
@@ -540,7 +550,7 @@ function render(){
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
   ${SB?'':tabsV(soc)}
-  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='calendario'?calV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='tasse'?taxV():tab=='preventivi'?pvV():tab=='appunti'?apV():tab=='offerte'?offV():tab=='report'?rrV():riepV()}${vistaF()}`;
+  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='calendario'?calV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='tasse'?taxV():tab=='preventivi'?pvV():tab=='appunti'?apV():tab=='offerte'?offV():tab=='password'?pwsV():tab=='report'?rrV():riepV()}${vistaF()}`;
 }
 
 function oreV(soc){
@@ -3860,6 +3870,90 @@ async function iaTesto2(k){
   b.disabled=false;b.textContent='✨ Sistema testo';
 }
 async function iaTxTorna(k){const x=IA.tx&&IA.tx[k];if(!x)return;const el=$('#pvtx_'+k);el.value=x.mio;pvAuto(el);await pvHd(k,el);delete IA.tx[k];const m=$('#pvtxm_'+k);if(m)m.textContent='Hai di nuovo il tuo testo.'}
+/* v245 archivio password dei siti (solo soci, PC e tablet). La password vera sta cifrata nel Vault di Supabase:
+   si legge una alla volta con pw_mostra(). La pagina usa un accesso a parte (PWS.cl), tenuto solo in memoria,
+   che nasce quando il socio riscrive la sua password e sparisce dopo 5 minuti senza usarla (15 al massimo). */
+const PWS={cl:null,rows:[],q:'',f:'',vis:{},pronta:null,sel:null,fine:0,max:0,sql:''};
+const PWSF=5*60e3,PWSM=14*60e3;
+function pwsTocca(){if(PWS.cl)PWS.fine=Math.min(Date.now()+PWSF,PWS.max)}
+function pwsChiudi(zitto){const c=PWS.cl;Object.assign(PWS,{cl:null,rows:[],vis:{},sel:null,q:'',f:'',fine:0,max:0});const o=document.getElementById('ovpws');if(o)o.remove();if(c)c.auth.signOut({scope:'local'}).catch(()=>{});if(!zitto&&tab=='password'&&me)render()}
+function pwsScad(){if(PWS.cl&&Date.now()>=PWS.fine)pwsChiudi()}
+setInterval(pwsScad,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pwsScad()});
+['pointerdown','keydown'].forEach(e=>document.addEventListener(e,()=>{pwsScad();if(tab=='password')pwsTocca()},true));
+async function pwsCtrl(){const {error}=await sb.from('password_siti').select('id').limit(1);PWS.pronta=!error?1:/PGRST205|42P01/.test(error.code||'')?0:-1;
+  if(PWS.pronta===0)try{const r=await fetch('tappa_password.sql',{cache:'no-store'});if(r.ok)PWS.sql=await r.text()}catch(e){}
+  if(tab=='password')render()}
+function pwsV(){
+  if(PWS.pronta===null){if(!PWS.ld){PWS.ld=1;pwsCtrl().catch(()=>{PWS.pronta=-1;if(tab=='password')render()}).finally(()=>{PWS.ld=0})}return '<div class="full card mu">Un attimo…</div>'}
+  if(PWS.pronta===0)return `<div class="full card"><h2>🔐 Password: manca un passaggio su Supabase</h2><p>Si fa una volta sola. Copia il codice, incollalo in una nuova query su Supabase e premi <b>Run</b>. Poi torna qui e premi <b>Ho fatto</b>.</p><div class="row" style="flex-wrap:wrap">${PWS.sql?`<button style="margin:0;flex:none;width:auto" onclick="navigator.clipboard.writeText(PWS.sql).then(()=>{this.textContent='Copiato ✓'}).catch(()=>alert('Non riesco a copiare da qui.'))">📋 Copia il codice</button>`:''}<button class="sec" style="margin:0;flex:none;width:auto" onclick="PWS.pronta=null;render()">Ho fatto</button></div></div>`;
+  if(PWS.pronta<0)return `<div class="full card"><h2>🔐 Password</h2><p>Non riesco a leggere i dati. Controlla la connessione.</p><button class="sec sm" onclick="PWS.pronta=null;render()">Riprova</button></div>`;
+  if(!PWS.cl)return `<div class="full pwx"><form class="card" style="max-width:380px;margin:8vh auto 0;padding:28px 24px;border-radius:22px;text-align:center" method="post" action="#" onsubmit="event.preventDefault();pwsApri()"><div class="pwk">${PWI.lock}</div><h2 style="font-size:22px;margin:0 0 6px">Password</h2><p class="mu" style="margin:0 0 16px;font-size:14.5px">Scrivi la tua password del gestionale per aprire.</p><input type="text" name="email" autocomplete="username" value="${esc(me.email||'')}" style="display:none"><input id="pwsp" name="password" type="password" autocomplete="current-password" aria-label="La tua password" placeholder="La tua password" style="text-align:center;border-radius:14px"><p class="er" id="pwse" style="display:none;margin:10px 0 0"></p><button id="pwsb" type="submit" style="max-width:none;border-radius:14px">Apri</button></form></div>`;
+  return `<div class="full pwx"><div class="pwh"><h1>Password</h1><button class="gh" title="Si richiude anche da sola dopo 5 minuti che non la usi" onclick="pwsChiudi()">${PWI.lock} Chiudi</button><button onclick="pwsForm()">${PWI.plus} Nuova</button></div>
+  <div class="sr">${PWI.cerca}<input type="search" autocomplete="off" aria-label="Cerca" placeholder="Cerca un sito" value="${esc(PWS.q)}" oninput="PWS.q=this.value;pwsL()"></div>
+  <div class="pwsg">${[['','Tutte'],['c','Condivise'],['p','Solo mie']].map(([k,l])=>`<button class="${PWS.f==k?'on':''}" onclick="PWS.f='${k}';render()">${l}</button>`).join('')}</div>
+  <div class="pwls" id="pwsl">${pwsLV()}</div></div>`;
+}
+const PWI=Object.fromEntries(Object.entries({lock:'<rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',plus:'<path d="M12 5v14M5 12h14"/>',cerca:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',copia:'<rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v1"/>'}).map(([k,v])=>[k,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+v+'</svg>']));
+const pwsUrl=u=>{u=String(u||'').trim();if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:''}catch(e){return ''}};
+function pwsLV(){
+  const q=PWS.q.trim().toLowerCase(),r=PWS.rows.filter(x=>(!PWS.f||(PWS.f=='c')==x.condivisa)&&(!q||[x.nome,x.sito,x.utente].join(' ').toLowerCase().includes(q)));
+  if(!r.length)return `<div class="mu" style="padding:34px 20px;text-align:center;font-size:15px">${PWS.rows.length?'Nessuna password trovata.':'Ancora nessuna password.<br>Premi <b>Nuova</b> per aggiungere la prima.'}</div>`;
+  const col=['#2b6cb0','#a86400','#7a3fa0','#1f7a5c','#b8433a','#4a6078'];
+  return r.map(x=>{const u=pwsUrl(x.sito),v=PWS.vis[x.id],c=col[(x.nome.charCodeAt(0)||0)%6],on=PWS.sel==x.id;return `<div class="pwi${on?' on':''}"><div class="pwr" onclick="PWS.sel=${on?'null':`'${x.id}'`};pwsL()"><div class="av" style="color:${c};background:color-mix(in srgb,${c} 15%,transparent)">${esc((x.nome[0]||'?').toUpperCase())}</div><div class="n"><div><b>${esc(x.nome)}</b>${x.condivisa?'':`<span title="La vedi solo tu">${PWI.lock}</span>`}</div><div class="mu">${esc(x.utente||x.sito||'')}</div></div><button class="cp" onclick="event.stopPropagation();pwsCopia('${x.id}',this)">${PWI.copia}<span>Copia</span></button></div>
+  ${on?`<div class="pwd">${x.sito?`<div class="rg"><span class="k">Sito</span><span class="vv">${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(x.sito)}</a>`:esc(x.sito)}</span></div>`:''}${x.utente?`<div class="rg"><span class="k">Utente</span><span class="vv">${esc(x.utente)}</span><button class="tl" onclick="pwsCopiaU('${x.id}',this)">Copia</button></div>`:''}<div class="rg"><span class="k">Password</span><span class="vv${v!=null?' v':''}">${v!=null?esc(v):'••••••••••'}</span><button class="tl" onclick="pwsMostra('${x.id}')">${v!=null?'Nascondi':'Mostra'}</button></div><div class="rg"><span class="k">La vede</span><span class="vv">${x.condivisa?'Tutti i soci':'Solo io'}</span><button class="tl" onclick="pwsForm('${x.id}')">Modifica</button></div></div>`:''}</div>`}).join('');
+}
+function pwsL(){const e=document.getElementById('pwsl');if(e)e.innerHTML=pwsLV()}
+async function pwsApri(){
+  const p=$('#pwsp').value,b=$('#pwsb'),er=t=>{const e=$('#pwse');if(e){e.textContent=t;e.style.display=''}if(b){b.disabled=false;b.textContent='Apri'}};
+  if(!p)return er('Scrivi la password.');
+  b.disabled=true;b.textContent='Apro…';
+  try{
+    const {data:{session}}=await sb.auth.getSession();if(!session)return er('Devi rientrare nell\'app.');
+    const c=supabase.createClient(sb.supabaseUrl,sb.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'pws'}});
+    const {error}=await c.auth.signInWithPassword({email:session.user.email,password:p});
+    if(error)return er(/invalid login/i.test(error.message)?'Password sbagliata. Riprova.':/fetch|network/i.test(error.message)?'Manca la connessione a internet.':'Errore: '+error.message);
+    PWS.cl=c;PWS.max=Date.now()+PWSM;pwsTocca();await pwsLoad();
+    if(tab=='password')render();
+  }catch(e){pwsChiudi(1);er('Errore: '+(e.message||e))}
+}
+async function pwsLoad(){const {data,error}=await PWS.cl.from('password_siti').select('id,nome,sito,utente,condivisa,creato_da').order('nome');if(error)throw error;PWS.rows=(data||[]).sort((a,b)=>a.nome.localeCompare(b.nome,'it',{sensitivity:'base'}))}
+/* chiama una funzione del database; se il tempo è scaduto richiude la pagina */
+async function pwsRpc(f,a){if(!PWS.cl)throw Error('La pagina si è richiusa: riaprila con la tua password.');const {data,error}=await PWS.cl.rpc(f,a);
+  if(error){if(/RIAPRI|JWT expired/.test(error.message)){pwsChiudi();throw Error('La pagina si è richiusa: riaprila con la tua password.')}throw Error(error.message)}return data}
+async function pwsMostra(id){
+  if(PWS.vis[id]!=null){delete PWS.vis[id];return pwsL()}
+  try{const v=await pwsRpc('pw_mostra',{p_id:id});if(!PWS.cl)return;PWS.vis[id]=v;pwsL();setTimeout(()=>{if(PWS.vis[id]===v){delete PWS.vis[id];pwsL()}},30000)}catch(e){alert(e.message)}
+}
+async function pwsCopia(id,b){
+  const p=pwsRpc('pw_mostra',{p_id:id});p.catch(()=>{});
+  try{
+    /* iPad e Safari copiano solo se la richiesta parte subito dal tocco: per questo si passa la promessa */
+    if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){try{await navigator.clipboard.write([new ClipboardItem({'text/plain':p.then(t=>new Blob([t],{type:'text/plain'}))})])}catch(e){await navigator.clipboard.writeText(await p)}}
+    else await navigator.clipboard.writeText(await p);
+    const t=b.querySelector('span')||b;t.textContent='Copiata ✓';setTimeout(()=>{t.textContent='Copia'},2000);
+  }catch(e){let v;try{v=await p}catch(x){return alert(x.message)}if(!PWS.cl)return;PWS.vis[id]=v;PWS.sel=id;pwsL();alert('Non riesco a copiare da qui: ora la password è visibile, copiala a mano.')}
+}
+function pwsCopiaU(id,a){const x=PWS.rows.find(r=>r.id==id);if(x)navigator.clipboard.writeText(x.utente||'').then(()=>{a.textContent='Copiato ✓';setTimeout(()=>{a.textContent='Copia'},2000)}).catch(()=>alert('Non riesco a copiare da qui.'))}
+function pwsForm(id){
+  const x=id?PWS.rows.find(r=>r.id==id):{nome:'',sito:'',utente:'',condivisa:false,creato_da:me.id};if(!x)return;const mia=x.creato_da==me.id,del=id&&(mia||!P.some(p=>p.id==x.creato_da&&p.attivo!==false));
+  mlOv('ovpws',`<form autocomplete="off" onsubmit="event.preventDefault();pwsSalva(${id?`'${id}'`:'null'})"><h2 style="font-size:19px">${id?esc(x.nome):'Nuova password'}</h2>
+  <label>Nome del sito</label><input id="pwn" autocomplete="off" value="${esc(x.nome)}" placeholder="Es. Fornitore ferramenta"><label>Indirizzo del sito (facoltativo)</label><input id="pws" autocomplete="off" autocapitalize="none" inputmode="url" value="${esc(x.sito||'')}" placeholder="www.…"><label>Utente o email</label><input id="pwu" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(x.utente||'')}">
+  <label>Password${id?' (lascia vuoto per non cambiarla)':''}</label><div class="row"><input id="pwp" type="password" autocomplete="new-password"><button type="button" class="sec sm" style="flex:none" onclick="const i=$('#pwp');i.type=i.type=='password'?'text':'password';this.textContent=i.type=='password'?'Mostra':'Nascondi'">Mostra</button></div>
+  <label>Chi la può vedere?</label>${mia?`<div class="pwch"><label><input type="radio" name="pwc" value="" ${x.condivisa?'':'checked'}><b>Solo io</b><div class="mu">Gli altri non la vedono nemmeno in elenco</div></label><label><input type="radio" name="pwc" value="1" ${x.condivisa?'checked':''}><b>Condivisa</b><div class="mu">La vedono tutti i soci</div></label></div>`:`<div class="mu">Condivisa da ${esc(nm(x.creato_da))}: la vedono tutti i soci.</div>`}
+  <p class="er" id="pwfe" style="display:none"></p><div class="row" style="margin-top:14px;flex-wrap:wrap"><button id="pwfb" style="margin:0" type="submit">Salva</button><button type="button" class="sec" style="margin:0" onclick="document.getElementById('ovpws').remove()">Annulla</button>${del?`<button type="button" class="sec" style="margin:0;color:var(--er);border-color:var(--er)" onclick="pwsDel('${id}')">Elimina</button>`:''}</div></form>`,520);
+  if(!id)$('#pwn').focus();
+}
+async function pwsSalva(id){
+  const er=t=>{const e=$('#pwfe'),b=$('#pwfb');if(e){e.textContent=t;e.style.display=''}else alert(t);if(b)b.disabled=false},c=document.querySelector('input[name=pwc]:checked');
+  const a={p_id:id,p_nome:$('#pwn').value.trim(),p_sito:$('#pws').value.trim(),p_utente:$('#pwu').value.trim(),p_password:$('#pwp').value,p_condivisa:c?!!c.value:null};
+  if(!a.p_nome)return er('Scrivi il nome del sito.');if(!id&&!a.p_password)return er('Scrivi la password.');
+  $('#pwfb').disabled=true;
+  try{await pwsRpc('pw_salva',a);if(id)delete PWS.vis[id];await pwsLoad();const o=document.getElementById('ovpws');if(o)o.remove();if(tab=='password')render()}catch(e){er(e.message)}
+}
+async function pwsDel(id){
+  const x=PWS.rows.find(r=>r.id==id);if(!x||!confirm('Elimino la password di "'+x.nome+'"? Non si può recuperare.'))return;
+  try{await pwsRpc('pw_elimina',{p_id:id});delete PWS.vis[id];await pwsLoad();const o=document.getElementById('ovpws');if(o)o.remove();if(tab=='password')render()}catch(e){alert(e.message)}
+}
 /* menu ⋯ in alto: si apre e si chiude toccando ⋯, si chiude toccando fuori */
 function pvMoreT(ev){const m=document.getElementById('pvmorem');if(!m)return;if(ev)ev.stopPropagation();const on=m.style.display=='none';m.style.display=on?'flex':'none'}
 document.addEventListener('click',e=>{const m=document.getElementById('pvmorem');if(m&&m.style.display!='none'&&!e.target.closest('.pvmore'))m.style.display='none'});
