@@ -1086,6 +1086,20 @@ const capNorm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 async function capitoliPrev() { try { const { data } = await sb.from('impostazioni').select('valore').eq('chiave', 'capitoli_preventivi').maybeSingle(); if (data && data.valore) { const a = JSON.parse(data.valore); if (Array.isArray(a) && a.length) return a; } } catch (e) {} return CAP_DEF; }
 function capOpts(L, cur) { return L.map((x, i) => x[2] && capNorm(x[0]) !== capNorm(cur) ? '' : `<option value="${esc(x[0])}"${capNorm(x[0]) === capNorm(cur) ? ' selected' : ''}>${String(i + 1).padStart(2, '0')}. ${esc(x[0])}</option>`).join(''); }
 function subOpts(L, cap, cur) { const c = L.find(x => capNorm(x[0]) === capNorm(cap)), hid = c ? (c[3] || []).map(capNorm) : []; return '<option value="">— nessuno —</option>' + (c ? c[1] : []).map(x => hid.includes(capNorm(x)) && capNorm(x) !== capNorm(cur) ? '' : `<option value="${esc(x)}"${capNorm(x) === capNorm(cur) ? ' selected' : ''}>${esc(x)}</option>`).join(''); }
+// righe per il Gestionale: ogni arredo col suo ricarico e il montaggio in una voce a parte; il totale resta quello del preventivo arredi (al massimo qualche centesimo di arrotondamento)
+function righeGestionale(ok, tag) {
+  const c2 = n => Math.round(n * 100) / 100, mont = new Map();
+  const righe = ok.map(({ a, r }) => {
+    const qta = +a.qta || 1, k = 1 + r.ricarico / 100, m = r.voci.montaggio || 0, mis = [a.lung, a.prof, a.alt].map(v => String(v ?? '').trim()).filter(Boolean).join(' × ');
+    if (m > 0) { mont.set(r.ricarico, (mont.get(r.ricarico) || 0) + m * qta); }
+    const riga = { codice: tag, descrizione: `${a.nome || 'Arredo'}${a.descrizione ? ' — ' + String(a.descrizione).replace(/\s+/g, ' ').trim() : ''}${mis ? ` (${mis} mm)` : ''}`, unita: 'cad', quantita: qta, ricarico: r.ricarico };
+    // con la provvigione il costo pieno la comprende e il solo ricarico non darebbe il prezzo giusto: lì il prezzo resta scritto a mano
+    return r.provvigione_un > 0 ? { ...riga, metodo: 'misura', costo_unit: c2(r.costo_pieno_un - m), prezzo_unit: c2(r.imponibile_un - m * k) }
+      : { ...riga, metodo: 'ricarico', costo_unit: c2(r.imponibile_un / k - m), prezzo_unit: c2(r.imponibile_un - m * k) };
+  });
+  for (const [ric, costo] of mont) righe.push({ codice: tag, descrizione: 'Montaggio arredi', unita: 'a corpo', quantita: 1, metodo: 'ricarico', costo_unit: c2(costo), prezzo_unit: c2(costo * (1 + ric / 100)), ricarico: ric });
+  return righe;
+}
 async function inviaGestionale() {
   const c = S.cur; if (!c) return;
   if (S.dirty || !c.id) return alert('Prima salva il preventivo arredi.');
@@ -1196,9 +1210,7 @@ async function inviaGestionale() {
       else if (faseId) { const { error: e7 } = await sb.from('prev_fasi').update({ capitolo: cap, nome: nomeF }).eq('id', faseId); if (e7) throw e7; }
       if (!faseId) { const { data: f, error: e5 } = await sb.from('prev_fasi').insert({ preventivo_id: scelto, integrazione_id: base ? null : integrId, nome: nomeF, capitolo: cap, ordine: ord }).select().single(); if (e5) throw e5; faseId = f.id; }
       const { data: gia } = await sb.from('prev_righe').select('ordine').eq('fase_id', faseId); const ord0 = Math.max(-1, ...(gia || []).map(r => r.ordine || 0)) + 1;
-      const righe = ok.map((x, k) => { const a = x.a, mis = [a.lung, a.prof, a.alt].map(v => String(v ?? '').trim()).filter(Boolean).join(' × ');
-        return { fase_id: faseId, ordine: ord0 + k, codice: tag, descrizione: `${a.nome || 'Arredo'}${a.descrizione ? ' — ' + String(a.descrizione).replace(/\s+/g, ' ').trim() : ''}${mis ? ` (${mis} mm)` : ''}`, unita: 'cad', metodo: 'misura',
-          quantita: +a.qta || 1, costo_unit: Math.round(x.r.costo_pieno_un * 100) / 100, prezzo_unit: Math.round(x.r.imponibile_un * 100) / 100, ricarico: x.r.ricarico }; });
+      const righe = righeGestionale(ok, tag).map((x, k) => ({ ...x, fase_id: faseId, ordine: ord0 + k }));
       const { error: e6 } = await sb.from('prev_righe').insert(righe); if (e6) throw e6;
       const p = prevs.find(x => String(x.id) === String(scelto)) || {};
       $('#gForm').style.display = 'none';
