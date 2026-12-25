@@ -419,7 +419,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-24-58';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-25-59';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -1087,19 +1087,16 @@ const capNorm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 async function capitoliPrev() { try { const { data } = await sb.from('impostazioni').select('valore').eq('chiave', 'capitoli_preventivi').maybeSingle(); if (data && data.valore) { const a = JSON.parse(data.valore); if (Array.isArray(a) && a.length) return a; } } catch (e) {} return CAP_DEF; }
 function capOpts(L, cur) { return L.map((x, i) => x[2] && capNorm(x[0]) !== capNorm(cur) ? '' : `<option value="${esc(x[0])}"${capNorm(x[0]) === capNorm(cur) ? ' selected' : ''}>${String(i + 1).padStart(2, '0')}. ${esc(x[0])}</option>`).join(''); }
 function subOpts(L, cap, cur) { const c = L.find(x => capNorm(x[0]) === capNorm(cap)), hid = c ? (c[3] || []).map(capNorm) : []; return '<option value="">— nessuno —</option>' + (c ? c[1] : []).map(x => hid.includes(capNorm(x)) && capNorm(x) !== capNorm(cur) ? '' : `<option value="${esc(x)}"${capNorm(x) === capNorm(cur) ? ' selected' : ''}>${esc(x)}</option>`).join(''); }
-// righe per il Gestionale: ogni arredo col suo ricarico e il montaggio in una voce a parte; il totale resta quello del preventivo arredi (al massimo qualche centesimo di arrotondamento)
+// righe per il Gestionale: ogni arredo col suo ricarico e il montaggio compreso; il totale resta quello del preventivo arredi (al massimo qualche centesimo di arrotondamento)
 function righeGestionale(ok, tag) {
-  const c2 = n => Math.round(n * 100) / 100, mont = new Map();
-  const righe = ok.map(({ a, r }) => {
-    const qta = +a.qta || 1, k = 1 + r.ricarico / 100, m = r.voci.montaggio || 0, mis = [a.lung, a.prof, a.alt].map(v => String(v ?? '').trim()).filter(Boolean).join(' × ');
-    if (m > 0) { mont.set(r.ricarico, (mont.get(r.ricarico) || 0) + m * qta); }
-    const riga = { codice: tag, descrizione: `${a.nome || 'Arredo'}${a.descrizione ? ' — ' + String(a.descrizione).replace(/\s+/g, ' ').trim() : ''}${mis ? ` (${mis} mm)` : ''}`, unita: 'cad', quantita: qta, ricarico: r.ricarico };
+  const c2 = n => Math.round(n * 100) / 100;
+  return ok.map(({ a, r }) => {
+    const mis = [a.lung, a.prof, a.alt].map(v => String(v ?? '').trim()).filter(Boolean).join(' × ');
     // con la provvigione il costo pieno la comprende e il solo ricarico non darebbe il prezzo giusto: lì il prezzo resta scritto a mano
-    return r.provvigione_un > 0 ? { ...riga, metodo: 'misura', costo_unit: c2(r.costo_pieno_un - m), prezzo_unit: c2(r.imponibile_un - m * k) }
-      : { ...riga, metodo: 'ricarico', costo_unit: c2(r.imponibile_un / k - m), prezzo_unit: c2(r.imponibile_un - m * k) };
+    const conProvv = r.provvigione_un > 0;
+    return { codice: tag, descrizione: `${a.nome || 'Arredo'}${a.descrizione ? ' — ' + String(a.descrizione).replace(/\s+/g, ' ').trim() : ''}${mis ? ` (${mis} mm)` : ''}`, unita: 'cad', quantita: +a.qta || 1, ricarico: r.ricarico,
+      metodo: conProvv ? 'misura' : 'ricarico', costo_unit: c2(conProvv ? r.costo_pieno_un : r.imponibile_un / (1 + r.ricarico / 100)), prezzo_unit: c2(r.imponibile_un) };
   });
-  for (const [ric, costo] of mont) righe.push({ codice: tag, descrizione: 'Montaggio arredi', unita: 'a corpo', quantita: 1, metodo: 'ricarico', costo_unit: c2(costo), prezzo_unit: c2(costo * (1 + ric / 100)), ricarico: ric });
-  return righe;
 }
 async function inviaGestionale() {
   const c = S.cur; if (!c) return;
