@@ -160,7 +160,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-269';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-270';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1358,6 +1358,7 @@ function rrConto(C2,y,pdf){
   const l=(t,sub,v,seg,x)=>`<div class="it"><div class="${v<0?'er':''}">${t}${x||''}${sub?`<div class="mu">${sub}</div>`:''}</div><b class="${v<0?'er':''}" style="white-space:nowrap">${v<0?'− ':seg?'+ ':''}${fm(Math.abs(v))}</b></div>`;
   const da=Math.round((C2.cm-C2.fm)*100)/100,fine=Math.round((C2.ca-C2.fa)*100)/100;
   return `<h2>Conto di Roland ${y}</h2>${l('Compenso fisso',con.length?(con.length>1?'da '+mm(con[0])+' a '+mm(con[con.length-1]):mm(con[0])):'',S2('fisso'))}${l('Trasferte',kmF(S2('kmn'))+' km',S2('km'),1)}
+  <div class="it" style="background:var(--bg);margin:0 -10px;padding:11px 10px;border-radius:8px"><b>Totale parziale</b><b style="white-space:nowrap;font-size:1.1em">${fm(S2('tot'))}</b></div>
   ${C2.cl.map(c=>l(c.n?esc(c.n):'Correzione',c.i<0?'tolta a mano':'aggiunta a mano',c.i,1,pdf?'':` <button class="sec sm" style="padding:3px 10px;margin:0 0 0 6px" aria-label="Elimina questa correzione" onclick="rrCorrDel('${esc(c.id)}')">✕</button>`)).join('')}
   ${l('Fatture già ricevute da lui','',-C2.fm)}
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;background:#226e5b;color:#fff;border-radius:12px;padding:14px 16px;margin-top:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact"><b>${da<0?'Pagato in più a Roland':'Da pagare a Roland'}</b><b style="font-size:26px;white-space:nowrap">${fm(Math.abs(da))} €</b></div>
@@ -1365,7 +1366,7 @@ function rrConto(C2,y,pdf){
 }
 function rrMesi(C2,tt){
   const n=v=>`<td style="text-align:right">${v}</td>`,z=v=>Math.abs(v)<0.005?'<span class="mu">–</span>':fm(v),S2=k=>C2.rows.reduce((a,r)=>a+r[k],0),b=v=>n('<b>'+v+'</b>');
-  return `<div style="overflow-x:auto"><table><tr><th>Mese</th>${[...(tt?['Fisso €']:[]),'Km',...(tt?['Trasferte €']:[]),'Costo del mese €','Fatture ricevute €','Resta del mese €','Resta in tutto €'].map(t=>`<th style="text-align:right">${t}</th>`).join('')}</tr>${C2.rows.map(r=>`<tr style="${r.stato=='MATURATO'?'':'opacity:.6'}"><td>${MESI12[r.m-1]}${r.stato=='MATURATO'?'':'<div class="mu">da maturare</div>'}</td>${tt?n(z(r.fisso)):''}${n(r.kmn?kmF(r.kmn):z(0))}${tt?n(z(r.km)):''}${n(z(r.tot))}${n(z(r.fa))}${n(z(r.diff))}${b(z(r.prog))}</tr>`).join('')}<tr style="background:var(--bg)"><td><b>Somma dei mesi</b></td>${tt?b(fm(S2('fisso'))):''}${b(kmF(C2.kmt))}${tt?b(fm(S2('km'))):''}${b(fm(C2.sm))}${b(fm(C2.fa))}${b(fm(C2.sm-C2.fa))}<td></td></tr></table></div>${C2.cl.length?'<div class="mu" style="margin-top:6px">Qui non ci sono le correzioni scritte a mano: quelle sono nel conto.</div>':''}`;
+  return `<div class="mu" style="margin-bottom:6px">Importi in euro</div><div style="overflow-x:auto"><table><tr><th>Mese</th>${[...(tt?['Fisso']:[]),'Km',...(tt?['Trasferte']:[]),'Costo del mese','Fatture ricevute','Resta del mese','Resta in tutto'].map(t=>`<th style="text-align:right">${t}</th>`).join('')}</tr>${C2.rows.map(r=>`<tr style="${r.stato=='MATURATO'?'':'opacity:.6'}"><td>${MESI12[r.m-1]}${r.stato=='MATURATO'?'':'<div class="mu">da maturare</div>'}</td>${tt?n(z(r.fisso)):''}${n(r.kmn?kmF(r.kmn):z(0))}${tt?n(z(r.km)):''}${n(z(r.tot))}${n(z(r.fa))}${n(z(r.diff))}${b(z(r.prog))}</tr>`).join('')}<tr style="background:var(--bg)"><td style="white-space:nowrap"><b>Somma dei mesi</b></td>${tt?b(fm(S2('fisso'))):''}${b(kmF(C2.kmt))}${tt?b(fm(S2('km'))):''}${b(fm(C2.sm))}${b(fm(C2.fa))}${b(fm(C2.sm-C2.fa))}<td></td></tr></table></div>${C2.cl.length?'<div class="mu" style="margin-top:6px">Qui non ci sono le correzioni scritte a mano: quelle sono nel conto.</div>':''}`;
 }
 function rrV(){
   if(!RR.rows&&!RR.busy&&!RR.err)setTimeout(rrLoad,0);
