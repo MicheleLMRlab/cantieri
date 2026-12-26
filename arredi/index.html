@@ -53,7 +53,22 @@ tr.click:hover td{background:#f7faf7}
 .login label{display:block;margin-top:14px;font-size:13px;color:var(--grigio)}
 /* editor */
 .edbar{display:flex;gap:10px;align-items:center;margin-bottom:12px}
-.edbar .tit{font-size:18px;font-weight:700}
+.edbar{flex-wrap:wrap}
+.edbar .tit{font-size:18px;font-weight:700;white-space:nowrap}
+.edbar button{white-space:nowrap}
+.edbar>button,.edbar .mn>button{min-height:42px;padding:8px 16px;font-weight:600}
+/* tasti che aprono un elenco (Stampa, Altro) */
+.mn{position:relative}
+.mnl{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:6;width:min(360px,calc(100vw - 32px));background:#fff;border:1px solid var(--bordo);border-radius:10px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.mn.on .mnl{display:block}
+.mn.on>button{background:var(--verde-ch);border-color:var(--verde)}
+.mnl button{display:block;width:100%;text-align:left;border:none;background:none;padding:10px 12px;white-space:normal;font-weight:600}
+.mnl button:hover{background:var(--verde-ch)}
+.mnl button small{display:block;font-size:12.5px;font-weight:400;color:var(--grigio);margin-top:2px}
+.mnl .q{padding:8px 12px 12px;border-bottom:1px solid var(--bordo);margin-bottom:4px}
+.mnl .q label{display:block;font-size:12.5px;color:var(--grigio);margin-bottom:4px}
+.edhead input[type=date]{-webkit-appearance:none;appearance:none;height:33px}  /* su iPad la data usciva dalla sua casella */
+@media (max-width:699px){.edbar .sp{display:none}.mn{position:static}.edbar{position:relative}.mnl{left:0;right:auto}}
 .edhead{display:grid;grid-template-columns:2fr 2fr 140px 140px 160px;gap:10px;padding:14px;margin-bottom:14px}
 .edhead label,.f label{font-size:12px;color:var(--grigio);display:block;margin-bottom:3px}
 .edbody{display:grid;grid-template-columns:220px minmax(0,1fr) 400px;gap:14px;align-items:start}
@@ -418,7 +433,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-25-59';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-26-60';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -620,14 +635,28 @@ function apriPreventivo(id) {
 }
 
 // =================== EDITOR PREVENTIVO ===================
+// elenchi dei tasti Stampa e Altro: se ne apre uno alla volta; si chiudono scegliendo una voce, toccando fuori o con Esc
+function apriMenu(m) {
+  document.querySelectorAll('.mn').forEach(x => { const on = x === m && !x.classList.contains('on'); x.classList.toggle('on', on); x.firstElementChild.setAttribute('aria-expanded', on); });
+}
+document.addEventListener('click', e => { if (!e.target.closest('.mn') || e.target.closest('.mnl button')) apriMenu(null); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') apriMenu(null); });
 function vistaEditor() {
   const c = S.cur;
   $('#app').innerHTML = `
   <div class="edbar"><button id="indietro">← Preventivi</button><div class="tit">${esc(c.numero)}${c.revisione ? ` <span class="muted">rev. ${c.revisione}</span>` : ''}</div><div class="sp"></div>
-    <select id="stQuali" style="width:auto" title="Quali arredi stampare nelle schede"><option value="tutti">Schede: tutti gli arredi</option><option value="questo">Schede: solo l'arredo aperto</option></select>
-    <button id="stTec" title="Una pagina per arredo con disegno e tutti i costi">Scheda tecnica (con costi)</button>
-    <button id="stProd" title="Una pagina per arredo con disegno, senza prezzi">Scheda produzione</button><button id="stCli" title="Presentazione dei mobili da mandare al cliente">Scheda cliente</button>
-    <button id="stampaBtn">Stampa riepilogo</button><button id="gestBtn" ${c.id ? '' : 'disabled'} title="Manda gli arredi in un preventivo del Gestionale">→ Gestionale</button><button id="revBtn" ${c.id ? '' : 'disabled'}>Nuova revisione</button><button id="duplBtn" ${c.id ? '' : 'disabled'}>Duplica</button><button class="dan" id="elimBtn" ${c.id ? '' : 'disabled'}>Elimina</button><button class="pri" id="salva">${S.dirty ? 'Salva *' : 'Salvato'}</button></div>
+    <div class="mn"><button id="mnStampa" aria-haspopup="true" aria-expanded="false">🖨️ Stampa ▾</button><div class="mnl">
+      <div class="q"><label for="stQuali">Quali arredi nelle schede</label><select id="stQuali"><option value="tutti">Tutti gli arredi</option><option value="questo">Solo l'arredo aperto</option></select></div>
+      <button id="stCli">Scheda cliente<small>Da mandare al cliente: disegni, e prezzi se vuoi</small></button>
+      <button id="stProd">Scheda produzione<small>Per chi costruisce: disegni e misure, senza prezzi</small></button>
+      <button id="stTec">Scheda tecnica<small>Solo per noi: disegni e tutti i costi</small></button>
+      <button id="stampaBtn">Riepilogo<small>Solo per noi: tutto il preventivo con costi e guadagno</small></button></div></div>
+    <button id="gestBtn" ${c.id ? '' : 'disabled title="Prima salva il preventivo"'}>📤 Invia al Gestionale</button>
+    <div class="mn"><button id="mnAltro" ${c.id ? '' : 'disabled title="Prima salva il preventivo"'} aria-haspopup="true" aria-expanded="false">Altro ▾</button><div class="mnl">
+      <button id="revBtn">Nuova revisione<small>Stesso numero, versione aggiornata: quella di prima resta</small></button>
+      <button id="duplBtn">Duplica<small>Copia con un numero nuovo, per un altro lavoro</small></button>
+      <button class="dan" id="elimBtn">Elimina<small>Cancella questo preventivo, prima ti chiede conferma</small></button></div></div>
+    <button class="pri" id="salva">${S.dirty ? 'Salva *' : 'Salvato'}</button></div>
   <div class="card edhead">
     <div class="f"><label>Cliente</label><input data-p="cliente" value="${esc(c.cliente)}" list="dl-clienti" placeholder="scegli un cliente esistente o scrivine uno nuovo" onchange="this.value=clienteUguale(this.value);S.cur.cliente=this.value"></div>
     <div class="f"><label>Riferimento / lavoro</label><input data-p="riferimento" value="${esc(c.riferimento)}"></div>
@@ -662,6 +691,7 @@ function vistaEditor() {
   $('#antToggle').onclick = () => { antVisibile(!antVisibile()); aggiornaAnteprima(); };
   $('#antBig').onclick = anteprimaGrande;
   $('#salva').onclick = salvaPreventivo;
+  $('#mnStampa').onclick = $('#mnAltro').onclick = e => apriMenu(e.currentTarget.parentElement);
   $('#stampaBtn').onclick = stampa;
   $('#stTec').onclick = () => stampaSchede(true);
   $('#stProd').onclick = () => stampaSchede(false);
