@@ -146,7 +146,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-246';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-247';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2303,6 +2303,8 @@ async function docMettiIn(id,n){
   const {error}=await sb.from('cantiere_documenti').update({cartella:n||null}).eq('id',id);
   if(error)return alert('Non spostato: '+error.message);r.cartella=n||null;docR();
 }
+/* Offerte senza file (da «Controllo costi»): nei Documenti compaiono solo quando hanno il file. La riga aperta in modifica resta visibile */
+const docVis=()=>DOC.rows.filter(r=>r.file_path||r.tipo!='Preventivo fornitore'||DOC.ed==r.id);
 const docDi=(r,cid)=>cid=='all'?true:cid=='az'||cid=='da'?docK(r)==cid:r.cantiere_id==cid;
 const docNomeK=k=>k=='az'?'🏢 Azienda':k=='da'?'📥 Da assegnare':((C.find(c=>c.id==k)||{}).nome||'?');
 const DOCS=['','Inviata','Da decidere','Ordinato','Pagata in anticipo','Arrivato','Annullato'];
@@ -2323,7 +2325,7 @@ async function docC(cid){
 }
 function docTab(cid){
   const ff=DOC.ff.trim().toLowerCase(),inC=DOCCF&&cid!='all',cart=inC?DOC.cart:'',cl=inC?docCartK(cid):[];
-  const all=DOC.rows.filter(r=>docDi(r,cid)&&(!inC||(cart?r.cartella==cart:(ff||!r.cartella)))&&(!ff||(String(r.fornitore||'')+' '+String(r.nota||'')+' '+String(r.descrizione||'')+' '+String(r.file_nome||'')+' '+String(r.tipo||'')+' '+String(r.cartella||'')).toLowerCase().includes(ff))).sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))||String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  const all=docVis().filter(r=>docDi(r,cid)&&(!inC||(cart?r.cartella==cart:(ff||!r.cartella)))&&(!ff||(String(r.fornitore||'')+' '+String(r.nota||'')+' '+String(r.descrizione||'')+' '+String(r.file_nome||'')+' '+String(r.tipo||'')+' '+String(r.cartella||'')).toLowerCase().includes(ff))).sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))||String(b.created_at||'').localeCompare(String(a.created_at||'')));
   const tc={};all.forEach(r=>{const t=r.tipo||'Altro documento';tc[t]=(tc[t]||0)+1});
   const flt=DOC.ft&&tc[DOC.ft]?all.filter(r=>(r.tipo||'Altro documento')==DOC.ft):all;
   const rows=flt.slice(0,DOC.lim||20),altri=flt.length-rows.length;
@@ -2347,7 +2349,7 @@ function docTab(cid){
      <div class="dcb"><button class="sec sm" title="Modifica i dati" onclick="DOC.ed='${r.id}';docR()">✏</button><button class="sec sm" title="Sposta in un altro cantiere" onclick="docSposta('${r.id}')">↪</button><button class="sec sm" title="Elimina" onclick="docDel('${r.id}')">🗑</button></div></div></div>`};
   const tr=r=>DOC.ed==r.id?trE(r):trV(r);
   const chips=Object.keys(tc).length>1?`<div class="dchips"><span class="dchip${!DOC.ft||!tc[DOC.ft]?' on':''}" onclick="DOC.ft='';DOC.lim=20;docR()">Tutti ${all.length}</span>${DOCT.filter(t=>tc[t]).concat(Object.keys(tc).filter(t=>!DOCT.includes(t))).map(t=>`<span class="dchip${DOC.ft==t?' on':''}" data-t="${esc(t)}" onclick="DOC.ft=this.dataset.t;DOC.lim=20;docR()">${DOCI[t]||'📁'} ${esc(t)} ${tc[t]}</span>`).join('')}</div>`:'';
-  const cn=n=>DOC.rows.filter(r=>docK(r)==cid&&r.cartella==n).length;
+  const cn=n=>docVis().filter(r=>docK(r)==cid&&r.cartella==n).length;
   const fold=!inC?'':cart?`<div class="dfbar"><button class="sec sm" onclick="DOC.cart='';DOC.lim=20;DOC.ft='';DOC.ed=null;docR()">← Indietro</button><b style="font-size:16px;flex:1;min-width:0">📁 ${esc(cart)}</b><button class="sec sm" onclick="docRinCart()">✏ Rinomina</button><button class="sec sm" onclick="docDelCart()">🗑 Togli cartella</button></div>`
    :ff?'':`<div class="dfold">${cl.map(n=>`<div class="dfo" data-n="${esc(n)}" title="Apri la cartella (puoi anche trascinarci sopra documenti o file)" onclick="docApriCart(this.dataset.n)" ${docDrop(`if(i)docMettiIn(i,this.dataset.n);else if(event.dataTransfer.files.length){DOC.cart=this.dataset.n;docFiles(event.dataTransfer.files,'${cid}')}`)}><span class="dfi">📁</span><span class="dfn">${esc(n)}</span><span class="mu" style="font-size:13px;font-weight:400;white-space:nowrap">${cn(n)} document${cn(n)==1?'o':'i'}</span><span class="dfx">›</span></div>`).join('')}<div class="dfo dfa" onclick="docNuovaCart()">＋ Nuova cartella</div></div>${cl.length&&all.length?`<div class="dlab">Fuori dalle cartelle</div>`:''}`;
   return {n:all.length,ord,html:fold+chips+`<div class="docdz" ondragover="event.preventDefault();this.style.background='#eef6ff22';this.style.outline='2px dashed var(--ac)'" ondragleave="this.style.background='';this.style.outline=''" ondrop="event.preventDefault();this.style.background='';this.style.outline='';docFiles(event.dataTransfer.files,'${cid}')" style="border-radius:10px">
@@ -2362,15 +2364,15 @@ function docTocca(e,id){
 }
 function docR(){
   const fc=DOC.fc.trim().toLowerCase(),cnt={},last={};
-  DOC.rows.forEach(r=>{const k=docK(r);cnt[k]=(cnt[k]||0)+1;const d=String(r.data||r.created_at||'');if(!last[k]||d>last[k])last[k]=d});
+  docVis().forEach(r=>{const k=docK(r);cnt[k]=(cnt[k]||0)+1;const d=String(r.data||r.created_at||'');if(!last[k]||d>last[k])last[k]=d});
   const aperti=C.filter(c=>c.stato!='chiuso'),chiusi=C.filter(c=>c.stato=='chiuso');
   const ordC=l=>l.slice().sort((a,b)=>String(last[b.id]||'').localeCompare(String(last[a.id]||''))||String(a.nome).localeCompare(String(b.nome)));
   const mt=c=>!fc||(String(c.nome||'')+' '+String(c.cliente||'')).toLowerCase().includes(fc);
-  const subs=id=>docCartK(id).map(n=>`<div class="dli dsub${DOC.cart==n?' on':''}" data-n="${esc(n)}" onclick="docApriCart(this.dataset.n)" ${docDrop("if(i)docMettiIn(i,this.dataset.n)")}><span class="dln">📁 ${esc(n)}</span><span class="dlc">${DOC.rows.filter(r=>docK(r)==id&&r.cartella==n).length}</span></div>`).join('')+`<div class="dli dsub dsuba" onclick="docNuovaCart()"><span class="dln">＋ Nuova cartella</span></div>`;
+  const subs=id=>docCartK(id).map(n=>`<div class="dli dsub${DOC.cart==n?' on':''}" data-n="${esc(n)}" onclick="docApriCart(this.dataset.n)" ${docDrop("if(i)docMettiIn(i,this.dataset.n)")}><span class="dln">📁 ${esc(n)}</span><span class="dlc">${docVis().filter(r=>docK(r)==id&&r.cartella==n).length}</span></div>`).join('')+`<div class="dli dsub dsuba" onclick="docNuovaCart()"><span class="dln">＋ Nuova cartella</span></div>`;
   const it=(id,lab,cls,sub)=>`<div class="dli${DOC.cid==id&&!DOC.cart?' on':DOC.cid==id?' onp':''}${cls?' '+cls:''}"${DOCCF&&DOC.cid==id&&id!='all'?' '+docDrop("if(i)docMettiIn(i,'')"):''} onclick="DOC.cid='${id}';DOC.cart='';DOC.ft='';DOC.lim=20;DOC.ed=null;try{localStorage.setItem('doc_cant','${id}')}catch(e){};docR();const p=document.querySelector('#ov .dright');if(p&&innerWidth<800)p.scrollIntoView({behavior:'smooth'})"><span class="dln">${lab}${sub?`<span class="mu dls">${esc(sub)}</span>`:''}</span><span class="dlc">${cnt[id]||0}</span></div>${DOCCF&&DOC.cid==id&&id!='all'?subs(id):''}`;
   const ch=ordC(chiusi).filter(mt);
   const lista=`<input class="dlff" placeholder="🔍 Cerca cantiere…" value="${esc(DOC.fc)}" oninput="DOC.fc=this.value;clearTimeout(DOC.t2);DOC.t2=setTimeout(()=>{docR();const i=document.querySelector('#ov .dlff');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)">
-   ${it('all','🗂 Tutti i documenti','',null).replace(/<span class="dlc">\d+<\/span>/,`<span class="dlc">${DOC.rows.length}</span>`)}
+   ${it('all','🗂 Tutti i documenti','',null).replace(/<span class="dlc">\d+<\/span>/,`<span class="dlc">${docVis().length}</span>`)}
    ${DOCDA?it('da','📥 Da assegnare',(cnt.da?'dda':''),null):''}${it('az','🏢 Azienda','',null)}
    <div class="dlsep">Cantieri · ultimi usati</div>${ordC(aperti).filter(mt).map(c=>it(c.id,esc(c.nome),'',c.cliente)).join('')||'<div class="mu" style="padding:6px 10px">Nessun cantiere.</div>'}
    ${ch.length?`<div class="dlsep" style="cursor:pointer" onclick="DOC.chi=!DOC.chi;docR()">${DOC.chi||fc?'▾':'▸'} Cantieri chiusi (${ch.length})</div>${DOC.chi||fc?ch.map(c=>it(c.id,'🔒 '+esc(c.nome),'',c.cliente)).join(''):''}`:''}`;
