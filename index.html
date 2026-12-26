@@ -158,7 +158,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-257';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-258';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -4471,7 +4471,26 @@ async function pvAllega(){
   if(ko.length&&st)st.textContent+=(ok?' · ':'')+'non allegabili: '+ko.join(', ');
 }
 
-boot();
+/* --- mail aperta da Calcolo costo arredi: la pagina degli arredi mette qui dentro solo la finestra Nuova mail, coi PDF già pronti --- */
+const EMB=(()=>{try{return location.hash=='#mail'&&parent!==window&&parent.MAIL_ARREDI||null}catch(e){return null}})();
+async function embMail(){
+  PNEW=true;app.style.display='none';
+  try{
+    const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Accesso scaduto: esci e rientra nell\'app.');
+    const [p,c,i]=await Promise.all([sb.from('profiles').select('*').eq('id',session.user.id).single(),sb.from('cantieri').select('*').order('nome'),sb.from('impostazioni').select('valore').eq('chiave','intestazione_stampe').maybeSingle()]);
+    if(!p.data||c.error)throw new Error('Non riesco a leggere i dati: controlla la connessione e riprova.');
+    if(p.data.attivo===false||p.data.ruolo!='socio')throw new Error('Le mail dall\'app le possono mandare solo i soci.');
+    me=p.data;C=c.data||[];INTEST=(i.data&&i.data.valore)||'';applyV();await mlCfg();
+    const cl=String(EMB.cliente||'').trim().toLowerCase(),rr=cl?ML.rub.filter(x=>x.email&&[x.nome,x.azienda].some(v=>String(v||'').trim().toLowerCase()==cl)):[],a=rr.length==1?rr[0].email:'';
+    const nota=[EMB.nota,cl?(a?'Ho preso l\'indirizzo di <b>'+esc(EMB.cliente)+'</b> dalla rubrica. Controllalo prima di inviare.':'Non ho trovato <b>'+esc(EMB.cliente)+'</b> in rubrica con una mail: scrivi tu l\'indirizzo.'):''].filter(Boolean).join('<br>');
+    await mlScrivi('da',a,{oggetto:EMB.oggetto,testo:EMB.testo,nota,att:EMB.att.map(f=>new File([f],f.name,{type:f.type}))});
+    // quando si chiude l'ultima finestra (mail inviata, chiusa o annullata) si torna agli arredi
+    let t=0;const via=()=>{if(!document.querySelector('body>[id^=ov]'))EMB.chiudi()};
+    new MutationObserver(()=>{clearTimeout(t);t=setTimeout(via,600)}).observe(document.body,{childList:true});
+    EMB.pronta();
+  }catch(e){EMB.errore(e.message||String(e))}
+}
+if(EMB)embMail();else boot();
 
 // ===== Blocco appunti (scrittura a mano, Apple Pencil) =====
 let AP={rows:null,err:'',q:'',fc:'',urls:{},ld:0};

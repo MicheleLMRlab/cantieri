@@ -67,6 +67,13 @@ tr.click:hover td{background:#f7faf7}
 .mnl button small{display:block;font-size:12.5px;font-weight:400;color:var(--grigio);margin-top:2px}
 .mnl .q{padding:8px 12px 12px;border-bottom:1px solid var(--bordo);margin-bottom:4px}
 .mnl .q label{display:block;font-size:12.5px;color:var(--grigio);margin-bottom:4px}
+.mfo{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--bordo);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.mfo:has(input:checked){border-color:var(--verde);background:var(--verde-ch)}
+.mfo input{width:20px;height:20px;margin:0;flex:none}
+.mfo small{display:block;font-size:12.5px;color:var(--grigio);margin-top:2px}
+.mint{background:var(--giallo-ch);color:#8a5a00;border:1px solid #f0d48a;border-radius:20px;padding:0 8px;font-size:12px;font-weight:600}
+#stampa.pdf{font-size:11px;color:#111}
+#stampa.pdf table td,#stampa.pdf table th{padding:4px 6px;border-bottom:1px solid #ccc}
 .edhead input[type=date]{-webkit-appearance:none;appearance:none;height:33px}  /* su iPad la data usciva dalla sua casella */
 @media (max-width:699px){.edbar .sp{display:none}.mn{position:static}.edbar{position:relative}.mnl{left:0;right:auto}}
 .edhead{display:grid;grid-template-columns:2fr 2fr 140px 140px 160px;gap:10px;padding:14px;margin-bottom:14px}
@@ -433,7 +440,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-26-60';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-26-61';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -651,6 +658,7 @@ function vistaEditor() {
       <button id="stProd">Scheda produzione<small>Per chi costruisce: disegni e misure, senza prezzi</small></button>
       <button id="stTec">Scheda tecnica<small>Solo per noi: disegni e tutti i costi</small></button>
       <button id="stampaBtn">Riepilogo<small>Solo per noi: tutto il preventivo con costi e guadagno</small></button></div></div>
+    <button id="mailBtn">✉️ Invia per mail</button>
     <button id="gestBtn" ${c.id ? '' : 'disabled title="Prima salva il preventivo"'}>📤 Invia al Gestionale</button>
     <div class="mn"><button id="mnAltro" ${c.id ? '' : 'disabled title="Prima salva il preventivo"'} aria-haspopup="true" aria-expanded="false">Altro ▾</button><div class="mnl">
       <button id="revBtn">Nuova revisione<small>Stesso numero, versione aggiornata: quella di prima resta</small></button>
@@ -693,6 +701,7 @@ function vistaEditor() {
   $('#salva').onclick = salvaPreventivo;
   $('#mnStampa').onclick = $('#mnAltro').onclick = e => apriMenu(e.currentTarget.parentElement);
   $('#stampaBtn').onclick = stampa;
+  $('#mailBtn').onclick = finestraMail;
   $('#stTec').onclick = () => stampaSchede(true);
   $('#stProd').onclick = () => stampaSchede(false);
   $('#stCli').onclick = () => schedaClienteV();
@@ -1380,9 +1389,7 @@ async function stampaCliente(prezzi, solo1) {
   // aspetta che tutte le immagini siano caricate, altrimenti in stampa escono vuote
   await Promise.all([...stE.querySelectorAll('img')].map(im => (im.complete && im.naturalWidth ? Promise.resolve() : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 4000); })).then(() => im.decode ? im.decode().catch(() => {}) : 0)));
   stE.setAttribute('style', stOld);
-  setPagina('A4 landscape', '0');
-  titoloStampa(`${c.numero || 'Preventivo'} - Schede tecniche arredi - ${c.cliente || ''}`.trim());
-  window.print();
+  finisciStampa('A4 landscape', '0', `${c.numero || 'Preventivo'} - Schede tecniche arredi - ${c.cliente || ''}`.trim());
 }
 function titoloStampa(t) {
   const vecchio = document.title; document.title = t.replace(/[\\/:*?"<>|]/g, '-');
@@ -1441,9 +1448,7 @@ function stampa() {
       <b>Guadagno</b> = prezzo − costo pieno. <b>Margine</b> = guadagno ÷ costo pieno.
       ${c.note ? `<h3 style="margin-top:8px">Note</h3>${esc(c.note)}` : ''}</div></div>
   </div>`;
-  setPagina('A4 landscape', '10mm');
-  titoloStampa(`${c.numero || 'Preventivo'} - Riepilogo costi e guadagno - ${c.cliente || ''}`.trim());
-  window.print();
+  finisciStampa('A4 landscape', '10mm', `${c.numero || 'Preventivo'} - Riepilogo costi e guadagno - ${c.cliente || ''}`.trim());
 }
 function setPagina(size, margin) {
   let s = document.getElementById('stilePagina');
@@ -2039,6 +2044,110 @@ function disegnoArredo(a) {
   return { svg, note, sugg: SUGG, zone, ledLen: Object.assign({}, RAILLEN, LEDLEN) };
 }
 
+// =================== INVIA PER MAIL ===================
+// Prepara i PDF delle schede scelte e apre la finestra "Nuova mail" del Gestionale (in un riquadro sopra questa pagina), con i PDF già allegati.
+let PDFM = null; // quando c'è, le funzioni di stampa non aprono la finestra di stampa: lasciano il foglio pronto per il PDF
+function finisciStampa(size, margin, titolo) {
+  if (PDFM) { PDFM.size = size; PDFM.margin = parseFloat(margin) || 0; PDFM.titolo = titolo; return; }
+  setPagina(size, margin); titoloStampa(titolo); window.print();
+}
+const FOGLI = {
+  cli: ['Scheda cliente', 'Disegni e misure, senza i nostri costi', false],
+  prod: ['Scheda produzione', 'Per chi costruisce: disegni e misure, senza prezzi', false],
+  tec: ['Scheda tecnica', 'Disegni e tutti i nostri costi', true],
+  riep: ['Riepilogo', 'Tutto il preventivo con costi e guadagno', true]
+};
+function finestraMail() {
+  const c = S.cur; if (!c) return;
+  if (!c.arredi.length) return alert('Nessun arredo da mandare.');
+  let o = $('#mailOv'); if (o) o.remove();
+  o = document.createElement('div'); o.id = 'mailOv';
+  o.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.35);overflow:auto;padding:6vh 12px 20px';
+  o.innerHTML = `<div class="card" style="width:min(580px,100%);margin:0 auto;padding:18px"><div class="row"><h2>✉️ Invia per mail</h2><div class="sp"></div><button id="mX">Chiudi</button></div>
+    <p class="muted" style="margin:8px 0 12px">Scegli cosa mandare, anche più di uno. Poi si apre la mail con i PDF già allegati e scegli tu a chi mandarla.</p>
+    ${Object.entries(FOGLI).map(([k, [n, d, int]]) => `<label class="mfo"><input type="checkbox" value="${k}" ${k === 'cli' ? 'checked' : ''}><span><b>${n}</b>${int ? ' <span class="mint">Solo per noi</span>' : ''}<small>${d}</small></span></label>${k === 'cli' ? `<div id="mPrz" style="margin:-2px 0 10px 42px"><select id="mPrezzi" aria-label="Prezzi nella scheda cliente"><option value="no">Nessun prezzo</option><option value="tot">Con il totale in fondo</option><option value="mob">Con il prezzo di ogni mobile e il totale</option></select></div>` : ''}`).join('')}
+    ${c.arredi.length > 1 ? `<div class="f" style="margin-top:12px"><label for="mQuali">Quali arredi nelle schede (il Riepilogo li ha sempre tutti)</label><select id="mQuali"><option value="tutti">Tutti gli arredi</option><option value="questo">Solo l'arredo aperto: ${esc(c.arredi[S.sel] ? c.arredi[S.sel].nome : '')}</option></select></div>` : ''}
+    <div class="row" style="margin-top:16px"><span id="mSt" class="muted" style="flex:1"></span><button class="pri" id="mGo" style="min-height:42px;padding:8px 18px">Prepara la mail</button></div></div>`;
+  document.body.appendChild(o);
+  const scelti = () => [...o.querySelectorAll('.mfo input:checked')].map(x => x.value);
+  o.querySelectorAll('.mfo input').forEach(x => x.onchange = () => { $('#mPrz').style.display = scelti().includes('cli') ? '' : 'none'; $('#mGo').disabled = !scelti().length; });
+  $('#mX').onclick = () => o.remove();
+  $('#mGo').onclick = async () => {
+    const f = scelti(), solo = ($('#mQuali') || {}).value === 'questo', prezzi = $('#mPrezzi').value;
+    o.querySelectorAll('input,select,#mGo').forEach(x => x.disabled = true);
+    try {
+      const att = [];
+      for (const k of f) { if (!o.isConnected) return; att.push(await foglioPdf(k, solo, prezzi, t => { const s = $('#mSt'); if (s) s.textContent = t; })); }
+      if (!o.isConnected) return;
+      const peso = att.reduce((t, x) => t + x.size, 0);
+      if (peso > 19e6) throw new Error(`i PDF pesano ${Math.round(peso / 1e6)} MB e per mail se ne possono mandare circa 20. Scegli meno schede o solo l'arredo aperto`);
+      o.remove(); apriMail(f, att);
+    } catch (e) { console.error(e); alert('Non riesco a preparare la mail: ' + (e.message || e)); if (o.isConnected) { o.querySelectorAll('input,select,#mGo').forEach(x => x.disabled = false); $('#mSt').textContent = ''; } }
+  };
+}
+function caricaScript(url, nome) {
+  if (window[nome]) return Promise.resolve();
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = url; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('manca la connessione a internet')); }; document.head.appendChild(s); });
+}
+// un foglio (cli, prod, tec, riep) in PDF, con lo stesso aspetto della stampa
+async function foglioPdf(k, solo, prezzi, stato) {
+  const nome = FOGLI[k][0], st = $('#stampa'), q = $('#stQuali'), q0 = q && q.value, info = {};
+  stato(`Preparo ${nome}…`);
+  await caricaScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'html2canvas');
+  await caricaScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js', 'jspdf');
+  try {
+    PDFM = info; if (q) q.value = solo ? 'questo' : 'tutti';
+    if (k === 'cli') await stampaCliente(prezzi, solo); else if (k === 'riep') stampa(); else stampaSchede(k === 'tec');
+  } finally { PDFM = null; if (q) q.value = q0; }
+  if (!info.size) throw new Error('foglio non pronto');
+  const oriz = /landscape/.test(info.size), W = oriz ? 297 : 210, H = oriz ? 210 : 297, mg = info.margin, w = W - 2 * mg, h = H - 2 * mg, sc = 2;
+  try {
+    st.classList.add('pdf'); st.style.cssText = `display:block;position:absolute;left:-20000px;top:0;width:${w}mm;background:#fff`;
+    // i disegni diventano immagini a parte: senza questo le loro scritte perdono il carattere
+    st.querySelectorAll('svg').forEach(s => { s.style.fontFamily = getComputedStyle(s).fontFamily; });
+    await Promise.all([...st.querySelectorAll('img')].map(im => im.decode ? im.decode().catch(() => {}) : 0));
+    const pagine = [...st.querySelectorAll('.tv,.pg')].filter(x => x.tagName === 'SECTION'), parti = pagine.length ? pagine : [st.querySelector('.rp')];
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: oriz ? 'landscape' : 'portrait' }); let n = 0;
+    for (let i = 0; i < parti.length; i++) {
+      stato(`Preparo ${nome}${parti.length > 1 ? `: pagina ${i + 1} di ${parti.length}` : ''}…`);
+      const el = parti[i], cv = await html2canvas(el, { scale: sc, backgroundColor: '#ffffff', useCORS: true, logging: false, ignoreElements: e => e.tagName === 'MAIN' || e.tagName === 'HEADER' || e.id === 'mailOv' || (e !== el && parti.includes(e)) });
+      const ppm = cv.width / w, ph = Math.floor(h * ppm), top = el.getBoundingClientRect().top;
+      // se il foglio è più lungo di una pagina si taglia tra una riga e l'altra, mai a metà di un disegno
+      const tagli = [...el.querySelectorAll('tr,h1,h4,.dis,figure,.nota,.descr,.bxs,.bas')].filter(e => !/^H[14]$/.test(e.tagName)).map(e => Math.round((e.getBoundingClientRect().bottom - top) * sc));
+      for (let y = 0; y < cv.height - 3 * ppm;) {
+        let fine = y + ph;
+        if (fine >= cv.height - 3 * ppm) fine = cv.height; else { const t = Math.max(0, ...tagli.filter(b => b > y + ph * .4 && b <= fine)); if (t) fine = t; }
+        const p = document.createElement('canvas'), al = Math.min(fine - y, ph); p.width = cv.width; p.height = al;
+        const g = p.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, p.width, al); g.drawImage(cv, 0, y, cv.width, al, 0, 0, cv.width, al);
+        if (n++) pdf.addPage();
+        pdf.addImage(p.toDataURL('image/jpeg', .85), 'JPEG', mg, mg, w, al / ppm); y = fine;
+      }
+    }
+    return new File([pdf.output('blob')], info.titolo.replace(/[\\/:*?"<>|]+/g, '-').replace(/[\s-]+$/, '') + '.pdf', { type: 'application/pdf' });
+  } finally { st.classList.remove('pdf'); st.removeAttribute('style'); st.innerHTML = ''; }
+}
+function apriMail(fogli, att) {
+  const c = S.cur, interni = fogli.some(k => FOGLI[k][2]), perCliente = fogli.length === 1 && fogli[0] === 'cli';
+  const lav = c.riferimento ? ' per ' + c.riferimento : '', num = `${c.numero || ''}${c.revisione ? ' rev. ' + c.revisione : ''}`;
+  let o = $('#mailFr'); if (o) o.remove();
+  o = document.createElement('div'); o.id = 'mailFr'; o.style.cssText = 'position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.35)';
+  o.innerHTML = `<div class="card" style="width:min(360px,90vw);margin:20vh auto 0;padding:20px;text-align:center"><p style="margin-top:0"><b id="mfT">Apro la mail…</b></p><button id="mfX">Annulla</button></div><iframe title="Nuova mail" style="position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden"></iframe>`;
+  const chiudi = () => { o.remove(); window.MAIL_ARREDI = null; };
+  const errore = t => { if (o.isConnected) { $('#mfT').textContent = t; $('#mfX').textContent = 'Chiudi'; } };
+  const fr = o.querySelector('iframe');
+  window.MAIL_ARREDI = {
+    att, cliente: perCliente ? c.cliente || '' : '',
+    oggetto: `Arredi su misura${c.riferimento ? ' – ' + c.riferimento : ''}${perCliente ? '' : ` (${num})`}`,
+    testo: perCliente ? `Buongiorno,\nin allegato le schede degli arredi su misura${lav}, con disegni e misure.\n\nRestiamo a disposizione per qualsiasi chiarimento.\n\nCordiali saluti`
+      : `Buongiorno,\nin allegato ${fogli.map(k => FOGLI[k][0].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' e $1')} del preventivo arredi ${num}${lav}.\n\nCordiali saluti`,
+    nota: interni ? '⚠️ <b>Negli allegati ci sono i nostri costi e il guadagno</b>: controlla bene a chi la mandi.' : '',
+    pronta: () => { fr.style.visibility = 'visible'; }, chiudi, errore
+  };
+  document.body.appendChild(o); $('#mfX').onclick = chiudi;
+  setTimeout(() => { if (fr.style.visibility === 'hidden') errore('Ci sta mettendo tanto: controlla la connessione, oppure chiudi e riprova.'); }, 25000);
+  fr.src = '../?arredi=' + Date.now() + '#mail';
+}
+
 // =================== SCHEDE TECNICHE ===================
 function stampaSchede(interna) {
   const c = S.cur, res = calc(), P = S.P;
@@ -2113,9 +2222,7 @@ function stampaSchede(interna) {
       <div class="nota" style="margin-top:12px">I disegni sono schemi generati automaticamente dalle misure inserite: non sostituiscono il progetto esecutivo.</div></section>`;
   })();
   $('#stampa').innerHTML = `<div class="pt">${quali.map(pagina).join('')}${quali.length > 1 ? fine : ''}</div>`;
-  titoloStampa(`${c.numero || 'Preventivo'} - ${interna ? 'Scheda tecnica con costi' : 'Scheda produzione senza prezzi'}${quali.length === 1 ? ' - ' + (c.arredi[quali[0]].nome || '') : ''}`);
-  setPagina('A4 portrait', '0');
-  window.print();
+  finisciStampa('A4 portrait', '0', `${c.numero || 'Preventivo'} - ${interna ? 'Scheda tecnica con costi' : 'Scheda produzione senza prezzi'}${quali.length === 1 ? ' - ' + (c.arredi[quali[0]].nome || '') : ''}`);
 }
 
 // =================== LISTINI ===================
