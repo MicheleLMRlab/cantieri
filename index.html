@@ -160,7 +160,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-270';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-272';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -557,7 +557,7 @@ function render(){
   if(!me){app.innerHTML=loginV();return}
   if(tab!='scadenze'&&tab!='cruscotto'&&tab!='calendario')SD.f=null;
   if(tab!='cruscotto'&&CR.d)CR.d=null;if(tab!='bilancio'){BL.d=null;BL.f=null;BL.err=''}
-  if(tab!='persone')S.nuovo=null;
+  if(tab!='persone'){S.nuovo=null;if(RC)RC.old=1}
   const soc=me.ruolo=='socio',adm=me.ruolo=='amministrazione';
   if(soc&&!S.cruInit){S.cruInit=1;if(!phone())tab=piGet()}
   if(tab=='cruscotto'&&!soc)tab='ore';
@@ -626,7 +626,7 @@ const clC=(id,cur)=>{const n=prompt('Cliente:',cur);return n!==null&&run(sb.from
 const stato=(c,s)=>run(sb.from('cantieri').update({stato:s}).eq('id',c));
 
 const PA0=()=>P.filter(p=>p.attivo!==false);
-function persV0(){return `<div class="card full"><div class="it" style="border:0;padding:0 0 4px"><h2 style="margin:0">Persone</h2><span class="mu">${PA0().length} ${PA0().length==1?'persona':'persone'}</span></div><div class="mu" style="margin-bottom:8px">Per aggiungere una persona: premi <b>Accessi</b> qui sopra e compila <b>Nuova persona</b>. Poi le mandi le istruzioni su WhatsApp o per mail con un tasto.${P.length>PA0().length?` Le persone a cui hai tolto l'accesso sono in <b>Accessi › Archivio</b>.`:''}</div>`+PA0().map(p=>{const st=me.super?tarSto(p.id):'';return `<div class="pp"><div><b>${esc(p.nome)}</b><div class="mu">${esc(p.email||'')}</div></div><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="dipendente" ${p.ruolo=='dipendente'?'selected':''}>Dipendente</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${p.ruolo=='amministrazione'?'selected':''}>Amministrazione</option></select><div class="ppt">${me.super?`<span>Tariffa oggi: <b>${tarTxt(p.id)}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button>${p.ruolo!='dipendente'?'':`<button class="sec sm" onclick="tarRal('${p.id}')">Calcola dalla RAL</button>`}`:''}</div><button class="sec sm" onclick="ren('${p.id}')">Rinomina</button>${st?`<div class="ppx">${st}</div>`:''}</div>`}).join('')+'</div>'+trSetup()+(me.super?rcV()+impV():'')}
+function persV0(){return `<div class="card full"><div class="it" style="border:0;padding:0 0 4px"><h2 style="margin:0">Persone</h2><span class="mu">${PA0().length} ${PA0().length==1?'persona':'persone'}</span></div><div class="mu" style="margin-bottom:8px">Per aggiungere una persona: premi <b>Accessi</b> qui sopra e compila <b>Nuova persona</b>. Poi le mandi le istruzioni su WhatsApp o per mail con un tasto.${P.length>PA0().length?` Le persone a cui hai tolto l'accesso sono in <b>Accessi › Archivio</b>.`:''}</div>`+PA0().map(p=>{const st=me.super?tarSto(p.id):'';return `<div class="pp"><div><b>${esc(p.nome)}</b><div class="mu">${esc(p.email||'')}</div></div><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="dipendente" ${p.ruolo=='dipendente'?'selected':''}>Dipendente</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${p.ruolo=='amministrazione'?'selected':''}>Amministrazione</option></select><div class="ppt">${me.super?`<span>Tariffa oggi: <b>${tarTxt(p.id)}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button>${p.ruolo!='dipendente'?'':`<button class="sec sm" onclick="tarRal('${p.id}')">Calcola dalla RAL</button>`}`:''}</div><button class="sec sm" onclick="ren('${p.id}')">Rinomina</button>${st?`<div class="ppx">${st}</div>`:''}</div>`}).join('')+'</div>'+trSetup()+(me.super?rcBox()+impV():'')}
 const PL=()=>P.filter(p=>p.attivo&&p.ruolo!='amministrazione');
 const upd=(id,o)=>run(sb.from('profiles').update(o).eq('id',id));
 const ren=id=>{const n=prompt('Nome:',nm(id));return n&&upd(id,{nome:n})};
@@ -1261,42 +1261,59 @@ const figCant=async id=>{
 };
 let RC=null;
 const rcMese=d=>d.slice(0,7);
+// il database dà al massimo 1000 righe per volta: si leggono tutte, a pagine
+async function rcTutte(t,c,al){const d=[];for(let p=0;;p+=1000){const {data,error}=await sb.from(t).select(c).lte('data',al).order('id').range(p,p+999);if(error)return {error};d.push(...(data||[]));if((data||[]).length<1000)return {data:d}}}
+// ridisegna solo il report: il resto della pagina e i riquadri aperti restano come sono
+function rcDraw(){const b=document.getElementById('rcbox');if(!b)return;const k=()=>[...b.querySelectorAll('details[data-k]')],a=k().filter(d=>d.open).map(d=>d.dataset.k),r=b.firstElementChild,ch=RC&&RC.rows&&r&&!r.open&&r.dataset.ok;b.innerHTML=rcV();k().forEach(d=>{if(a.includes(d.dataset.k))d.open=true});if(ch)b.firstElementChild.open=false}
+// v271: rientrando nella pagina (o nell'app) il report già aperto si ricalcola da solo
+function rcBox(){if(RC&&RC.rows&&RC.old&&!RC.busy){RC.old=0;setTimeout(rcLoad,0)}return `<div id="rcbox" class="full">${rcV()}</div>`}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&RC&&RC.rows&&!RC.busy){if(document.getElementById('rcbox'))rcLoad();else RC.old=1}});
 async function rcLoad(){
-  RC=RC||{al:today()};RC.err='';RC.busy=1;render();
+  RC=RC||{};if(!RC.man)RC.al=today();RC.err='';RC.busy=1;const n=RC.n=(RC.n||0)+1;rcDraw();
   try{
     const al=RC.al||today();
-    const [o,t,p]=await Promise.all([sb.from('ore').select('persona_id,data,ore').lte('data',al).limit(20000),sb.from('trasferte').select('persona_id,data,importo').lte('data',al).limit(20000),sb.from('pagamenti_persone').select('*').lte('data',al).order('data',{ascending:false}).limit(5000)]);
+    const [o,t,p]=await Promise.all([rcTutte('ore','id,persona_id,data,ore',al),rcTutte('trasferte','id,persona_id,data,importo',al),rcTutte('pagamenti_persone','*',al)]);
+    if(n!=RC.n)return;
     if(p.error)throw new Error(/relation|schema|does not exist/i.test(p.error.message)?'Manca la tabella dei pagamenti: esegui prima lo script SQL «tappa19».':p.error.message);
     if(o.error)throw new Error(o.error.message);if(t.error)throw new Error(t.error.message);
     const rows={};
     const get=id=>rows[id]||(rows[id]={h:0,co:0,km:0,pg:0,mesi:{},pag:[]});
     (o.data||[]).forEach(x=>{const r=get(x.persona_id),c=(+x.ore||0)*rate(x.persona_id,x.data),m=r.mesi[rcMese(x.data)]||(r.mesi[rcMese(x.data)]={h:0,co:0,km:0});r.h+=+x.ore||0;r.co+=c;m.h+=+x.ore||0;m.co+=c});
     (t.data||[]).forEach(x=>{const r=get(x.persona_id),m=r.mesi[rcMese(x.data)]||(r.mesi[rcMese(x.data)]={h:0,co:0,km:0});r.km+=+x.importo||0;m.km+=+x.importo||0});
-    (p.data||[]).forEach(x=>{const r=get(x.persona_id);r.pg+=+x.importo||0;r.pag.push(x)});
+    (p.data||[]).sort((a,b)=>b.data.localeCompare(a.data)||String(b.created_at||'').localeCompare(String(a.created_at||''))).forEach(x=>{const r=get(x.persona_id);r.pg+=+x.importo||0;r.pag.push(x)});
     RC.rows=rows;
-  }catch(e){RC.err=e.message}
-  RC.busy=0;render();
+  }catch(e){if(n!=RC.n)return;RC.err=e.message}
+  RC.busy=0;rcDraw();
+}
+// v272: storico di tutti i pagamenti ai collaboratori, anche di chi è tutto pagato e non compare sopra
+function rcSto(){
+  const tu=Object.values(RC.rows).flatMap(r=>r.pag),ids=[...new Set(tu.map(x=>x.persona_id))].sort((a,b)=>nm(a).localeCompare(nm(b)));
+  if(RC.sp&&!ids.includes(RC.sp))RC.sp='';
+  const l=tu.filter(x=>!RC.sp||x.persona_id==RC.sp).sort((a,b)=>b.data.localeCompare(a.data)),tot=l.reduce((s,x)=>s+(+x.importo||0),0);
+  return `<details class="card" data-k="sto" style="margin:10px 0 0"><summary style="cursor:pointer"><b>Storico pagamenti (${tu.length})</b></summary>${tu.length?`${ids.length>1?`<label>Mostra i pagamenti di</label><select onchange="RC.sp=this.value;rcDraw()"><option value="">Tutti</option>${ids.map(i=>opt(i,nm(i),RC.sp||'')).join('')}</select>`:''}${l.map(x=>`<div class="it"><div><b>${esc(nm(x.persona_id))}</b><div class="mu">${dm(x.data)}${x.nota?' · '+esc(x.nota):''}</div></div><b style="white-space:nowrap">${fm(x.importo)} €</b></div>`).join('')}<div class="it" style="border-bottom:0"><b>Totale pagato</b><b style="white-space:nowrap">${fm(tot)} €</b></div>`:'<p class="mu">Nessun pagamento registrato.</p>'}</details>`;
 }
 function rcV(){
-  const head=`<details class="card" ${RC&&RC.rows?'open':''}><summary><b>Report collaboratori: ore, pagato e da pagare</b></summary>`;
+  const head=`<details class="card" ${RC&&RC.rows?'open data-ok="1"':RC&&(RC.busy||RC.err)?'open':''}><summary><b>Report collaboratori: ore, pagato e da pagare</b></summary>`;
   if(!RC||!RC.rows)return head+`<p class="mu">Per ogni collaboratore (non soci) calcola quanto hai maturato tra ore e rimborsi km, quanto hai già pagato e quanto resta da pagare. Le ore sono valorizzate con la tariffa della persona.</p>${RC&&RC.err?`<p class="er">${esc(RC.err)}</p>`:''}<button onclick="rcLoad()" ${RC&&RC.busy?'disabled':''}>${RC&&RC.busy?'Calcolo…':'Calcola il report'}</button></details>`;
   const ids=Object.keys(RC.rows).filter(id=>{const p=P.find(x=>x.id==id);return p&&p.ruolo!='socio'||RC.rows[id].pag.length&&!P.find(x=>x.id==id)});
   const pers=P.filter(p=>(p.ruolo=='operaio'||p.ruolo=='dipendente')&&(p.attivo||RC.rows[p.id])).map(p=>p.id);
   const all=[...new Set([...pers,...ids])];
-  let T0={h:0,m:0,p:0};
+  let T0={m:0,p:0},pari=0; // chi è tutto pagato non compare, salvo «Mostra anche»
   const cards=all.map(id=>{
-    const r=RC.rows[id]||{h:0,co:0,km:0,pg:0,mesi:{},pag:[]},mat=r.co+r.km,da=mat-r.pg;T0.m+=mat;T0.p+=r.pg;
+    const r=RC.rows[id]||{h:0,co:0,km:0,pg:0,mesi:{},pag:[]},mat=r.co+r.km,da=mat-r.pg;
     const noT=!T.some(x=>x.persona_id==id)&&r.h>0;
+    if(Math.abs(da)<=0.005&&!noT){pari++;if(!RC.tutti)return ''}
+    T0.m+=mat;T0.p+=r.pg;
     const ms=Object.keys(r.mesi).sort().map(k=>`<tr><td>${k.slice(5)}/${k.slice(0,4)}</td><td style="text-align:right">${fm(r.mesi[k].h)}</td><td style="text-align:right">${fm(r.mesi[k].co)}</td><td style="text-align:right">${fm(r.mesi[k].km)}</td></tr>`).join('');
     return `<div class="card" style="margin:10px 0"><div class="row" style="align-items:center"><b>${esc(nm(id))}</b><b class="${da>0.005?'er':''}" style="margin-left:auto">${da>0.005?'Da pagare '+fm(da)+' €':(da<-0.005?'Anticipato '+fm(-da)+' €':'In pari')}</b></div>
     ${noT?'<div class="mu er">Senza tariffa oraria: le sue ore valgono 0.</div>':''}
     <table><tr><td>Ore lavorate (${fm(r.h)} h)</td><td style="text-align:right">${fm(r.co)}</td></tr><tr><td>Rimborsi km / trasferte</td><td style="text-align:right">${fm(r.km)}</td></tr><tr><td><b>Maturato</b></td><td style="text-align:right"><b>${fm(mat)}</b></td></tr><tr><td>Già pagato</td><td style="text-align:right">− ${fm(r.pg)}</td></tr></table>
     <div class="row" style="margin-top:6px"><button class="sm" onclick="rcPaga('${id}')">+ Registra un pagamento</button></div>
-    ${r.pag.length?`<details style="margin-top:6px"><summary class="mu" style="cursor:pointer">Pagamenti registrati (${r.pag.length})</summary>${r.pag.map(x=>`<div class="it"><span>${dm(x.data)}${x.nota?' · '+esc(x.nota):''}</span><span>${fm(x.importo)} € <button class="sec sm" style="margin:0 0 0 6px" onclick="rcDel('${x.id}')">Elimina</button></span></div>`).join('')}</details>`:''}
-    ${ms?`<details style="margin-top:4px"><summary class="mu" style="cursor:pointer">Maturato mese per mese</summary><div style="overflow-x:auto"><table><tr><th>Mese</th><th style="text-align:right">Ore</th><th style="text-align:right">Costo ore €</th><th style="text-align:right">Km €</th></tr>${ms}</table></div></details>`:''}</div>`}).join('');
-  return head+`<div class="row" style="align-items:end"><div><label>Calcolato fino al</label><input type="date" value="${RC.al||today()}" onchange="RC.al=this.value||today();rcLoad()"></div><button class="sec sm" onclick="rcLoad()">Aggiorna</button></div>
-  <div class="mu">Il «da pagare» è cumulativo: tutto quello che hai maturato fino a quella data, meno tutto quello che hai pagato fino a quella data.</div>${RC.err?`<p class="er">${esc(RC.err)}</p>`:''}${cards||'<p class="mu">Nessun collaboratore.</p>'}
-  <div class="card" style="border-color:var(--ac)"><b>Totale maturato ${fm(T0.m)} € · pagato ${fm(T0.p)} € · da pagare ${fm(T0.m-T0.p)} €</b></div></details>`;
+    ${r.pag.length?`<details data-k="p${id}" style="margin-top:6px"><summary class="mu" style="cursor:pointer">Pagamenti registrati (${r.pag.length})</summary>${r.pag.map(x=>`<div class="it"><span>${dm(x.data)}${x.nota?' · '+esc(x.nota):''}</span><span>${fm(x.importo)} € <button class="sec sm" style="margin:0 0 0 6px" onclick="rcDel('${x.id}')">Elimina</button></span></div>`).join('')}</details>`:''}
+    ${ms?`<details data-k="m${id}" style="margin-top:4px"><summary class="mu" style="cursor:pointer">Maturato mese per mese</summary><div style="overflow-x:auto"><table><tr><th>Mese</th><th style="text-align:right">Ore</th><th style="text-align:right">Costo ore €</th><th style="text-align:right">Km €</th></tr>${ms}</table></div></details>`:''}</div>`}).join('');
+  return head+`<div class="row" style="align-items:end"><div><label>Calcolato fino al</label><input type="date" value="${RC.al||today()}" onchange="RC.al=this.value||today();RC.man=RC.al!=today();rcLoad()"></div><button class="sec sm" onclick="rcLoad()" ${RC.busy?'disabled':''}>${RC.busy?'Aggiorno…':'Aggiorna'}</button></div>
+  <div class="mu">Il «da pagare» è cumulativo: tutto quello che hai maturato fino a quella data, meno tutto quello che hai pagato fino a quella data.</div>${RC.err?`<p class="er">${esc(RC.err)}</p>`:''}${cards||`<p class="mu">${pari?'Tutti pagati: non c\'è niente da pagare.':'Nessun collaboratore.'}</p>`}${pari?`<button class="sec sm" style="margin:0 0 10px" onclick="RC.tutti=!RC.tutti;rcDraw()">${RC.tutti?'Nascondi chi è tutto pagato':'Mostra anche chi è tutto pagato ('+pari+')'}</button>`:''}
+  <div class="card" style="border-color:var(--ac)"><b>Totale maturato ${fm(T0.m)} € · pagato ${fm(T0.p)} € · da pagare ${fm(T0.m-T0.p)} €</b></div>${rcSto()}</details>`;
 }
 async function rcPaga(id){
   const v=parseFloat((prompt('Quanto hai pagato a '+nm(id)+' (€)?','')||'').replace(',','.'));if(!(v>0))return;
@@ -1304,7 +1321,7 @@ async function rcPaga(id){
   const n=prompt('Nota (facoltativa, es. «acconto ottobre», «bonifico»):','')||'';
   const {error}=await sb.from('pagamenti_persone').insert({persona_id:id,data:d,importo:v,nota:n.trim()||null,inserito_da:me.id});
   if(error)return alert('Errore: '+error.message);
-  if(d>(RC.al||today()))RC.al=d;
+  if(d>(RC.al||today())){RC.al=d;RC.man=d!=today()}
   rcLoad();
 }
 async function rcDel(id){
