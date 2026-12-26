@@ -161,7 +161,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-274';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-275';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -3827,7 +3827,7 @@ async function pvImp(){
     const dt={};if(dsh)dsh.a.forEach(r=>{const k=nn(r[0]);if(k&&r[1]!=='')dt[k]=r[1]});
     const hi=vsh.a.findIndex(r=>r.some(c=>nn(c)=='descrizione')),H=vsh.a[hi].map(nn);
     const ci=(...ks)=>H.findIndex(h=>ks.some(k=>h==k));
-    const C={cap:ci('capitolo'),sub:ci('sottocapitolo'),cod:ci('codice'),des:ci('descrizione'),um:ci('um','u m','unita','unità'),q:ci('quantita','quantità','q ta','qta'),p:ci('prezzo','prezzo unitario','prezzo unit'),pmin:ci('prezzo min','prezzo minimo'),pmax:ci('prezzo max','prezzo massimo'),co:ci('costo','costo unitario','costo unit'),no:ci('nota','note')};
+    const C={cap:ci('capitolo'),sub:ci('sottocapitolo'),cod:ci('codice'),des:ci('descrizione'),um:ci('um','u m','unita','unità'),q:ci('quantita','quantità','q ta','qta'),p:ci('prezzo','prezzo unitario','prezzo unit'),pmin:ci('prezzo min','prezzo minimo'),pmax:ci('prezzo max','prezzo massimo'),co:ci('costo','costo unitario','costo unit'),no:ci('nota','note'),ri:ci('ricarico','ric'),fo:ci('fornitore')};
     const num=x=>typeof x=='number'?x:(x===''||x==null?NaN:crNum(x)),sc=document.getElementById('pvxp').value;
     const R=[];let cap='';
     vsh.a.slice(hi+1).forEach(r=>{const d=String(r[C.des]==null?'':r[C.des]).trim();if(!d)return;
@@ -3836,7 +3836,10 @@ async function pvImp(){
       let pr=C.p>=0?num(r[C.p]):NaN,mn=C.pmin>=0?num(r[C.pmin]):NaN,mx=C.pmax>=0?num(r[C.pmax]):NaN,fascia='';
       if(isNaN(pr)){if(!isNaN(mn)&&!isNaN(mx)){pr=(mn+mx)/2;fascia='Fascia di prezzo: '+fm(mn)+' – '+fm(mx)+' €'+(corpo?'':' per '+(um||'unità'))}else{pr=!isNaN(mn)?mn:!isNaN(mx)?mx:0;mn=mx=NaN}}else{mn=mx=NaN}
       let q=corpo?1:(C.q>=0?num(r[C.q]):1);if(isNaN(q))q=1;const co=C.co>=0?num(r[C.co]):0,no=[C.no>=0?String(r[C.no]||'').trim():'',fascia].filter(Boolean).join(' · ');
-      R.push({cap,sub:C.sub>=0?String(r[C.sub]||'').trim():'',cod:C.cod>=0?String(r[C.cod]==null?'':r[C.cod]).trim():'',d,um,corpo,q,pr:pvR2(pr),mn,mx,fa:fascia,no0:C.no>=0?String(r[C.no]||'').trim():'',co:isNaN(co)?0:co,no})});
+      /* ricarico dal file: solo se torna col prezzo scritto (o se il prezzo manca), altrimenti resta il prezzo a mano */
+      const c1=isNaN(co)?0:co,r1=C.ri>=0&&!fascia?num(r[C.ri]):NaN,ri=c1>0&&r1>=0&&(!pr||Math.abs(pvR2(q*c1*(1+r1/100))-pvR2(q*pr))<.02)?r1:null;
+      const f1=C.fo>=0?String(r[C.fo]||'').trim():'',fo=/^lmr\s*lab/i.test(f1)?'':f1;
+      R.push({ri,fo,cap,sub:C.sub>=0?String(r[C.sub]||'').trim():'',cod:C.cod>=0?String(r[C.cod]==null?'':r[C.cod]).trim():'',d,um,corpo,q,pr:pvR2(pr),mn,mx,fa:fascia,no0:C.no>=0?String(r[C.no]||'').trim():'',co:isNaN(co)?0:co,no})});
     if(!R.length)return say('<span class="er">Nel file non ci sono voci.</span>');
     const cli=pvCliUguale((document.getElementById('pvc').value||'').trim()||String(dt['cliente']||'').trim()),og=(document.getElementById('pvo').value||'').trim()||String(dt['oggetto']||'').trim();
     if(!cli||!og)return say('<span class="er">Manca cliente o oggetto: scrivili qui sopra oppure mettili nel foglio «Dati» del file.</span>');
@@ -3852,7 +3855,7 @@ async function pvImp(){
       const {data:fs,error:e2}=await sb.from('prev_fasi').insert(ks.map((k,i)=>{const [c,n]=k.split('|');return {preventivo_id:pv.id,nome:n||'Voci',capitolo:c||null,ordine:i}})).select();if(e2)throw new Error(e2.message);
       const fm2={};fs.forEach(x=>{fm2[(x.capitolo||'')+'|'+x.nome]=x.id});
       const cnt={},rows=R.map(r=>{const k=r.cap+'|'+(r.sub||r.cap||'Voci'),fid=fm2[k];cnt[fid]=(cnt[fid]||0)+1;
-        return {fase_id:fid,ordine:cnt[fid]-1,descrizione:r.d,codice:r.cod||null,unita:r.um||null,metodo:r.corpo?'corpo':'misura',quantita:r.q,costo_unit:r.co,prezzo_unit:pvR2(pz(r)),ricarico:0,note:(mode?r.no0:r.no)||null}});
+        return {fase_id:fid,ordine:cnt[fid]-1,descrizione:r.d,codice:r.cod||null,unita:r.um||null,metodo:r.ri!=null?'ricarico':r.corpo?'corpo':'misura',quantita:r.q,costo_unit:r.co,prezzo_unit:pvR2(pz(r)),ricarico:r.ri||0,...(PVFC&&r.fo?{fornitore:r.fo}:{}),note:(mode?r.no0:r.no)||null}});
       const {error:e3}=await sb.from('prev_righe').insert(rows);if(e3)throw new Error(e3.message);
       return pv;
     };
