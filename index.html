@@ -160,7 +160,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-264';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-265';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -778,14 +778,16 @@ async function blLoad(){
   BL.ld=0;if(tab=='bilancio')render();
 }
 function blGo(n){BL.y+=n;BL.d=null;BL.err='';render()}
+// stesso nome scritto in modi diversi (PALUA SRL / Palua S.r.l.): contano solo lettere e numeri
+const blKey=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' e ').replace(/[^a-z0-9]+/g,' ').replace(/societa a responsabilita limitata/g,'srl').replace(/societa per azioni/g,'spa').replace(/\bs ?r ?l semplificata\b/g,'srls').replace(/ /g,'')||String(t).toLowerCase();
 function blCalc(){
   const M=MESI12.map((n,i)=>({n,m:i+1,e:0,a:0,o:0,t:0})),T={e:0,a:0,o:0,t:0,ne:0,na:0,h:0,h0:0},P={e:{},a:{}};
-  BL.d.forEach(f=>{const k=f.tipo=='emessa'?'e':'a',v=+f.imponibile||0,nm=String(f.fornitore||'').trim()||'Senza nome',q=P[k][nm.toLowerCase()]||(P[k][nm.toLowerCase()]={n:nm,v:0,c:0});M[+f.data.slice(5,7)-1][k]+=v;T[k]+=v;T['n'+k]++;q.v+=v;q.c++});
+  BL.d.forEach(f=>{const k=f.tipo=='emessa'?'e':'a',v=+f.imponibile||0,nm=String(f.fornitore||'').trim()||'Senza nome',ky=blKey(nm),q=P[k][ky]||(P[k][ky]={ns:{},v:0,c:0});q.ns[nm]=(q.ns[nm]||0)+1;M[+f.data.slice(5,7)-1][k]+=v;T[k]+=v;T['n'+k]++;q.v+=v;q.c++});
   const add=(k,x,v)=>{M[+x.data.slice(5,7)-1][k]+=v;T[k]+=v},io=x=>!BL.ro||x.persona_id!=BL.ro;
   BL.o.filter(io).forEach(x=>{const c=rate(x.persona_id,x.data),h=+x.ore||0;add('o',x,h*c);T.h+=h;if(!c)T.h0+=h});
   BL.t.filter(io).forEach(x=>add('t',x,+x.importo||0));
   [T,...M].forEach(q=>{q.l=q.o+q.t;q.g=q.e-q.a-q.l});
-  const top=k=>Object.values(P[k]).sort((x,y)=>y.v-x.v),cur=today();
+  const top=k=>Object.values(P[k]).map(x=>({...x,n:Object.keys(x.ns).sort((p,q)=>x.ns[q]-x.ns[p])[0]})).sort((x,y)=>y.v-x.v),cur=today();
   return {T,M:M.filter(q=>q.e||q.a||q.l||BL.dy+'-'+String(q.m).padStart(2,'0')<=cur.slice(0,7)),e:top('e'),a:top('a')};
 }
 const blN=(n,s,p)=>n+' '+(n==1?s:p),blD=v=>`<b class="${v<-.005?'rvn':'rvp'}">${v>.005?'+':''}${fm(v)}</b>`;
