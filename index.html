@@ -76,6 +76,7 @@ body.tb #app>.row:first-child{flex-wrap:wrap;row-gap:8px}body.tb #app>.row:first
 @page{size:A4;margin:12mm 0}
 .fl{color:var(--ac);text-decoration:underline;cursor:pointer}
 @media print{.fl{color:inherit!important;text-decoration:none!important}html,body{background:#fff!important}body>*:not(#ov),html body.pvfull>*:not(#ov){display:none!important}#ov{position:static!important;overflow:visible!important;background:#fff!important;padding:0 14mm!important}.noprint{display:none!important}#ov>div{max-width:none!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #cfcdc6!important;margin:0 0 10px!important}.card h2{break-after:avoid}table{font-size:13px}tr{break-inside:avoid}thead{display:table-header-group}}
+.drvb{display:flex;align-items:center;gap:8px;margin:0 0 14px}.drvb>button{width:auto!important;margin:0!important;flex:none}.drva{text-decoration:none;color:var(--tx)}.drvm{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:1px solid color-mix(in srgb,#3b7de0 45%,var(--bd));border-radius:10px;padding:11px 14px;cursor:pointer;font-weight:600;font-size:15px;background:color-mix(in srgb,#3b7de0 12%,transparent)}.drvm .dfn{flex:1;min-width:0}.drvs{display:block;font-size:12.5px;font-weight:400}.drvo{flex:none;color:var(--ac);font-weight:700}.drvn{border-style:dashed;background:none}.drvt{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:10px;padding:8px 14px;font-weight:600;font-size:14px;white-space:nowrap}
 .apbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.apbar>*{margin:0!important}.apbar input{flex:1;min-width:200px}.apbar select{flex:none;width:260px}.apnew{flex:none;width:auto!important;padding:14px 26px;font-size:17px}
 .apgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .apnt{background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
@@ -158,7 +159,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-258';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-259';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2138,7 +2139,7 @@ async function schedaC(id){
   const all=S.mese=='tutto',[y,m]=(all?'2000-01':S.mese).split('-'),fine=m=='12'?(+y+1)+'-01-01':y+'-'+String(+m+1).padStart(2,'0')+'-01';
   const rg=(q,c)=>all?q:q.gte(c,S.mese+'-01').lt(c,fine);
   const G=id=='gen';const [a,b,c,dd]=await Promise.all([G?{data:[]}:rg(sb.from('ore').select('*').or('cantiere_id.eq.'+id+',addebita_cantiere_id.eq.'+id),'data'),rg((q=>G?q.eq('generale',true):q.eq('cantiere_id',id))(sb.from('fatture_righe').select('importo,'+(LAVF?'capitolo,':'')+'fatture!inner(id,data,tipo,fornitore,numero,regime,pagata,iva,imponibile,file_path,xml_path)')),'fatture.data'),rg((q=>G?q.is('cantiere_id',null):q.eq('cantiere_id',id))(sb.from('trasferte').select('*')),'data'),G?{data:[]}:rg(sb.from('fatture_attese').select('*').eq('cantiere_id',id),'created_at')]);
-  const er=a.error||b.error||c.error;if(er)return alert('Errore: '+er.message);
+  const er=a.error||b.error||c.error;if(er)return alert('Errore: '+er.message);if(!G)await drvLoad();
   let PS=null;
   if(!G){try{const pv=await sb.from('preventivi').select('id,numero,sconto,sconto_tipo').eq('cantiere_id',id);
     if(!pv.error&&pv.data&&pv.data.length){const ids=pv.data.map(x=>x.id);
@@ -2182,7 +2183,7 @@ async function schedaC(id){
   const tb=(h,rows)=>`<div style="overflow-x:auto"><table><tr>${h.map((x,i)=>`<th${i?' style="text-align:right"':''}>${x}</th>`).join('')}</tr>${rows||''}</table></div>`;
   const td=(arr)=>arr.map((v,i)=>`<td${i?' style="text-align:right"':''}>${v}</td>`).join('');
   const o2=document.createElement('div');o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
-  o2.innerHTML=`<div style="max-width:760px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF</button><button class="sm" style="margin:0" onclick="pdfSemplice()">PDF semplice</button><button class="sm" style="margin:0" onclick="xlsS()">Scarica Excel</button></div>
+  o2.innerHTML=`<div style="max-width:760px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="stampaS()">Salva PDF</button><button class="sm" style="margin:0" onclick="pdfSemplice()">PDF semplice</button><button class="sm" style="margin:0" onclick="xlsS()">Scarica Excel</button>${DRV&&DRV[id]&&!phone()?drvA(id,'drvt')+'📂 Cartella Drive</a>':''}</div>
   <div class="card"><h2>${esc(nome)}</h2><div class="mu">${cx.cliente?'Cliente: '+esc(cx.cliente)+' · ':''}${esc(per)} · stampata il ${dm(today())}</div>${cx.indirizzo?`<div class="mu">${esc(cx.indirizzo)}</div>`:''}</div>
   <div class="card"><h2>Sintesi</h2>${tb(['Voce','€'],[...(PS?[['Valore del preventivo accettato'+(PS.n?' (n. '+PS.n+')':''),PS.v],['Ancora da fatturare al cliente',PS.v-EM]]:[]),['Ricavi (fatture emesse)',EM],['Mano d\'opera ('+(H-sH0)+' ore'+(sH0>0?', soci esclusi':'')+')',MO],['Acquisti',AC],['Trasferte',TR],...(AA>0?[['Fatture da ricevere (previste)',AA]]:[]),['Costi totali',CT]].map(x=>'<tr>'+td([x[0],fm(x[1])])+'</tr>').join('')+'<tr>'+td(['<b>Margine</b>','<b class="'+(MG<0?'er':'')+'">'+fm(MG)+'</b>'])+'</tr>'+(EM?'<tr>'+td(['Margine sui ricavi',(MG/EM*100).toFixed(1).replace('.',',')+' %'])+'</tr>':'')+(sH>0?'<tr>'+td(['Ore dei soci ('+sH+' ore'+(FX>0?' a '+fm(FX)+' €/h':', tariffa non impostata')+')',FX>0?fm(sH*FX):'—'])+'</tr>':'')+(sH>0&&FX>0?'<tr>'+td(['Costo pieno (costi totali + ore dei soci)',fm(CP)])+'</tr><tr>'+td(['<b>Margine con costo pieno</b>','<b class="'+(MGP<0?'er':'')+'">'+fm(MGP)+'</b>'])+'</tr>'+(EM?'<tr>'+td(['Margine con costo pieno sui ricavi',(MGP/EM*100).toFixed(1).replace('.',',')+' %'])+'</tr>':''):''))}${me.super?`<div class="noprint row" style="margin-top:8px;align-items:center"><span class="mu">Tariffa ore soci: <b>${FX>0?fm(FX)+' €/h':'non impostata'}</b> (solo per questo cantiere)</span><button class="sec sm" style="margin:0" onclick="figCant('${id}')">${FX>0?'Cambia':'Imposta'}</button></div>`:''}</div>
   ${AA>0?`<div class="card"><h2>Fatture ancora da ricevere</h2>${tb(['Fornitore','€ previsti'],at.map(x=>'<tr>'+td([esc(x.fornitore)+(x.descrizione?' · '+esc(x.descrizione):''),fm(x.importo)])+'</tr>').join('')+'<tr>'+td(['<b>Totale previsto</b>','<b>'+fm(AA)+'</b>'])+'</tr>')}<p class="mu">Importi previsti senza IVA: sono già contati nei costi e nel margine qui sopra. Quando arriva la fattura la registri e l'attesa sparisce (il costo diventa quello vero). Contano nel periodo in cui le hai inserite.</p></div>`:''}<div class="card"><h2>IVA del cantiere</h2>${tb(['Voce','€'],'<tr>'+td(['IVA sulle vendite (fatture emesse)',fm(IV.d-IV.r)])+'</tr><tr>'+td(['IVA sugli acquisti (fatture ricevute)',fm(IV.c-IV.r)])+'</tr>'+(IV.r?'<tr>'+td(['IVA reverse charge (22%, a debito e a credito)',fm(IV.r)])+'</tr>':'')+'<tr>'+td(['<b>Saldo IVA</b> <span class="mu">('+(Math.abs(IV.d-IV.c)<0.005?'in pari':IV.d-IV.c>0?'da versare':'a credito')+')</span>','<b>'+fm(Math.abs(IV.d-IV.c))+'</b>'])+'</tr>')}<p class="mu">Saldo = IVA sulle vendite meno IVA sugli acquisti, reverse charge incluso (che non cambia il saldo). Conto a occhio, senza IVA indetraibile.</p></div>
@@ -2345,6 +2346,34 @@ async function docClLoad(){try{const {data}=await sb.from('impostazioni').select
 async function docClSave(){const {error}=await sb.from('impostazioni').upsert({chiave:'doc_cartelle',valore:JSON.stringify(DOCCL)},{onConflict:'chiave'});if(error){alert('Non salvato: '+error.message);return false}return true}
 const docCartK=k=>{const s=new Set(DOCCL[k]||[]);DOC.rows.forEach(r=>{if(r.cartella&&docK(r)==k)s.add(r.cartella)});return [...s].sort((a,b)=>a.localeCompare(b,'it',{numeric:true}))};
 const docDrop=(extra)=>`ondragover="event.preventDefault();this.classList.add('dfh')" ondragleave="this.classList.remove('dfh')" ondrop="event.preventDefault();event.stopPropagation();this.classList.remove('dfh');const i=event.dataTransfer.getData('text/x-doc');${extra}"`;
+/* v259 cartella di Google Drive del cantiere: si salva solo il link (impostazioni drive_<id cantiere>, drive_az per l'azienda). I file restano su Drive */
+let DRV=null;
+async function drvLoad(){DRV=null;const {data,error}=await sb.from('impostazioni').select('chiave,valore').like('chiave','drive_%');if(error)return;DRV={};(data||[]).forEach(x=>{const u=drvUrl(x.valore);if(u)DRV[x.chiave.slice(6)]=u})}
+function drvUrl(t){
+  const m=String(t||'').match(/https:\/\/drive\.google\.com\/[^\s"'<>]+/i);if(!m)return '';
+  let u;try{u=new URL(m[0])}catch(e){return ''}
+  const f=u.pathname.match(/\/folders\/([\w-]{10,})/),id=f?f[1]:/^\/(open|folderview)$/.test(u.pathname)?u.searchParams.get('id'):'';
+  if(!/^[\w-]{10,}$/.test(id||''))return '';
+  const k=u.searchParams.get('resourcekey');return 'https://drive.google.com/drive/folders/'+id+(/^[\w-]+$/.test(k||'')?'?resourcekey='+k:'');
+}
+const drvA=(k,cls)=>`<a class="drva${cls?' '+cls:''}" href="${esc(DRV[k])}" target="_blank" rel="noopener">`;
+function drvBar(k){
+  if(!DRV)return '';
+  return DRV[k]?`<div class="drvb">${drvA(k,'drvm')}<span class="dfi">📂</span><span class="dfn">Cartella Drive<span class="mu drvs">Progetti, layout e pratiche · si apre in Google Drive</span></span><span class="drvo">Apri ›</span></a><button class="sec sm" title="Cambia o togli il link" onclick="drvAsk('${k}')">✏</button></div>`
+   :`<div class="drvb"><div class="drva drvm drvn" onclick="drvAsk('${k}')"><span class="dfi">📂</span><span class="dfn">Collega la cartella Drive<span class="mu drvs">Incolli il link una volta sola, poi la apri da qui</span></span></div></div>`;
+}
+function drvAsk(k){
+  const o=document.createElement('div');o.id='ovdr';o.style.cssText='position:fixed;inset:0;z-index:101;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:20px';o.onclick=e=>{if(e.target==o)o.remove()};
+  const ha=DRV&&DRV[k];
+  o.innerHTML=`<div class="card" style="max-width:520px;width:100%;margin:0"><h2>📂 Cartella Drive</h2><div class="mu" style="margin-bottom:10px">${esc(docNomeK(k))}</div>
+   <div style="font-size:14.5px;line-height:1.5;margin-bottom:10px">Su Google Drive apri il menu della cartella (i tre puntini), scegli <b>Condividi</b> → <b>Copia link</b>, poi incollalo qui.</div>
+   <label>Link della cartella</label><input id="drvi" inputmode="url" autocomplete="off" value="${esc(ha||'')}" placeholder="https://drive.google.com/drive/folders/…" onkeydown="if(event.key=='Enter')$('#drvok').click()">
+   <div class="row" style="gap:8px;margin-top:12px"><button id="drvok">Salva</button>${ha?'<button class="sec" id="drvno">Togli</button>':''}<button class="sec" onclick="document.getElementById('ovdr').remove()">Annulla</button></div></div>`;
+  document.body.appendChild(o);const i=$('#drvi');i.focus();i.select();
+  const fai=async(b,q,v)=>{b.disabled=true;const {error}=await q;if(error){b.disabled=false;return alert('Non salvato: '+error.message)}if(v)DRV[k]=v;else delete DRV[k];o.remove();docR()};
+  $('#drvok').onclick=()=>{const u=drvUrl(i.value);if(!u)return alert('Questo non è il link di una cartella di Google Drive.\n\nDeve iniziare con https://drive.google.com/ e portare a una cartella, non a un singolo file.');fai($('#drvok'),sb.from('impostazioni').upsert({chiave:'drive_'+k,valore:u},{onConflict:'chiave'}),u)};
+  if(ha)$('#drvno').onclick=()=>{if(confirm('Tolgo il collegamento? La cartella e i file su Drive non vengono toccati.'))fai($('#drvno'),sb.from('impostazioni').delete().eq('chiave','drive_'+k),'')};
+}
 function docApriCart(n){DOC.cart=n;DOC.lim=20;DOC.ft='';DOC.ed=null;DOC.ff='';docR();const p=document.querySelector('#ov .dright');if(p&&innerWidth<800)p.scrollIntoView({behavior:'smooth'})}
 function docAsk(tit,lab,val,cb){
   const o=document.createElement('div');o.id='ovsp';o.style.cssText='position:fixed;inset:0;z-index:101;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:20px';o.onclick=e=>{if(e.target==o)o.remove()};
@@ -2392,7 +2421,7 @@ const DK=()=>DOCD?'descrizione':'nota';
 const docMiss=e=>e&&(/cantiere_documenti/.test(e.message||'')||e.code=='42P01'||e.code=='PGRST205');
 async function docC(cid){
   if(!cid){try{cid=localStorage.getItem('doc_cant')||''}catch(e){}}
-  await Promise.all([docChk(),docChkCf()]);
+  await Promise.all([docChk(),docChkCf(),drvLoad()]);
   if(cid=='da'&&!DOCDA)cid='';
   if(cid&&cid!='az'&&cid!='da'&&cid!='all'&&!C.some(x=>x.id==cid))cid='';
   if(!cid)cid='all';
@@ -2458,7 +2487,7 @@ function docR(){
   const cur=DOC.cid=='all'?{id:'all',nome:'🗂 Tutti i documenti',cliente:'i più recenti di tutti i cantieri'}:DOC.cid=='az'?DOCAZ:DOC.cid=='da'?DOCDAI:(C.find(c=>c.id==DOC.cid)||{id:'all',nome:'🗂 Tutti i documenti'});
   const t=docTab(cur.id);
   const dx=`<div class="row" style="align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap"><div style="flex:1 1 220px;min-width:0"><b style="font-size:19px">${cur.stato=='chiuso'?'🔒 ':''}${esc(cur.nome)}</b><div class="mu">${cur.cliente?esc(cur.cliente)+' · ':''}${(n=>n+' document'+(n==1?'o':'i'))(DOCCF&&cur.id!='all'&&!DOC.ff.trim()?(cnt[cur.id]||0):t.n)}${t.ord?' · ordinato <b>'+fm(t.ord)+' €</b>':''}</div></div>
-   <input placeholder="🔍 Cerca nei documenti…" value="${esc(DOC.ff)}" oninput="DOC.ff=this.value;DOC.lim=20;clearTimeout(DOC.t);DOC.t=setTimeout(()=>{docR();const i=document.querySelector('#ov .docff');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)" class="docff" style="max-width:280px;margin:0;flex:1 1 200px"></div>${t.html.replace('ondrop="event.preventDefault();','ondrop="event.preventDefault();if(DOC.cid==\'all\')return alert(\'Scegli prima a sinistra dove metterlo.\');')}`;
+   <input placeholder="🔍 Cerca nei documenti…" value="${esc(DOC.ff)}" oninput="DOC.ff=this.value;DOC.lim=20;clearTimeout(DOC.t);DOC.t=setTimeout(()=>{docR();const i=document.querySelector('#ov .docff');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)" class="docff" style="max-width:280px;margin:0;flex:1 1 200px"></div>${cur.id=='all'||cur.id=='da'||DOC.cart||DOC.ff.trim()?'':drvBar(cur.id)}${t.html.replace('ondrop="event.preventDefault();','ondrop="event.preventDefault();if(DOC.cid==\'all\')return alert(\'Scegli prima a sinistra dove metterlo.\');')}`;
   const body=DOC.err=='manca'?`<div class="card"><h2>Manca un passaggio su Supabase</h2><p>Per usare questa sezione bisogna fare una volta sola il passaggio del file <b>tappa_documenti_cantiere.sql</b>. Dopo, ricarica la pagina.</p></div>`
    :DOC.err?`<div class="card er">Errore: ${esc(DOC.err)}</div>`
    :`<div class="dtwo"><div class="dleft">${lista}</div><div class="dright">${dx}</div></div>`;
