@@ -160,7 +160,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-268';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-269';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1337,46 +1337,50 @@ async function rrLoad(){
 }
 const kmF=n=>(Math.round(+n||0)).toLocaleString('it-IT');
 function rrCalc(){
-  const y=RR.anno,cur=today().slice(0,7),out=[];let prog=0;
+  // ogni mese è arrotondato al centesimo, così le somme tornano con le cifre che si leggono
+  const c2=v=>Math.round((v+1e-7)*100)/100,y=RR.anno,cur=today().slice(0,7),out=[];let prog=0;
   for(let m=1;m<=12;m++){
     const ym=y+'-'+String(m).padStart(2,'0');
-    const voci=RR.voci.filter(v=>v.dal<=ym&&(!v.al||ym<=v.al)),fisso=voci.reduce((s2,v)=>s2+(+v.importo),0);
-    const trm=RR.tr.filter(x=>x.data.slice(0,7)==ym),km=trm.reduce((s2,x)=>s2+(+x.importo||0),0),kmn=trm.reduce((s2,x)=>s2+(+x.km||0),0);
-    const fa=RR.fa.filter(x=>x.data.slice(0,7)==ym).reduce((s2,x)=>s2+(+x.imponibile||0),0);
+    const voci=RR.voci.filter(v=>v.dal<=ym&&(!v.al||ym<=v.al)),fisso=c2(voci.reduce((s2,v)=>s2+(+v.importo),0));
+    const trm=RR.tr.filter(x=>x.data.slice(0,7)==ym),km=c2(trm.reduce((s2,x)=>s2+(+x.importo||0),0)),kmn=trm.reduce((s2,x)=>s2+(+x.km||0),0);
+    const fa=c2(RR.fa.filter(x=>x.data.slice(0,7)==ym).reduce((s2,x)=>s2+(+x.imponibile||0),0));
     const tot=fisso+km,diff=tot-fa;prog+=diff;
     out.push({m,ym,fisso,km,kmn,tot,fa,diff,prog,stato:ym<=cur?'MATURATO':'DA MATURARE'});
   }
   const mat=out.filter(r=>r.stato=='MATURATO'),S2=(a,k)=>a.reduce((s2,r)=>s2+r[k],0);
   const cl=(RR.corr||{})[y]||[],ci=rrCorrTot(cl);
-  // totali arrotondati al centesimo, così costi − fatture torna sempre con i numeri che si leggono
-  const c2=v=>Math.round(v*100)/100,sm=c2(S2(out,'tot'));
-  return {rows:out,kmt:S2(out,'kmn'),cl,sm,cm:c2(c2(S2(mat,'tot'))+ci),fm:c2(S2(mat,'fa')),ca:c2(sm+ci),fa:c2(S2(out,'fa'))};
+  const sm=c2(S2(out,'tot'));
+  return {rows:out,mat,kmt:S2(out,'kmn'),cl,sm,cm:c2(c2(S2(mat,'tot'))+ci),fm:c2(S2(mat,'fa')),ca:c2(sm+ci),fa:c2(S2(out,'fa'))};
 }
-// v268 fondo della tabella: somma dei mesi, una riga per correzione, poi il totale con scritto sotto che cos'è ogni numero (tt = con le colonne Voci fisse e Trasferte)
-function rrFondo(C2,y,tt){
-  const n=v=>`<td style="text-align:right">${v}</td>`,b=v=>`<b>${fm(v)}</b>`,S2=k=>C2.rows.reduce((a,r)=>a+r[k],0),me=[...(tt?[b(S2('fisso'))]:[]),`<b>${kmF(C2.kmt)}</b>`,...(tt?[b(S2('km'))]:[])].map(n).join(''),vu='<td></td>'.repeat(tt?3:1),cl=C2.cl;
-  const fine=Math.abs(C2.ca-C2.cm)>0.005||Math.abs(C2.fa-C2.fm)>0.005,g=(v,t)=>`<td style="text-align:right;white-space:nowrap;vertical-align:top"><b style="font-size:1.15em">${fm(v)}</b><div class="mu">${t}</div></td>`;
-  return (cl.length?`<tr><td><b>Somma dei mesi</b></td>${me}${n(b(C2.sm))}${n(b(C2.fa))}${n(b(C2.sm-C2.fa))}<td></td><td></td></tr>`+cl.map(c=>`<tr><td colspan="${tt?4:2}">Correzione${c.n?': '+esc(c.n):''}</td>${n((c.i>0?'+':'')+fm(c.i))}<td></td><td></td><td></td><td></td></tr>`).join(''):'')
-  +`<tr style="background:var(--bg)"><td style="vertical-align:top;white-space:nowrap"><b style="font-size:1.15em">Totale ${y}</b>${fine?'<div class="mu">a fine anno</div>':''}</td>${cl.length?vu:me}${g(C2.ca,'costi')}${g(C2.fa,'− fatture')}${g(C2.ca-C2.fa,'= da pagare a Roland')}<td></td><td></td></tr>`;
+// v269 il conto si legge come uno scontrino: ogni riga aggiunge o toglie, in fondo quanto resta da pagare (pdf = senza tasti)
+function rrConto(C2,y,pdf){
+  const S2=k=>C2.mat.reduce((a,r)=>a+r[k],0),con=C2.mat.filter(r=>r.fisso),mm=r=>MESI12[r.m-1].toLowerCase();
+  const l=(t,sub,v,seg,x)=>`<div class="it"><div class="${v<0?'er':''}">${t}${x||''}${sub?`<div class="mu">${sub}</div>`:''}</div><b class="${v<0?'er':''}" style="white-space:nowrap">${v<0?'− ':seg?'+ ':''}${fm(Math.abs(v))}</b></div>`;
+  const da=Math.round((C2.cm-C2.fm)*100)/100,fine=Math.round((C2.ca-C2.fa)*100)/100;
+  return `<h2>Conto di Roland ${y}</h2>${l('Compenso fisso',con.length?(con.length>1?'da '+mm(con[0])+' a '+mm(con[con.length-1]):mm(con[0])):'',S2('fisso'))}${l('Trasferte',kmF(S2('kmn'))+' km',S2('km'),1)}
+  ${C2.cl.map(c=>l(c.n?esc(c.n):'Correzione',c.i<0?'tolta a mano':'aggiunta a mano',c.i,1,pdf?'':` <button class="sec sm" style="padding:3px 10px;margin:0 0 0 6px" aria-label="Elimina questa correzione" onclick="rrCorrDel('${esc(c.id)}')">✕</button>`)).join('')}
+  ${l('Fatture già ricevute da lui','',-C2.fm)}
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;background:#226e5b;color:#fff;border-radius:12px;padding:14px 16px;margin-top:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact"><b>${da<0?'Pagato in più a Roland':'Da pagare a Roland'}</b><b style="font-size:26px;white-space:nowrap">${fm(Math.abs(da))} €</b></div>
+  ${Math.abs(fine-da)>0.005?`<div class="mu" style="margin-top:6px">Conto fino a oggi. A fine anno, con i mesi che mancano: ${fm(fine)} €</div>`:''}`;
+}
+function rrMesi(C2,tt){
+  const n=v=>`<td style="text-align:right">${v}</td>`,z=v=>Math.abs(v)<0.005?'<span class="mu">–</span>':fm(v),S2=k=>C2.rows.reduce((a,r)=>a+r[k],0),b=v=>n('<b>'+v+'</b>');
+  return `<div style="overflow-x:auto"><table><tr><th>Mese</th>${[...(tt?['Fisso €']:[]),'Km',...(tt?['Trasferte €']:[]),'Costo del mese €','Fatture ricevute €','Resta del mese €','Resta in tutto €'].map(t=>`<th style="text-align:right">${t}</th>`).join('')}</tr>${C2.rows.map(r=>`<tr style="${r.stato=='MATURATO'?'':'opacity:.6'}"><td>${MESI12[r.m-1]}${r.stato=='MATURATO'?'':'<div class="mu">da maturare</div>'}</td>${tt?n(z(r.fisso)):''}${n(r.kmn?kmF(r.kmn):z(0))}${tt?n(z(r.km)):''}${n(z(r.tot))}${n(z(r.fa))}${n(z(r.diff))}${b(z(r.prog))}</tr>`).join('')}<tr style="background:var(--bg)"><td><b>Somma dei mesi</b></td>${tt?b(fm(S2('fisso'))):''}${b(kmF(C2.kmt))}${tt?b(fm(S2('km'))):''}${b(fm(C2.sm))}${b(fm(C2.fa))}${b(fm(C2.sm-C2.fa))}<td></td></tr></table></div>${C2.cl.length?'<div class="mu" style="margin-top:6px">Qui non ci sono le correzioni scritte a mano: quelle sono nel conto.</div>':''}`;
 }
 function rrV(){
   if(!RR.rows&&!RR.busy&&!RR.err)setTimeout(rrLoad,0);
   if(!RR.rows)return `<div class="card"><h2>Report Roland</h2>${RR.err?`<p class="er">${esc(RR.err)}</p><button onclick="RR.err='';rrLoad()">Riprova</button>`:'<p class="mu">Carico…</p>'}</div>`;
   const C2=rrCalc(),y=RR.anno,ye=new Date().getFullYear();
   const sel=(list,cur,js,none)=>`<select onchange="${js}"><option value="">${none}</option>${list.map(x=>opt(x.id,x.nome,cur)).join('')}</select>`;
-  const ug=Math.abs(C2.ca-C2.cm)<0.005&&Math.abs(C2.fa-C2.fm)<0.005;
-  const kp=(l,v,va,c)=>`<div class="card" style="flex:1;min-width:170px;margin:4px"><div class="mu">${l}</div><b style="font-size:22px" class="${c||''}">${fm(v)} €</b>${ug?'':`<div class="mu" style="margin-top:2px">a fine anno: ${fm(va)} €</div>`}</div>`;
   const nota=!RR.forn?'<p class="er">Scegli qui sotto il fornitore con cui sono registrate le fatture di Roland, altrimenti le fatture emesse restano a 0.</p>':'';
-  return `<div class="card"><div class="row" style="align-items:end"><div><h2 style="margin:0">Report Roland</h2><div class="mu">Costi del mese (voci fisse + trasferte) meno le fatture ricevute da lui.</div></div><div style="flex:none"><label>Anno</label><select onchange="RR.anno=+this.value;render()">${[ye-2,ye-1,ye,ye+1].map(a=>`<option ${a==y?'selected':''}>${a}</option>`).join('')}</select></div><button class="sm" style="flex:none;width:auto" onclick="rrStampa()">Salva PDF</button></div>${RR.err?`<p class="er">${esc(RR.err)}</p>`:''}${nota}</div>
-  <div class="row" style="flex-wrap:wrap;margin:0">${kp('Costi a oggi',C2.cm,C2.ca)}${kp('Fatture ricevute',C2.fm,C2.fa)}${kp('Da pagare a Roland',C2.cm-C2.fm,C2.ca-C2.fa,C2.cm-C2.fm>0.005?'er':'')}</div>
-  <div class="card"><div style="overflow-x:auto"><table><tr><th>Mese</th><th style="text-align:right">Voci fisse €</th><th style="text-align:right">Km</th><th style="text-align:right">Trasferte €</th><th style="text-align:right">Totale costo €</th><th style="text-align:right">Fatture emesse €</th><th style="text-align:right">Residuo mese €</th><th style="text-align:right">Residuo progressivo €</th><th>Stato</th></tr>${C2.rows.map(r=>`<tr style="${r.stato=='MATURATO'?'':'opacity:.6'}"><td>${MESI12[r.m-1]}</td><td style="text-align:right">${fm(r.fisso)}</td><td style="text-align:right">${kmF(r.kmn)}</td><td style="text-align:right">${fm(r.km)}</td><td style="text-align:right">${fm(r.tot)}</td><td style="text-align:right">${fm(r.fa)}</td><td style="text-align:right">${fm(r.diff)}</td><td style="text-align:right"><b>${fm(r.prog)}</b></td><td class="mu">${r.stato}</td></tr>`).join('')}${rrFondo(C2,y,1)}</table></div></div>
-  <div class="card"><h2>Correzioni sul totale ${y}</h2><div class="mu">Ogni riga aggiunge (o toglie, con il segno meno) un importo al totale dell'anno. Per cambiare una riga, eliminala e aggiungine una nuova.</div>
-  ${C2.cl.map(c=>`<div class="it"><span>${c.n?`<b>${esc(c.n)}</b>`:'<span class="mu">senza nota</span>'}</span><span style="flex:none">${fm(c.i)} € <button class="sec sm" style="margin:0 0 0 6px" onclick="rrCorrDel('${esc(c.id)}')">Elimina</button></span></div>`).join('')||'<p class="mu">Nessuna correzione.</p>'}${C2.cl.length>1?`<div class="it"><b>Totale correzioni</b><b>${fm(rrCorrTot(C2.cl))} €</b></div>`:''}
-  <div class="row" style="margin-top:8px;align-items:end;flex-wrap:wrap"><div style="flex:none;width:130px"><label>Importo €</label><input id="rrci" inputmode="text" placeholder="es. -50,00"></div><div><label>Nota</label><input id="rrcn" placeholder="es. km mancanti maggio-agosto"></div><button class="sm" style="flex:none;width:auto" onclick="rrCorrAdd()">+ Aggiungi</button></div></div>
+  return `<div class="card full"><div class="row" style="align-items:end"><div><h2 style="margin:0">Report Roland</h2><div class="mu">Quanto gli spetta, meno le fatture ricevute da lui.</div></div><div style="flex:none"><label>Anno</label><select onchange="RR.anno=+this.value;render()">${[ye-2,ye-1,ye,ye+1].map(a=>`<option ${a==y?'selected':''}>${a}</option>`).join('')}</select></div><button class="sm" style="flex:none;width:auto" onclick="rrStampa()">Salva PDF</button></div>${RR.err?`<p class="er">${esc(RR.err)}</p>`:''}${nota}</div>
+  <div class="card">${rrConto(C2,y)}
+  ${RR.cf?`<div class="row" style="margin-top:12px;align-items:end;flex-wrap:wrap"><div style="flex:none;width:130px"><label>Importo €</label><input id="rrci" inputmode="text" placeholder="es. -50,00"></div><div><label>Nota</label><input id="rrcn" placeholder="es. km mancanti"></div></div><div class="mu" style="margin-top:6px">Con il segno meno davanti l'importo viene tolto dal conto.</div><div class="row" style="margin-top:10px"><button class="sec sm" onclick="RR.cf=0;render()">Annulla</button><button class="sm" onclick="rrCorrAdd()">Aggiungi</button></div>`:`<button class="sec" style="max-width:none" onclick="RR.cf=1;render();$('#rrci').focus()">+ Aggiungi una correzione</button>`}</div>
+  <div class="card"><h2>Fatture ricevute da Roland (${y})</h2>${RR.fa.filter(x=>x.data.slice(0,4)==y).map(x=>`<div class="it"><span>${dm(x.data)} · n. ${esc(x.numero||'')}</span><span>${fm(x.imponibile)} € <span class="mu">${x.pagata?'pagata':'da pagare'}</span></span></div>`).join('')||'<p class="mu">Nessuna fattura in questo anno.</p>'}<div class="mu">Sono le fatture ricevute dell'app con il fornitore scelto qui sotto, contate per mese di data fattura e al netto dell'IVA.</div></div>
+  <details class="card full" ${RR.mo?'open':''} ontoggle="RR.mo=this.open"><summary style="cursor:pointer"><b>Vedi mese per mese</b></summary><div style="margin-top:10px">${rrMesi(C2,1)}</div></details>
   <div class="card"><h2>Voci a costo fisso e costi extra</h2><div class="mu">Ogni voce vale ogni mese da «dal» a «al» (lascia «al» vuoto se continua). Per un costo di un solo mese metti lo stesso mese in «dal» e «al». Per i mesi senza trasferte caricate puoi mettere qui il totale dei km.</div>
   ${RR.voci.map(v=>`<div class="it"><span><b>${esc(v.descrizione)}</b> <span class="mu">dal ${v.dal.slice(5)}/${v.dal.slice(0,4)}${v.al?' al '+v.al.slice(5)+'/'+v.al.slice(0,4):' (in corso)'}</span></span><span>${fm(v.importo)} € <button class="sec sm" style="margin:0 0 0 6px" onclick="rrDel('${v.id}')">Elimina</button></span></div>`).join('')||'<p class="mu">Nessuna voce.</p>'}
   <div class="row" style="margin-top:8px;align-items:end;flex-wrap:wrap"><div><label>Descrizione</label><input id="rrd" placeholder="es. Costo fisso mensile"></div><div style="flex:none;width:110px"><label>Importo €</label><input id="rri" inputmode="decimal"></div><div style="flex:none"><label>Dal</label><input id="rrm1" type="month" value="${y}-01"></div><div style="flex:none"><label>Al (facolt.)</label><input id="rrm2" type="month"></div><button class="sm" style="flex:none;width:auto" onclick="rrAdd()">Aggiungi</button></div></div>
-  <div class="card"><h2>Fatture ricevute da Roland (${y})</h2>${RR.fa.filter(x=>x.data.slice(0,4)==y).map(x=>`<div class="it"><span>${dm(x.data)} · n. ${esc(x.numero||'')}</span><span>${fm(x.imponibile)} € <span class="mu">${x.pagata?'pagata':'da pagare'}</span></span></div>`).join('')||'<p class="mu">Nessuna fattura in questo anno.</p>'}<div class="mu">Sono le fatture ricevute dell'app con il fornitore scelto qui sotto, contate per mese di data fattura e al netto dell'IVA.</div></div>
   <details class="card" ${RR.forn&&RR.pers?'':'open'}><summary><b>Impostazioni del report</b></summary><label>Persona di cui prendo le trasferte</label>${sel(PL(),RR.pers,"rrSet('report_persona',this.value)",'— scegli —')}<label>Fornitore con cui sono registrate le sue fatture</label><select onchange="rrSet('report_fornitore',this.value)"><option value="">— scegli —</option>${RR.forns.map(n=>opt(n,n,RR.forn)).join('')}</select></details>`;
 }
 async function rrSet(k,v){
@@ -1399,7 +1403,7 @@ async function rrCorrSalva(y,fn){
     const k='report_correzione_'+y,a=fn(await rrCorrLeggi(k)),{error}=await sb.from('impostazioni').upsert({chiave:k,valore:JSON.stringify({i:rrCorrTot(a),n:a.map(c=>c.n).filter(Boolean).join(' + '),r:a})},{onConflict:'chiave'});
     if(error)throw new Error(error.message);
     const b=await rrCorrLeggi(k);if(JSON.stringify(b)!=JSON.stringify(a))throw new Error('il dato riletto è diverso, riprova');
-    RR.corr=RR.corr||{};RR.corr[y]=b;msg='';render();
+    RR.corr=RR.corr||{};RR.corr[y]=b;RR.cf=0;msg='';render();
   }catch(e){alert('Non salvato: '+e.message)}
   finally{RR.csv=0}
 }
@@ -1431,10 +1435,9 @@ async function rrDel(id){
 function rrStampa(){
   const C2=rrCalc(),y=RR.anno,o2=document.createElement('div');
   o2.id='ov';o2.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';
-  const tb=(h,rows)=>`<div style="overflow-x:auto"><table><tr>${h.map((x,i)=>`<th${i&&x!='Stato'?' style="text-align:right"':''}>${x}</th>`).join('')}</tr>${rows}</table></div>`;
   o2.innerHTML=`<div style="max-width:900px;margin:0 auto"><div class="row noprint" style="margin-bottom:12px"><button class="sec sm" style="margin:0" onclick="document.getElementById('ov').remove()">← Chiudi</button><button class="sm" style="margin:0" onclick="const t0=document.title;document.title='Report Roland ${y}';window.print();setTimeout(()=>{document.title=t0},1500)">Salva PDF</button></div>
-  <div class="card"><h2>Riepilogo Roland ${y}</h2><div class="mu">Stampato il ${dm(today())}</div>${tb(['','Costi','Fatture ricevute','Da pagare a Roland'],'<tr><td>A oggi</td><td style="text-align:right">'+fm(C2.cm)+' €</td><td style="text-align:right">'+fm(C2.fm)+' €</td><td style="text-align:right"><b>'+fm(C2.cm-C2.fm)+' €</b></td></tr>'+(Math.abs(C2.ca-C2.cm)<0.005&&Math.abs(C2.fa-C2.fm)<0.005?'':'<tr><td>A fine anno</td><td style="text-align:right">'+fm(C2.ca)+' €</td><td style="text-align:right">'+fm(C2.fa)+' €</td><td style="text-align:right"><b>'+fm(C2.ca-C2.fa)+' €</b></td></tr>'))}</div>
-  <div class="card">${tb(['Mese','Km','Totale costo €','Fatture emesse €','Residuo mese €','Residuo progressivo €','Stato'],C2.rows.map(r=>'<tr><td>'+MESI12[r.m-1]+'</td><td style="text-align:right">'+kmF(r.kmn)+'</td><td style="text-align:right">'+fm(r.tot)+'</td><td style="text-align:right">'+fm(r.fa)+'</td><td style="text-align:right">'+fm(r.diff)+'</td><td style="text-align:right">'+fm(r.prog)+'</td><td>'+r.stato+'</td></tr>').join('')+rrFondo(C2,y,0))}</div>
+  <div class="card"><div class="mu">Stampato il ${dm(today())}</div>${rrConto(C2,y,1)}</div>
+  <div class="card"><h2>Mese per mese</h2>${rrMesi(C2)}</div>
   <div class="card"><h2>Voci di costo</h2>${RR.voci.map(v=>'<div class="it"><span>'+esc(v.descrizione)+' <span class="mu">dal '+v.dal.slice(5)+'/'+v.dal.slice(0,4)+(v.al?' al '+v.al.slice(5)+'/'+v.al.slice(0,4):' (in corso)')+'</span></span><span>'+fm(v.importo)+' €/mese</span></div>').join('')||'<p class="mu">Nessuna voce.</p>'}</div></div>`;
   const old=document.getElementById('ov');if(old)old.remove();document.body.appendChild(o2);
 }
