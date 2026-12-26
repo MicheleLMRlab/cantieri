@@ -152,7 +152,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-253';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-255';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1625,11 +1625,39 @@ async function archL(){
   const {data,error}=await q.order('data',{ascending:false}).order('created_at',{ascending:false}).limit(300);
   if(!document.getElementById('al'))return;
   if(error){l.innerHTML='<div class="er">Errore: '+esc(error.message)+'</div>';return}
-  const d=data||[],mz=id=>M.find(m=>m.id==id)||{},dt=x=>x.split('-').reverse().join('/');
+  const d=data||[],mz=id=>M.find(m=>m.id==id)||{},dt=x=>x.split('-').reverse().join('/');if(ore)AR.d=d;
   const tot=ore?d.reduce((s,h)=>s+ +h.ore,0).toFixed(1).replace(/\.0$/,'')+' ore':d.reduce((s,x)=>s+ +x.km,0)+' km'+(soc?' · '+d.reduce((s,x)=>s+ +x.importo,0).toFixed(2)+' €':'');
   l.innerHTML=`<div class="it" style="border:0;padding:0 0 6px"><b>${d.length} registrazioni</b><b>${tot}</b></div>`+(d.map(x=>ore?
-  `<div class="it"><div>${dt(x.data)} · <b>${x.ore} h</b> · ${esc(nm(x.persona_id))}<div class="mu">${esc(cn(x.cantiere_id))}${x.addebita_cantiere_id?' → addebitate a '+esc(cn(x.addebita_cantiere_id)):''}${x.note?' · '+esc(x.note):''}</div></div><button class="sec sm" onclick="archDel('ore','${x.id}')">Elimina</button></div>`:
+  `<div class="it"><div>${dt(x.data)} · <b>${x.ore} h</b> · ${esc(nm(x.persona_id))}<div class="mu">${esc(cn(x.cantiere_id))}${x.addebita_cantiere_id?' → addebitate a '+esc(cn(x.addebita_cantiere_id)):''}${x.note?' · '+esc(x.note):''}</div></div><div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex:none;max-width:50%">${soc?`<button class="sec sm" style="margin:0" onclick="oreMod('${x.id}')">Modifica</button>`:''}<button class="sec sm" style="margin:0" onclick="archDel('ore','${x.id}')">Elimina</button></div></div>`:
   `<div class="it"><div><b>${dt(x.data)}</b>${soc?' · '+(+x.importo).toFixed(2)+' €':''}<div class="mu">${esc(mz(x.mezzo_id).nome||'')} · ${x.partenza?esc(x.partenza)+' → ':''}${x.destinazione?esc(x.destinazione)+' · ':''}${x.km} km${x.andata_ritorno===false?'':' (A/R)'}${+x.autostrada?' · aut. '+x.autostrada+' €':''}${+x.altre_spese?' · altro '+x.altre_spese+' €':''} · ${esc(x.cantiere_id?cn(x.cantiere_id):'generale')} · ${esc(nm(x.persona_id))}${x.note?' · '+esc(x.note):''}</div></div><button class="sec sm" onclick="archDel('km','${x.id}')">Elimina</button></div>`).join('')||'<div class="mu">Niente da mostrare con questi filtri.</div>')+(d.length>=300?'<div class="mu" style="margin-top:8px">Mostrate le ultime 300: restringi con i filtri.</div>':'');
+}
+/* v255 correzione di una registrazione di ore dall'Archivio (solo soci) */
+let OM=null;
+function oreMod(id){const x=(AR.d||[]).find(h=>h.id==id);if(!x)return;
+  OM={id,p:x.persona_id,d:x.data,c:x.cantiere_id||'',a:x.addebita_cantiere_id||'',o:String(x.ore).replace('.',','),l:x.lavorazione_id||'',n:x.note||''};oreModV()}
+function oreModV(){
+  const q=OM,gen=isGen(cn(q.c)),ls=L.filter(l=>l.cantiere_id==q.c),pp=P.filter(p=>p.id==q.p||(p.attivo&&p.ruolo!='amministrazione'));
+  mlOv('ovore',`<h2>Modifica le ore</h2><label>Persona</label><select onchange="OM.p=this.value">${pp.map(p=>opt(p.id,p.nome,q.p)).join('')}</select>
+  <label>Data</label><input id="omd" type="date" value="${q.d}" onchange="OM.d=this.value">
+  <label>Ore</label><div class="row" style="gap:8px"><button class="sec" style="margin:0;width:56px;flex:none" aria-label="Mezz'ora in meno" onclick="oreModSt(-.5)">−</button><input id="omo" inputmode="decimal" style="text-align:center;font-weight:700" value="${esc(q.o)}" oninput="OM.o=this.value"><button class="sec" style="margin:0;width:56px;flex:none" aria-label="Mezz'ora in più" onclick="oreModSt(.5)">+</button></div>
+  <label>Cantiere</label><select id="omc" onchange="OM.c=this.value;OM.l='';OM.a='';oreModV()">${C.map(c=>opt(c.id,c.nome+(c.stato=='chiuso'?' (chiuso)':''),q.c)).join('')}</select>
+  ${gen?`<label>Addebita a un cantiere (facoltativo)</label><select onchange="OM.a=this.value"><option value="">Nessuno: resta costo generale</option>${C.filter(c=>!isGen(c.nome)&&(c.stato!='chiuso'||c.id==q.a)).map(c=>opt(c.id,c.nome,q.a)).join('')}</select>`:''}
+  <label>Lavorazione (facoltativa)</label><select onchange="OM.l=this.value"><option value="">—</option>${ls.map(l=>opt(l.id,l.nome,q.l)).join('')}</select>
+  <label>Note</label><textarea rows="2" oninput="OM.n=this.value">${esc(q.n)}</textarea>
+  <p class="er" id="ome" style="display:none"></p><div class="row" style="margin-top:12px;gap:8px"><button class="sec" style="margin:0" onclick="document.getElementById('ovore').remove()">Annulla</button><button id="oms" style="margin:0" onclick="oreModSalva()">Salva</button></div>`,460);
+}
+function oreModSt(d){OM.o=String(Math.max(.5,Math.min(24,nv(OM.o)+d))).replace('.',',');$('#omo').value=OM.o}
+async function oreModSalva(){
+  const q=OM,b=$('#oms'),er=t=>{const e=$('#ome');if(e){e.textContent=t;e.style.display=''}if(b)b.disabled=false};
+  const v=/^\d+([.,]\d+)?$/.test(q.o.trim())?nv(q.o.trim()):0;
+  if(!q.d)return er('Scegli la data.');if(!(v>0&&v<=24))return er('Scrivi le ore, da 0,5 a 24.');if(!q.c)return er('Scegli il cantiere.');
+  b.disabled=true;
+  try{
+    const {data,error}=await sb.from('ore').update({persona_id:q.p,data:q.d,ore:v,cantiere_id:q.c,addebita_cantiere_id:isGen(cn(q.c))&&q.a?q.a:null,lavorazione_id:q.l||null,note:q.n.trim()||null}).eq('id',q.id).select();
+    if(error)return er('Non ho salvato: '+error.message);
+    if(!data||!data.length)return er('Non ho salvato: il database non permette la modifica. Le ore sono rimaste come prima. Segnala a Claude.');
+  }catch(e){return er('Non ho salvato: '+(e.message||e))}
+  const o=document.getElementById('ovore');if(o)o.remove();R=null;await loadH();render();archL();
 }
 async function archDel(t,id){
   if(!await conferma(t=='ore'?'Eliminare questa registrazione?':'Eliminare il rimborso km?'))return;
