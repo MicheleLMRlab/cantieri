@@ -148,6 +148,7 @@ body.tb:not(.sbc) .sbl1+.sbi{min-height:50px!important;padding:8px 12px;border-r
 .pwd{padding:2px 18px 16px 79px}.pwd .rg{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px}.pwd .k{width:78px;flex:none;color:var(--mu);font-size:14px}.pwd .vv{flex:1;min-width:0;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}.pwd .vv a{color:var(--ac)}.pwd .v{font-family:ui-monospace,monospace;font-weight:600}.pwx .tl{margin:0;width:auto;flex:none;background:transparent;color:var(--ac);padding:8px 4px;font-size:14.5px;font-weight:600}
 .pwk{width:60px;height:60px;border-radius:20px;margin:0 auto 14px;background:color-mix(in srgb,var(--ac) 13%,transparent);color:var(--ac)}.pwk svg{width:28px;height:28px}
 .pwch{display:flex;gap:10px;flex-wrap:wrap}.pwch label{flex:1 1 200px;margin:0;border:2px solid var(--bd);border-radius:14px;padding:12px 14px;font-size:15px;color:var(--tx);cursor:pointer}.pwch label:has(input:checked){border-color:var(--ac);background:color-mix(in srgb,var(--ac) 7%,transparent)}.pwch input{position:absolute;opacity:0;width:1px;height:1px;padding:0}#ovpws .card{border-radius:22px;padding:24px;margin-top:4vh!important}@media screen{:where(html.sc) .pwr .av{filter:brightness(1.25)}}
+body.tb .sbi[title="Report collaboratori"] .tx{font-size:.92em;letter-spacing:-.3px}
 </style></head>
 <body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
@@ -160,7 +161,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-273';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-274';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -538,7 +539,7 @@ function sbPop(k,el){const was=document.getElementById('sbpop');sbPopX();if(was&
 document.addEventListener('click',e=>{const o=document.getElementById('sbpop');if(o&&!o.contains(e.target)&&!e.target.closest('[data-sbp]'))o.remove()});
 /* v253 sul tablet Lavoro, Soldi e Strumenti sono tasti che si aprono, uno alla volta; Cruscotto resta sempre fuori */
 let SBG='',SBGT='';
-const SBGR={calendario:'lavoro',ore:'lavoro',cantieri:'lavoro',persone:'lavoro',fatture:'soldi',scadenze:'soldi',pagamenti:'soldi',tasse:'soldi',bilancio:'soldi',riepilogo:'soldi',report:'soldi',preventivi:'strumenti',offerte:'strumenti',appunti:'strumenti',password:'strumenti'};
+const SBGR={calendario:'lavoro',ore:'lavoro',cantieri:'lavoro',persone:'lavoro',fatture:'soldi',scadenze:'soldi',pagamenti:'soldi',tasse:'soldi',bilancio:'soldi',riepilogo:'soldi',report:'soldi',collab:'soldi',preventivi:'strumenti',offerte:'strumenti',appunti:'strumenti',password:'strumenti'};
 function sbGrp(k){SBG=SBG==k?'':k;sbPopX();document.querySelectorAll('.sb .sbg').forEach(g=>{const on=g.dataset.g==SBG;g.classList.toggle('ap',on);g.querySelector('.sbgb').setAttribute('aria-expanded',on)})}
 function sbV(soc,adm){
  if(SBGT!=tab){SBGT=tab;if(SBGR[tab])SBG=SBGR[tab]}
@@ -546,7 +547,7 @@ function sbV(soc,adm){
  const it=(t,ic,l,js)=>`<button class="sbi${tab==t?' on':''}" title="${l}" onclick="${js||`sbGo('${t}')`}"><span class="ic">${ic}</span><span class="tx">${l}</span></button>`;
  let h='';
  if(adm)h=`<div class="sbgr">Soldi</div>${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}`;
- else if(soc)h=`<div class="sbgr sbl1">Lavoro</div>${it('cruscotto','🏠','Cruscotto')}${gr('lavoro','🏗️','Lavoro',`${it('calendario','📆','Calendario')}${it('ore','⏱️','Ore e km')}${it('cantieri','🏗️','Cantieri')}${it('persone','👥','Persone e mezzi')}`)}${gr('soldi','💶','Soldi',`${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}${it('tasse','🏛️','Tasse e F24')}${it('bilancio','📈','Bilancio')}${it('riepilogo','📊','Riepilogo')}${it('report','🚐','Report Roland')}`)}${gr('strumenti','🧰','Strumenti',`${it('preventivi','📄','Preventivi')}${it('offerte','⚖️','Controllo costi')}${APOK?it('appunti','✏️','Appunti'):''}${it('-','🪑','Calcolo costo arredi',"location.href='arredi/'")}${it('-','📁','Documenti',"sbPopX();docC('')")}<button class="sbi" data-sbp="1" title="Mail e rubrica" onclick="sbPop('mail',this)"><span class="ic">✉️</span><span class="tx">Mail e rubrica</span></button>${it('password','🔐','Password')}`)}`;
+ else if(soc)h=`<div class="sbgr sbl1">Lavoro</div>${it('cruscotto','🏠','Cruscotto')}${gr('lavoro','🏗️','Lavoro',`${it('calendario','📆','Calendario')}${it('ore','⏱️','Ore e km')}${it('cantieri','🏗️','Cantieri')}${it('persone','👥','Persone e mezzi')}`)}${gr('soldi','💶','Soldi',`${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}${it('tasse','🏛️','Tasse e F24')}${it('bilancio','📈','Bilancio')}${it('riepilogo','📊','Riepilogo')}${it('report','🚐','Report Roland')}${it('collab','👷','Report collaboratori')}`)}${gr('strumenti','🧰','Strumenti',`${it('preventivi','📄','Preventivi')}${it('offerte','⚖️','Controllo costi')}${APOK?it('appunti','✏️','Appunti'):''}${it('-','🪑','Calcolo costo arredi',"location.href='arredi/'")}${it('-','📁','Documenti',"sbPopX();docC('')")}<button class="sbi" data-sbp="1" title="Mail e rubrica" onclick="sbPop('mail',this)"><span class="ic">✉️</span><span class="tx">Mail e rubrica</span></button>${it('password','🔐','Password')}`)}`;
  else h=`<div class="sbgr">Lavoro</div>${it('ore','⏱️','Ore e km')}`;
  const ru=soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore';
  return `<aside class="sb"><div class="sbbr"><span class="sblg"></span><div><b>LMR lab</b><div class="mu">Gestionale · ${VLAB.split(' ·')[0]}</div></div><button class="sbtg" title="${sbC()?'Allarga il menu':'Stringi il menu'}" onclick="sbTg()">${sbC()?'»':'«'}</button></div>${soc&&APOK?`<button class="sbnew" title="Nuovo appunto" onclick="sbPopX();tab='appunti';msg='';render();apApri()"><span class="ic">✏️</span><span class="tx">Nuovo appunto</span></button>`:''}${h}
@@ -557,7 +558,7 @@ function render(){
   if(!me){app.innerHTML=loginV();return}
   if(tab!='scadenze'&&tab!='cruscotto'&&tab!='calendario')SD.f=null;
   if(tab!='cruscotto'&&CR.d)CR.d=null;if(tab!='bilancio'){BL.d=null;BL.f=null;BL.err=''}
-  if(tab!='persone'){S.nuovo=null;if(RC)RC.old=1}
+  if(tab!='persone')S.nuovo=null;if(RC&&tab!='persone'&&tab!='collab')RC.old=1;
   const soc=me.ruolo=='socio',adm=me.ruolo=='amministrazione';
   if(soc&&!S.cruInit){S.cruInit=1;if(!phone())tab=piGet()}
   if(tab=='cruscotto'&&!soc)tab='ore';
@@ -574,7 +575,7 @@ function render(){
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
   ${SB?'':tabsV(soc)}
-  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='calendario'?calV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='tasse'?taxV():tab=='bilancio'?blV():tab=='preventivi'?pvV():tab=='appunti'?apV():tab=='offerte'?offV():tab=='password'?pwsV():tab=='report'?rrV():riepV()}${vistaF()}`;
+  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='calendario'?calV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='tasse'?taxV():tab=='bilancio'?blV():tab=='preventivi'?pvV():tab=='appunti'?apV():tab=='offerte'?offV():tab=='password'?pwsV():tab=='report'?rrV():tab=='collab'?rcBox():riepV()}${vistaF()}`;
 }
 
 function oreV(soc){
@@ -626,7 +627,7 @@ const clC=(id,cur)=>{const n=prompt('Cliente:',cur);return n!==null&&run(sb.from
 const stato=(c,s)=>run(sb.from('cantieri').update({stato:s}).eq('id',c));
 
 const PA0=()=>P.filter(p=>p.attivo!==false);
-function persV0(){return `<div class="card full"><div class="it" style="border:0;padding:0 0 4px"><h2 style="margin:0">Persone</h2><span class="mu">${PA0().length} ${PA0().length==1?'persona':'persone'}</span></div><div class="mu" style="margin-bottom:8px">Per aggiungere una persona: premi <b>Accessi</b> qui sopra e compila <b>Nuova persona</b>. Poi le mandi le istruzioni su WhatsApp o per mail con un tasto.${P.length>PA0().length?` Le persone a cui hai tolto l'accesso sono in <b>Accessi › Archivio</b>.`:''}</div>`+PA0().map(p=>{const st=me.super?tarSto(p.id):'';return `<div class="pp"><div><b>${esc(p.nome)}</b><div class="mu">${esc(p.email||'')}</div></div><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="dipendente" ${p.ruolo=='dipendente'?'selected':''}>Dipendente</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${p.ruolo=='amministrazione'?'selected':''}>Amministrazione</option></select><div class="ppt">${me.super?`<span>Tariffa oggi: <b>${tarTxt(p.id)}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button>${p.ruolo!='dipendente'?'':`<button class="sec sm" onclick="tarRal('${p.id}')">Calcola dalla RAL</button>`}`:''}</div><button class="sec sm" onclick="ren('${p.id}')">Rinomina</button>${st?`<div class="ppx">${st}</div>`:''}</div>`}).join('')+'</div>'+trSetup()+rcBox()+(me.super?impV():'')}
+function persV0(){return `<div class="card full"><div class="it" style="border:0;padding:0 0 4px"><h2 style="margin:0">Persone</h2><span class="mu">${PA0().length} ${PA0().length==1?'persona':'persone'}</span></div><div class="mu" style="margin-bottom:8px">Per aggiungere una persona: premi <b>Accessi</b> qui sopra e compila <b>Nuova persona</b>. Poi le mandi le istruzioni su WhatsApp o per mail con un tasto.${P.length>PA0().length?` Le persone a cui hai tolto l'accesso sono in <b>Accessi › Archivio</b>.`:''}</div>`+PA0().map(p=>{const st=me.super?tarSto(p.id):'';return `<div class="pp"><div><b>${esc(p.nome)}</b><div class="mu">${esc(p.email||'')}</div></div><select onchange="upd('${p.id}',{ruolo:this.value})"><option value="operaio" ${p.ruolo=='operaio'?'selected':''}>Collaboratore</option><option value="dipendente" ${p.ruolo=='dipendente'?'selected':''}>Dipendente</option><option value="socio" ${p.ruolo=='socio'?'selected':''}>Socio</option><option value="amministrazione" ${p.ruolo=='amministrazione'?'selected':''}>Amministrazione</option></select><div class="ppt">${me.super?`<span>Tariffa oggi: <b>${tarTxt(p.id)}</b></span><button class="sec sm" onclick="tar('${p.id}')">Cambia</button>${p.ruolo!='dipendente'?'':`<button class="sec sm" onclick="tarRal('${p.id}')">Calcola dalla RAL</button>`}`:''}</div><button class="sec sm" onclick="ren('${p.id}')">Rinomina</button>${st?`<div class="ppx">${st}</div>`:''}</div>`}).join('')+'</div>'+trSetup()+(phone()?rcBox():'')+(me.super?impV():'')}
 const PL=()=>P.filter(p=>p.attivo&&p.ruolo!='amministrazione');
 const upd=(id,o)=>run(sb.from('profiles').update(o).eq('id',id));
 const ren=id=>{const n=prompt('Nome:',nm(id));return n&&upd(id,{nome:n})};
@@ -1266,7 +1267,8 @@ async function rcTutte(t,c,al){const d=[];for(let p=0;;p+=1000){const {data,erro
 // ridisegna solo il report: il resto della pagina e i riquadri aperti restano come sono
 function rcDraw(){const b=document.getElementById('rcbox');if(!b)return;const k=()=>[...b.querySelectorAll('details[data-k]')],a=k().filter(d=>d.open).map(d=>d.dataset.k),r=b.firstElementChild,ch=RC&&RC.rows&&r&&!r.open&&r.dataset.ok;b.innerHTML=rcV();k().forEach(d=>{if(a.includes(d.dataset.k))d.open=true});if(ch)b.firstElementChild.open=false}
 // v271: rientrando nella pagina (o nell'app) il report già aperto si ricalcola da solo
-function rcBox(){if(RC&&RC.rows&&RC.old&&!RC.busy){RC.old=0;setTimeout(rcLoad,0)}return `<div id="rcbox" class="full">${rcV()}</div>`}
+// v274: pagina sua nel menu Soldi su PC e tablet (si calcola da sola); sul telefono resta in Persone
+function rcBox(){if(tab=='collab'&&!(RC&&(RC.rows||RC.busy||RC.err)))setTimeout(()=>{if(tab=='collab'&&!(RC&&RC.busy))rcLoad()},0);if(RC&&RC.rows&&RC.old&&!RC.busy){RC.old=0;setTimeout(rcLoad,0)}return `<div id="rcbox" class="full">${rcV()}</div>`}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&RC&&RC.rows&&!RC.busy){if(document.getElementById('rcbox'))rcLoad();else RC.old=1}});
 async function rcLoad(){
   RC=RC||{};if(!RC.man)RC.al=today();RC.err='';RC.busy=1;const n=RC.n=(RC.n||0)+1;rcDraw();
@@ -1298,8 +1300,8 @@ function rcSto(){
   return `<details class="card" data-k="sto" style="margin:10px 0 0"><summary style="cursor:pointer"><b>Storico pagamenti (${tu.length})</b></summary>${tu.length?`${ids.length>1?`<label>Mostra i pagamenti di</label><select onchange="RC.sp=this.value;rcDraw()"><option value="">Tutti</option>${ids.map(i=>opt(i,nm(i),RC.sp||'')).join('')}</select>`:''}${l.map(x=>`<div class="it"><div><b>${esc(nm(x.persona_id))}</b><div class="mu">${dm(x.data)}${x.nota?' · '+esc(x.nota):''}</div></div><b style="white-space:nowrap">${fm(x.importo)} €</b></div>`).join('')}<div class="it" style="border-bottom:0"><b>Totale pagato</b><b style="white-space:nowrap">${fm(tot)} €</b></div>`:'<p class="mu">Nessun pagamento registrato.</p>'}</details>`;
 }
 function rcV(){
-  const head=`<details class="card" ${RC&&RC.rows?'open data-ok="1"':RC&&(RC.busy||RC.err)?'open':''}><summary><b>Report collaboratori: ore, pagato e da pagare</b></summary>`;
-  if(!RC||!RC.rows)return head+`<p class="mu">Per ogni collaboratore (non soci) calcola quanto hai maturato tra ore e rimborsi km, quanto hai già pagato e quanto resta da pagare. Le ore sono valorizzate con la tariffa della persona.</p>${RC&&RC.err?`<p class="er">${esc(RC.err)}</p>`:''}<button onclick="rcLoad()" ${RC&&RC.busy?'disabled':''}>${RC&&RC.busy?'Calcolo…':'Calcola il report'}</button></details>`;
+  const pg=tab=='collab',fine=pg?'</div>':'</details>',head=pg?'<div class="card"><h2>👷 Report collaboratori</h2>':`<details class="card" ${RC&&RC.rows?'open data-ok="1"':RC&&(RC.busy||RC.err)?'open':''}><summary><b>Report collaboratori: ore, pagato e da pagare</b></summary>`;
+  if(!RC||!RC.rows)return head+`<p class="mu">Per ogni collaboratore (non soci) calcola quanto hai maturato tra ore e rimborsi km, quanto hai già pagato e quanto resta da pagare. Le ore sono valorizzate con la tariffa della persona.</p>${RC&&RC.err?`<p class="er">${esc(RC.err)}</p>`:''}<button onclick="rcLoad()" ${RC&&RC.busy?'disabled':''}>${RC&&RC.busy?'Calcolo…':'Calcola il report'}</button>${fine}`;
   const ids=Object.keys(RC.rows).filter(id=>{const p=P.find(x=>x.id==id);return p&&p.ruolo!='socio'||RC.rows[id].pag.length&&!P.find(x=>x.id==id)});
   const pers=P.filter(p=>(p.ruolo=='operaio'||p.ruolo=='dipendente')&&(p.attivo||RC.rows[p.id])).map(p=>p.id);
   const all=[...new Set([...pers,...ids])];
@@ -1318,7 +1320,7 @@ function rcV(){
     ${ms?`<details data-k="m${id}" style="margin-top:4px"><summary class="mu" style="cursor:pointer">Maturato mese per mese (tocca un mese per vedere le ore)</summary><div style="overflow-x:auto"><table><tr><th>Mese</th><th style="text-align:right">Ore</th><th style="text-align:right">Costo ore €</th><th style="text-align:right">Km €</th></tr>${ms}</table></div></details>`:''}</div>`}).join('');
   return head+`<div class="row" style="align-items:end"><div><label>Calcolato fino al</label><input type="date" value="${RC.al||today()}" onchange="RC.al=this.value||today();RC.man=RC.al!=today();rcLoad()"></div><button class="sec sm" onclick="rcLoad()" ${RC.busy?'disabled':''}>${RC.busy?'Aggiorno…':'Aggiorna'}</button></div>
   <div class="mu">Il «da pagare» è cumulativo: tutto quello che hai maturato fino a quella data, meno tutto quello che hai pagato fino a quella data.</div>${RC.err?`<p class="er">${esc(RC.err)}</p>`:''}${cards||`<p class="mu">${pari?'Tutti pagati: non c\'è niente da pagare.':'Nessun collaboratore.'}</p>`}${pari?`<button class="sec sm" style="margin:0 0 10px" onclick="RC.tutti=!RC.tutti;rcDraw()">${RC.tutti?'Nascondi chi è tutto pagato':'Mostra anche chi è tutto pagato ('+pari+')'}</button>`:''}
-  <div class="card" style="border-color:var(--ac)"><b>Totale maturato ${fm(T0.m)} € · pagato ${fm(T0.p)} € · da pagare ${fm(T0.m-T0.p)} €</b></div>${rcSto()}</details>`;
+  <div class="card" style="border-color:var(--ac)"><b>Totale maturato ${fm(T0.m)} € · pagato ${fm(T0.p)} € · da pagare ${fm(T0.m-T0.p)} €</b></div>${rcSto()}${fine}`;
 }
 async function rcPaga(id){
   const v=parseFloat((prompt('Quanto hai pagato a '+nm(id)+' (€)?','')||'').replace(',','.'));if(!(v>0))return;
