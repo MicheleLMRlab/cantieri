@@ -160,7 +160,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-266';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-267';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -791,28 +791,36 @@ function blCalc(){
   return {T,M:M.filter(q=>q.e||q.a||q.l||BL.dy+'-'+String(q.m).padStart(2,'0')<=cur.slice(0,7)),e:top('e'),a:top('a')};
 }
 // v266 soldi dei soci e depositi: scritti a mano, stanno in impostazioni 'bilancio_soci'; non sono ricavi né costi e non toccano la Differenza
-const BLT={cap:['Capitale sociale',1,'c'],fin:['Finanziamento soci',1,'f'],finr:['Restituito al socio',-1,'f'],dep:['Deposito versato',1,'d'],depr:['Deposito tornato indietro',-1,'d']};
+const BLT={cap:['Capitale sociale',1,'c'],fin:['Finanziamento soci',1,'f'],finr:['Restituito al socio',-1,'f'],dep:['Deposito cauzionale versato',1,'d'],depr:['Deposito tornato indietro',-1,'d']};
 function blPar(t){if(!t)return [];const a=JSON.parse(t);if(!Array.isArray(a))throw new Error('elenco soldi dei soci non leggibile');return a}
+// ogni lettura ha un indirizzo diverso (neq con l'ora) così il tablet non può riusare una copia vecchia; dopo il salvataggio rilegge e controlla
+async function blLeggi(){const {data,error}=await sb.from('impostazioni').select('valore').eq('chiave','bilancio_soci').neq('chiave','-'+Date.now());if(error)throw new Error(error.message);return blPar(((data||[])[0]||{}).valore)}
 async function blSalva(fn,ok){
-  const {data,error}=await sb.from('impostazioni').select('valore').eq('chiave','bilancio_soci');if(error)return alert('Non salvato: '+error.message);
-  let a;try{a=fn(blPar(((data||[])[0]||{}).valore))}catch(e){return alert('Non salvato: '+e.message)}
-  const {error:e2}=await sb.from('impostazioni').upsert([{chiave:'bilancio_soci',valore:JSON.stringify(a)}],{onConflict:'chiave'});if(e2)return alert('Non salvato: '+e2.message);
-  BL.m=a;BL.f=null;msg=ok;render();
+  if(BL.sv)return;BL.sv=1;
+  try{
+    const a=fn(await blLeggi()),{error}=await sb.from('impostazioni').upsert([{chiave:'bilancio_soci',valore:JSON.stringify(a)}],{onConflict:'chiave'});if(error)throw new Error(error.message);
+    const b=await blLeggi();if(JSON.stringify(b)!=JSON.stringify(a))throw new Error('il dato riletto è diverso, riprova');
+    BL.m=b;BL.f=null;msg=ok;
+  }catch(e){if(BL.f)BL.f.er='Non salvato: '+e.message;else alert('Non salvato: '+e.message)}
+  BL.sv=0;render();
 }
-function blNuovo(id){const x=id&&BL.m.find(q=>q.id==id);BL.f=x?{id:x.id,d:x.d,v:fm(x.v),t:x.t,n:x.n||''}:{d:'',v:'',t:'fin',n:''};render()}
+function blNuovo(id){const x=id&&BL.m.find(q=>q.id==id);BL.f=x?{id:x.id,d:x.d||'',v:fm(x.v),t:x.t,n:x.n||''}:{d:'',v:'',t:'',n:''};render()}
 function blOk(){
-  const f=BL.f,v=crNum(f.v);if(!f.d)return alert('Scrivi la data.');if(isNaN(v)||v<=0)return alert('Scrivi l\'importo (per esempio 18000).');
-  const q={id:f.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),d:f.d,v:Math.round(v*100)/100,t:f.t,n:f.n.trim()};
+  const f=BL.f;if(!f)return;[['t','blft'],['d','blfd'],['v','blfv'],['n','blfn']].forEach(([k,i])=>{const e=document.getElementById(i);if(e)f[k]=e.value});
+  const v=crNum(f.v),no=t=>{f.er=t;render()};
+  if(!BLT[f.t])return no('Scegli che cosa è.');if(isNaN(v)||v<=0)return no('Scrivi l\'importo (per esempio 18000).');
+  if(f.d&&f.d.slice(0,4)>BL.dy)return no('La data è del '+f.d.slice(0,4)+', ma stai guardando il '+BL.dy+'. Controlla la data.');
+  f.er='';const q={id:f.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),d:f.d||'',v:Math.round(v*100)/100,t:f.t,n:String(f.n||'').trim()};
   blSalva(a=>f.id&&a.some(x=>x.id==f.id)?a.map(x=>x.id==f.id?q:x):[...a,q],f.id?'Riga modificata ✓':'Riga salvata ✓');
 }
-async function blVia(id){const x=BL.m.find(q=>q.id==id);if(x&&await conferma('Eliminare «'+BLT[x.t][0]+'» del '+dm(x.d)+' di '+fm(x.v)+' €?'))blSalva(a=>a.filter(q=>q.id!=id),'Riga eliminata ✓')}
+async function blVia(id){const x=BL.m.find(q=>q.id==id);if(x&&await conferma('Eliminare «'+BLT[x.t][0]+'»'+(x.d?' del '+dm(x.d):'')+' di '+fm(x.v)+' €?'))blSalva(a=>a.filter(q=>q.id!=id),'Riga eliminata ✓')}
 function blSoci(){
-  const l=BL.m.filter(x=>BLT[x.t]&&x.d<=BL.dy+'-12-31').sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:0),s=g=>l.reduce((a,x)=>BLT[x.t][2]==g?a+BLT[x.t][1]*x.v:a,0),f=BL.f;
+  const l=BL.m.filter(x=>BLT[x.t]&&(x.d||'')<=BL.dy+'-12-31').sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:0),s=g=>l.reduce((a,x)=>BLT[x.t][2]==g?a+BLT[x.t][1]*x.v:a,0),f=BL.f;
   const k=(t,v,d)=>`<div><div class="mu">${t}</div><b>${fm(v)} €</b><div class="mu">${d}</div></div>`;
-  const form=f?`<div class="blf"><div><label>Che cosa</label><select onchange="BL.f.t=this.value">${Object.entries(BLT).map(([c,x])=>`<option value="${c}" ${f.t==c?'selected':''}>${x[0]}</option>`).join('')}</select></div><div><label>Data</label><input type="date" value="${esc(f.d)}" onchange="BL.f.d=this.value"></div><div><label>Importo €</label><input inputmode="decimal" value="${esc(f.v)}" placeholder="0,00" oninput="BL.f.v=this.value"></div><div><label>Nota</label><input value="${esc(f.n)}" placeholder="per esempio il nome del socio" oninput="BL.f.n=this.value"></div><div class="blfb"><button class="sec sm" onclick="BL.f=null;render()">Annulla</button><button class="sm" onclick="blOk()">Salva</button></div></div>`:'';
+  const form=f?`<div class="blf"><div><label>Che cosa</label><select id="blft" onchange="BL.f.t=this.value"><option value="">— scegli —</option>${Object.entries(BLT).map(([c,x])=>`<option value="${c}" ${f.t==c?'selected':''}>${x[0]}</option>`).join('')}</select></div><div><label>Data (se non la sai, lasciala vuota)</label><input id="blfd" type="date" value="${esc(f.d)}" oninput="BL.f.d=this.value" onchange="BL.f.d=this.value"></div><div><label>Importo €</label><input id="blfv" inputmode="decimal" value="${esc(f.v)}" placeholder="0,00" oninput="BL.f.v=this.value"></div><div><label>Nota</label><input id="blfn" value="${esc(f.n)}" placeholder="per esempio il nome del socio" oninput="BL.f.n=this.value"></div>${f.er?`<div class="er" role="alert" style="grid-column:1/-1;margin-top:8px"><b>${esc(f.er)}</b></div>`:''}<div class="blfb"><button class="sec sm" onclick="BL.f=null;render()">Annulla</button><button class="sm" onclick="blOk()">Salva</button></div></div>`:'';
   return `<div class="card"><div class="blsh"><h2>Soldi dei soci e depositi</h2>${f?'':'<button class="sm" onclick="blNuovo()">+ Aggiungi</button>'}</div><div class="mu">Non sono guadagni né spese: non cambiano la Differenza in alto.</div>${form}
   <div class="blsk">${k('Capitale sociale',s('c'),'messo dai soci, resta nella società')}${k('Finanziamento soci',s('f'),'da restituire ai soci')}${k('Depositi versati',s('d'),'soldi che devono tornare')}</div>
-  ${l.length?`<div style="overflow-x:auto"><table class="bltb"><tr><th>Data</th><th>Che cosa</th><th>Nota</th><th class="n">Importo €</th><th></th></tr>${l.map(x=>`<tr><td>${dm(x.d)}</td><td>${BLT[x.t][0]}</td><td class="mu">${esc(x.n||'')}</td><td class="n"><b>${BLT[x.t][1]<0?'-':''}${fm(x.v)}</b></td><td class="n"><button class="sec sm" aria-label="Modifica" onclick="blNuovo('${esc(x.id)}')">✏</button> <button class="sec sm" aria-label="Elimina" onclick="blVia('${esc(x.id)}')">✕</button></td></tr>`).join('')}</table></div>`:'<p class="mu" style="margin:0">Ancora niente fino al '+BL.dy+': premi «+ Aggiungi».</p>'}</div>`;
+  ${l.length?`<div style="overflow-x:auto"><table class="bltb"><tr><th>Data</th><th>Che cosa</th><th>Nota</th><th class="n">Importo €</th><th></th></tr>${l.map(x=>`<tr><td>${x.d?dm(x.d):'<span class="mu">senza data</span>'}</td><td>${BLT[x.t][0]}</td><td class="mu">${esc(x.n||'')}</td><td class="n"><b>${BLT[x.t][1]<0?'-':''}${fm(x.v)}</b></td><td class="n"><button class="sec sm" aria-label="Modifica" onclick="blNuovo('${esc(x.id)}')">✏</button> <button class="sec sm" aria-label="Elimina" onclick="blVia('${esc(x.id)}')">✕</button></td></tr>`).join('')}</table></div>`:'<p class="mu" style="margin:0">Ancora niente fino al '+BL.dy+': premi «+ Aggiungi».</p>'}</div>`;
 }
 const blN=(n,s,p)=>n+' '+(n==1?s:p),blD=v=>`<b class="${v<-.005?'rvn':'rvp'}">${v>.005?'+':''}${fm(v)}</b>`;
 const blK=n=>Math.abs(n)>=1000?(n/1000).toLocaleString('it-IT',{maximumFractionDigits:1})+' mila':Math.round(n).toLocaleString('it-IT');
