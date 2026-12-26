@@ -160,7 +160,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-262';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-263';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -767,7 +767,7 @@ let BL={y:null,y0:null,d:null,dy:null,ld:0,err:''};
 async function blLoad(){
   const y=BL.y;BL.ld=1;BL.err='';
   try{
-    const d=[];for(let p=0;;p+=1000){const {data,error}=await sb.from('fatture').select('id,data,tipo,imponibile').gte('data',y+'-01-01').lt('data',(y+1)+'-01-01').order('id').range(p,p+999);if(error)throw new Error(error.message);d.push(...(data||[]));if((data||[]).length<1000)break}
+    const d=[];for(let p=0;;p+=1000){const {data,error}=await sb.from('fatture').select('id,data,tipo,fornitore,imponibile').gte('data',y+'-01-01').lt('data',(y+1)+'-01-01').order('id').range(p,p+999);if(error)throw new Error(error.message);d.push(...(data||[]));if((data||[]).length<1000)break}
     if(BL.y0===null){const {data,error}=await sb.from('fatture').select('data').order('data').limit(1);if(error)throw new Error(error.message);BL.y0=data&&data[0]?+data[0].data.slice(0,4):y}
     if(BL.y==y){BL.d=d;BL.dy=y}
   }catch(e){BL.err=e.message}
@@ -775,10 +775,10 @@ async function blLoad(){
 }
 function blGo(n){BL.y+=n;BL.d=null;BL.err='';render()}
 function blCalc(){
-  const M=MESI12.map((n,i)=>({n,m:i+1,e:0,a:0})),T={e:0,a:0,ne:0,na:0};
-  BL.d.forEach(f=>{const k=f.tipo=='emessa'?'e':'a',v=+f.imponibile||0;M[+f.data.slice(5,7)-1][k]+=v;T[k]+=v;T['n'+k]++});
-  const cur=today();
-  return {T,M:M.filter(q=>q.e||q.a||BL.dy+'-'+String(q.m).padStart(2,'0')<=cur.slice(0,7))};
+  const M=MESI12.map((n,i)=>({n,m:i+1,e:0,a:0})),T={e:0,a:0,ne:0,na:0},P={e:{},a:{}};
+  BL.d.forEach(f=>{const k=f.tipo=='emessa'?'e':'a',v=+f.imponibile||0,nm=String(f.fornitore||'').trim()||'Senza nome',q=P[k][nm.toLowerCase()]||(P[k][nm.toLowerCase()]={n:nm,v:0,c:0});M[+f.data.slice(5,7)-1][k]+=v;T[k]+=v;T['n'+k]++;q.v+=v;q.c++});
+  const top=k=>Object.values(P[k]).sort((x,y)=>y.v-x.v),cur=today();
+  return {T,M:M.filter(q=>q.e||q.a||BL.dy+'-'+String(q.m).padStart(2,'0')<=cur.slice(0,7)),e:top('e'),a:top('a')};
 }
 const blN=(n,s,p)=>n+' '+(n==1?s:p),blD=v=>`<b class="${v<-.005?'rvn':'rvp'}">${v>.005?'+':''}${fm(v)}</b>`;
 const blK=n=>Math.abs(n)>=1000?(n/1000).toLocaleString('it-IT',{maximumFractionDigits:1})+' mila':Math.round(n).toLocaleString('it-IT');
@@ -787,8 +787,11 @@ function blGraf(K){
   const mx=Math.max(1,...K.M.map(q=>Math.max(q.e,q.a))),p=Math.pow(10,Math.floor(Math.log10(mx))),st=[.25,.5,1,2,2.5].map(x=>x*p).find(x=>mx/x<=4)||p*2.5,n=Math.ceil(mx/st),h=v=>Math.max(0,v)/(n*st)*100;
   return `<div class="blleg"><span><i class="ble"></i>Fatturato</span><span><i class="bla"></i>Acquistato</span></div><div class="blg"><div class="blax">${Array.from({length:n+1},(_,i)=>`<div style="bottom:${i/n*100}%"><span>${blK(i*st)}</span></div>`).join('')}</div><div class="blcs">${K.M.map(q=>`<div class="blc" tabindex="0" aria-label="${q.n}: fatturato ${fm(q.e)} €, acquistato ${fm(q.a)} €"><div class="blbs"><i class="ble" style="height:${h(q.e)}%"></i><i class="bla" style="height:${h(q.a)}%"></i></div><div class="blm">${q.n.slice(0,3)}</div><div class="bltip"><b>${q.n}</b><br>Fatturato ${fm(q.e)} €<br>Acquistato ${fm(q.a)} €<br>Differenza ${fm(q.e-q.a)} €</div></div>`).join('')}</div></div>`;
 }
+function blTop(l,k,p){const mx=l.length?l[0].v:1,r=x=>`<div class="bltp"><div><span>${esc(x.n)} <span class="mu">· ${blN(x.c,'fattura','fatture')}</span></span><b>${fm(x.v)} €</b></div><div class="blb"><i class="${k}" style="width:${Math.max(0,x.v)/mx*100}%"></i></div></div>`;
+  return l.length?l.slice(0,8).map(r).join('')+(l.length>8?`<details class="mm"><summary><b>Altri ${l.length-8} ${p}</b><span>${fm(l.slice(8).reduce((s2,x)=>s2+x.v,0))} € ▾</span></summary>${l.slice(8).map(r).join('')}</details>`:''):`<p class="mu">Nessuna fattura nel ${BL.dy}.</p>`}
 const BLCSS=`<style>:root{--ble:#2b6cb0;--bla:#c0560f}@media screen{:root:where(.sc){--ble:#4a90d9;--bla:#d4702c}}.blh{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.blh h2{margin:0;font-size:20px}.bly{display:flex;gap:8px;align-items:center;font-size:18px}.blkp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}.blkp .card{margin:0;border-top:4px solid var(--bd)}.blkp .v{font-size:clamp(20px,2.6vw,30px);font-weight:700;margin:4px 0;white-space:nowrap}.ble{background:var(--ble)}.bla{background:var(--bla)}.bltb .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bltr td{font-weight:700;border-top:2px solid var(--bd)}
-.blleg{display:flex;gap:18px;font-size:14px;margin-bottom:14px}.blleg span{display:flex;align-items:center;gap:7px}.blleg i{width:12px;height:12px;border-radius:3px}.blg{position:relative;height:270px;padding-left:64px}.blax{position:absolute;left:0;right:0;top:0;bottom:28px}.blax>div{position:absolute;left:64px;right:0;border-top:1px solid var(--bd)}.blax span{position:absolute;right:100%;top:-9px;margin-right:8px;font-size:12px;color:var(--mu);white-space:nowrap}.blcs{position:relative;display:flex;height:100%}.blc{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;outline:0;border-radius:6px}.blc:hover,.blc:focus{background:color-mix(in srgb,var(--tx) 5%,transparent)}.blbs{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2px}.blbs i{width:34%;max-width:22px;border-radius:4px 4px 0 0}.blm{height:28px;line-height:28px;text-align:center;font-size:13px;color:var(--mu)}.bltip{display:none;position:absolute;z-index:3;bottom:60%;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.2);pointer-events:none}.blc:hover .bltip,.blc:focus .bltip{display:block}.blc:first-child .bltip{left:0;transform:none}.blc:nth-last-child(-n+2):not(:first-child) .bltip{left:auto;right:0;transform:none}</style>`;
+.blleg{display:flex;gap:18px;font-size:14px;margin-bottom:14px}.blleg span{display:flex;align-items:center;gap:7px}.blleg i{width:12px;height:12px;border-radius:3px}.blg{position:relative;height:270px;padding-left:64px}.blax{position:absolute;left:0;right:0;top:0;bottom:28px}.blax>div{position:absolute;left:64px;right:0;border-top:1px solid var(--bd)}.blax span{position:absolute;right:100%;top:-9px;margin-right:8px;font-size:12px;color:var(--mu);white-space:nowrap}.blcs{position:relative;display:flex;height:100%}.blc{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;outline:0;border-radius:6px}.blc:hover,.blc:focus{background:color-mix(in srgb,var(--tx) 5%,transparent)}.blbs{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2px}.blbs i{width:34%;max-width:22px;border-radius:4px 4px 0 0}.blm{height:28px;line-height:28px;text-align:center;font-size:13px;color:var(--mu)}.bltip{display:none;position:absolute;z-index:3;bottom:60%;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.2);pointer-events:none}.blc:hover .bltip,.blc:focus .bltip{display:block}.blc:first-child .bltip{left:0;transform:none}.blc:nth-last-child(-n+2):not(:first-child) .bltip{left:auto;right:0;transform:none}
+.bl2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.bltp{padding:8px 0}.bltp>div:first-child{display:flex;justify-content:space-between;gap:10px;font-size:15px}.bltp>div:first-child>b{white-space:nowrap}.blb{height:6px;border-radius:4px;background:color-mix(in srgb,var(--tx) 7%,transparent);margin-top:5px}.blb i{display:block;height:100%;border-radius:4px}@media(max-width:820px){.bl2{grid-template-columns:1fr}}</style>`;
 function blV(){
   if(BL.y===null)BL.y=+today().slice(0,4);
   if(!BL.d&&!BL.ld&&!BL.err)setTimeout(()=>{if(tab=='bilancio'&&!BL.d&&!BL.ld)blLoad()},0);
@@ -798,7 +801,8 @@ function blV(){
   const K=blCalc(),T=K.T,g=T.e-T.a,kp=(t,v,s,c,cl)=>`<div class="card" style="border-top-color:${c}"><div class="mu">${t}</div><div class="v ${cl||''}">${v} €</div><div class="mu">${s}</div></div>`;
   const nota='<p class="mu" style="margin:4px 2px 12px">La differenza non è ancora il guadagno: mancano le ore, le trasferte e le tasse. Le fatture ancora da ricevere non sono contate.</p>';
   const box=`<div class="blkp">${kp('Totale fatturato',fm(T.e),blN(T.ne,'fattura emessa','fatture emesse'),'var(--ble)')}${kp('Totale acquistato',fm(T.a),blN(T.na,'fattura ricevuta','fatture ricevute'),'var(--bla)')}${kp('Differenza',(g>.005?'+':'')+fm(g),'fatturato meno acquistato','var(--bd)',g<-.005?'rvn':'rvp')}</div>`;
-  return `<div class="full">${head}${box}<div class="card"><h2>Mese per mese</h2>${blGraf(K)}<details class="mm" style="margin-top:12px"><summary><b>Vedi i numeri di ogni mese</b><span>▾</span></summary>${blTab(K)}</details></div>${nota}</div>`;
+  const cf=`<div class="bl2"><div class="card"><h2>Fatturato per cliente</h2>${blTop(K.e,'ble','clienti')}</div><div class="card"><h2>Acquistato per fornitore</h2>${blTop(K.a,'bla','fornitori')}</div></div>`;
+  return `<div class="full">${head}${box}<div class="card"><h2>Mese per mese</h2>${blGraf(K)}<details class="mm" style="margin-top:12px"><summary><b>Vedi i numeri di ogni mese</b><span>▾</span></summary>${blTab(K)}</details></div>${cf}${nota}</div>`;
 }
 function crRows(v){const o=[SD.v,SD.fl,SD.q];SD.v=v;SD.fl='aperte';SD.q='';let r;try{r=sdRows().list}finally{[SD.v,SD.fl,SD.q]=o}return r}
 function crGrp(rows){const cm=today().slice(0,7),g={};rows.forEach(r=>{const sc=r.f.scadenza,k=!sc?'senza':(sc.slice(0,7)<cm?cm:sc.slice(0,7));const x=g[k]=g[k]||{k,rows:[],tot:0};x.rows.push(r);x.tot+=r.res});return g}
