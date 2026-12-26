@@ -160,7 +160,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-26-271';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-26-272';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1272,7 +1272,7 @@ async function rcLoad(){
   RC=RC||{};if(!RC.man)RC.al=today();RC.err='';RC.busy=1;const n=RC.n=(RC.n||0)+1;rcDraw();
   try{
     const al=RC.al||today();
-    const [o,t,p]=await Promise.all([rcTutte('ore','id,persona_id,data,ore',al),rcTutte('trasferte','id,persona_id,data,importo',al),sb.from('pagamenti_persone').select('*').lte('data',al).order('data',{ascending:false}).limit(5000)]);
+    const [o,t,p]=await Promise.all([rcTutte('ore','id,persona_id,data,ore',al),rcTutte('trasferte','id,persona_id,data,importo',al),rcTutte('pagamenti_persone','*',al)]);
     if(n!=RC.n)return;
     if(p.error)throw new Error(/relation|schema|does not exist/i.test(p.error.message)?'Manca la tabella dei pagamenti: esegui prima lo script SQL «tappa19».':p.error.message);
     if(o.error)throw new Error(o.error.message);if(t.error)throw new Error(t.error.message);
@@ -1280,10 +1280,17 @@ async function rcLoad(){
     const get=id=>rows[id]||(rows[id]={h:0,co:0,km:0,pg:0,mesi:{},pag:[]});
     (o.data||[]).forEach(x=>{const r=get(x.persona_id),c=(+x.ore||0)*rate(x.persona_id,x.data),m=r.mesi[rcMese(x.data)]||(r.mesi[rcMese(x.data)]={h:0,co:0,km:0});r.h+=+x.ore||0;r.co+=c;m.h+=+x.ore||0;m.co+=c});
     (t.data||[]).forEach(x=>{const r=get(x.persona_id),m=r.mesi[rcMese(x.data)]||(r.mesi[rcMese(x.data)]={h:0,co:0,km:0});r.km+=+x.importo||0;m.km+=+x.importo||0});
-    (p.data||[]).forEach(x=>{const r=get(x.persona_id);r.pg+=+x.importo||0;r.pag.push(x)});
+    (p.data||[]).sort((a,b)=>b.data.localeCompare(a.data)||String(b.created_at||'').localeCompare(String(a.created_at||''))).forEach(x=>{const r=get(x.persona_id);r.pg+=+x.importo||0;r.pag.push(x)});
     RC.rows=rows;
   }catch(e){if(n!=RC.n)return;RC.err=e.message}
   RC.busy=0;rcDraw();
+}
+// v272: storico di tutti i pagamenti ai collaboratori, anche di chi è tutto pagato e non compare sopra
+function rcSto(){
+  const tu=Object.values(RC.rows).flatMap(r=>r.pag),ids=[...new Set(tu.map(x=>x.persona_id))].sort((a,b)=>nm(a).localeCompare(nm(b)));
+  if(RC.sp&&!ids.includes(RC.sp))RC.sp='';
+  const l=tu.filter(x=>!RC.sp||x.persona_id==RC.sp).sort((a,b)=>b.data.localeCompare(a.data)),tot=l.reduce((s,x)=>s+(+x.importo||0),0);
+  return `<details class="card" data-k="sto" style="margin:10px 0 0"><summary style="cursor:pointer"><b>Storico pagamenti (${tu.length})</b></summary>${tu.length?`${ids.length>1?`<label>Mostra i pagamenti di</label><select onchange="RC.sp=this.value;rcDraw()"><option value="">Tutti</option>${ids.map(i=>opt(i,nm(i),RC.sp||'')).join('')}</select>`:''}${l.map(x=>`<div class="it"><div><b>${esc(nm(x.persona_id))}</b><div class="mu">${dm(x.data)}${x.nota?' · '+esc(x.nota):''}</div></div><b style="white-space:nowrap">${fm(x.importo)} €</b></div>`).join('')}<div class="it" style="border-bottom:0"><b>Totale pagato</b><b style="white-space:nowrap">${fm(tot)} €</b></div>`:'<p class="mu">Nessun pagamento registrato.</p>'}</details>`;
 }
 function rcV(){
   const head=`<details class="card" ${RC&&RC.rows?'open data-ok="1"':RC&&(RC.busy||RC.err)?'open':''}><summary><b>Report collaboratori: ore, pagato e da pagare</b></summary>`;
@@ -1306,7 +1313,7 @@ function rcV(){
     ${ms?`<details data-k="m${id}" style="margin-top:4px"><summary class="mu" style="cursor:pointer">Maturato mese per mese</summary><div style="overflow-x:auto"><table><tr><th>Mese</th><th style="text-align:right">Ore</th><th style="text-align:right">Costo ore €</th><th style="text-align:right">Km €</th></tr>${ms}</table></div></details>`:''}</div>`}).join('');
   return head+`<div class="row" style="align-items:end"><div><label>Calcolato fino al</label><input type="date" value="${RC.al||today()}" onchange="RC.al=this.value||today();RC.man=RC.al!=today();rcLoad()"></div><button class="sec sm" onclick="rcLoad()" ${RC.busy?'disabled':''}>${RC.busy?'Aggiorno…':'Aggiorna'}</button></div>
   <div class="mu">Il «da pagare» è cumulativo: tutto quello che hai maturato fino a quella data, meno tutto quello che hai pagato fino a quella data.</div>${RC.err?`<p class="er">${esc(RC.err)}</p>`:''}${cards||`<p class="mu">${pari?'Tutti pagati: non c\'è niente da pagare.':'Nessun collaboratore.'}</p>`}${pari?`<button class="sec sm" style="margin:0 0 10px" onclick="RC.tutti=!RC.tutti;rcDraw()">${RC.tutti?'Nascondi chi è tutto pagato':'Mostra anche chi è tutto pagato ('+pari+')'}</button>`:''}
-  <div class="card" style="border-color:var(--ac)"><b>Totale maturato ${fm(T0.m)} € · pagato ${fm(T0.p)} € · da pagare ${fm(T0.m-T0.p)} €</b></div></details>`;
+  <div class="card" style="border-color:var(--ac)"><b>Totale maturato ${fm(T0.m)} € · pagato ${fm(T0.p)} € · da pagare ${fm(T0.m-T0.p)} €</b></div>${rcSto()}</details>`;
 }
 async function rcPaga(id){
   const v=parseFloat((prompt('Quanto hai pagato a '+nm(id)+' (€)?','')||'').replace(',','.'));if(!(v>0))return;
