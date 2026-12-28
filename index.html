@@ -162,7 +162,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-28-282';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-28-284';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2525,7 +2525,7 @@ function drvUrl(t){
   if(!/^[\w-]{10,}$/.test(id||''))return '';
   const k=u.searchParams.get('resourcekey');return 'https://drive.google.com/drive/folders/'+id+(/^[\w-]+$/.test(k||'')?'?resourcekey='+k:'');
 }
-/* v282 copia automatica dei documenti nel Drive: solo per i cantieri con la cartella collegata, dentro "Documenti Gestionale" (script Google versione 8, tabella drive_copie) */
+/* v284 copia automatica dei documenti nel Drive: solo per i cantieri con la cartella collegata, dentro "Documenti Gestionale" (script Google versione 8, tabella drive_copie) */
 const DRVC={'Preventivo al cliente':'Preventivi al cliente','Richiesta preventivo':'Richieste di preventivo','Preventivo fornitore':'Preventivi fornitori','Ordine':'Ordini e conferme','Conferma d\'ordine':'Ordini e conferme','Contratto':'Contratti','Disegno / Progetto':'Disegni e progetti','Foto':'Foto','Permesso / Certificato':'Permessi e certificati','Appunto':'Appunti'};
 let DRS={run:0,pend:0,copie:{},aspetta:{},err:{},fatti:0,tot:0,stato:'',t:null,sig:''};
 const drvN=t=>String(t||'').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim();
