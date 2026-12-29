@@ -491,7 +491,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-29-66';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-29-67';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -1115,6 +1115,18 @@ document.addEventListener('click', e => {
   else { x.altBlocca = false; }
   setDirty(); renderForm(); aggiorna();
 });
+// ribalta con larghezza e altezza scritte al contrario: l'altezza è uguale alla larghezza del vano (o del mobile)
+function ribaltaGirata(a, x) {
+  if (!RIBALTA.test(x.nome || '')) return false;
+  const w = +x.lung || 0, h = +x.larg || 0; if (!(w > 0 && h > w)) return false;
+  const V = vaniArredo(a), scelti = +x.vano && V[+x.vano - 1] ? [V[+x.vano - 1]] : V;
+  return scelti.some(v => Math.abs(h - v.larg) <= v.larg * .08) && !scelti.some(v => Math.abs(w - v.larg) <= v.larg * .08);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-frgira]'); if (!b || S.view !== 'editor' || !S.cur) return;
+  const a = S.cur.arredi[S.sel], x = a && a.frontali[+b.dataset.frgira]; if (!x) return;
+  [x.lung, x.larg] = [x.larg, x.lung]; x.altBlocca = true; x.altAuto = false; setDirty(); renderForm(); aggiorna();
+});
 // immagini dell'arredo: ridotte a max 1400 px in JPEG, salvate dentro il preventivo
 function riduciImmagine(file) {
   return new Promise((ok, ko) => { const u = URL.createObjectURL(file), im = new Image();
@@ -1198,6 +1210,7 @@ function aggiorna() {
         if (inpH) { inpH.style.background = anta && x.altAuto ? 'var(--ambra-in)' : ''; inpH.style.fontWeight = anta && x.altAuto ? '700' : ''; }
         if (anta && x.altAuto) fw.innerHTML = `<span style="color:var(--ambra)">↕ Altezza adattata ai cassetti a vista: ${esc(x.larg)} = ${esc(a.alt)} − ${hc} mm${x.altOrig ? ` (era ${esc(x.altOrig)})` : ''}</span> <button type="button" class="mini" data-altfix="${i}" data-v="tieni">Usa un'altra misura</button>`;
         else if (anta && x.altBlocca && av.length) fw.innerHTML = av.map(s2 => esc(s2.replace('Attenzione: ', '⚠ '))).join(' ') + ` <button type="button" class="mini pri" data-altfix="${i}" data-v="adatta">↕ Adatta ai cassetti</button>`;
+        else if (anta && ribaltaGirata(a, x)) fw.innerHTML = `<span style="color:var(--ambra)">⚠ Così è larga ${esc(x.lung)} e alta ${esc(x.larg)} mm: la prima misura è la larghezza.</span> <button type="button" class="mini pri" data-frgira="${i}">⇄ Scambia le misure</button>`;
         else fw.textContent = av.map(s2 => s2.replace('Attenzione: ', '⚠ ')).join(' ') + (av.length && anta && !(i in (dis.sugg || {})) ? ' Le ante di questa riga finiscono in vani diversi: scegli il vano (o dividile in due righe) e si adattano da sole.' : ''); }
       const c = $(`[data-frcost="${i}"]`); if (c) c.textContent = x._costo != null && x.nome ? eur(x._costo) : '';
       const l = S.maps.frontali.get(String(x.nome || '').trim()); const h = $(`[data-frinfo="${i}"]`);
@@ -1749,6 +1762,7 @@ function disponi(pezzi, H) {
   return { col, W: x, H: col.reduce((m, c) => Math.max(m, c.h), 0) };
 }
 // disposizione a righe dentro una campata larga "larg": cassetti a vista in basso, ante sopra, affiancati finché ci stanno
+const RIBALTA = /ribalt|vasistas/i;
 function disponiRighe(pezzi, larg, H) {
   const out = [], ordina = l => l.slice().sort((p, q) => (q.h - p.h) || (q.w - p.w));
   // 1) cassettiere: cassetti della stessa larghezza che insieme fanno quasi tutta l'altezza = una colonna a parte
@@ -1758,7 +1772,10 @@ function disponiRighe(pezzi, larg, H) {
   // 2) nel resto della larghezza: cassetti a vista in basso, ante sopra, affiancati finché ci stanno
   const largR = Math.max(0, larg - xCol);
   let y = 0, Wm = 0, hCass = 0, hAnte = 0;
-  [ordina(pezzi.filter(p => p.cass && !usati.has(p))), ordina(pezzi.filter(p => !p.cass))].forEach((gr, gi) => {
+  // se le ante non stanno tutte affiancate: sotto quelle "Terra" (la ribalta messa a Terra per prima), sopra quelle "Alto"
+  const ante = ordina(pezzi.filter(p => !p.cass)), unaRiga = ante.reduce((s2, p) => s2 + p.w, 0) <= largR * 1.06 + 5;
+  const strati = unaRiga ? [ante] : [ante.filter(p => !p.alto && p.basso), ante.filter(p => !p.alto && !p.basso), ante.filter(p => p.alto)];
+  [ordina(pezzi.filter(p => p.cass && !usati.has(p))), ...strati].forEach((gr, gi) => {
     let x = 0, hr = 0, riga = [];
     const chiudi = () => { if (!riga.length) return; Wm = Math.max(Wm, x); riga.forEach(p => { p.y = y; }); y += hr; if (gi === 0) hCass += hr; else hAnte += hr; x = 0; hr = 0; riga = []; };
     gr.forEach(p => { if (riga.length && x + p.w > largR * 1.06 + 5) chiudi(); p.x = xCol + x; x += p.w; hr = Math.max(hr, p.h); riga.push(p); out.push(p); });
@@ -1900,7 +1917,7 @@ function disegnoArredo(a) {
     if (!(w > 0 && h > 0)) return;
     const push = /push|gola/i.test(f.nome + ' ' + (a.descrizione || ''));
     const vano = Math.max(0, Math.round(n(f.vano))), fi = (a.frontali || []).indexOf(f);
-    for (let i = 0; i < q; i++) pezzi.push({ w, h, id, push, vano, fi, alto: f.dalto === '1', cass: id >= 2 && id <= 8 ? 1 : 0, interno: [5, 6, 7].includes(id) });
+    for (let i = 0; i < q; i++) pezzi.push({ w, h, id, push, vano, fi, alto: f.dalto === '1', basso: f.dalto === '' && RIBALTA.test(f.nome), cass: id >= 2 && id <= 8 ? 1 : 0, interno: [5, 6, 7].includes(id) });
   });
   // i cassetti "interni" stanno dietro le ante (dello stesso vano); se non ci sono ante sono loro il fronte
   const haAnte = v => pezzi.some(p => p.id === 1 && (!v || !p.vano || p.vano === v));
