@@ -59,7 +59,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:6px 2px;font-size:13px;font-weight:600;line-height:1.1;border:0;border-radius:14px;background:transparent;color:var(--mu)}
 .tabs button .ti{font-size:24px;line-height:1}
 .tabs button.on{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}}
-body.tel main{max-width:480px} body.pvfull main{max-width:1800px!important;padding:16px 24px 60px} body.pvfull #app{display:block!important}
+body.tel main{max-width:480px} body.pvfull main{max-width:none!important;padding:16px 24px 60px} body.pvfull #app{display:block!important}
 body.dk main{max-width:1180px;padding:20px 24px 60px}
 body.dk #app{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
 body.dk #app>.row,body.dk #app>.tabs,body.dk #app>details,body.dk #app>.full,body.dk #app>.card:has(table),body.dk #app>.card:has(input[type=month]),body.dk #app>.card:has(#fl){grid-column:1/-1}
@@ -151,8 +151,9 @@ body.tb:not(.sbc) .sbl1+.sbi{min-height:50px!important;padding:8px 12px;border-r
 /* v287 pagina dei preventivi a parte */
 .lavm{display:flex;gap:4px;align-items:center;margin:0 -24px;padding:7px 24px;background:#17483b;overflow-x:auto;scrollbar-width:none}body.tb .lavm{margin:0 -20px;padding:7px 20px}.lavm button{width:auto!important;max-width:none!important;flex:none;margin:0;padding:9px 16px;min-height:42px!important;border-radius:9px;background:transparent;color:#dcebe5;font-size:16px;font-weight:600;white-space:nowrap}.lavm button:hover{background:rgba(255,255,255,.12)}.lavm button.on{background:#fff;color:#17483b}.lavm .lavg{margin-right:14px;border:1px solid rgba(255,255,255,.35)}
 .lavif{position:fixed;left:0;right:0;bottom:0;top:56px;width:100%;height:auto;border:0;z-index:30;background:#fff}.lavif[hidden]{display:none}body.lavf{overflow:hidden}@supports(height:1dvh){.lavif{height:calc(100dvh - 56px)}}.lavm+.full,.lavm+.card{margin-top:16px}@media print{.lavm,.lavif{display:none!important}}
-/* v292 sul portatile (PC con schermo stretto) la pagina dei preventivi è rimpicciolita del 10%; tablet e schermi grandi no */
-@media screen and (max-width:1700px){body.pvfull:not(.tb) main{zoom:.9}}
+/* v293 sul PC la pagina dei preventivi è rimpicciolita; la misura si cambia coi tasti A− e A+ (pvZoom); tablet no */
+@media screen{body.pvfull:not(.tb) main{zoom:var(--pvz,.75)}}
+.lavz{margin-left:auto;display:flex;gap:4px;align-items:center;flex:none}.lavz button{padding:9px 12px;border:1px solid rgba(255,255,255,.35)}.lavz button:disabled{opacity:.4}body.tb .lavz{display:none}
 body.pvfull main{padding-top:0!important}body.pvfull .mu{font-size:14px}
 .pvbar{position:sticky;top:0;z-index:20;margin:0 -24px 16px;padding:12px 24px 0;background:var(--card);border-bottom:1px solid var(--bd);box-shadow:0 2px 10px rgba(0,0,0,.05)}body.tb .pvbar{margin:0 -20px 14px;padding:10px 20px 0}
 .pvb1{display:flex;gap:10px;align-items:center;padding-bottom:12px}.pvb1 button{flex:none;margin:0;font-size:15px;min-height:42px}.pvbt{font-size:21px;letter-spacing:-.01em}.pvbn{flex:1;min-width:0}.pvbn>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
@@ -192,7 +193,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-29-292';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-29-293';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -566,8 +567,8 @@ function lavApri(k){sbPopX();
   PV.cur=null;PV.D=null;LAVS='prev';tab='preventivi';msg='';lavVai(k);scrollTo(0,0)}
 /* tornando ai preventivi li rilegge: dagli arredi può essere arrivato qualcosa con «Invia al Gestionale» */
 function lavVai(k){if(k=='prev'&&LAVS!='prev'){PV.D=null;PV.all=null}LAVS=k;render()}
-const vaiArredi=()=>lavApri('arr'),vaiPrev=()=>lavApri('prev');
-const lavMenu=()=>`<div class="lavm"><button class="lavg" onclick="pvEsci()" title="Torna al gestionale">← Gestionale</button>${LAVM.map(m=>`<button class="${LAVS==m.k?'on':''}" onclick="lavVai('${m.k}')">${m.ic} ${m.l}</button>`).join('')}</div>`;
+const vaiPrev=()=>lavApri('prev');
+const lavMenu=()=>`<div class="lavm"><button class="lavg" onclick="pvEsci()" title="Torna al gestionale">← Gestionale</button>${LAVM.map(m=>`<button class="${LAVS==m.k?'on':''}" onclick="lavVai('${m.k}')">${m.ic} ${m.l}</button>`).join('')}${LAVS=='prev'?`<div class="lavz"><button onclick="pvZoomVai(-1)" title="Scritte più piccole" aria-label="Scritte più piccole">A−</button><button onclick="pvZoomVai(1)" title="Scritte più grandi" aria-label="Scritte più grandi">A+</button></div>`:''}</div>`;
 /* le pagine con «url» restano aperte sotto quando si cambia voce, così non si perde quello che si stava scrivendo */
 function lavFrame(){const m=tab=='preventivi'&&!phone()&&me?LAVM.find(x=>x.k==LAVS&&x.url):null;document.body.classList.toggle('lavf',!!m);
   document.querySelectorAll('.lavif').forEach(f=>{f.hidden=!m||f.dataset.k!=m.k});
@@ -610,7 +611,7 @@ function sbV(soc,adm){
  const it=(t,ic,l,js)=>`<button class="sbi${tab==t?' on':''}" title="${l}" onclick="${js||`sbGo('${t}')`}"><span class="ic">${ic}</span><span class="tx">${l}</span></button>`;
  let h='';
  if(adm)h=`<div class="sbgr">Soldi</div>${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}`;
- else if(soc)h=`<div class="sbgr sbl1">Lavoro</div>${it('cruscotto','🏠','Cruscotto')}${gr('lavoro','🏗️','Lavoro',`${it('calendario','📆','Calendario')}${it('ore','⏱️','Ore e km')}${it('cantieri','🏗️','Cantieri')}${it('persone','👥','Persone e mezzi')}`)}${gr('soldi','💶','Soldi',`${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}${it('tasse','🏛️','Tasse e F24')}${it('bilancio','📈','Bilancio')}${it('riepilogo','📊','Riepilogo')}${it('report','🚐','Report Roland')}${it('collab','👷','Report collaboratori')}`)}${gr('strumenti','🧰','Strumenti',`${it('preventivi','📄','Preventivi')}${it('offerte','⚖️','Controllo costi')}${APOK?it('appunti','✏️','Appunti'):''}${it('-','🪑','Calcolo costo arredi','vaiArredi()')}${it('-','📁','Documenti',"sbPopX();docC('')")}<button class="sbi" data-sbp="1" title="Mail e rubrica" onclick="sbPop('mail',this)"><span class="ic">✉️</span><span class="tx">Mail e rubrica</span></button>${it('password','🔐','Password')}`)}`;
+ else if(soc)h=`<div class="sbgr sbl1">Lavoro</div>${it('cruscotto','🏠','Cruscotto')}${gr('lavoro','🏗️','Lavoro',`${it('calendario','📆','Calendario')}${it('ore','⏱️','Ore e km')}${it('cantieri','🏗️','Cantieri')}${it('persone','👥','Persone e mezzi')}`)}${gr('soldi','💶','Soldi',`${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}${it('tasse','🏛️','Tasse e F24')}${it('bilancio','📈','Bilancio')}${it('riepilogo','📊','Riepilogo')}${it('report','🚐','Report Roland')}${it('collab','👷','Report collaboratori')}`)}${gr('strumenti','🧰','Strumenti',`${it('preventivi','📄','Preventivi e arredi')}${it('offerte','⚖️','Controllo costi')}${APOK?it('appunti','✏️','Appunti'):''}${it('-','📁','Documenti',"sbPopX();docC('')")}<button class="sbi" data-sbp="1" title="Mail e rubrica" onclick="sbPop('mail',this)"><span class="ic">✉️</span><span class="tx">Mail e rubrica</span></button>${it('password','🔐','Password')}`)}`;
  else h=`<div class="sbgr">Lavoro</div>${it('ore','⏱️','Ore e km')}`;
  const ru=soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore';
  return `<aside class="sb"><div class="sbbr"><span class="sblg"></span><div><b>LMR lab</b><div class="mu">Gestionale · ${VLAB.split(' ·')[0]}</div></div>${document.body.classList.contains('tb')?`<button class="sbtg" title="${sbC()?'Allarga il menu':'Stringi il menu'}" onclick="sbTg()">${sbC()?'»':'«'}</button>`:''}</div>${soc&&APOK?`<button class="sbnew" title="Nuovo appunto" onclick="sbPopX();tab='appunti';msg='';render();apApri()"><span class="ic">✏️</span><span class="tx">Nuovo appunto</span></button>`:''}${h}
@@ -635,7 +636,7 @@ function render(){
   if(pvP&&LAVM.find(x=>x.k==LAVS).url){pvUrl();app.innerHTML=lavMenu();return}
   if(pvP){pvUrl();app.innerHTML=`${lavMenu()}
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}${msg?`<div class="card">${esc(msg)}</div>`:''}${pvV()}`;pvLay();return}
-  app.innerHTML=`${SB}${SB?'':`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="vaiPrev()">📄 Preventivi</button>${APOK?`<button class="sm" style="flex:none;width:auto" onclick="tab='appunti';AP.rows=null;msg='';render();scrollTo(0,0)">✏️ Appunti</button>`:''}<button class="sm" style="flex:none;width:auto" onclick="vaiArredi()">🪑 Calcolo costo arredi</button><button class="sm" style="flex:none;width:auto" onclick="docC('')">📁 Documenti</button><button class="sm" style="flex:none;width:auto" onclick="mlScrivi('')">✉️ Scrivi mail</button><button class="sm" style="flex:none;width:auto" onclick="paApri()">📥 Posta in arrivo</button><button class="sm" style="flex:none;width:auto" onclick="rubApri()">📇 Rubrica</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>`}
+  app.innerHTML=`${SB}${SB?'':`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="vaiPrev()">📄 Preventivi e arredi</button>${APOK?`<button class="sm" style="flex:none;width:auto" onclick="tab='appunti';AP.rows=null;msg='';render();scrollTo(0,0)">✏️ Appunti</button>`:''}<button class="sm" style="flex:none;width:auto" onclick="docC('')">📁 Documenti</button><button class="sm" style="flex:none;width:auto" onclick="mlScrivi('')">✉️ Scrivi mail</button><button class="sm" style="flex:none;width:auto" onclick="paApri()">📥 Posta in arrivo</button><button class="sm" style="flex:none;width:auto" onclick="rubApri()">📇 Rubrica</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>`}
   ${soc&&phone()?(tab=='cruscotto'?`<button class="sec" style="min-height:46px;margin:0 0 10px" onclick="tab='ore';msg='';render()">← Torna alle ore</button>`:`<button class="sec" style="min-height:46px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center" onclick="tab='cruscotto';msg='';render()"><span>📊 Situazione</span><span class="mu" style="font-weight:400">saldo e scadenze ›</span></button>`):''}${soc&&phone()&&tab=='ore'?calOggi(1):''}
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
@@ -3758,12 +3759,17 @@ async function pvGNew(k,el){
 const PVUM=['ml','mq','mc','cad','Kg','a corpo','h'];
 function pvUmOpts(cur){const c=String(cur||'').trim(),i=PVUM.findIndex(x=>x.toLowerCase()==c.toLowerCase());return `<option value="">—</option>`+(c&&i<0?opt(c,c,c):'')+PVUM.map((x,k)=>`<option value="${x}" ${k==i?'selected':''}>${x}</option>`).join('')}
 async function pvGUm(id,v){const r=PV.D.r.find(x=>x.id==id),o={unita:v||null};if(v=='a corpo'&&r.metodo!='corpo')o.quantita=1;if(await pvU('prev_righe',id,o)){Object.assign(r,o);if(o.quantita){const q=document.getElementById('q'+id);if(q)q.value='1';pvCalc()}}}
-const pvZoom=()=>innerWidth<=1700&&!document.body.classList.contains('tb')?.9:1;
+/* misura delle scritte dei preventivi sul PC: scelta con A− e A+, ricordata su questo computer */
+const PVZ=[.6,.67,.75,.82,.9,1,1.1];
+const pvZoomI=()=>{let i=-1;try{i=PVZ.indexOf(+localStorage.getItem('pv_zoom'))}catch(e){}return i<0?(innerWidth<=1700?2:3):i};
+const pvZoom=()=>document.body.classList.contains('tb')?1:PVZ[pvZoomI()];
+function pvZoomVai(d){const i=Math.max(0,Math.min(PVZ.length-1,pvZoomI()+d));try{localStorage.setItem('pv_zoom',PVZ[i])}catch(e){}pvMis()}
+function pvMis(){pvLay();if(pvLarga()!=PVLG){PVLG=pvLarga();if(me&&tab=='preventivi'&&PV.D)render()}}
 const pvLarga=()=>innerWidth/pvZoom()>=1120;
 let PVLG=pvLarga();
-addEventListener('resize',()=>{pvLay();if(pvLarga()!=PVLG){PVLG=pvLarga();if(me&&tab=='preventivi'&&PV.D)render()}});
+addEventListener('resize',pvMis);
 /* altezza della testata fissa, per far restare i titoli delle colonne subito sotto */
-function pvLay(){const b=document.querySelector('.pvbar');if(b)document.documentElement.style.setProperty('--pvh',Math.round(b.offsetHeight)+'px')}
+function pvLay(){const z=pvZoom();document.documentElement.style.setProperty('--pvz',z);document.querySelectorAll('.lavz button').forEach((x,n)=>x.disabled=pvZoomI()==(n?PVZ.length-1:0));const b=document.querySelector('.pvbar');if(b)document.documentElement.style.setProperty('--pvh',Math.round(b.offsetHeight)+'px')}
 const PVTB=[['voci','📋','Voci'],['dati','👤','Dati e stampa'],['integr','➕','Integrazioni'],['off','📎','Offerte'],['testi','📝','Testi e condizioni']];
 function pvTab(t){PV.tb=t;document.querySelectorAll('[data-pvt]').forEach(e=>e.hidden=e.dataset.pvt!=t);document.querySelectorAll('.pvtb button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));document.querySelectorAll('textarea.pvd,textarea.pvtxa').forEach(pvAuto);scrollTo(0,0)}
 /* menu unico della riga: sottocapitoli di quel capitolo e, sotto, lo spostamento in un altro capitolo */
