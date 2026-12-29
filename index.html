@@ -190,7 +190,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-29-290';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-29-291';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -552,19 +552,15 @@ async function calGVerifica(){const p=$('#mlpr');p.textContent='Controllo…';tr
 function calGShow(g,i){const r=(CALG.ev[g]||[])[i];if(!r)return;mlOv('ovms',`<h2 style="margin-top:0">${esc(r.titolo||'(senza titolo)')}</h2><p><b>${calNomeG(r.giorno,true)}</b> · ${r.ora_da?r.ora_da+(r.ora_a?'–'+r.ora_a:''):'tutto il giorno'}</p>${r.dove?`<p>📍 <a href="https://maps.google.com/?q=${encodeURIComponent(r.dove)}" target="_blank" rel="noopener">${esc(r.dove)}</a></p>`:''}<p class="mu">Questo appuntamento è nel tuo calendario Google: qui si può solo guardare. Per cambiarlo usa Google Calendar.</p><button class="sec" onclick="mlChiudi('ovms')">Chiudi</button>`,520)}
 /* v176 menu a sinistra su PC e tablet */
 function sbOn(){return !!me&&!phone()&&tab!='preventivi'}
-/* v289 finestra di lavoro: Preventivi e Calcolo costo arredi in una finestra dell'app tutta loro (PC) o a schermo intero (tablet), con un menu in alto.
-   PVX = questa è la finestra a parte (indirizzo ?pagina=preventivi). Per aggiungere una pagina in futuro basta una riga in LAVM:
+/* v289 finestra di lavoro: Preventivi e Calcolo costo arredi a schermo intero dentro l'app, con un menu in alto.
+   v291: sempre nella stessa finestra, anche su PC; aprirne un'altra finiva nel browser (Michele 2026-12-29).
+   PVX = aperta direttamente dall'indirizzo ?pagina=preventivi. Per aggiungere una pagina in futuro basta una riga in LAVM:
    con «url» si apre dentro la finestra così com'è, senza «url» è una parte di questa app. */
 const LAVM=[{k:'prev',ic:'📄',l:'Preventivi'},{k:'arr',ic:'🪑',l:'Calcolo costo arredi',url:'arredi/'}];
-let LAVS='prev',LAVW=null;
+let LAVS='prev';
 const pvxQ=()=>'pagina=preventivi'+(PV.cur?'&id='+PV.cur:'')+(LAVS!='prev'?'&sez='+LAVS:'');
 function lavApri(k){sbPopX();
   if(PVX||tab=='preventivi')return lavVai(k);
-  if(!document.body.classList.contains('tb'))try{
-    if(LAVW&&!LAVW.closed){LAVW.focus();if(LAVW.lavVai)LAVW.lavVai(k);return}
-    LAVW=window.open(location.pathname+'?pagina=preventivi'+(k!='prev'?'&sez='+k:''),'lmr_lavoro','popup=yes,left=0,top=0,width='+screen.availWidth+',height='+screen.availHeight);
-    if(LAVW){LAVW.focus();return}
-  }catch(e){}
   PV.cur=null;PV.D=null;LAVS='prev';tab='preventivi';msg='';lavVai(k);scrollTo(0,0)}
 /* tornando ai preventivi li rilegge: dagli arredi può essere arrivato qualcosa con «Invia al Gestionale» */
 function lavVai(k){if(k=='prev'&&LAVS!='prev'){PV.D=null;PV.all=null}LAVS=k;render()}
