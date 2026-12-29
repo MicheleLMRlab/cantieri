@@ -151,15 +151,17 @@ body.tb:not(.sbc) .sbl1+.sbi{min-height:50px!important;padding:8px 12px;border-r
 /* v287 pagina dei preventivi a parte */
 .lavm{display:flex;gap:4px;align-items:center;margin:0 -24px;padding:7px 24px;background:#17483b;overflow-x:auto;scrollbar-width:none}body.tb .lavm{margin:0 -20px;padding:7px 20px}.lavm button{width:auto!important;max-width:none!important;flex:none;margin:0;padding:9px 16px;min-height:42px!important;border-radius:9px;background:transparent;color:#dcebe5;font-size:16px;font-weight:600;white-space:nowrap}.lavm button:hover{background:rgba(255,255,255,.12)}.lavm button.on{background:#fff;color:#17483b}.lavm .lavg{margin-right:14px;border:1px solid rgba(255,255,255,.35)}
 .lavif{position:fixed;left:0;right:0;bottom:0;top:56px;width:100%;height:auto;border:0;z-index:30;background:#fff}.lavif[hidden]{display:none}body.lavf{overflow:hidden}@supports(height:1dvh){.lavif{height:calc(100dvh - 56px)}}.lavm+.full,.lavm+.card{margin-top:16px}@media print{.lavm,.lavif{display:none!important}}
-body.pvfull #app{--pvh:120px}body.pvfull main{padding-top:0!important}body.pvfull .mu{font-size:14px}
+/* v292 sul portatile (PC con schermo stretto) la pagina dei preventivi è rimpicciolita del 10%; tablet e schermi grandi no */
+@media screen and (max-width:1700px){body.pvfull:not(.tb) main{zoom:.9}}
+body.pvfull main{padding-top:0!important}body.pvfull .mu{font-size:14px}
 .pvbar{position:sticky;top:0;z-index:20;margin:0 -24px 16px;padding:12px 24px 0;background:var(--card);border-bottom:1px solid var(--bd);box-shadow:0 2px 10px rgba(0,0,0,.05)}body.tb .pvbar{margin:0 -20px 14px;padding:10px 20px 0}
 .pvb1{display:flex;gap:10px;align-items:center;padding-bottom:12px}.pvb1 button{flex:none;margin:0;font-size:15px;min-height:42px}.pvbt{font-size:21px;letter-spacing:-.01em}.pvbn{flex:1;min-width:0}.pvbn>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .pvst{width:auto!important;min-width:128px;flex:none;font-weight:650;padding:9px 12px;min-height:42px}
-.pvb2{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 24px;flex-wrap:wrap}.pvtb{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}.pvtb button{width:auto!important;flex:none;margin:0;padding:11px 14px;border-radius:0;background:transparent;color:var(--mu);font-size:16px;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap;max-width:none}.pvtb button:hover{color:var(--tx)}.pvtb button.on{color:var(--ac);border-bottom-color:var(--ac)}.pvtb small{font-size:13px;background:color-mix(in srgb,var(--tx) 9%,transparent);border-radius:99px;padding:1px 8px}
+.pvb2{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 24px;flex-wrap:wrap}.pvtb{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}.pvtb button{width:auto!important;flex:none;margin:0;padding:11px 14px;border-radius:0;background:transparent;color:var(--mu);font-size:16px;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap;max-width:none}.pvtb button small{margin-left:2px}body.tb .pvtb button{padding:11px 9px}body.tb .pvts{gap:6px 18px}.pvtb button:hover{color:var(--tx)}.pvtb button.on{color:var(--ac);border-bottom-color:var(--ac)}.pvtb small{font-size:13px;background:color-mix(in srgb,var(--tx) 9%,transparent);border-radius:99px;padding:1px 8px}
 .pvts{display:flex;gap:6px 28px;padding-bottom:9px;text-align:right}.pvts>span{display:flex;flex-direction:column;line-height:1.2}.pvts b{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}.pvts .pvtg b{font-size:23px}.pvok{color:var(--ac)}
 .pvia{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.pvia button{margin:0;background:var(--card);border-color:var(--bd);color:var(--tx);font-weight:550}.pvia b{margin-right:4px}
 body.pvfull h2{font-size:19px}[data-pvt][hidden]{display:none!important}
-.pvt1{table-layout:fixed;font-variant-numeric:tabular-nums}body.dk .pvt1 td{padding:7px 4px;vertical-align:top}.pvt1 td.pvm{padding:0!important}body.dk .pvt1 th{padding:10px 8px;font-size:14px;color:var(--mu);position:sticky;top:var(--pvh);background:var(--card);z-index:6;border-top:0;box-shadow:0 1px 0 var(--bd)}
+.pvt1{table-layout:fixed;font-variant-numeric:tabular-nums}body.dk .pvt1 td{padding:7px 4px;vertical-align:top}.pvt1 td.pvm{padding:0!important}body.dk .pvt1 th{padding:10px 8px;font-size:14px;color:var(--mu);position:sticky;top:var(--pvh,120px);background:var(--card);z-index:6;border-top:0;box-shadow:0 1px 0 var(--bd)}
 .pvt1 input,.pvt1 select,.pvt1 textarea{width:100%;height:42px;min-height:42px!important;font-size:16px!important;padding:8px 9px!important;border-radius:9px!important;border-color:transparent;background:var(--bg);text-overflow:ellipsis}.pvt1 textarea.pvd{resize:none;overflow:hidden;line-height:1.45}.pvt1 textarea.pvd:not(:focus){max-height:57px!important}.pvt1 tr.pv1:hover input,.pvt1 tr.pv1:hover select,.pvt1 tr.pv1:hover textarea{border-color:var(--bd)}.pvt1 input:focus,.pvt1 select:focus,.pvt1 textarea:focus{border-color:var(--ac)!important;outline:none}
 .pvt1 th.n{text-align:right}.pvt1 .pvtt{display:block;font-size:17px;padding:11px 6px 0;white-space:nowrap}.pvgu{font-size:13px;color:var(--mu);text-align:right;padding:0 6px;white-space:nowrap}.pvt1 .pvx{color:var(--er);border-color:transparent;padding:0;width:40px;min-height:42px!important;font-size:16px}.pvt1 .pvx:hover{border-color:var(--er)}
 .pvt1 .pvcl button,.pvt1 .pvcl label{font-size:0!important;height:42px;padding:0!important;min-height:0!important}.pvic{font-style:normal}.pvt1 .pvic{font-size:18px}.pvt1 .pvcl label{border:1px dashed var(--bd)!important}.pvt1 .pvcl label .pvic{color:var(--mu)}.pvt1 .pvcl button{border:0;background:color-mix(in srgb,var(--ac) 15%,transparent)}.pvt1 .pvcl span{position:relative}.pvt1 .pvcl .pvcx{position:absolute;right:-5px;top:-6px;width:20px;height:20px;border-radius:50%;font-size:11px!important;background:var(--card);border:1px solid var(--bd)}
@@ -190,7 +192,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-29-291';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-29-292';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -572,7 +574,7 @@ function lavFrame(){const m=tab=='preventivi'&&!phone()&&me?LAVM.find(x=>x.k==LA
   if(!me){document.querySelectorAll('.lavif').forEach(f=>f.remove());return}
   if(!m)return;let f=document.querySelector('.lavif[data-k="'+m.k+'"]');
   if(!f){f=document.createElement('iframe');f.className='lavif';f.dataset.k=m.k;f.title=m.l;f.onload=()=>{try{f.contentDocument.querySelectorAll('button').forEach(b=>{if(/← Gestionale/.test(b.textContent))b.style.display='none'})}catch(e){}};f.src=m.url;document.body.appendChild(f)}
-  scrollTo(0,0);const h=document.querySelector('.lavm');if(h)f.style.top=Math.round(h.getBoundingClientRect().bottom)+'px'}
+  scrollTo(0,0);const h=document.querySelector('.lavm');if(h){const y=Math.floor(h.getBoundingClientRect().bottom);f.style.top=y+'px';f.style.height='calc(100% - '+y+'px)'}}
 /* chiude la scheda e torna al gestionale; aspetta un attimo perché l'ultima casella scritta finisca di salvarsi */
 function pvEsci(){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   if(!PVX){tab='cruscotto';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0);return}
@@ -3756,11 +3758,12 @@ async function pvGNew(k,el){
 const PVUM=['ml','mq','mc','cad','Kg','a corpo','h'];
 function pvUmOpts(cur){const c=String(cur||'').trim(),i=PVUM.findIndex(x=>x.toLowerCase()==c.toLowerCase());return `<option value="">—</option>`+(c&&i<0?opt(c,c,c):'')+PVUM.map((x,k)=>`<option value="${x}" ${k==i?'selected':''}>${x}</option>`).join('')}
 async function pvGUm(id,v){const r=PV.D.r.find(x=>x.id==id),o={unita:v||null};if(v=='a corpo'&&r.metodo!='corpo')o.quantita=1;if(await pvU('prev_righe',id,o)){Object.assign(r,o);if(o.quantita){const q=document.getElementById('q'+id);if(q)q.value='1';pvCalc()}}}
-const pvLarga=()=>innerWidth>=1120;
+const pvZoom=()=>innerWidth<=1700&&!document.body.classList.contains('tb')?.9:1;
+const pvLarga=()=>innerWidth/pvZoom()>=1120;
 let PVLG=pvLarga();
 addEventListener('resize',()=>{pvLay();if(pvLarga()!=PVLG){PVLG=pvLarga();if(me&&tab=='preventivi'&&PV.D)render()}});
 /* altezza della testata fissa, per far restare i titoli delle colonne subito sotto */
-function pvLay(){const b=document.querySelector('.pvbar');if(b)document.documentElement.style.setProperty('--pvh',Math.round(b.getBoundingClientRect().height)+'px')}
+function pvLay(){const b=document.querySelector('.pvbar');if(b)document.documentElement.style.setProperty('--pvh',Math.round(b.offsetHeight)+'px')}
 const PVTB=[['voci','📋','Voci'],['dati','👤','Dati e stampa'],['integr','➕','Integrazioni'],['off','📎','Offerte'],['testi','📝','Testi e condizioni']];
 function pvTab(t){PV.tb=t;document.querySelectorAll('[data-pvt]').forEach(e=>e.hidden=e.dataset.pvt!=t);document.querySelectorAll('.pvtb button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));document.querySelectorAll('textarea.pvd,textarea.pvtxa').forEach(pvAuto);scrollTo(0,0)}
 /* menu unico della riga: sottocapitoli di quel capitolo e, sotto, lo spostamento in un altro capitolo */
