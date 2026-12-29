@@ -491,7 +491,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-29-67';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-29-68';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -1917,7 +1917,7 @@ function disegnoArredo(a) {
     if (!(w > 0 && h > 0)) return;
     const push = /push|gola/i.test(f.nome + ' ' + (a.descrizione || ''));
     const vano = Math.max(0, Math.round(n(f.vano))), fi = (a.frontali || []).indexOf(f);
-    for (let i = 0; i < q; i++) pezzi.push({ w, h, id, push, vano, fi, alto: f.dalto === '1', basso: f.dalto === '' && RIBALTA.test(f.nome), cass: id >= 2 && id <= 8 ? 1 : 0, interno: [5, 6, 7].includes(id) });
+    for (let i = 0; i < q; i++) pezzi.push({ w, h, id, push, vano, fi, alto: f.dalto === '1', basso: f.dalto === '' && RIBALTA.test(f.nome), rib: id === 1 && RIBALTA.test(f.nome), cass: id >= 2 && id <= 8 ? 1 : 0, interno: [5, 6, 7].includes(id) });
   });
   // i cassetti "interni" stanno dietro le ante (dello stesso vano); se non ci sono ante sono loro il fronte
   const haAnte = v => pezzi.some(p => p.id === 1 && (!v || !p.vano || p.vano === v));
@@ -2078,7 +2078,7 @@ function disegnoArredo(a) {
   if (pezzi.some(p => p.interno)) note.push('I cassetti interni, dietro le ante, sono disegnati a tratteggio.');
   if (rip || div) note.push(posDate ? 'Ripiani e fianchi intermedi nelle posizioni indicate (gli altri a distanze uguali), quotati: larghezza interna dei vani (fianchi da ' + sp + ' mm esclusi), ripiani dal basso del mobile.' : 'Ripiani e fianchi intermedi a tratteggio, a distanze uguali.');
   if (pezzi.some(p => p.cass && p.push)) note.push('Cassetti push (apertura a pressione): senza maniglia.');
-  if (conBox && D && t !== 'BOISERIE' && pezzi.some(p => !p.interno)) note.push('«3D interno»: senza ante, con i cassetti estratti a metà, per vedere ripiani, divisori e cassetti.');
+  if (conBox && D && t !== 'BOISERIE' && pezzi.some(p => !p.interno)) note.push('«3D interno»: senza ante, con i cassetti estratti a metà e le ribalte aperte, per vedere ripiani, divisori e cassetti.');
   if (conBox && D && t !== 'BOISERIE' && pezzi.some(p => p.cass)) note.push('Nel fianco la sagoma dei cassetti è tratteggiata.');
   if (EX.pan.length) note.push('Altezza dei pannelli a parete ricavata dalla misura (m² ÷ larghezza del mobile).');
   if (EX.mens.length) note.push('Mensole: lunghezza dalla misura, profondità 250 mm, a distanze uguali.');
@@ -2127,6 +2127,7 @@ function disegnoArredo(a) {
     const x = X(ox2 + p.x), y = Y(p.y + p.h), w = p.w * s, h = p.h * s;
     rect(x + .8, y + .8, w - 1.6, h - 1.6, 'fill="#eef5ef" stroke="#111" stroke-width="1"');
     if (p.cass) { if (!p.push) line(x + w / 2 - Math.min(w * .15, 30), y + Math.min(10, h * .25), x + w / 2 + Math.min(w * .15, 30), y + Math.min(10, h * .25), 'stroke="#111" stroke-width="2"'); }
+    else if (p.rib) { const yc = p.alto ? y + 3 : y + h - 3, yo = p.alto ? y + h - 3 : y + 3; L.push(`<polyline points="${f1(x + 3)},${f1(yo)} ${f1(x + w / 2)},${f1(yc)} ${f1(x + w - 3)},${f1(yo)}" stroke="#999" stroke-width=".7" stroke-dasharray="4 3" fill="none"/>`); }
     else { const sx = nA++ % 2 === 0; const xa = sx ? x + 3 : x + w - 3, xb = sx ? x + w - 3 : x + 3; L.push(`<polyline points="${f1(xb)},${f1(y + 3)} ${f1(xa)},${f1(y + h / 2)} ${f1(xb)},${f1(y + h - 3)}" stroke="#999" stroke-width=".7" stroke-dasharray="4 3" fill="none"/>`); }
     if (w > 46 && h > 14) txt(x + w / 2, y + h / 2 + 4, p.w + '×' + p.h + (p.push ? ' push' : ''), 'font-size="9" fill="#333"');
   }));
@@ -2194,6 +2195,8 @@ function disegnoArredo(a) {
     const c30 = Math.cos(Math.PI / 6), s30 = 0.5, Z = DD || 0, ZE = Z + tPan;
     // ingombro dei cassetti estratti (vista interna): così non escono dal riquadro della vista
     let ZF = 0; try { if (aperto && Z && (vis.col.some(c => c.l.some(p => p.cass)) || int.col.some(c => c.l.length))) ZF = Math.max(120, Math.min(Z - 30, P_CASS_PROF)) * .5 + 30; } catch (e) {}
+    const RIB = aperto && Z && conBox ? vis.col.flatMap(c => c.l.filter(p => p.rib)) : [];
+    RIB.forEach(p => { ZF = Math.max(ZF, p.h + 30); });
     const wI = (BW + ZE + ZF) * c30, hI = (yMax - yMin) + (BW + ZE + ZF) * s30;
     const si = Math.min((RW - 20) / wI, (HH - mT - 14) / hI);
     // x = larghezza (verso destra-basso), z = profondità (verso il fondo, destra-alto), y = altezza
@@ -2264,6 +2267,19 @@ function disegnoArredo(a) {
         if (!k.push) { const ym = fy2 - Math.min(60, (fy2 - fy1) * .25), xm = (fx1 + fx2) / 2, hw = Math.min((fx2 - fx1) * .15, 120); L.push(`<polyline points="${Pt(xm - hw, ym, zf0 - th)} ${Pt(xm + hw, ym, zf0 - th)}" stroke="#111" stroke-width="1.6" fill="none"/>`); }
       });
     }
+    // ribalte aperte: a Terra cerniera in basso (si apre verso il basso), in Alto cerniera sopra (si alza)
+    RIB.slice().sort((p, q) => (p.y - q.y) || (p.x - q.x)).forEach(p => {
+      const g = 80 * Math.PI / 180, se = Math.sin(g), co = Math.cos(g), th = Math.min(spF, 30), x1 = p.x + 3, x2 = p.x + p.w - 3, yc = p.alto ? p.y + p.h - 3 : p.y + 3, v = p.alto ? -1 : 1, l = p.h - 6;
+      // punto dell'anta: d = distanza dalla cerniera, k = spessore verso l'esterno
+      const q = (x, d, k) => [x, yc + v * (d * co - k * se), -(d * se + k * co)];
+      const fl = 'stroke="#111" stroke-width=".8" stroke-linejoin="round"', su = p.alto ? th : 0;
+      const bracci = () => [x1 + 20, x2 - 20].forEach(x => { const a3 = [x, yc + v * l * .55, 0], b3 = q(x, l * .55, 0); L.push(`<polyline points="${Pt(...a3)} ${Pt(...b3)}" stroke="#666" stroke-width="1.2" fill="none"/>`); });
+      if (p.alto) bracci(); // sotto l'anta: coperti in parte
+      poly([q(x1, l, 0), q(x2, l, 0), q(x2, l, th), q(x1, l, th)], 'fill="#d9e7db" ' + fl);
+      poly([q(x2, 0, 0), q(x2, l, 0), q(x2, l, th), q(x2, 0, th)], 'fill="#c9dccc" ' + fl);
+      poly([q(x1, 0, su), q(x2, 0, su), q(x2, l, su), q(x1, l, su)], 'fill="#e3efe5" ' + fl);
+      if (!p.alto) bracci();
+    });
     if (EX.top) blocco(0, BW, BH, yTop, 0, Z, ['#e0dbcc', '#bfb8a6', '#d6d0c0'], aperto ? .3 : 0);
     if (FT.dx && conBox && Z) blocco(BW, BW + FT.dx, -zoc, ftY2, zFT, Z, colFT);
     if (EX.tamp) blocco(0, BW, EX.tampY1, EX.tampY2, 0, EX.tamp, ['#e6e1d3', '#cfc9b8', '#e6e1d3'], aperto ? .25 : 0);
