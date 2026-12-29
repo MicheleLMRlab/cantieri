@@ -155,8 +155,8 @@ body.tb:not(.sbc) .sbl1+.sbi{min-height:50px!important;padding:8px 12px;border-r
 @media screen{body.pvfull main{zoom:var(--pvz,.75)}}
 /* v300 A− e A+ su quasi tutte le pagine (PC e tablet), in basso a destra: ogni pagina ricorda la sua misura (pgSync) */
 @media screen{body.sbon #app>*:not(.sb){zoom:var(--pgz,1)}body.dk #ov>*{zoom:var(--ovz,1)}body.dk #ovpa>*{zoom:var(--paz,1)}body.dk #ovrb>*{zoom:var(--rbz,1)}
-body.dk #ov:has(>div>.dtwo)>div{max-width:calc(1500px/var(--ovz,1))!important}body.dk #ovpa .patw{max-width:calc(1500px/var(--paz,1))}body.dk .lavif{zoom:var(--arz,1)}body.dk #ovdw>.dw{zoom:var(--dwz,1)}body.dk #ovml>.card{zoom:var(--mlz,1)}}
-#pgz{position:fixed;right:18px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:100;display:flex;gap:2px;padding:4px;border-radius:12px;background:var(--card);border:1px solid var(--bd);box-shadow:0 4px 16px rgba(0,0,0,.16)}#pgz[hidden]{display:none}#pgz button{width:42px!important;min-height:36px!important;height:36px;margin:0;padding:0!important;border:0;border-radius:8px;background:transparent;color:var(--tx);font-size:15px;font-weight:650}#pgz button:hover{background:color-mix(in srgb,var(--tx) 8%,transparent)}#pgz button:disabled{opacity:.35}body.tb #pgz button{width:48px!important;height:44px;font-size:17px}body.pgzon #ov,body.pgzon #ovpa,body.pgzon #ovrb,body.pgzon #ovml,body.pgzon #ovdw{padding-bottom:76px!important}body.sbon.pgzon main{padding-bottom:90px}
+body.dk #ov:has(>div>.dtwo)>div{max-width:calc(1500px/var(--ovz,1))!important}body.dk #ovpa .patw{max-width:calc(1500px/var(--paz,1))}body.dk .lavif{zoom:var(--arz,1)}body.dk #ovdw>.dw{zoom:var(--dwz,1)}body.dk #ovml>.card,body.dk #ovm>.card{zoom:var(--mlz,1)}}
+#pgz{position:fixed;right:18px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:100;display:flex;gap:2px;padding:4px;border-radius:12px;background:var(--card);border:1px solid var(--bd);box-shadow:0 4px 16px rgba(0,0,0,.16)}#pgz[hidden]{display:none}#ovis~#pgz{z-index:111}#pgz button{width:42px!important;min-height:36px!important;height:36px;margin:0;padding:0!important;border:0;border-radius:8px;background:transparent;color:var(--tx);font-size:15px;font-weight:650}#pgz button:hover{background:color-mix(in srgb,var(--tx) 8%,transparent)}#pgz button:disabled{opacity:.35}body.tb #pgz button{width:48px!important;height:44px;font-size:17px}body.pgzon #ov,body.pgzon #ovpa,body.pgzon #ovrb,body.pgzon #ovml,body.pgzon #ovm,body.pgzon #ovis .vb,body.pgzon #ovdw{padding-bottom:76px!important}body.sbon.pgzon main{padding-bottom:90px}
 @media print{#pgz{display:none!important}body.pgzon #ov{padding-bottom:0!important}}
 .mobtg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mu);margin-top:4px}.mobtg button{width:auto!important;margin:0!important;padding:3px 10px!important;min-height:0!important;font-size:13px!important;color:var(--ac)}.mobok{display:flex;gap:12px;align-items:center;margin:0 0 10px;padding:10px 14px;border-radius:10px;background:#dff3e6;color:#12452f;border:1px solid #9fd3b4;font-size:15px}body.tb .mobtg span{display:none}body.tb .mobtg button{white-space:normal;padding:6px 8px!important}tr.mobhl td{background:#dff3e6!important}html.sc tr.mobhl td{background:#1f4a37!important}
 .lavz{margin-left:auto;display:flex;gap:4px;align-items:center;flex:none}.lavz button{padding:9px 12px;border:1px solid rgba(255,255,255,.35)}.lavz button:disabled{opacity:.4}
@@ -199,7 +199,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-29-301';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-29-302';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1732,9 +1732,9 @@ let VIS=null;
 function visChiudi(){const v=VIS;VIS=null;const o=document.getElementById('ovis');if(o)o.remove();document.removeEventListener('keydown',visTasto,true);if(v){if(v.io)v.io.disconnect();if(v.url)URL.revokeObjectURL(v.url);if(v.pdf)v.pdf.destroy();if(v.fu&&v.fu.isConnected)v.fu.focus()}}
 function visTasto(e){if(e.key=='Escape'){e.preventDefault();e.stopPropagation();visChiudi()}}
 async function visApri(nome,prendi){
-  visChiudi();const v=VIS={z:1,fu:document.activeElement},pdf=/\.pdf$/i.test(nome),o=document.createElement('div');o.id='ovis';
+  visChiudi();const v=VIS={z:visZ0(),fu:document.activeElement},pdf=/\.pdf$/i.test(nome),o=document.createElement('div');o.id='ovis';
   o.innerHTML=`<style>#ovis{position:fixed;inset:0;z-index:110;background:var(--bg);display:flex;flex-direction:column}#ovis .vh{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--bd)}#ovis .vh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}#ovis .vh button{flex:none;width:auto;margin:0}#ovis .vb{flex:1;min-height:0;overflow:auto;padding:16px;background:rgba(127,127,127,.18)}#ovis .vp{position:relative;margin:0 auto 14px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.3);overflow:hidden}#ovis canvas,#ovis .vb img{display:block;width:100%;height:100%}#ovis .vt{position:absolute;inset:0;line-height:1;text-align:initial;-webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none}#ovis .vt span,#ovis .vt br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}#ovis .vt ::selection{background:rgba(0,90,220,.3)}</style>
-   <div class="vh"><b></b><button class="sec sm" title="Più piccolo" aria-label="Più piccolo" onclick="visZoom(-1)">−</button><button class="sec sm" title="Più grande" aria-label="Più grande" onclick="visZoom(1)">+</button>${pdf&&!isTab()&&modoV()=='pc'?'<button class="sec sm" onclick="visStampa()">🖨 Stampa</button>':''}<button class="sec sm" onclick="visScarica()">⬇ Scarica</button><button class="sm" onclick="visChiudi()">✕ Chiudi</button></div><div class="vb"><div class="mu" style="text-align:center;padding:40px;font-size:16px">Apro il file…</div></div>`;
+   <div class="vh"><b></b>${pdf&&!isTab()&&modoV()=='pc'?'<button class="sec sm" onclick="visStampa()">🖨 Stampa</button>':''}<button class="sec sm" onclick="visScarica()">⬇ Scarica</button><button class="sm" onclick="visChiudi()">✕ Chiudi</button></div><div class="vb"><div class="mu" style="text-align:center;padding:40px;font-size:16px">Apro il file…</div></div>`;
   o.querySelector('.vh b').textContent=v.nome=nome;document.body.appendChild(o);document.addEventListener('keydown',visTasto,true);
   const box=o.querySelector('.vb');
   try{
@@ -1760,7 +1760,10 @@ function visDis(){
   v.pg.forEach((g,i)=>{const w=(g.img?Math.min(W,g.w):W)*v.z,d=document.createElement('div');d.className='vp';d.dataset.i=i;d.style.width=w+'px';d.style.height=w*g.h/g.w+'px';if(g.img)d.appendChild(g.img);box.appendChild(d);v.io.observe(d)});
   box.scrollTop=st*box.scrollHeight;
 }
-function visZoom(d){if(!VIS||!VIS.pg)return;const z=[.5,.75,1,1.25,1.5,2,2.5],i=z.indexOf(VIS.z)+d;if(z[i]){VIS.z=z[i];visDis()}}
+/* v302 il foglio a tutto schermo si regola con A− e A+ in basso a destra come le altre pagine; la misura resta ricordata */
+const VISZ=[.5,.75,1,1.25,1.5,2,2.5];
+function visZ0(){let z=0;try{z=+localStorage.getItem('vis_zoom')}catch(e){}return VISZ.includes(z)?z:1}
+function visZoom(d){if(!VIS)return;const z=VISZ[VISZ.indexOf(VIS.z)+d];if(!z)return;VIS.z=z;try{localStorage.setItem('vis_zoom',z)}catch(e){}if(VIS.pg)visDis();pgSync()}
 function visScarica(){if(!VIS||!VIS.url)return;const a=document.createElement('a');a.href=VIS.url;a.download=VIS.nome;a.click()}
 function visStampa(){if(!VIS||!VIS.url)return;const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){visScarica()}};f.src=VIS.url;document.getElementById('ovis').appendChild(f)}
 const visFile=(p,n)=>visApri(n||visNome(p),async()=>{const {data,error}=await sb.storage.from('fatture').download(p);if(error)throw error;return data});
@@ -3927,17 +3930,17 @@ const pgI=k=>{const i=PVZ.indexOf(+pgGet()[k]);return i<0?PVZ.indexOf(1):i},pgVa
 const pgOvK=o=>o.querySelector('.dtwo')?'documenti':'schede';
 function pgCtx(){if(!me||phone()||self!==top||document.querySelector('.aped,.apov'))return '';
   const v=id=>{const o=document.getElementById(id);return o&&o.style.display!='none'?o:null};
-  if(v('ovml'))return 'mail';if(v('ovdw'))return 'documento';if(v('ovpa'))return 'posta';if(v('ovrb'))return 'rubrica';const o=v('ov');if(o)return pgOvK(o);
+  if(v('ovis'))return 'foglio';if(v('ovm'))return 'mail';if(v('ovml'))return 'mail';if(v('ovdw'))return 'documento';if(v('ovpa'))return 'posta';if(v('ovrb'))return 'rubrica';const o=v('ov');if(o)return pgOvK(o);
   return document.body.classList.contains('sbon')?'t_'+tab:''}
 function pgSync(){const st=document.documentElement.style,o=document.getElementById('ov'),k=pgCtx();
   st.setProperty('--pgz',pgVal('t_'+tab));st.setProperty('--ovz',o?pgVal(pgOvK(o)):1);st.setProperty('--paz',pgVal('posta'));st.setProperty('--rbz',pgVal('rubrica'));st.setProperty('--arz',pgVal('arr'));st.setProperty('--dwz',pgVal('documento'));st.setProperty('--mlz',pgVal('mail'));
   document.body.classList.toggle('pgzon',!!k);let b=document.getElementById('pgz');
   if(!b){if(!k)return;b=document.createElement('div');b.id='pgz';b.className='noprint';b.innerHTML='<button onclick="pgVai(-1)" title="Scritte più piccole in questa pagina" aria-label="Scritte più piccole">A−</button><button onclick="pgVai(1)" title="Scritte più grandi in questa pagina" aria-label="Scritte più grandi">A+</button>'}
   /* deve stare subito sopra la pagina aperta e sotto le finestrelle */
-  const s=k&&!k.startsWith('t_')?document.getElementById({posta:'ovpa',rubrica:'ovrb',mail:'ovml',documento:'ovdw'}[k]||'ov'):null;
+  const s=k&&!k.startsWith('t_')?document.getElementById({posta:'ovpa',rubrica:'ovrb',mail:document.getElementById('ovm')?'ovm':'ovml',documento:'ovdw',foglio:'ovis'}[k]||'ov'):null;
   if(s?s.nextSibling!==b:!b.isConnected)s?s.after(b):document.body.appendChild(b);
-  b.hidden=!k;[...b.children].forEach((x,n)=>x.disabled=!k||pgI(k)==(n?PVZ.length-1:0))}
-function pgVai(d,k){k=k||pgCtx();if(!k)return;const m=pgGet();m[k]=PVZ[Math.max(0,Math.min(PVZ.length-1,pgI(k)+d))];try{localStorage.setItem('pg_zoom',JSON.stringify(m))}catch(e){}pgSync();if(k=='arr'){lavMis();pvLay()}}
+  b.hidden=!k;[...b.children].forEach((x,n)=>x.disabled=!k||(k=='foglio'?VISZ.indexOf(VIS?VIS.z:1)==(n?VISZ.length-1:0):pgI(k)==(n?PVZ.length-1:0)))}
+function pgVai(d,k){k=k||pgCtx();if(!k)return;if(k=='foglio')return visZoom(d);const m=pgGet();m[k]=PVZ[Math.max(0,Math.min(PVZ.length-1,pgI(k)+d))];try{localStorage.setItem('pg_zoom',JSON.stringify(m))}catch(e){}pgSync();if(k=='arr'){lavMis();pvLay()}}
 new MutationObserver(pgSync).observe(document.body,{childList:true});
 /* misura delle scritte dei preventivi sul PC: scelta con A− e A+, ricordata su questo computer */
 const PVZ=[.6,.67,.75,.82,.9,1,1.1,1.2];
