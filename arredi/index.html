@@ -480,7 +480,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-29-64';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-29-65';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -973,12 +973,12 @@ function renderForm() {
       ${fld('Materiale frontali', inp('mat_frontali', a, 'list="dl-mat" placeholder="Serve per ante e cassetti con frontale"') + `<div class="hint" data-info="mat_frontali"></div>`)}</div>
   </div>
   <div class="sez"><h3>Accessori</h3>
-    <details class="spiega" ${S.spiega ? 'open' : ''} ontoggle="S.spiega=this.open"><summary>Come si scrive la misura?</summary><div class="hint">Nella misura puoi scrivere un numero o una formula con le misure del mobile in metri: <b>L</b> lunghezza, <b>P</b> profondità, <b>H</b> altezza. Esempi: <code>L+2*P</code> (zoccolo su 3 lati), <code>L*P</code> (top), <code>L*1,85</code> (pannello alto 1,85 m).<br>Per <b>fianchi intermedi</b> e <b>ripiani</b> lo stesso campo serve per le <b>posizioni in mm</b>, separate da <code>;</code>: fianchi = distanza dal lato <b>sinistro</b> esterno al centro del fianco (es. <code>450</code> oppure <code>L/2</code>), oppure dal lato <b>destro</b> scrivendo <code>dx 450</code>; ripiani = altezza dal basso del mobile (es. <code>350; 700; 1050</code>). Vuoto = a distanze uguali.</div></details>
+    <details class="spiega" ${S.spiega ? 'open' : ''} ontoggle="S.spiega=this.open"><summary>Come si scrive la misura?</summary><div class="hint">Nella misura puoi scrivere un numero o una formula con le misure del mobile in metri: <b>L</b> lunghezza, <b>P</b> profondità, <b>H</b> altezza. Esempi: <code>L+2*P</code> (zoccolo su 3 lati), <code>L*P</code> (top), <code>L*1,85</code> (pannello alto 1,85 m).<br>Per <b>fianchi intermedi</b> e <b>ripiani</b> lo stesso campo serve per le <b>posizioni in mm</b>, separate da <code>;</code>. Per i fianchi il modo più semplice è il tasto <b>↔ Vani</b>: scrivi la larghezza interna di ogni vano (es. <code>600; 900; 600</code>) e i fianchi li mette l'app. Altrimenti: fianchi = distanza dal lato <b>sinistro</b> esterno al centro del fianco (es. <code>450</code> oppure <code>L/2</code>), oppure dal lato <b>destro</b> scrivendo <code>dx 450</code>; ripiani = altezza dal basso del mobile (es. <code>350; 700; 1050</code>). Vuoto = a distanze uguali.</div></details>
     <table class="tb" data-col="acc"><thead><tr><th>Accessorio</th><th style="width:118px">Misura</th><th style="width:54px">Q.tà</th><th style="width:346px">Nel disegno</th><th class="num" style="width:80px">Costo</th><th style="width:28px"></th></tr></thead><tbody>
     ${a.accessori.map((x, i) => `<tr><td><input list="dl-acc" data-acc="${i}" data-af="nome" data-rr="1" value="${esc(x.nome)}" title="${esc(x.nome)}" placeholder="Cerca accessorio…"><div class="hint uno" data-accinfo="${i}"></div></td>
-      <td><input data-acc="${i}" data-af="misura" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(posTipo(x) ? (x.posiz || '') : (x.misura_f || (x.misura === '' || x.misura == null ? '' : Math.round(parseFloat(String(x.misura).replace(',', '.')) * 1000) / 1000)))}" style="text-align:right"><div class="hint" data-accmis="${i}"></div></td>
+      <td><input data-acc="${i}" data-af="misura" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(posTipo(x) ? (x.posiz || '') : (x.misura_f || (x.misura === '' || x.misura == null ? '' : Math.round(parseFloat(String(x.misura).replace(',', '.')) * 1000) / 1000)))}" style="text-align:right${posTipo(x) === 3 && x.lato === 'vani' ? ';font-size:12px;padding-left:3px;padding-right:4px' : ''}"><div class="hint" data-accmis="${i}"></div></td>
       <td><input type="number" step="any" data-acc="${i}" data-af="qta" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(x.qta)}"></td>
-      <td><div class="dsg">${posTipo(x) === 3 ? `<div class="row lato1" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'dx' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos" data-rr="1">${opt(POS_ACC, x.pos || 'auto')}</select>${['led_lati', 'fianco_term'].includes(posizioniAccessori(a)[i]) ? `<div class="row lati" style="gap:3px;margin-top:4px">${[['sx', 'SX'], ['', 'Entrambi'], ['dx', 'DX']].map(([v, lb]) => `<button type="button" class="mini ${(x.ledLato || '') === v ? 'pri' : ''}" data-ledlato="${i}" data-v="${v}" style="flex:1;padding:3px 2px">${lb}</button>`).join('')}</div>` : ''}${posizioniAccessori(a)[i] === 'fianco_term' && !isScriv(a) ? `<div class="row" style="gap:4px;margin-top:4px;align-items:center" title="Di quanti mm il fianco sale sopra la struttura"><span class="hint" style="flex:none">sopra</span><input type="number" step="any" min="0" data-acc="${i}" data-af="ftSopra" value="${esc(x.ftSopra ?? '')}" placeholder="0" style="width:42px;padding-right:4px;text-align:right"><span class="hint" style="flex:none">mm</span></div>` : ''}${posizioniAccessori(a)[i] === 'appendiabiti' ? barraVaniMulti(a, x, i) : ''}${/^led_/.test(posizioniAccessori(a)[i]) && nVani(a) > 1 ? barraVani(a, x, i) : ''}`}</div><div class="hint uno" data-accpos="${i}"></div></td>
+      <td><div class="dsg">${posTipo(x) === 3 ? `<div class="row lato1" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'vani' ? 'pri' : ''}" data-lato="${i}" data-v="vani" style="flex:1.2" title="Scrivi la larghezza interna di ogni vano: i fianchi li mette l'app">↔ Vani</button><button class="mini ${x.lato === 'dx' || x.lato === 'vani' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos" data-rr="1">${opt(POS_ACC, x.pos || 'auto')}</select>${['led_lati', 'fianco_term'].includes(posizioniAccessori(a)[i]) ? `<div class="row lati" style="gap:3px;margin-top:4px">${[['sx', 'SX'], ['', 'Entrambi'], ['dx', 'DX']].map(([v, lb]) => `<button type="button" class="mini ${(x.ledLato || '') === v ? 'pri' : ''}" data-ledlato="${i}" data-v="${v}" style="flex:1;padding:3px 2px">${lb}</button>`).join('')}</div>` : ''}${posizioniAccessori(a)[i] === 'fianco_term' && !isScriv(a) ? `<div class="row" style="gap:4px;margin-top:4px;align-items:center" title="Di quanti mm il fianco sale sopra la struttura"><span class="hint" style="flex:none">sopra</span><input type="number" step="any" min="0" data-acc="${i}" data-af="ftSopra" value="${esc(x.ftSopra ?? '')}" placeholder="0" style="width:42px;padding-right:4px;text-align:right"><span class="hint" style="flex:none">mm</span></div>` : ''}${posizioniAccessori(a)[i] === 'appendiabiti' ? barraVaniMulti(a, x, i) : ''}${/^led_/.test(posizioniAccessori(a)[i]) && nVani(a) > 1 ? barraVani(a, x, i) : ''}`}</div><div class="hint uno" data-accpos="${i}"></div></td>
       <td class="num" data-acccost="${i}"></td><td><button class="x" data-delacc="${i}" title="Togli">✕</button></td></tr>`).join('')}
     </tbody></table><button class="mini" id="addAcc">+ Accessorio</button><button type="button" class="mini colNorm" data-colnorm="acc">↺ Colonne normali</button>
   </div>
@@ -1032,7 +1032,12 @@ function renderForm() {
     sel = !v ? [] : sel.includes(v) ? sel.filter(z => z !== v) : [...sel, v].sort((p, q) => p - q);
     x.vani = sel.join(','); setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-ledlato]').forEach(b => b.onclick = () => { a.accessori[+b.dataset.ledlato].ledLato = b.dataset.v; setDirty(); renderForm(); aggiorna(); });
-  $('#form').querySelectorAll('[data-lato]').forEach(b => b.onclick = () => { a.accessori[+b.dataset.lato].lato = b.dataset.v; setDirty(); renderForm(); aggiorna(); });
+  $('#form').querySelectorAll('[data-lato]').forEach(b => b.onclick = () => {
+    const x = a.accessori[+b.dataset.lato], nv = b.dataset.v, ov = x.lato || 'sx'; if (nv === ov) return;
+    // passando a "Vani" (o tornando indietro) la misura scritta viene convertita, così il mobile non cambia
+    if (nv === 'vani') { if (String(x.posiz || '').trim() && a.accessori.filter(y => posTipo(y) === 3).length === 1) x.posiz = vaniArredo(a).map(v => v.larg).join(';'); else x.posiz = ''; }
+    else if (ov === 'vani') { const r = posizioniMM(x.posiz, a, +a.lung, 'vani'); x.posiz = r.err ? '' : r.v.map(v => String(nv === 'dx' ? +a.lung - v : v).replace('.', ',')).join('; '); }
+    x.lato = nv; x._err = ''; setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-delacc]').forEach(b => b.onclick = () => { a.accessori.splice(+b.dataset.delacc, 1); setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-delfr]').forEach(b => b.onclick = () => { a.frontali.splice(+b.dataset.delfr, 1); setDirty(); renderForm(); aggiorna(); });
   $('#form').querySelectorAll('[data-dellav]').forEach(b => b.onclick = () => { a.lavorazioni_extra.splice(+b.dataset.dellav, 1); setDirty(); renderForm(); aggiorna(); });
@@ -1068,6 +1073,11 @@ function colonneRegolabili() {
 function focusLast(sel) { const l = $('#form').querySelectorAll(sel); if (l.length) l[l.length - 1].focus(); }
 
 function val(t) { return t.type === 'checkbox' ? t.checked : t.value; }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-lungusa]'); if (!b || S.view !== 'editor' || !S.cur) return;
+  const a = S.cur.arredi[S.sel]; if (!a) return;
+  a.lung = +b.dataset.lungusa; ricalcolaFormule(a); setDirty(); renderForm(); aggiorna();
+});
 document.addEventListener('input', e => {
   const t = e.target; if (S.view !== 'editor' || !S.cur) return;
   const d = t.dataset, a = S.cur.arredi[S.sel];
@@ -1076,7 +1086,8 @@ document.addEventListener('input', e => {
   if (d.f) { a[d.f] = val(t); if (['lung', 'prof', 'alt'].includes(d.f)) ricalcolaFormule(a); }
   else if (d.acc !== undefined && d.af === 'misura') {
     const x = a.accessori[+d.acc], pt = posTipo(x);
-    if (pt) { x.posiz = t.value; const r = posizioniMM(t.value, a, pt === 4 ? +a.alt : +a.lung, x.lato); x._err = r.err || ''; }
+    if (pt) { x.posiz = t.value; const r = posizioniMM(t.value, a, pt === 4 ? +a.alt : +a.lung, x.lato); x._err = pt === 3 && x.lato === 'vani' ? '' : r.err || '';
+      if (pt === 3 && x.lato === 'vani' && r.n > 1) { x.qta = r.n - 1; const iq = $(`[data-acc="${d.acc}"][data-af="qta"]`); if (iq) iq.value = x.qta; } }
     else { const r = valutaFormula(t.value, a); x._err = r.err || ''; if (!r.err) { x.misura = r.v; x.misura_f = r.f; } }
   }
   else if (d.acc !== undefined) a.accessori[+d.acc][d.af] = val(t);
@@ -1151,11 +1162,15 @@ function aggiorna() {
       const l = S.maps.accessori.get(String(x.nome || '').trim()); const h = $(`[data-accinfo="${i}"]`);
       if (h) h.textContent = l ? (+l.id_tipo >= 3 ? `${ID_ACC[l.id_tipo]}${+l.ferramenta ? ' + ferr. ' + nf(+l.ferramenta) : ''}` : `${+l.id_tipo === 2 ? '' : 'A corpo · '}${l.um || ''} ${nf(+l.prezzo || 0)}${+l.ferramenta ? ' + ferr. ' + nf(+l.ferramenta) : ''}`) : (x.nome ? 'Non trovato nel listino' : '');
       const pt = l && +l.id_tipo >= 3 ? +l.id_tipo : 0;
-      const m = $(`[data-acc="${i}"][data-af="misura"]`); if (m) { const serve = l && (+l.id_tipo === 2 || pt); m.disabled = !serve; m.placeholder = pt ? 'posizioni mm' : serve ? (l.um || '').replace('€/', '') + ' o formula' : '—'; m.title = pt === 3 ? 'Distanza dal lato sinistro esterno del mobile al centro di ogni fianco, in mm, separate da ; — per misurare da destra scrivi dx 450 (vuoto = a distanze uguali)' : pt === 4 ? 'Altezza di ogni ripiano dal basso del mobile, in mm, separate da ; (vuoto = a distanze uguali)' : ''; }
+      const m = $(`[data-acc="${i}"][data-af="misura"]`); if (m) { const serve = l && (+l.id_tipo === 2 || pt); m.disabled = !serve; m.placeholder = pt === 3 && x.lato === 'vani' ? 'es. 600; 900' : pt ? 'posizioni mm' : serve ? (l.um || '').replace('€/', '') + ' o formula' : '—'; m.title = pt === 3 && x.lato === 'vani' ? 'Larghezza interna di ogni vano da sinistra, in mm, separate da ;' : pt === 3 ? 'Distanza dal lato sinistro esterno del mobile al centro di ogni fianco, in mm, separate da ; — per misurare da destra scrivi dx 450 (vuoto = a distanze uguali)' : pt === 4 ? 'Altezza di ogni ripiano dal basso del mobile, in mm, separate da ; (vuoto = a distanze uguali)' : ''; }
       const hm = $(`[data-accmis="${i}"]`); if (hm) { hm.style.color = x._err ? 'var(--rosso)' : '';
         if (pt) { const r = posizioniMM(x.posiz, a, pt === 4 ? +a.alt : +a.lung, x.lato), q = Math.max(0, Math.round(+x.qta || 0));
           hm.textContent = x._err || r.err || (r.v.length ? (pt === 3 ? (x.lato === 'dx' ? 'da destra ' + String(x.posiz).trim() + ' = dal lato sx al centro: ' : 'dal lato sx al centro: ') : 'altezze dal basso: ') + r.v.join(' · ') + ' mm' + (r.v.length !== q ? ` (${r.v.length} su ${q}: gli altri a distanze uguali)` : '') : ('a distanze uguali'));
-          if (r.err) hm.style.color = 'var(--rosso)'; }
+          if (r.err) hm.style.color = 'var(--rosso)';
+          if (pt === 3 && x.lato === 'vani' && r.tot) { const ug = Math.abs(r.tot - (+a.lung || 0)) < 0.6;
+            if (!r.err) hm.textContent = r.n < 2 ? 'scrivi tutti i vani, separati da ;' : `${r.n} vani + ${r.n + 1} fianchi da ${nf(r.sp, 0)} = ${nf(r.tot, 0)} mm${ug ? ' ✓' : ''}${r.v.length !== q ? ` · attenzione: la quantità dovrebbe essere ${r.v.length}` : ''}`;
+            if (!ug && r.n > 1) { if (!r.err) { hm.textContent += `, ma il mobile è ${nf(+a.lung || 0, 0)}`; hm.style.color = 'var(--rosso)'; }
+              hm.insertAdjacentHTML('beforeend', ` <button type="button" class="mini" data-lungusa="${r.tot}" style="padding:0 6px">metti lunghezza ${nf(r.tot, 0)}</button>`); } } }
         else { hm.textContent = x._err ? x._err : (x.misura_f ? '= ' + nf(+x.misura || 0, 3) + ' ' + String((l && l.um) || '').replace('€/', '') : '');
           if ((/^led_/.test(posA[i]) || posA[i] === 'fianco_term' || posA[i] === 'appendiabiti') && !x._err) { const um = posA[i] === 'fianco_term' ? 'm²' : 'm', tot = ledLen[i] ? Math.round(ledLen[i] / (um === 'm²' ? 1e4 : 10)) / 100 : 0, q = Math.max(1, Math.round(+x.qta || 1));
             const sg = Math.round(tot / q * 100) / 100, ug = tot && Math.abs((+x.misura || 0) * q - tot) < 0.02 * q;
@@ -1677,8 +1692,17 @@ function valutaFormula(testo, a) {
   catch (x) { return { err: 'Formula non valida: usa numeri, L P H, + - * / e parentesi' }; }
 }
 // posizioni di fianchi intermedi e ripiani in mm, separate da ";" (si possono usare L, P, H in mm)
+// lato 'vani': i numeri sono le luci interne dei vani da sinistra; i centri dei fianchi si ricavano con lo spessore della struttura
+const spStrutt = a => { const m = S.maps.materiali.get(String(a.mat_struttura || '').trim()); return (m && +m.sp) || 18; };
 function posizioniMM(testo, a, max, lato) {
   const s = String(testo ?? '').trim(); if (!s) return { v: [] };
+  if (lato === 'vani') {
+    const r = posizioniMM(s, a, 0, 'sx'); if (r.err) return { err: 'Vani non validi: scrivi i millimetri separati da ; (es. 600; 900; 600)' };
+    const sp = spStrutt(a), v = []; let x = sp;
+    r.v.forEach((w, k) => { x += w + sp; if (k < r.v.length - 1) v.push(x - sp / 2); });
+    if (max && v.some(p => p >= max - sp)) return { err: `Vani e fianchi insieme fanno ${nf(x, 1)} mm: più della lunghezza del mobile`, tot: x, n: r.v.length };
+    return { v, tot: x, n: r.v.length, sp };
+  }
   const mm = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : 0; };
   const val = { L: mm(a.lung), P: mm(a.prof), H: mm(a.alt) }, out = [];
   for (const tk of s.split(/[;\n]+/)) {
@@ -1690,7 +1714,7 @@ function posizioniMM(testo, a, max, lato) {
     let v; try { v = Function('"use strict";return (' + e + ')')(); } catch (x) { return { err: 'Posizioni non valide: scrivi i millimetri separati da ;' }; }
     if (daDx && max) v = max - v;
     if (!isFinite(v) || v <= 0 || (max && v >= max)) return { err: 'Posizione fuori dal mobile: ' + tk.trim() };
-    out.push(Math.round(v));
+    out.push(Math.round(v * 10) / 10);
   }
   return { v: out };
 }
@@ -2024,7 +2048,7 @@ function disegnoArredo(a) {
   if (conBox && vis.H > H + 10) note.push('Attenzione: i frontali sono più alti della struttura.');
   if (pezzi.length) note.push('Disposizione di ante e cassetti indicativa, ricavata dalle misure inserite.');
   if (pezzi.some(p => p.interno)) note.push('I cassetti interni, dietro le ante, sono disegnati a tratteggio.');
-  if (rip || div) note.push(posDate ? 'Ripiani e fianchi intermedi nelle posizioni indicate (gli altri a distanze uguali), quotati: fianchi al centro, ripiani dal basso del mobile.' : 'Ripiani e fianchi intermedi a tratteggio, a distanze uguali.');
+  if (rip || div) note.push(posDate ? 'Ripiani e fianchi intermedi nelle posizioni indicate (gli altri a distanze uguali), quotati: larghezza interna dei vani (fianchi da ' + sp + ' mm esclusi), ripiani dal basso del mobile.' : 'Ripiani e fianchi intermedi a tratteggio, a distanze uguali.');
   if (pezzi.some(p => p.cass && p.push)) note.push('Cassetti push (apertura a pressione): senza maniglia.');
   if (conBox && D && t !== 'BOISERIE' && pezzi.some(p => !p.interno)) note.push('«3D interno»: senza ante, con i cassetti estratti a metà, per vedere ripiani, divisori e cassetti.');
   if (conBox && D && t !== 'BOISERIE' && pezzi.some(p => p.cass)) note.push('Nel fianco la sagoma dei cassetti è tratteggiata.');
@@ -2095,7 +2119,8 @@ function disegnoArredo(a) {
   quotaO(X(0), X(BW), Y(yMin) + 22, Math.round(BW) + '');
   quotaV(Y(0), Y(BH), X(0) - 22, Math.round(BH) + '');
   if (yMin < 0 || yMax > BH + 1) quotaV(Y(yMin), Y(yMax), X(0) - 44, 'tot. ' + Math.round(yMax - yMin));
-  if (conBox && divDati && DIVX.length) { const pts = [0, ...DIVX, BW]; for (let k = 0; k < pts.length - 1; k++) quotaO(X(pts[k]), X(pts[k + 1]), Y(yMin) + 40, Math.round(pts[k + 1] - pts[k]) + ''); }
+  // sotto: la luce interna di ogni vano (fianchi esclusi)
+  if (conBox && divDati && DIVX.length) { VANI.forEach(v => { if (v.x2 > v.x1) quotaO(X(v.x1), X(v.x2), Y(yMin) + 40, Math.round(v.x2 - v.x1) + ''); }); txt(X(0) - 18, Y(yMin) + 43, 'vani', 'fill="#777"'); }
   const quoteRip = xq => { const pts = [0, ...RIPY, BH]; for (let k = 0; k < pts.length - 1; k++) if ((pts[k + 1] - pts[k]) * s > 12) quotaV(Y(pts[k]), Y(pts[k + 1]), xq, Math.round(pts[k + 1] - pts[k]) + ''); };
   if (conBox && ripDati && RIPY.length && !DD) quoteRip(X(BW) + 16);
   // --- FIANCO ---
@@ -2372,7 +2397,7 @@ function stampaSchede(interna) {
     const accRows = (a.accessori || []).filter(x => x.nome).map(x => {
       const l = S.maps.accessori.get(String(x.nome).trim()) || {};
       const mis = +l.id_tipo === 2 ? `${n2(x.misura)} ${esc(String(l.um || '').replace('€/', ''))}${x.misura_f ? `<div class="nota">${esc(x.misura_f)}</div>` : ''}` : '';
-      const pz = (+l.id_tipo >= 3 && String(x.posiz || '').trim() ? `<div class="nota">${+l.id_tipo === 3 ? 'posizione dal lato ' + (x.lato === 'dx' ? 'destro' : 'sinistro') + ' (al centro)' : 'altezze dal basso'}: ${esc(x.posiz)} mm</div>` : '') + (+l.id_tipo === 4 && +x.vano ? `<div class="nota">nel vano ${+x.vano} da sinistra</div>` : '');
+      const pz = (+l.id_tipo >= 3 && String(x.posiz || '').trim() ? `<div class="nota">${+l.id_tipo === 3 && x.lato === 'vani' ? 'larghezza interna dei vani da sinistra' : +l.id_tipo === 3 ? 'posizione dal lato ' + (x.lato === 'dx' ? 'destro' : 'sinistro') + ' (al centro)' : 'altezze dal basso'}: ${esc(x.posiz)} mm</div>` : '') + (+l.id_tipo === 4 && +x.vano ? `<div class="nota">nel vano ${+x.vano} da sinistra</div>` : '');
       return `<tr><td>${esc(x.nome)} <span class="nota">· ${esc(ID_ACC[l.id_tipo] || 'non nel listino')}</span>${pz}</td><td class="r">${mis}</td><td class="r">${esc(x.qta)}</td>${interna ? `<td class="r">${x._costo != null ? e2(x._costo) : ''}</td>` : ''}</tr>`;
     }).join('');
     const frRows = (a.frontali || []).filter(x => x.nome).map(x => {
