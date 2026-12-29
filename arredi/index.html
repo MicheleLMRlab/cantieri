@@ -57,6 +57,7 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 /* editor */
 .edbar{display:flex;gap:10px;align-items:center;margin-bottom:12px}
 .edbar{flex-wrap:wrap}
+.legbar{display:flex;gap:10px;align-items:center;background:var(--verde-ch);color:var(--verde-sc);border-radius:8px;padding:9px 14px;font-size:14px;margin-bottom:12px}
 .edbar .tit{font-size:18px;font-weight:700;white-space:nowrap}
 .edbar button{white-space:nowrap}
 .edbar>button,.edbar .mn>button{min-height:42px;padding:8px 16px;font-weight:600}
@@ -479,7 +480,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-29-63';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-29-64';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -572,7 +573,7 @@ function avvisoCosti(tot) {
   const i = $('#costiIndietro'); if (i) i.onclick = () => { S.P = S.costiPrima.P; S.maps = S.costiPrima.maps; S.costiPrima = null; vistaEditor(); };
 }
 function calc() { return calcolaPreventivo(S.cur, S.maps, S.P); }
-function setDirty(v = true) { S.dirty = v; const b = $('#salva'); if (b) b.textContent = v ? 'Salva *' : 'Salvato'; }
+function setDirty(v = true) { S.dirty = v; const b = $('#salva'); if (b) b.textContent = MOB ? '✓ Salva e metti nel preventivo' : v ? 'Salva *' : 'Salvato'; }
 window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- avvio e accesso ----------
@@ -599,9 +600,9 @@ async function dopoAccesso() {
   const { data: socio, error } = await sb.rpc('arredi_e_socio');
   if (error) { $('#app').innerHTML = `<div class="card login"><h2>Archivio non pronto</h2><p>Esegui prima lo script <b>arredi_supabase.sql</b> su Supabase.</p><div class="err">${esc(error.message)}</div></div>`; return; }
   if (!socio) { await sb.auth.signOut(); return vistaLogin('Questa app è riservata ai soci.'); }
-  $('#hdr').style.display = ''; $('#uemail').textContent = S.user.email;
+  $('#hdr').style.display = MOB ? 'none' : ''; $('#uemail').textContent = S.user.email;
   await caricaTutto();
-  vai('preventivi');
+  if (MOB) apriMobile(); else vai('preventivi');
 }
 $('#esci').onclick = async () => { if (S.dirty && !confirm('Ci sono modifiche non salvate. Uscire lo stesso?')) return; S.dirty = false; await sb.auth.signOut(); location.reload(); };
 
@@ -617,7 +618,7 @@ function clientiNoti() {
 }
 const clienteUguale = v => { const s = String(v || '').replace(/\s+/g, ' ').trim(); return clientiNoti().find(x => x.toLowerCase() === s.toLowerCase()) || s; };
 async function caricaTutto() {
-  caricaClientiGest(); const arcP = caricaArchivio();
+  caricaClientiGest(); const arcP = Promise.all([caricaArchivio(), caricaLegami()]);
   const [p, m, a, f, pr] = await Promise.all([
     sb.from('arredi_parametri').select('dati').eq('id', 1).maybeSingle(),
     sb.from('arredi_materiali').select('*').order('tipo').order('nome'),
@@ -662,6 +663,104 @@ function barraArchivio() {
   box.innerHTML = d ? `<div class="avviso row" style="margin-bottom:14px;border:1px solid #f0d48a;flex-wrap:wrap"><div style="flex:1">🗄 <b>Preventivo archiviato</b> il ${esc(d.split('-').reverse().join('/'))}</div><button id="arcTogli">↩ Togli dall'archivio</button></div>` : '';
   const b = $('#arcTogli'); if (b) b.onclick = async () => { b.disabled = true; if (await archivia(S.cur.id, false)) barraArchivio(); else b.disabled = false; };
   const m = $('#arcBtn'); if (m) m.style.display = d ? 'none' : '';
+}
+// =================== MOBILE SU MISURA DENTRO UN PREVENTIVO DEL GESTIONALE ===================
+// Un foglio arredi collegato a un preventivo tiene aggiornate le sue voci a ogni Salva, da qui o dal preventivo («+ Mobile su misura»).
+// Il legame sta in impostazioni: arr_prev_<id foglio> = {p: preventivo, i: integrazione o null, r: {uid dell'arredo: id della voce}}.
+// In ogni arredo: uid (il suo codice) e inv (gli ultimi valori mandati alla voce). I calcoli non li guardano.
+const MOB = (() => { try { return location.hash === '#mobile' && parent !== window && parent.MOBILE_PREV || null; } catch (e) { return null; } })();
+const CAMPI_VOCE = ['descrizione', 'quantita', 'ricarico', 'metodo', 'costo_unit', 'prezzo_unit'];
+async function caricaLegami() {
+  S.leg = S.leg || {};
+  try { const { data, error } = await sb.from('impostazioni').select('chiave,valore').like('chiave', 'arr_prev_%'); if (error) throw error;
+    S.leg = {}; (data || []).forEach(x => { try { const v = JSON.parse(x.valore || 'null'); if (v && v.p) S.leg[x.chiave.slice(9)] = v; } catch (e) {} });
+    const ids = [...new Set(Object.values(S.leg).map(v => v.p))]; S.legN = {};
+    if (ids.length) { const { data: p } = await sb.from('preventivi').select('id,numero').in('id', ids); (p || []).forEach(x => { S.legN[x.id] = x.numero || ''; }); }
+  } catch (e) { console.error(e); }
+}
+const legato = () => { const l = S.cur && S.cur.id && (S.leg || {})[S.cur.id]; return l && S.legN && l.p in S.legN ? l : null; };
+function apriMobile() {
+  const p = MOB.arredi && S.prevs.find(x => x.id === MOB.arredi);
+  if (p) {
+    apriPreventivo(p.id);
+    const i = MOB.uid ? S.cur.arredi.findIndex(a => a.uid === MOB.uid) : -1;
+    if (i >= 0) S.sel = i; else if (!MOB.uid) { S.cur.arredi.push(nuovoMobile(S.cur.arredi.length + 1)); S.sel = S.cur.arredi.length - 1; }
+    vistaEditor(); if (i < 0 && !MOB.uid) setDirty();
+  } else {
+    if (MOB.uid) alert('Il calcolo di questo mobile non c\'è più: ne preparo uno nuovo.');
+    nuovoPreventivo(); S.cur.cliente = MOB.cliente; S.cur.riferimento = MOB.oggetto; S.cur.arredi = [nuovoMobile(1)]; vistaEditor(); setDirty(true);
+  }
+}
+const nuovoMobile = n => Object.assign(nuovoArredo(n), { nome: 'Mobile ' + n });
+function vestiMobile() {
+  const l = legato(), bar = $('#barraLeg');
+  if (l || MOB) $('#gestBtn').style.display = 'none';   // le voci si aggiornano da sole: mandarle di nuovo farebbe dei doppioni
+  if (!MOB) { bar.innerHTML = l ? `<div class="legbar">🔗 <span>Questi arredi sono nel preventivo <b>${esc(S.legN[l.p])}</b>: quando salvi, si aggiornano anche le voci lì.</span></div>` : ''; return; }
+  bar.innerHTML = `<div class="legbar">🪑 <span>Mobile su misura per il preventivo <b>${esc(MOB.numero)} · ${esc(MOB.cliente)}</b>${MOB.integr ? ` (integrazione «${esc(MOB.integr)}»)` : ''}. Quando hai finito premi il tasto verde: torna nel preventivo come voce, con costo e prezzo.</span></div>`;
+  $('#indietro').textContent = '← Torna senza salvare'; $('#indietro').onclick = () => parent.lavVai('prev');
+  $('#mailBtn').style.display = 'none'; $('#mnAltro').parentElement.style.display = 'none';
+}
+window.arrDaSalvare = id => !!(S.view === 'editor' && S.dirty && (!id || (S.cur && S.cur.id === id)));
+window.arrRicarica = async () => {
+  if (!S.user || !S.prevs) return;
+  const [{ data }] = await Promise.all([sb.from('arredi_preventivi').select('*').order('data', { ascending: false }).order('id', { ascending: false }), caricaLegami()]); if (!data) return;
+  S.prevs = data;
+  if (S.view === 'preventivi') vistaPreventivi(); else if (S.view === 'editor' && !S.dirty && S.cur && S.cur.id) { const i = S.sel; if (data.some(p => p.id === S.cur.id)) { apriPreventivo(S.cur.id); if (S.cur.arredi[i]) { S.sel = i; renderForm(); aggiorna(); } } else vai('preventivi'); }
+};
+const uguale = (a, b) => (a ?? '') === (b ?? '') || (a != null && b != null && a !== '' && b !== '' && +a === +b);
+// scrive nel preventivo le voci di questo foglio. Una voce cambia solo dove è cambiato il calcolo: quello che è stato scritto a mano nel preventivo resta.
+async function aggiornaVoci(res, salvato) {
+  const c = S.cur, ko = r => { if (r.error) throw r.error; return r.data; };
+  const k = 'arr_prev_' + c.id, imp = ko(await sb.from('impostazioni').select('valore').eq('chiave', k).maybeSingle());
+  let L = null; try { L = JSON.parse(imp && imp.valore || 'null'); } catch (e) {}
+  if (!L && MOB) L = { p: MOB.p, i: MOB.i, r: {} };
+  if (!L) return null;
+  const p = ko(await sb.from('preventivi').select('id,numero,stato').eq('id', L.p).maybeSingle()); if (!p) return null;
+  const ig = L.i ? ko(await sb.from('prev_integrazioni').select('id,titolo,stato').eq('id', L.i).maybeSingle()) : null; if (L.i && !ig) return null;
+  const ids = Object.values(L.r), righe = ids.length ? ko(await sb.from('prev_righe').select('*').in('id', ids)) : [];
+  const out = { p: L.p, i: L.i, numero: p.numero || '', ids: [], righe: [] }, nuove = [], cambi = [], inv = {}, tag = 'ARREDI ' + c.numero + (c.revisione ? ' rev.' + c.revisione : '');
+  c.arredi.forEach((a, i) => {
+    const r = res.righe[i], nome = a.nome || 'Arredo';
+    if (r.errori.length || !(+a.qta > 0)) { out.righe.push(`⚠ «${nome}» è salvato ma ${L.r[a.uid] ? 'non aggiornato nel preventivo' : 'non ancora nel preventivo'}: è da completare (${r.errori[0] || 'quantità'}).`); return; }
+    const n = righeGestionale([{ a, r }], tag)[0], id = L.r[a.uid], v = id && righe.find(x => x.id === id), prima = a.inv || {};
+    if (!id) { nuove.push({ a, n, nome }); inv[a.uid] = n; return; }
+    if (!v) { out.righe.push(`«${nome}» non è nel preventivo perché avevi eliminato la voce.`); return; }
+    const o = {}; CAMPI_VOCE.forEach(f => { if (!uguale(n[f], prima[f]) && !uguale(n[f], v[f])) o[f] = n[f]; });
+    if ('descrizione' in o && prima.descrizione && v.descrizione !== prima.descrizione) { delete o.descrizione; out.righe.push(`⚠ «${nome}»: la descrizione l'avevi scritta tu nel preventivo e resta la tua. Controlla che le misure siano giuste.`); }
+    if (v.metodo !== (prima.metodo || v.metodo)) { delete o.metodo; delete o.prezzo_unit; delete o.ricarico; if (v.metodo !== 'ricarico' && 'costo_unit' in o) out.righe.push(`⚠ «${nome}»: il costo è cambiato, ma il prezzo l'avevi scritto a mano nel preventivo e resta quello. Controllalo.`); }
+    inv[a.uid] = n; if (Object.keys(o).length) cambi.push({ id, o, nome }); if (MOB && i === S.sel) out.ids.push(id);
+  });
+  const via = Object.keys(L.r).filter(u => !c.arredi.some(a => a.uid === u)), viaR = righe.filter(v => via.some(u => L.r[u] === v.id));
+  if (!MOB && (nuove.length || cambi.length || viaR.length) && (ig ? ig.stato === 'accettata' : p.stato !== 'bozza')
+    && !confirm(`Queste voci sono nel preventivo ${out.numero}, che è già ${ig ? 'stato accettato (integrazione)' : p.stato === 'perso' ? 'segnato come perso' : p.stato + (p.stato === 'inviato' ? ' al cliente' : ' dal cliente')}.\n\nOK = aggiorno anche il preventivo\nAnnulla = il preventivo resta com'è`)) { out.fermo = true; return out; }
+  if (viaR.length && !confirm(`Hai tolto dal calcolo ${viaR.map(v => '«' + String(v.descrizione || '').slice(0, 50) + '»').join(', ')}.\n\nLo tolgo anche dal preventivo ${out.numero}?`)) viaR.length = 0;
+  for (const x of cambi) { ko(await sb.from('prev_righe').update(x.o).eq('id', x.id).select('id')); out.righe.push(`✓ «${x.nome}» aggiornato nel preventivo.`); if (!out.ids.includes(x.id)) out.ids.push(x.id); }
+  if (nuove.length) {
+    const CAPL = await capitoliPrev(), ci = CAPL.find(x => capNorm(x[0]) === 'falegnameria') || CAPL.find(x => !x[2]) || CAPL[0], cap = ci[0], sub = ci[1].find(x => capNorm(x) === 'arredo') || cap;
+    const fasi = ko(await sb.from('prev_fasi').select('id,nome,capitolo,integrazione_id,ordine').eq('preventivo_id', L.p));
+    let f = fasi.find(x => (x.integrazione_id || null) === (L.i || null) && capNorm(x.capitolo) === capNorm(cap) && capNorm(x.nome) === capNorm(sub));
+    if (!f) f = ko(await sb.from('prev_fasi').insert({ preventivo_id: L.p, integrazione_id: L.i || null, nome: sub, capitolo: cap, ordine: Math.max(-1, ...fasi.map(x => x.ordine || 0)) + 1 }).select().single());
+    const gia = ko(await sb.from('prev_righe').select('ordine').eq('fase_id', f.id)), o0 = Math.max(-1, ...gia.map(r => r.ordine || 0)) + 1;
+    for (const [j, x] of nuove.entries()) { const r = ko(await sb.from('prev_righe').insert({ ...x.n, fase_id: f.id, ordine: o0 + j }).select().single()); L.r[x.a.uid] = r.id; x.id = r.id; }
+    const e = (await sb.from('impostazioni').upsert({ chiave: k, valore: JSON.stringify(L) }, { onConflict: 'chiave' })).error;
+    if (e) { await sb.from('prev_righe').delete().in('id', nuove.map(x => x.id)); throw e; }   // senza legame, salvando di nuovo ne nascerebbero altre
+    nuove.forEach(x => { out.ids.push(x.id); out.righe.push(`✓ «${x.nome}» aggiunto al preventivo in ${cap}${sub !== cap ? ' › ' + sub : ''}.`); });
+  }
+  if (viaR.length) { ko(await sb.from('prev_righe').delete().in('id', viaR.map(v => v.id)).select('id')); out.righe.push(`Tolto dal preventivo: ${viaR.map(v => String(v.descrizione || '').slice(0, 50)).join(', ')}.`); }
+  if (via.length) { via.forEach(u => delete L.r[u]); ko(await sb.from('impostazioni').upsert({ chiave: k, valore: JSON.stringify(L) }, { onConflict: 'chiave' })); }
+  S.leg[c.id] = L; S.legN = S.legN || {}; S.legN[L.p] = out.numero;
+  // segni arancioni «modificata dopo l'invio» del Gestionale (solo preventivo iniziale)
+  if (!L.i && p.stato !== 'bozza' && (cambi.length || nuove.length || viaR.length)) {
+    const km = 'pv_mod_' + L.p, d = ko(await sb.from('impostazioni').select('valore').eq('chiave', km).maybeSingle()); let m = { r: {}, del: [] }; try { Object.assign(m, JSON.parse(d && d.valore || '{}')); } catch (e) {}
+    cambi.concat(nuove).forEach(x => { m.r[x.id] = oggi(); }); viaR.forEach(v => { delete m.r[v.id]; m.del.push({ d: String(v.descrizione || 'voce').slice(0, 60), t: oggi() }); });
+    ko(await sb.from('impostazioni').upsert({ chiave: km, valore: JSON.stringify(m) }, { onConflict: 'chiave' }));
+  }
+  // ricorda nel foglio cosa è stato mandato
+  c.arredi.forEach(a => { if (inv[a.uid]) a.inv = inv[a.uid]; });
+  salvato.arredi.forEach(a => { if (inv[a.uid]) a.inv = inv[a.uid]; });
+  ko(await sb.from('arredi_preventivi').update({ arredi: salvato.arredi }).eq('id', c.id).select('id'));
+  if (!out.righe.length) out.righe.push('Il mobile è già aggiornato nel preventivo.');
+  return out;
 }
 // =================== ELENCO PREVENTIVI ===================
 function vistaPreventivi() {
@@ -731,7 +830,8 @@ function vistaEditor() {
       <button id="duplBtn">Duplica<small>Copia con un numero nuovo, per un altro lavoro</small></button>
       <button id="arcBtn">🗄 Archivia<small>Esce dall'elenco e lo ritrovi in Archivio, non si cancella niente</small></button>
       <button class="dan" id="elimBtn">Elimina<small>Cancella questo preventivo, prima ti chiede conferma</small></button></div></div>
-    <button class="pri" id="salva">${S.dirty ? 'Salva *' : 'Salvato'}</button></div>
+    <button class="pri" id="salva"></button></div>
+  <div id="barraLeg"></div>
   <div class="card edhead">
     <div class="f"><label>Cliente</label><input data-p="cliente" value="${esc(c.cliente)}" list="dl-clienti" placeholder="scegli un cliente esistente o scrivine uno nuovo" onchange="this.value=clienteUguale(this.value);S.cur.cliente=this.value"></div>
     <div class="f"><label>Riferimento / lavoro</label><input data-p="riferimento" value="${esc(c.riferimento)}"></div>
@@ -778,7 +878,7 @@ function vistaEditor() {
   $('#duplBtn').onclick = () => copiaPreventivo(false);
   $('#elimBtn').onclick = eliminaPreventivo;
   $('#arcBtn').onclick = async () => { const id = S.cur.id; if (await archivia(id, true) && S.view === 'editor' && S.cur.id === id) { if (S.dirty) barraArchivio(); else vai('preventivi'); } };
-  barraArchivio();
+  barraArchivio(); vestiMobile(); setDirty(S.dirty);
   renderForm(); aggiorna();
 }
 
@@ -794,7 +894,7 @@ function renderSide(res) {
   $('#side .lista').scrollTop = su0;
   $('#side').querySelectorAll('[data-sel]').forEach(el => el.onclick = () => { S.sel = +el.dataset.sel; renderForm(); aggiorna(); });
   $('#addArr').onclick = () => { c.arredi.push(nuovoArredo(c.arredi.length + 1)); S.sel = c.arredi.length - 1; setDirty(); renderForm(); aggiorna(); };
-  $('#dupArr').onclick = () => { const a = pulisci(c.arredi[S.sel]); a.nome += ' (copia)'; c.arredi.splice(S.sel + 1, 0, a); S.sel++; setDirty(); renderForm(); aggiorna(); };
+  $('#dupArr').onclick = () => { const a = pulisci(c.arredi[S.sel]); delete a.uid; delete a.inv; a.nome += ' (copia)'; c.arredi.splice(S.sel + 1, 0, a); S.sel++; setDirty(); renderForm(); aggiorna(); };
   $('#delArr').onclick = () => { if (!confirm(`Eliminare l'arredo "${c.arredi[S.sel].nome}"?`)) return; c.arredi.splice(S.sel, 1); S.sel = Math.max(0, S.sel - 1); setDirty(); renderForm(); aggiorna(); };
   $('#suArr').onclick = () => sposta(-1); $('#giuArr').onclick = () => sposta(1);
 }
@@ -1142,8 +1242,14 @@ function renderTot(res) {
 }
 
 async function salvaPreventivo() {
+  if (S.salvo) return; S.salvo = true; const b = $('#salva'); if (b) b.disabled = true;
+  try { await salvaPreventivo1(); } finally { S.salvo = false; const x = $('#salva'); if (x) x.disabled = false; }
+}
+async function salvaPreventivo1() {
   const c = S.cur, res = calc();
   if (S.costiIgnoti && Math.abs(S.costiIgnoti.imponibile - res.totali.imponibile) > 0.011 && !confirm(`Il totale imponibile passa da ${eur(S.costiIgnoti.imponibile)} a ${eur(res.totali.imponibile)}. Salvare?`)) return;
+  if (MOB && res.righe[S.sel] && res.righe[S.sel].errori.length) return alert('Il mobile è da completare: ' + res.righe[S.sel].errori.join(', ') + '.');
+  if (MOB || legato()) c.arredi.forEach(a => { if (!a.uid) a.uid = crypto.randomUUID().slice(0, 8); });
   const arrediRiga = pulisci(c.arredi); if (arrediRiga[0]) arrediRiga[0].costi_salvati = costiInUso();
   const row = { numero: c.numero, revisione: c.revisione || 0, cliente: c.cliente, riferimento: c.riferimento, data: c.data || oggi(), stato: c.stato, rilievo: c.rilievo || null, note: c.note,
     arredi: arrediRiga, totale_costo: Math.round(res.totali.costo_pieno * 100) / 100, totale_imponibile: Math.round(res.totali.imponibile * 100) / 100, margine_pct: Math.round(res.totali.margine_pct * 10) / 10, aggiornato_il: new Date().toISOString() };
@@ -1152,12 +1258,15 @@ async function salvaPreventivo() {
   if (error) return dbErr(error, 'salvataggio');
   const i = S.prevs.findIndex(p => p.id === data.id); if (i >= 0) S.prevs[i] = data; else S.prevs.unshift(data);
   const nuovo = !c.id; c.id = data.id; S.costiPrima = S.costiIgnoti = null; setDirty(false); toast('Preventivo salvato');
+  let voci = null; if (MOB || legato()) { try { voci = await aggiornaVoci(res, data); } catch (e) { console.error(e); return alert('Il mobile è salvato, ma non sono riuscito a scriverlo nel preventivo: ' + (e.message || e) + '\n\nPremi di nuovo Salva per riprovare.'); } }
+  if (MOB) { if (!voci) return alert('Il mobile è salvato, ma il preventivo non c\'è più.'); return parent.mobFatto(voci); }
+  if (voci) { const av = voci.righe.filter(x => x.startsWith('⚠')); toast(voci.fermo ? 'Salvato. Il preventivo ' + voci.numero + ' resta com\'era' : 'Salvato e aggiornato nel preventivo ' + voci.numero); if (av.length && !voci.fermo) alert(av.join('\n')); }
   if (nuovo) vistaEditor(); else avvisoCosti(res.totali);
 }
 async function copiaPreventivo(rev) {
   if (S.dirty && !confirm('Prima di copiare conviene salvare. Continuare senza salvare le ultime modifiche?')) return;
   const base = S.prevs.find(p => p.id === S.cur.id) || S.cur;
-  const c = clone(base); delete c.id; delete c.creato_il; delete c.creato_da;
+  const c = clone(base); c.arredi.forEach(a => { delete a.uid; delete a.inv; }); delete c.id; delete c.creato_il; delete c.creato_da;
   if (rev) { c.revisione = Math.max(...S.prevs.filter(p => p.numero === base.numero).map(p => p.revisione || 0)) + 1; }
   else { c.numero = prossimoNumero(); c.revisione = 0; c.cliente = c.cliente; }
   c.stato = 'bozza'; c.data = oggi();
@@ -1165,9 +1274,11 @@ async function copiaPreventivo(rev) {
   toast(rev ? `Revisione ${c.revisione} creata: ricordati di salvare` : 'Copia creata: ricordati di salvare');
 }
 async function eliminaPreventivo() {
-  if (!confirm(`Eliminare definitivamente il preventivo ${S.cur.numero}${S.cur.revisione ? ' rev. ' + S.cur.revisione : ''}?`)) return;
+  const lg = legato();
+  if (!confirm(`Eliminare definitivamente il preventivo ${S.cur.numero}${S.cur.revisione ? ' rev. ' + S.cur.revisione : ''}?${lg ? `\n\nLe voci nel preventivo ${S.legN[lg.p]} restano, ma non si aggiornano più.` : ''}`)) return;
   const { error } = await sb.from('arredi_preventivi').delete().eq('id', S.cur.id);
   if (error) return dbErr(error, 'eliminazione');
+  if (lg) { await sb.from('impostazioni').upsert({ chiave: 'arr_prev_' + S.cur.id, valore: '' }, { onConflict: 'chiave' }); delete S.leg[S.cur.id]; }
   S.prevs = S.prevs.filter(p => p.id !== S.cur.id); S.dirty = false; vai('preventivi');
 }
 // =================== INVIO AL GESTIONALE (preventivi) ===================
