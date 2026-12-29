@@ -45,6 +45,9 @@ tr.click:hover td{background:#f7faf7}
 .chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600;background:#eef0f2}
 .chip.bozza{background:#eef0f2}.chip.inviato{background:#e6efff;color:#1d4ed8}.chip.accettato{background:var(--verde-ch);color:var(--verde-sc)}.chip.perso{background:var(--rosso-ch);color:var(--rosso)}
 .err{background:var(--rosso-ch);color:var(--rosso);border-radius:8px;padding:8px 12px;font-size:13px}
+.filtri{gap:6px;margin-bottom:10px;flex-wrap:wrap}.filtri button.on{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:600}
+td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 10px}
+@media (max-width:699px){.arcb{display:none}}  /* sul telefono si archivia da Altro */
 .err ul{margin:4px 0 0;padding-left:18px}
 .avviso{background:var(--giallo-ch);border-radius:8px;padding:8px 12px;font-size:13px}
 /* login */
@@ -476,7 +479,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-29-62';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-29-63';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -485,7 +488,7 @@ const ID_FR = { 1: 'Anta (materiale frontali)', 2: 'Cassetto nob. bianco', 3: 'C
 const ID_MAT = { 1: 'Generico', 2: 'Verniciato tassativo' };
 const TIPI_DESC = { 'ARMADIO': 'Armadio (2 fianchi + cielo/fondo)', 'BUSS.': 'Bussolotto (con schienale)', 'CASSA': 'Cassa chiusa', 'ELLE': 'Struttura a elle', 'PONTE': 'Struttura a ponte', 'BOISERIE': 'Boiserie', 'MANUALE': 'Struttura a m² (manuale)', 'ACCESSORI': 'Solo accessori (nessuna struttura)' };
 
-const S = { user: null, P: null, L: { materiali: [], accessori: [], frontali: [] }, maps: null, prevs: [], cur: null, sel: 0, dirty: false, view: 'preventivi', ltab: 'materiali', filtro: '', lfiltro: '', paramDraft: null };
+const S = { user: null, P: null, L: { materiali: [], accessori: [], frontali: [] }, maps: null, prevs: [], arch: {}, vediArch: false, cur: null, sel: 0, dirty: false, view: 'preventivi', ltab: 'materiali', filtro: '', lfiltro: '', paramDraft: null };
 
 // ---------- utilità ----------
 const $ = s => document.querySelector(s);
@@ -614,7 +617,7 @@ function clientiNoti() {
 }
 const clienteUguale = v => { const s = String(v || '').replace(/\s+/g, ' ').trim(); return clientiNoti().find(x => x.toLowerCase() === s.toLowerCase()) || s; };
 async function caricaTutto() {
-  caricaClientiGest();
+  caricaClientiGest(); const arcP = caricaArchivio();
   const [p, m, a, f, pr] = await Promise.all([
     sb.from('arredi_parametri').select('dati').eq('id', 1).maybeSingle(),
     sb.from('arredi_materiali').select('*').order('tipo').order('nome'),
@@ -626,6 +629,7 @@ async function caricaTutto() {
   S.P = S.POggi = mergeParametri(p.data && p.data.dati);
   S.L = { materiali: m.data, accessori: a.data, frontali: f.data };
   buildMaps();
+  await arcP;
   S.prevs = pr.data;
 }
 
@@ -639,20 +643,46 @@ function vai(v) {
   ({ preventivi: vistaPreventivi, listini: vistaListini, parametri: vistaParametri, editor: vistaEditor })[v]();
 }
 
+// =================== ARCHIVIO ===================
+// archiviare = solo un segno in impostazioni (arr_arch_<id> = data; vuoto = tolto): il preventivo e i suoi prezzi non cambiano
+async function caricaArchivio() {
+  try { const { data, error } = await sb.from('impostazioni').select('chiave,valore').like('chiave', 'arr_arch_%'); if (error) throw error;
+    S.arch = {}; (data || []).forEach(x => { if (x.valore) S.arch[x.chiave.slice(9)] = x.valore; }); } catch (e) { console.error(e); }
+}
+async function archivia(id, si) {
+  const v = si ? oggi() : '';
+  const { error } = await sb.from('impostazioni').upsert({ chiave: 'arr_arch_' + id, valore: v }, { onConflict: 'chiave' });
+  if (error) { dbErr(error, 'archivio'); return false; }
+  if (v) S.arch[id] = v; else delete S.arch[id];
+  toast(si ? 'Archiviato: lo ritrovi con il tasto Archivio' : 'Rimesso tra i preventivi attivi');
+  return true;
+}
+function barraArchivio() {
+  const box = $('#barraArch'), d = S.cur && S.cur.id && S.arch[S.cur.id]; if (!box) return;
+  box.innerHTML = d ? `<div class="avviso row" style="margin-bottom:14px;border:1px solid #f0d48a;flex-wrap:wrap"><div style="flex:1">🗄 <b>Preventivo archiviato</b> il ${esc(d.split('-').reverse().join('/'))}</div><button id="arcTogli">↩ Togli dall'archivio</button></div>` : '';
+  const b = $('#arcTogli'); if (b) b.onclick = async () => { b.disabled = true; if (await archivia(S.cur.id, false)) barraArchivio(); else b.disabled = false; };
+  const m = $('#arcBtn'); if (m) m.style.display = d ? 'none' : '';
+}
 // =================== ELENCO PREVENTIVI ===================
 function vistaPreventivi() {
   const f = S.filtro.toLowerCase();
-  const lista = S.prevs.filter(p => !f || [p.numero, p.cliente, p.riferimento, p.stato].join(' ').toLowerCase().includes(f));
+  const nArch = S.prevs.filter(p => S.arch[p.id]).length;
+  // cercando dagli attivi si trovano anche gli archiviati
+  const lista = S.prevs.filter(p => (S.vediArch ? S.arch[p.id] : f || !S.arch[p.id]) && (!f || [p.numero, p.cliente, p.riferimento, p.stato].join(' ').toLowerCase().includes(f)));
   $('#app').innerHTML = `<div class="row" style="margin-bottom:14px"><h2>Preventivi arredi</h2><div class="sp"></div>
       <input id="cerca" placeholder="Cerca cliente, riferimento, numero…" style="max-width:320px" value="${esc(S.filtro)}">
       <button class="pri" id="nuovo">+ Nuovo preventivo</button></div>
-    <div class="card"><table><thead><tr><th>Numero</th><th>Data</th><th>Cliente</th><th>Riferimento</th><th class="num">Arredi</th><th class="num">Imponibile</th><th class="num">Margine</th><th>Stato</th></tr></thead><tbody>
+    <div class="row filtri"><button id="fAtt" class="${S.vediArch ? '' : 'on'}">Attivi (${S.prevs.length - nArch})</button><button id="fArc" class="${S.vediArch ? 'on' : ''}">🗄 Archivio (${nArch})</button></div>
+    <div class="card"><table><thead><tr><th>Numero</th><th>Data</th><th>Cliente</th><th>Riferimento</th><th class="num">Arredi</th><th class="num">Imponibile</th><th class="num">Margine</th><th>Stato</th><th class="arcb"></th></tr></thead><tbody>
     ${lista.map(p => `<tr class="click" data-id="${p.id}"><td><b>${esc(p.numero)}</b>${p.revisione ? ` <span class="muted">rev. ${p.revisione}</span>` : ''}</td><td>${esc(p.data ? p.data.split('-').reverse().join('/') : '')}</td><td>${esc(p.cliente)}</td><td>${esc(p.riferimento)}</td>
-      <td class="num">${(p.arredi || []).length}</td><td class="num">${eur(+p.totale_imponibile || 0)}</td><td class="num">${p.margine_pct != null ? pct(+p.margine_pct) : ''}</td><td><span class="chip ${esc(p.stato)}">${esc(p.stato)}</span></td></tr>`).join('')
-      || `<tr><td colspan="8" class="muted" style="padding:30px;text-align:center">Nessun preventivo. Crea il primo con “+ Nuovo preventivo”.</td></tr>`}
+      <td class="num">${(p.arredi || []).length}</td><td class="num">${eur(+p.totale_imponibile || 0)}</td><td class="num">${p.margine_pct != null ? pct(+p.margine_pct) : ''}</td><td><span class="chip ${esc(p.stato)}">${esc(p.stato)}</span>${S.arch[p.id] ? '<div class="muted" style="font-size:12px;white-space:nowrap;margin-top:2px">🗄 archiviato</div>' : ''}</td><td class="arcb"><button data-arc="${p.id}">${S.arch[p.id] ? '↩ Rimetti' : '🗄 Archivia'}</button></td></tr>`).join('')
+      || `<tr><td colspan="9" class="muted" style="padding:30px;text-align:center">${f ? 'Nessun preventivo con questa ricerca.' : S.vediArch ? 'L\'archivio è vuoto.' : S.prevs.length ? 'Nessun preventivo attivo: sono tutti in archivio.' : 'Nessun preventivo. Crea il primo con “+ Nuovo preventivo”.'}</td></tr>`}
     </tbody></table></div>`;
   $('#cerca').oninput = e => { S.filtro = e.target.value; const pos = e.target.selectionStart; vistaPreventivi(); const c = $('#cerca'); c.focus(); c.setSelectionRange(pos, pos); };
   $('#nuovo').onclick = nuovoPreventivo;
+  $('#fAtt').onclick = () => { S.vediArch = false; vistaPreventivi(); };
+  $('#fArc').onclick = () => { S.vediArch = true; vistaPreventivi(); };
+  document.querySelectorAll('[data-arc]').forEach(b => b.onclick = async e => { e.stopPropagation(); b.disabled = true; const id = +b.dataset.arc; if (await archivia(id, !S.arch[id])) { if (S.view === 'preventivi') vistaPreventivi(); } else b.disabled = false; });
   document.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => apriPreventivo(+tr.dataset.id));
 }
 function prossimoNumero() {
@@ -699,6 +729,7 @@ function vistaEditor() {
     <div class="mn"><button id="mnAltro" ${c.id ? '' : 'disabled title="Prima salva il preventivo"'} aria-haspopup="true" aria-expanded="false">Altro ▾</button><div class="mnl">
       <button id="revBtn">Nuova revisione<small>Stesso numero, versione aggiornata: quella di prima resta</small></button>
       <button id="duplBtn">Duplica<small>Copia con un numero nuovo, per un altro lavoro</small></button>
+      <button id="arcBtn">🗄 Archivia<small>Esce dall'elenco e lo ritrovi in Archivio, non si cancella niente</small></button>
       <button class="dan" id="elimBtn">Elimina<small>Cancella questo preventivo, prima ti chiede conferma</small></button></div></div>
     <button class="pri" id="salva">${S.dirty ? 'Salva *' : 'Salvato'}</button></div>
   <div class="card edhead">
@@ -709,6 +740,7 @@ function vistaEditor() {
     <div class="f"><label>Rilievo & collaudo</label><select data-p="rilievo">${opt(Object.keys(S.P.rilievi).map(k => [k, `${k} (${eur(S.P.rilievi[k])})`]), c.rilievo, 'Nessuno')}</select></div>
     <div class="f" style="grid-column:1/-1"><label>Note interne</label><input data-p="note" value="${esc(c.note)}"></div>
   </div>
+  <div id="barraArch"></div>
   <div id="avvisoCosti"></div>
   <datalist id="dl-clienti">${clientiNoti().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
   <datalist id="dl-mat">${S.L.materiali.filter(x => x.attivo !== false).map(x => `<option value="${esc(x.nome)}">${esc((x.tipo || '') + ' · ' + nf(+x.eur_m2 || 0) + ' €/m²')}</option>`).join('')}</datalist>
@@ -745,6 +777,8 @@ function vistaEditor() {
   $('#gestBtn').onclick = () => inviaGestionale();
   $('#duplBtn').onclick = () => copiaPreventivo(false);
   $('#elimBtn').onclick = eliminaPreventivo;
+  $('#arcBtn').onclick = async () => { const id = S.cur.id; if (await archivia(id, true) && S.view === 'editor' && S.cur.id === id) { if (S.dirty) barraArchivio(); else vai('preventivi'); } };
+  barraArchivio();
   renderForm(); aggiorna();
 }
 
