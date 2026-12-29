@@ -491,7 +491,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-29-73';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-29-74';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -728,7 +728,7 @@ function arredoDiVoce(v) {
 const svgPulito = h => new XMLSerializer().serializeToString(new DOMParser().parseFromString(h, 'text/html').querySelector('svg'));
 function disegnoVoce(a) {
   let d; try { d = disegnoArredo(a); } catch (e) { console.error(e); d = {}; }
-  const z = d.zone || {}, o = {};
+  const z = d.zone || {}, o = { dati: { nome: a.nome || '', lung: a.lung, prof: a.prof, alt: a.alt, struttura: pulisciNome(a.mat_struttura), ante: (a.frontali || []).some(f => f.nome) ? pulisciNome(a.mat_frontali) : '' } };
   if (d.svg) ['c3', 'i3', 'pf'].forEach(k => { if (z[k]) o[k] = { w: z[k][1], h: z.h, svg: svgPulito(d.svg.replace(/<svg [^>]*>/, `<svg viewBox="${z[k][0]} 0 ${z[k][1]} ${z.h}" width="${z[k][1]}" height="${z.h}">`)) }; });
   if (!o.c3 && !o.pf) { const f = (a.immagini || []).slice(0, 2).map(x => x.src).filter(Boolean); if (!f.length) return null; o.foto = f; }
   return o;
@@ -1590,7 +1590,7 @@ async function stampaCliente(prezzi, solo1) {
     .cl .lay{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5mm;height:100%}.cl .lay .rw{display:flex;align-items:center;justify-content:center;gap:6mm}.cl .lay .rw+.rw{border-top:1px dashed #ccc;padding-top:4mm}
     .cl .vr{display:flex;gap:5mm;align-items:center;justify-content:center;height:100%}.cl .vr>div{min-width:0;text-align:center}.cl .vr svg{max-width:100%}
     .cl .v1{text-align:center}.cl .v1 svg{max-width:100%}.cl .v2{display:flex;gap:4mm;border-top:1px dashed #ccc;padding-top:2mm}.cl .v2>div{flex:1;text-align:center}.cl .nd{color:#888;text-align:center}
-    .cl .sd.sx{width:74mm;flex:none;box-sizing:border-box;line-height:1.4}.cl .sx h3{font-size:1.15em;text-transform:none;letter-spacing:0;font-style:italic;color:#1f6f5c;margin:3mm 0 1mm}.cl .kv{display:flex;gap:2mm;padding:.35mm 0}.cl .kv b{width:25mm;flex:none;font-size:.82em;text-transform:uppercase;padding-top:.3mm}.cl .kv span{flex:1;min-width:0}
+    .cl .sd.sx{width:74mm;flex:none;box-sizing:border-box;line-height:1.4}.cl .sx h3{font-size:1.15em;text-transform:none;letter-spacing:0;font-style:italic;color:#1d2420;margin:3mm 0 1mm}.cl .kv{display:flex;gap:2mm;padding:.35mm 0}.cl .kv b{width:25mm;flex:none;font-size:.82em;text-transform:uppercase;padding-top:.3mm}.cl .kv span{flex:1;min-width:0}
     .cl .dw.dx{border-right:0;position:relative;justify-content:flex-start;padding-top:17mm}.cl .dx .lay{flex:1;min-height:0;height:auto}.cl .lo{position:absolute;right:4mm;top:4mm;width:44mm}.cl .lo svg{width:100%;height:auto;display:block}
     .cl .sd{width:78mm;padding:4mm 5mm;font-size:8.5pt;overflow:hidden}
     .cl .ti{font-size:13pt;font-weight:700;letter-spacing:.02em;border-bottom:2px solid #6fc52d;padding-bottom:2mm;margin-bottom:2mm}
@@ -1602,7 +1602,7 @@ async function stampaCliente(prezzi, solo1) {
     .cl .ca .c span{font-size:7.6pt;font-style:italic;color:#444}.cl .ca .c b{font-size:9.6pt;line-height:1.2}
     .cl .in{white-space:pre-line;font-size:8pt;color:#444;line-height:1.45}
     #stampa .cl table.rp{border-collapse:collapse;width:100%;font-size:9pt}#stampa .cl table.rp th{font-size:7pt;color:#6b7570;text-transform:uppercase;letter-spacing:.06em;text-align:left;border-bottom:1.5px solid #1d2420;padding:2mm}#stampa .cl table.rp td{border-bottom:1px solid #e3e3df;padding:1.6mm 2mm}.cl .r{text-align:right}
-    .cl table.rt{border-collapse:collapse;width:55%;margin:6mm 0 0 auto;font-size:10pt}.cl table.rt td{padding:1.6mm 2.5mm}.cl table.rt tr.f td{background:#1f6f5c;color:#fff;font-weight:700}
+    .cl table.rt{border-collapse:collapse;width:55%;margin:6mm 0 0 auto;font-size:10pt}.cl table.rt td{padding:1.6mm 2.5mm}.cl table.rt tr.f td{background:#6fc52d;color:#1d2420;font-weight:700}
     .cl .nt{font-size:8pt;color:#666}
     .cl .pg{margin-top:2mm;font-size:6.8pt;color:#6b7570;text-transform:uppercase;letter-spacing:.06em}
     .cl .cov{flex:1;display:flex;flex-direction:column;padding:8mm 10mm;overflow:hidden;min-width:0}
