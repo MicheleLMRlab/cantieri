@@ -5,24 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calcolo costo arredi · LMRlab</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>/* v66: stesso tema del Gestionale (Automatico/Chiaro/Scuro, scelto là e salvato in 'tema'): la classe "sc" su <html> accende i colori scuri */
+var TMQ=window.matchMedia?matchMedia('(prefers-color-scheme:dark)'):null;
+function applyTm(){var t;try{t=localStorage.getItem('tema')}catch(e){}document.documentElement.classList.toggle('sc',t=='scuro'||(t!='chiaro'&&!!TMQ&&TMQ.matches))}
+applyTm();if(TMQ){if(TMQ.addEventListener)TMQ.addEventListener('change',applyTm);else if(TMQ.addListener)TMQ.addListener(applyTm)}
+addEventListener('storage',function(e){if(e.key=='tema'||e.key===null)applyTm()});</script>
 <style>
-:root{--verde:#2f7a3e;--verde-sc:#235c2f;--verde-ch:#e8f3ea;--grigio:#6b7280;--bordo:#dde1e6;--sfondo:#f5f6f8;--rosso:#b42318;--rosso-ch:#fdecea;--giallo-ch:#fff7e0;--testo:#1f2933}
+:root{--verde:#2f7a3e;--verde-sc:#235c2f;--verde-ch:#e8f3ea;--grigio:#6b7280;--bordo:#dde1e6;--sfondo:#f5f6f8;--rosso:#b42318;--rosso-ch:#fdecea;--giallo-ch:#fff7e0;--testo:#1f2933;--pri:#2f7a3e;--pri-sc:#235c2f;--card:#fff;--riga:#eef0f2;--sopra:#f0f2f4;--ambra:#9a6a00;--ambra-bd:#f0d48a;--ambra-in:#fff3c4;--vano:#f3f3ef;--vano-bd:#555}
+/* tema scuro: solo a schermo, le stampe restano chiare */
+@media screen{:root.sc{--verde:#5fc27a;--verde-sc:#7fd596;--verde-ch:#1d3526;--grigio:#9aa5a0;--bordo:#35403c;--sfondo:#111514;--rosso:#f2766d;--rosso-ch:#3d2220;--giallo-ch:#352c14;--testo:#ecefed;--pri:#2f7a3e;--pri-sc:#3a9150;--card:#1a1f1d;--riga:#2a3330;--sopra:#28302d;--ambra:#e8b45a;--ambra-bd:#6b5520;--ambra-in:#4a3c14;--vano:#28302d;--vano-bd:#7d8984;color-scheme:dark}
+/* anteprima del mobile e fogli (stampe e PDF): sempre chiari */
+:root.sc :is(#antSvg,#antOv,#stampa){--verde:#2f7a3e;--verde-sc:#235c2f;--verde-ch:#e8f3ea;--grigio:#6b7280;--bordo:#dde1e6;--sfondo:#f5f6f8;--rosso:#b42318;--rosso-ch:#fdecea;--giallo-ch:#fff7e0;--testo:#1f2933;--pri:#2f7a3e;--pri-sc:#235c2f;--card:#fff;--riga:#eef0f2;--sopra:#f0f2f4;--ambra:#9a6a00;--ambra-bd:#f0d48a;--ambra-in:#fff3c4;--vano:#f3f3ef;--vano-bd:#555;color-scheme:light}
+:root.sc :is(#antSvg,#antOv){color:var(--testo)}:root.sc #stampa{color:#111}
+:root.sc .chip.inviato{background:#1e2c4a;color:#9dbcff}:root.sc .toast{background:#3a4641}:root.sc :is(.totbar,.mnl){box-shadow:0 6px 24px rgba(0,0,0,.5)}}
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;color:var(--testo);background:var(--sfondo)}
 button,input,select,textarea{font:inherit;color:inherit}
-input,select,textarea{border:1px solid var(--bordo);border-radius:6px;padding:6px 8px;background:#fff;width:100%;min-width:0}
+input,select,textarea{border:1px solid var(--bordo);border-radius:6px;padding:6px 8px;background:var(--card);width:100%;min-width:0}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--verde-ch);border-color:var(--verde)}
 input[type=checkbox]{width:auto}
 input[type=number]{text-align:right}
-button{cursor:pointer;border:1px solid var(--bordo);background:#fff;border-radius:6px;padding:6px 12px}
-button:hover{background:#f0f2f4}
-button.pri{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:600}
-button.pri:hover{background:var(--verde-sc)}
+button{cursor:pointer;border:1px solid var(--bordo);background:var(--card);border-radius:6px;padding:6px 12px}
+button:hover{background:var(--sopra)}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+button.pri:hover{background:var(--pri-sc)}
 button.dan{color:var(--rosso)}
 button.mini{padding:2px 8px;font-size:12px}
 button.x{border:none;background:none;color:var(--grigio);padding:2px 6px}
 button.x:hover{color:var(--rosso)}
-header{display:flex;align-items:center;gap:20px;background:#fff;border-bottom:1px solid var(--bordo);padding:0 20px;height:54px;position:sticky;top:0;z-index:5}
+header{display:flex;align-items:center;gap:20px;background:var(--card);border-bottom:1px solid var(--bordo);padding:0 20px;height:54px;position:sticky;top:0;z-index:5}
 header .logo{font-weight:700;color:var(--verde);font-size:16px;white-space:nowrap}
 header .logo span{color:var(--grigio);font-weight:500}
 header nav{display:flex;gap:4px;flex:1}
@@ -30,7 +41,7 @@ header nav button{border:none;background:none;padding:16px 12px;border-radius:0;
 header nav button.on{color:var(--verde);border-bottom-color:var(--verde)}
 header .utente{color:var(--grigio);font-size:13px;display:flex;gap:10px;align-items:center}
 main{padding:20px 20px 30px}
-.card{background:#fff;border:1px solid var(--bordo);border-radius:10px}
+.card{background:var(--card);border:1px solid var(--bordo);border-radius:10px}
 h2{font-size:18px;margin:0}
 h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--grigio);margin:0 0 10px}
 .row{display:flex;gap:10px;align-items:center}
@@ -39,13 +50,13 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--grig
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 table{border-collapse:collapse;width:100%}
 th{font-size:12px;text-align:left;color:var(--grigio);font-weight:600;padding:8px;border-bottom:1px solid var(--bordo);white-space:nowrap}
-td{padding:6px 8px;border-bottom:1px solid #eef0f2;vertical-align:middle}
+td{padding:6px 8px;border-bottom:1px solid var(--riga);vertical-align:middle}
 tr.click{cursor:pointer}
-tr.click:hover td{background:#f7faf7}
-.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600;background:#eef0f2}
-.chip.bozza{background:#eef0f2}.chip.inviato{background:#e6efff;color:#1d4ed8}.chip.accettato{background:var(--verde-ch);color:var(--verde-sc)}.chip.perso{background:var(--rosso-ch);color:var(--rosso)}
+tr.click:hover td{background:var(--sopra)}
+.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600;background:var(--riga)}
+.chip.bozza{background:var(--riga)}.chip.inviato{background:#e6efff;color:#1d4ed8}.chip.accettato{background:var(--verde-ch);color:var(--verde-sc)}.chip.perso{background:var(--rosso-ch);color:var(--rosso)}
 .err{background:var(--rosso-ch);color:var(--rosso);border-radius:8px;padding:8px 12px;font-size:13px}
-.filtri{gap:6px;margin-bottom:10px;flex-wrap:wrap}.filtri button.on{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:600}
+.filtri{gap:6px;margin-bottom:10px;flex-wrap:wrap}.filtri button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
 td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 10px}
 @media (max-width:699px){.arcb{display:none}}  /* sul telefono si archivia da Altro */
 .err ul{margin:4px 0 0;padding-left:18px}
@@ -63,7 +74,7 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 .edbar>button,.edbar .mn>button{min-height:42px;padding:8px 16px;font-weight:600}
 /* tasti che aprono un elenco (Stampa, Altro) */
 .mn{position:relative}
-.mnl{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:6;width:min(360px,calc(100vw - 32px));background:#fff;border:1px solid var(--bordo);border-radius:10px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.mnl{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:6;width:min(360px,calc(100vw - 32px));background:var(--card);border:1px solid var(--bordo);border-radius:10px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .mn.on .mnl{display:block}
 .mn.on>button{background:var(--verde-ch);border-color:var(--verde)}
 .mnl button{display:block;width:100%;text-align:left;border:none;background:none;padding:10px 12px;white-space:normal;font-weight:600}
@@ -75,7 +86,7 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 .mfo:has(input:checked){border-color:var(--verde);background:var(--verde-ch)}
 .mfo input{width:20px;height:20px;margin:0;flex:none}
 .mfo small{display:block;font-size:12.5px;color:var(--grigio);margin-top:2px}
-.mint{background:var(--giallo-ch);color:#8a5a00;border:1px solid #f0d48a;border-radius:20px;padding:0 8px;font-size:12px;font-weight:600}
+.mint{background:var(--giallo-ch);color:var(--ambra);border:1px solid var(--ambra-bd);border-radius:20px;padding:0 8px;font-size:12px;font-weight:600}
 #stampa.pdf{font-size:11px;color:#111}
 #stampa.pdf table td,#stampa.pdf table th{padding:4px 6px;border-bottom:1px solid #ccc}
 .edhead input[type=date]{-webkit-appearance:none;appearance:none;height:33px}  /* su iPad la data usciva dalla sua casella */
@@ -85,13 +96,13 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 .edbody{display:grid;grid-template-columns:220px minmax(0,1fr) 400px;gap:14px;align-items:start}
 .side{padding:10px;position:sticky;top:70px}
 .side .it{padding:8px 10px;border-radius:8px;cursor:pointer;margin-bottom:4px;border:1px solid transparent}
-.side .it:hover{background:#f3f5f7}
+.side .it:hover{background:var(--sopra)}
 .side .it.on{background:var(--verde-ch);border-color:#cfe5d3}
 .side .it .n{font-weight:600;display:flex;gap:6px;align-items:center}
 .side .it .d{font-size:12px;color:var(--grigio);display:flex;justify-content:space-between}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--rosso);display:inline-block;flex:none}
 .form{padding:16px}
-.sez{border-top:1px solid #eef0f2;padding:14px 0 4px}
+.sez{border-top:1px solid var(--riga);padding:14px 0 4px}
 .sez:first-child{border-top:none;padding-top:0}
 .g{display:grid;gap:10px}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -131,7 +142,7 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 .tb{font-size:13px}.tb input,.tb select{padding:5px 7px}
 .tb[data-col]{table-layout:fixed}
 .tb[data-col] th{white-space:normal}
-.tb[data-col] tbody td{vertical-align:top;border-top:1px solid #eef0f2;padding:5px 4px}
+.tb[data-col] tbody td{vertical-align:top;border-top:1px solid var(--riga);padding:5px 4px}
 .tb[data-col] td.num{padding-top:11px;font-weight:600}.tb[data-col] td:last-child{padding-top:8px}
 .tb input[data-af=qta],.tb input[data-ff=qta],.tb input[data-ff=lung],.tb input[data-ff=larg]{min-width:0;padding-right:4px}
 .tb .hint{font-size:11.5px;line-height:1.35;margin-top:2px}
@@ -156,17 +167,17 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 .ris tr.sub td{border-top:1px solid var(--bordo);font-weight:700;padding-top:6px}
 .ris tr.big td{font-size:16px;font-weight:700;color:var(--verde-sc)}
 .ris .blk{margin-bottom:12px}
-.totbar{position:sticky;bottom:0;margin-top:14px;padding:12px 18px;display:flex;gap:28px;align-items:center;background:#fff;border:1px solid var(--bordo);border-radius:10px;box-shadow:0 -2px 10px rgba(0,0,0,.04)}
+.totbar{position:sticky;bottom:0;margin-top:14px;padding:12px 18px;display:flex;gap:28px;align-items:center;background:var(--card);border:1px solid var(--bordo);border-radius:10px;box-shadow:0 -2px 10px rgba(0,0,0,.04)}
 .totbar .k{font-size:12px;color:var(--grigio)}
 .totbar .v{font-size:16px;font-weight:700}
 .totbar .v.verde{color:var(--verde-sc)}
 /* listini */
 .lt input,.lt select{padding:4px 6px;border-color:transparent;background:transparent}
 .lt input:hover,.lt select:hover{border-color:var(--bordo)}
-.lt input:focus,.lt select:focus{background:#fff}
+.lt input:focus,.lt select:focus{background:var(--card)}
 .lt tr.off td{opacity:.45}
 .subtabs{display:flex;gap:6px;margin-bottom:12px}
-.subtabs button.on{background:var(--verde);color:#fff;border-color:var(--verde)}
+.subtabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2933;color:#fff;padding:10px 18px;border-radius:8px;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .kv td{padding:3px 6px}
@@ -193,10 +204,10 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 .pt .imgs img{max-width:100%;max-height:80mm;object-fit:contain}
 .pt .imgs figcaption{font-size:8.5pt;color:#333;margin-top:2px}
 .imgArr{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.imgArr .it{width:150px;border:1px solid #e1e3e6;border-radius:8px;padding:4px;background:#fff;position:relative}
+.imgArr .it{width:150px;border:1px solid var(--bordo);border-radius:8px;padding:4px;background:var(--card);position:relative}
 .imgArr .it img{width:100%;height:100px;object-fit:contain;cursor:zoom-in;background:#f7f7f4;border-radius:4px}
 .imgArr .it input{width:100%;font-size:12px;margin-top:4px;padding:3px 5px}
-.imgArr .it .x{position:absolute;top:2px;right:2px;background:#fff}
+.imgArr .it .x{position:absolute;top:2px;right:2px;background:var(--card)}
 .pt .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .pt table{width:100%;border-collapse:collapse}
 .pt td,.pt th{padding:1.5px 5px!important;line-height:1.25;border-bottom:1px solid #ddd!important;text-align:left;vertical-align:top}
@@ -221,7 +232,7 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 <main id="app"><div class="muted">Caricamento…</div></main>
 <div id="stampa"></div>
 <div class="toast" id="toast"></div>
-<div id="nuovaVer" style="display:none;position:fixed;top:62px;right:20px;z-index:50;background:#fff;border:2px solid var(--verde);border-radius:10px;padding:12px 16px;box-shadow:0 6px 24px rgba(0,0,0,.15);max-width:320px"><b>È disponibile una nuova versione dell'app arredi.</b><div class="muted" style="font-size:13px;margin:4px 0 10px">Aggiorna per avere le ultime novità. I dati non si perdono.</div><div class="row"><button class="pri" id="nvAgg">Aggiorna adesso</button><button id="nvDopo">Più tardi</button></div></div>
+<div id="nuovaVer" style="display:none;position:fixed;top:62px;right:20px;z-index:50;background:var(--card);border:2px solid var(--verde);border-radius:10px;padding:12px 16px;box-shadow:0 6px 24px rgba(0,0,0,.15);max-width:320px"><b>È disponibile una nuova versione dell'app arredi.</b><div class="muted" style="font-size:13px;margin:4px 0 10px">Aggiorna per avere le ultime novità. I dati non si perdono.</div><div class="row"><button class="pri" id="nvAgg">Aggiorna adesso</button><button id="nvDopo">Più tardi</button></div></div>
 
 <script>
 // ===== MOTORE DI CALCOLO ARREDI (replica del foglio "CALCOLO PRG.") =====
@@ -480,7 +491,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-29-65';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-29-66';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -568,7 +579,7 @@ function avvisoCosti(tot) {
         <div class="hint">${c.length ? esc(c.join(' · ')) : 'Sono cambiati i prezzi dei listini o altri parametri'}${o.errori > tot.errori ? ' · <b>Attenzione:</b> qualche voce non è più nel listino' : ''}</div></div><button class="pri" id="costiAggiorna">Aggiorna ai costi di oggi</button>`;
     }
   }
-  box.innerHTML = h ? `<div class="avviso row" style="margin-bottom:14px;border:1px solid #f0d48a;flex-wrap:wrap">${h}</div>` : '';
+  box.innerHTML = h ? `<div class="avviso row" style="margin-bottom:14px;border:1px solid var(--ambra-bd);flex-wrap:wrap">${h}</div>` : '';
   const b = $('#costiAggiorna'); if (b) b.onclick = aggiornaCosti;
   const i = $('#costiIndietro'); if (i) i.onclick = () => { S.P = S.costiPrima.P; S.maps = S.costiPrima.maps; S.costiPrima = null; vistaEditor(); };
 }
@@ -660,7 +671,7 @@ async function archivia(id, si) {
 }
 function barraArchivio() {
   const box = $('#barraArch'), d = S.cur && S.cur.id && S.arch[S.cur.id]; if (!box) return;
-  box.innerHTML = d ? `<div class="avviso row" style="margin-bottom:14px;border:1px solid #f0d48a;flex-wrap:wrap"><div style="flex:1">🗄 <b>Preventivo archiviato</b> il ${esc(d.split('-').reverse().join('/'))}</div><button id="arcTogli">↩ Togli dall'archivio</button></div>` : '';
+  box.innerHTML = d ? `<div class="avviso row" style="margin-bottom:14px;border:1px solid var(--ambra-bd);flex-wrap:wrap"><div style="flex:1">🗄 <b>Preventivo archiviato</b> il ${esc(d.split('-').reverse().join('/'))}</div><button id="arcTogli">↩ Togli dall'archivio</button></div>` : '';
   const b = $('#arcTogli'); if (b) b.onclick = async () => { b.disabled = true; if (await archivia(S.cur.id, false)) barraArchivio(); else b.disabled = false; };
   const m = $('#arcBtn'); if (m) m.style.display = d ? 'none' : '';
 }
@@ -915,15 +926,15 @@ function vaniArredo(a) {
 function barraVani(a, x, i, attr = 'data-vano') {
   const V = vaniArredo(a), sel = +x.vano || 0;
   if (V.length < 2) return `<span class="hint">un solo vano</span>`;
-  const seg = V.map(v => `<button type="button" ${attr}="${i}" data-v="${v.n}" title="Vano ${v.n} da sinistra, largo ${v.larg} mm" style="flex:${Math.max(v.larg, 150)} 1 0;min-width:34px;padding:4px 2px;border-radius:0;border:none;border-left:3px solid #555;font-size:11px;line-height:1.15;${sel === v.n ? 'background:var(--verde);color:#fff;font-weight:700' : 'background:#f3f3ef'}">${v.larg}<br><span style="font-size:9px;opacity:.8">mm</span></button>`).join('');
-  return `<div class="vani" style="display:flex;border:2px solid #555;border-radius:4px;overflow:hidden;height:38px">${seg.replace('border-left:3px solid #555;', 'border-left:none;')}</div>
+  const seg = V.map(v => `<button type="button" ${attr}="${i}" data-v="${v.n}" title="Vano ${v.n} da sinistra, largo ${v.larg} mm" style="flex:${Math.max(v.larg, 150)} 1 0;min-width:34px;padding:4px 2px;border-radius:0;border:none;border-left:3px solid var(--vano-bd);font-size:11px;line-height:1.15;${sel === v.n ? 'background:var(--pri);color:#fff;font-weight:700' : 'background:var(--vano)'}">${v.larg}<br><span style="font-size:9px;opacity:.8">mm</span></button>`).join('');
+  return `<div class="vani" style="display:flex;border:2px solid var(--vano-bd);border-radius:4px;overflow:hidden;height:38px">${seg.replace('border-left:3px solid var(--vano-bd);', 'border-left:none;')}</div>
     <button type="button" class="mini vanoAuto ${sel ? '' : 'pri'}" ${attr}="${i}" data-v="0" style="margin-top:4px;width:100%">${sel ? (attr === 'data-vano' ? 'Tutti i vani' : 'Auto') : (attr === 'data-vano' ? '✓ Tutti i vani' : '✓ Auto')}</button>`;
 }
 function barraVaniMulti(a, x, i) {
   const V = vaniArredo(a), sel = String(x.vani || '').split(',').map(v => +v).filter(v => v > 0);
   if (V.length < 2) return '';
-  const seg = V.map((v, k) => `<button type="button" data-vanim="${i}" data-v="${v.n}" title="Vano ${v.n} da sinistra, largo ${v.larg} mm" style="flex:${Math.max(v.larg, 150)} 1 0;min-width:34px;padding:4px 2px;border-radius:0;border:none;${k ? 'border-left:3px solid #555;' : ''}font-size:11px;line-height:1.15;${sel.includes(v.n) ? 'background:var(--verde);color:#fff;font-weight:700' : 'background:#f3f3ef'}">${v.larg}<br><span style="font-size:9px;opacity:.8">mm</span></button>`).join('');
-  return `<div class="vani" style="margin-top:4px;display:flex;border:2px solid #555;border-radius:4px;overflow:hidden;height:38px">${seg}</div>
+  const seg = V.map((v, k) => `<button type="button" data-vanim="${i}" data-v="${v.n}" title="Vano ${v.n} da sinistra, largo ${v.larg} mm" style="flex:${Math.max(v.larg, 150)} 1 0;min-width:34px;padding:4px 2px;border-radius:0;border:none;${k ? 'border-left:3px solid var(--vano-bd);' : ''}font-size:11px;line-height:1.15;${sel.includes(v.n) ? 'background:var(--pri);color:#fff;font-weight:700' : 'background:var(--vano)'}">${v.larg}<br><span style="font-size:9px;opacity:.8">mm</span></button>`).join('');
+  return `<div class="vani" style="margin-top:4px;display:flex;border:2px solid var(--vano-bd);border-radius:4px;overflow:hidden;height:38px">${seg}</div>
     <button type="button" class="mini vanoAuto ${sel.length ? '' : 'pri'}" data-vanim="${i}" data-v="0" style="margin-top:4px;width:100%">${sel.length ? 'Vano automatico' : '✓ Vano automatico'}</button>`;
 }
 const nVani = a => 1 + Math.min(15, (a.accessori || []).reduce((s2, x) => s2 + (posTipo(x) === 3 ? Math.max(0, Math.round(+x.qta || 0)) : 0), 0));
@@ -965,7 +976,7 @@ function renderForm() {
       <button class="mini" id="addInc">+ Mobile collegato</button></div>`; })() : ''}
     <div style="margin-top:10px"><div class="hint"><b>Immagini</b> per far capire un particolare (schizzo, screenshot di SketchUp, foto): compaiono anche nelle schede tecniche e di produzione. Puoi caricarle o incollarle con <b>Ctrl+V</b>.</div>
       <div class="imgArr">${(a.immagini || []).map((im, k) => `<div class="it"><img src="${im.src}" data-imgbig="${k}" alt=""><input data-imgcap="${k}" value="${esc(im.didasc || '')}" placeholder="didascalia"><button class="x" data-imgdel="${k}" title="Togli">✕</button></div>`).join('')}</div>
-      <label class="mini" style="display:inline-block;margin-top:6px;cursor:pointer;border:1px solid #d0d4d8;border-radius:6px;padding:3px 8px;font-size:12px">+ Carica immagine<input type="file" id="imgFile" accept="image/*" multiple style="display:none"></label></div>
+      <label class="mini" style="display:inline-block;margin-top:6px;cursor:pointer;border:1px solid var(--bordo);border-radius:6px;padding:3px 8px;font-size:12px">+ Carica immagine<input type="file" id="imgFile" accept="image/*" multiple style="display:none"></label></div>
     <div style="margin-top:10px">${fld('Descrizione / note arredo', `<textarea data-f="descrizione" rows="2">${esc(a.descrizione)}</textarea>`)}</div>
   </div>
   <div class="sez"><h3>Materiali</h3>
@@ -985,7 +996,7 @@ function renderForm() {
   <div class="sez"><h3>Frontali (ante e cassetti)</h3>
     <table class="tb" data-col="fr"><thead><tr><th>Tipo frontale</th><th style="width:326px">Nel disegno</th><th style="width:72px">Lung. (mm)</th><th style="width:76px">Alt./Larg. (mm)</th><th style="width:54px">Q.tà</th><th class="num" style="width:80px">Costo</th><th style="width:28px"></th></tr></thead><tbody>
     ${a.frontali.map((x, i) => `<tr><td><input list="dl-fr" data-fr="${i}" data-ff="nome" data-rr="1" value="${esc(x.nome)}" title="${esc(x.nome)}" placeholder="Cerca frontale…"><div class="hint uno" data-frinfo="${i}"></div></td>
-      <td><div class="dsg">${nVani(a) > 1 ? barraVani(a, x, i, 'data-vanofr') : ''}${(() => { const l = S.maps.frontali.get(String(x.nome || '').trim()); return l && +l.id_tipo === 1 && a.tipo && !['MANUALE', 'ACCESSORI'].includes(a.tipo) ? `<div class="row lati" style="gap:3px"><button type="button" class="mini ${x.dalto === '1' ? '' : 'pri'}" data-dalto="${i}" data-v="" title="L'anta parte da terra" style="flex:1">⬇ Terra</button><button type="button" class="mini ${x.dalto === '1' ? 'pri' : ''}" data-dalto="${i}" data-v="1" title="L'anta parte dall'alto" style="flex:1">⬆ Alto</button></div>` : ''; })()}</div><div class="hint" data-frwarn="${i}" style="color:#b26a00"></div></td>
+      <td><div class="dsg">${nVani(a) > 1 ? barraVani(a, x, i, 'data-vanofr') : ''}${(() => { const l = S.maps.frontali.get(String(x.nome || '').trim()); return l && +l.id_tipo === 1 && a.tipo && !['MANUALE', 'ACCESSORI'].includes(a.tipo) ? `<div class="row lati" style="gap:3px"><button type="button" class="mini ${x.dalto === '1' ? '' : 'pri'}" data-dalto="${i}" data-v="" title="L'anta parte da terra" style="flex:1">⬇ Terra</button><button type="button" class="mini ${x.dalto === '1' ? 'pri' : ''}" data-dalto="${i}" data-v="1" title="L'anta parte dall'alto" style="flex:1">⬆ Alto</button></div>` : ''; })()}</div><div class="hint" data-frwarn="${i}" style="color:var(--ambra)"></div></td>
       <td><input type="number" step="any" data-fr="${i}" data-ff="lung" value="${esc(x.lung)}"></td>
       <td><input type="number" step="any" data-fr="${i}" data-ff="larg" value="${esc(x.larg)}"></td>
       <td><input type="number" step="any" data-fr="${i}" data-ff="qta" value="${esc(x.qta)}"></td>
@@ -1174,7 +1185,7 @@ function aggiorna() {
         else { hm.textContent = x._err ? x._err : (x.misura_f ? '= ' + nf(+x.misura || 0, 3) + ' ' + String((l && l.um) || '').replace('€/', '') : '');
           if ((/^led_/.test(posA[i]) || posA[i] === 'fianco_term' || posA[i] === 'appendiabiti') && !x._err) { const um = posA[i] === 'fianco_term' ? 'm²' : 'm', tot = ledLen[i] ? Math.round(ledLen[i] / (um === 'm²' ? 1e4 : 10)) / 100 : 0, q = Math.max(1, Math.round(+x.qta || 1));
             const sg = Math.round(tot / q * 100) / 100, ug = tot && Math.abs((+x.misura || 0) * q - tot) < 0.02 * q;
-            hm.insertAdjacentHTML('beforeend', tot && !ug && q === 1 ? `<button type="button" class="mini" data-ledusa="${i}" data-v="${sg}" title="Dal disegno risultano ${nf(sg, 2)} ${um}: tocca per usarli" style="padding:0 6px;color:#9a6a00;white-space:nowrap">usa ${nf(sg, 2)} ${um}</button>` : tot ? `<div style="color:#9a6a00">disegno: ${q > 1 ? `${nf(tot, 2)} ${um} in tutto = ${nf(sg, 2)} ${um} × ${q} pezzi` : nf(tot, 2) + ' ' + um}${ug ? ' ✓' : ` <button type="button" class="mini" data-ledusa="${i}" data-v="${sg}" style="padding:0 6px">usa ${nf(sg, 2)}</button>`}</div>` : '<div style="color:#9a6a00">disegno: nessuna striscia</div>'); } } }
+            hm.insertAdjacentHTML('beforeend', tot && !ug && q === 1 ? `<button type="button" class="mini" data-ledusa="${i}" data-v="${sg}" title="Dal disegno risultano ${nf(sg, 2)} ${um}: tocca per usarli" style="padding:0 6px;color:var(--ambra);white-space:nowrap">usa ${nf(sg, 2)} ${um}</button>` : tot ? `<div style="color:var(--ambra)">disegno: ${q > 1 ? `${nf(tot, 2)} ${um} in tutto = ${nf(sg, 2)} ${um} × ${q} pezzi` : nf(tot, 2) + ' ' + um}${ug ? ' ✓' : ` <button type="button" class="mini" data-ledusa="${i}" data-v="${sg}" style="padding:0 6px">usa ${nf(sg, 2)}</button>`}</div>` : '<div style="color:var(--ambra)">disegno: nessuna striscia</div>'); } } }
       const hp = $(`[data-accpos="${i}"]`); if (hp) { const pp = posA[i]; hp.textContent = posA[i] === 'appendiabiti' && nVani(a) > 1 ? (String(x.vani || '').replace(/,/g, '') ? '→ appendiabiti nei vani evidenziati (clicca per togliere o aggiungere)' : '→ appendiabiti: vano scelto in automatico · clicca uno o più vani per sceglierli') : isScriv(a) && posA[i] !== 'fianco_term' && /top|piano|piede|gamb|canale.*cavi|porta.?cavi|porta\s*cpu/i.test(x.nome || '') ? '→ ' + (/barra/i.test(x.nome) ? 'barra sotto il piano (non disegnata)' : /presa/i.test(x.nome) ? 'non disegnato' : /piede|gamb/i.test(x.nome) ? 'gambe della scrivania' : /canale|porta.?cavi/i.test(x.nome) ? 'canale cavi sotto il piano' : /cpu/i.test(x.nome) ? 'porta CPU sotto il piano' : 'piano della scrivania') : posA[i] === 'fianco_term' && isScriv(a) ? '→ fianco della scrivania ' + (x.ledLato === 'sx' ? 'a sinistra' : x.ledLato === 'dx' ? 'a destra' : 'sui due lati') + ' (al posto della gamba)' : posA[i] === 'fianco_term' ? '→ fianco terminale ' + (x.ledLato === 'sx' ? 'a sinistra' : x.ledLato === 'dx' ? 'a destra' : 'sui due lati') + (+x.ftSopra > 0 ? ', ' + (+x.ftSopra) + ' mm sopra la struttura' + (topSp(a) ? (+x.ftSopra === topSp(a) ? ' (a filo del top)' : +x.ftSopra > topSp(a) ? ' (sporge ' + (+x.ftSopra - topSp(a)) + ' mm sopra il top)' : '') : '') : ' (0 = fino alla struttura' + (topSp(a) ? '; a filo del top = ' + topSp(a) : '') + ')') : /^led_/.test(posA[i]) ? ('→ ' + (posA[i] === 'led_lati' ? 'LED verticale ' + (x.ledLato === 'sx' ? 'solo sul lato sinistro' : x.ledLato === 'dx' ? 'solo sul lato destro' : 'sui due lati') + ' del vano' : POS_NOME[posA[i]]) + (nVani(a) > 1 ? (+x.vano ? ' · nel vano evidenziato' : ' · in tutti i vani (clicca un vano per sceglierlo)') : '')) : pt === 4 ? (nVani(a) > 1 ? (+x.vano ? 'ripiani nel vano evidenziato' : 'clicca un vano per mettere lì i ripiani') : '') : (x.pos || 'auto') === 'auto' && pp && pp !== 'interno' ? '→ ' + (pp === 'no' ? 'non disegnato' : POS_NOME[pp]) : (pp === 'interno' ? 'disegnato dentro il mobile' : ''); }
       if (hp) hp.title = hp.textContent; if (h) h.title = h.textContent;
       const sp2 = $(`[data-acc="${i}"][data-af="pos"]`); if (sp2) sp2.disabled = !!(l && +l.id_tipo >= 3);
@@ -1184,8 +1195,8 @@ function aggiorna() {
       const fw = $(`[data-frwarn="${i}"]`); if (fw) { const l0 = S.maps.frontali.get(String(x.nome || '').trim()); const anta = l0 && +l0.id_tipo === 1;
         const av = anta ? (dis.note || []).filter(s2 => /le ante sopra dovrebbero/.test(s2) && (!+x.vano || s2.includes('Vano ' + x.vano + ':'))) : [];
         const hc = (dis.sugg || {})[i], inpH = $(`[data-fr="${i}"][data-ff="larg"]`);
-        if (inpH) { inpH.style.background = anta && x.altAuto ? '#fff3c4' : ''; inpH.style.fontWeight = anta && x.altAuto ? '700' : ''; }
-        if (anta && x.altAuto) fw.innerHTML = `<span style="color:#8a6100">↕ Altezza adattata ai cassetti a vista: ${esc(x.larg)} = ${esc(a.alt)} − ${hc} mm${x.altOrig ? ` (era ${esc(x.altOrig)})` : ''}</span> <button type="button" class="mini" data-altfix="${i}" data-v="tieni">Usa un'altra misura</button>`;
+        if (inpH) { inpH.style.background = anta && x.altAuto ? 'var(--ambra-in)' : ''; inpH.style.fontWeight = anta && x.altAuto ? '700' : ''; }
+        if (anta && x.altAuto) fw.innerHTML = `<span style="color:var(--ambra)">↕ Altezza adattata ai cassetti a vista: ${esc(x.larg)} = ${esc(a.alt)} − ${hc} mm${x.altOrig ? ` (era ${esc(x.altOrig)})` : ''}</span> <button type="button" class="mini" data-altfix="${i}" data-v="tieni">Usa un'altra misura</button>`;
         else if (anta && x.altBlocca && av.length) fw.innerHTML = av.map(s2 => esc(s2.replace('Attenzione: ', '⚠ '))).join(' ') + ` <button type="button" class="mini pri" data-altfix="${i}" data-v="adatta">↕ Adatta ai cassetti</button>`;
         else fw.textContent = av.map(s2 => s2.replace('Attenzione: ', '⚠ ')).join(' ') + (av.length && anta && !(i in (dis.sugg || {})) ? ' Le ante di questa riga finiscono in vani diversi: scegli il vano (o dividile in due righe) e si adattano da sole.' : ''); }
       const c = $(`[data-frcost="${i}"]`); if (c) c.textContent = x._costo != null && x.nome ? eur(x._costo) : '';
@@ -1218,7 +1229,7 @@ function aggiornaAnteprima() {
     box.innerHTML = `<div class="hint" style="padding:30px 10px">${esc(msg)}</div>`; }
   else { const zz = z[v] || [0, 0]; box.innerHTML = d.svg.replace(/<svg [^>]*>/, m => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${zz[0]} 0 ${zz[1]} ${z.h}" style="width:100%;height:auto;max-height:min(${v === 'pf' ? 380 : 460}px,60vh);display:block;margin:auto">`); }
   $('#antNote').textContent = d.svg ? (d.note || []).filter(x => /^Attenzione/.test(x)).join(' ') : '';
-  $('#antNote').style.color = $('#antNote').textContent ? '#b26a00' : '';
+  $('#antNote').style.color = $('#antNote').textContent ? 'var(--ambra)' : '';
   if ($('#antOv') && d.svg) $('#antOvBody').innerHTML = d.svg.replace('<svg ', '<svg style="width:100%;height:auto;max-height:calc(100vh - 120px)" ');
 }
 function anteprimaGrande() {
@@ -1369,7 +1380,7 @@ async function inviaGestionale() {
       <div id="gEsiste">
         <div class="dom">Quale preventivo?</div>
         <input id="gCerca" placeholder="Cerca cliente, oggetto o numero" style="margin-top:8px">
-        <div id="gLista" style="margin-top:6px;max-height:26vh;overflow:auto;border:1px solid #e1e3e6;border-radius:8px"></div>
+        <div id="gLista" style="margin-top:6px;max-height:26vh;overflow:auto;border:1px solid var(--bordo);border-radius:8px"></div>
         <button class="mini" id="gTutti" style="margin-top:6px">Mostra anche quelli degli altri clienti</button>
         <div class="dom">Il prezzo conta subito nel totale?</div>
         <label class="sc" data-sc="base"><input type="radio" name="gDove" value="base"><span><b>Sì, aggiungilo al totale</b><br><span class="hint">Gli arredi fanno parte del preventivo.</span></span></label>
@@ -1392,7 +1403,7 @@ async function inviaGestionale() {
     $('#gEsiste').style.display = G.modo === 'esiste' ? '' : 'none';
     $('#gTutti').style.display = G.tutti ? 'none' : '';
     const q = simile($('#gCerca').value), elenco = (G.tutti || q ? suoi.concat(prevs.filter(x => !suoi.includes(x))) : suoi).filter(x => !q || simile(x.numero + x.cliente + x.oggetto).includes(q));
-    $('#gLista').innerHTML = elenco.slice(0, 200).map(x => `<div data-gp="${x.id}" style="padding:9px 12px;border-bottom:1px solid #f0f0f0;cursor:pointer;${String(G.scelto) === String(x.id) ? 'background:var(--verde-ch);box-shadow:inset 4px 0 0 var(--verde)' : ''}"><b>${esc(x.numero || '')} · ${esc(x.cliente || '')}</b> <span class="hint">(${esc(x.stato || '')})</span><br><span class="hint">${esc(x.oggetto || '')}</span></div>`).join('') || '<div class="hint" style="padding:10px">Nessun preventivo trovato.</div>';
+    $('#gLista').innerHTML = elenco.slice(0, 200).map(x => `<div data-gp="${x.id}" style="padding:9px 12px;border-bottom:1px solid var(--riga);cursor:pointer;${String(G.scelto) === String(x.id) ? 'background:var(--verde-ch);box-shadow:inset 4px 0 0 var(--verde)' : ''}"><b>${esc(x.numero || '')} · ${esc(x.cliente || '')}</b> <span class="hint">(${esc(x.stato || '')})</span><br><span class="hint">${esc(x.oggetto || '')}</span></div>`).join('') || '<div class="hint" style="padding:10px">Nessun preventivo trovato.</div>';
     o.querySelectorAll('[data-gp]').forEach(d => d.onclick = () => { G.scelto = (prevs.find(x => String(x.id) === d.dataset.gp) || {}).id; disegna(); });
     $('#gTitBox').style.display = base && G.modo === 'esiste' ? 'none' : '';   // nel preventivo che c'è già le righe non hanno un titolo proprio
     $('#gTitLab').textContent = G.modo === 'nuovo' ? 'Oggetto del preventivo nuovo' : 'Nome della proposta'; $('#gTit').value = G.tit[chiaveTit()];
@@ -1429,7 +1440,7 @@ async function inviaGestionale() {
       else { const { data: ig } = await sb.from('prev_integrazioni').select('id,titolo').eq('preventivo_id', scelto); const g = (ig || []).find(x => x.titolo === tit); if (g) { integrId = g.id; const f = (fasi || []).find(x => x.integrazione_id === g.id); if (f) faseId = f.id; } }
       if (faseId || integrId || vecchie.length) {
         // c'è già una proposta con questo nome: di serie se ne aggiunge una nuova accanto; sostituire solo se lo scegli
-        const scelta = await new Promise(res => { $('#gMsg').innerHTML = `<div style="border:1px solid #e0b25a;background:#fff8ea;border-radius:8px;padding:10px"><b>Nel preventivo c'è già «${esc(base ? tag : tit)}».</b><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="pri" id="gSc1">Aggiungi come nuova proposta (tieni anche la vecchia)</button><button id="gSc2">Sostituisci la vecchia</button><button id="gSc3">Annulla</button></div></div>`;
+        const scelta = await new Promise(res => { $('#gMsg').innerHTML = `<div style="border:1px solid var(--ambra-bd);background:var(--giallo-ch);border-radius:8px;padding:10px"><b>Nel preventivo c'è già «${esc(base ? tag : tit)}».</b><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="pri" id="gSc1">Aggiungi come nuova proposta (tieni anche la vecchia)</button><button id="gSc2">Sostituisci la vecchia</button><button id="gSc3">Annulla</button></div></div>`;
           $('#gSc1').onclick = () => res('nuova'); $('#gSc2').onclick = () => res('sostituisci'); $('#gSc3').onclick = () => res(null); });
         if (!scelta) { $('#gInvia').disabled = false; $('#gMsg').textContent = ''; return; }
         if (scelta === 'nuova') {
@@ -1451,7 +1462,7 @@ async function inviaGestionale() {
       const p = prevs.find(x => String(x.id) === String(scelto)) || {};
       $('#gForm').style.display = 'none';
       $('#gMsg').innerHTML = `<div style="background:var(--verde-ch);border-radius:10px;padding:14px"><b style="color:var(--verde-sc);font-size:16px">✓ Inviato nel preventivo ${esc(p.numero || '')}</b><div style="margin-top:6px">Aprilo nel Gestionale: trovi gli arredi ${base ? `nel capitolo <b>${esc(cap)}${sub ? ' › ' + esc(sub) : ''}</b>, già nel totale.` : `tra le integrazioni, con il nome <b>«${esc(tit)}»</b>. Quando il cliente sceglie, segnala accettata e il prezzo entra nel totale.`}</div></div>`;
-    } catch (e) { $('#gMsg').innerHTML = `<span style="color:#b00">Errore: ${esc(e.message || String(e))}</span>`; $('#gInvia').disabled = false; }
+    } catch (e) { $('#gMsg').innerHTML = `<span style="color:var(--rosso)">Errore: ${esc(e.message || String(e))}</span>`; $('#gInvia').disabled = false; }
   };
 }
 
