@@ -220,7 +220,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-29-308';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-29-309';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -649,8 +649,12 @@ function pvDisH(d,v){
   return (t.length?rg(t.map(x=>im(x,v=='mis'?28:36)).join('')):'')+(d.pf&&(v=='mis'||!t.length)?rg(im(d.pf,pw)):'')}
 /* barra in alto nella stampa: quale disegno e per quali mobili */
 const pvDisNm=r=>{const t=pvOne(r.descrizione).split(/ — | \(/)[0];return t.length>34?t.slice(0,33)+'…':t};
-function pvDisBar(ig){const D=PV.D,l=pvMobs(D,ig);if(!l.length||!D.ds)return '';const a=ig?`'${ig}'`:'null';
-  return `<div class="noprint" id="pvdisb" style="display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin:0 0 12px;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card,var(--bg));font-size:14px"><b>🪑 Disegno dei mobili</b><select style="width:auto;margin:0" onchange="pvDisVai({v:this.value},${a})">${pvDisOpt(D.ds.v)}</select>${D.ds.v&&l.length>1?l.map(r=>`<label style="display:flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--tx);cursor:pointer"><input type="checkbox" style="width:auto;min-height:0;margin:0" ${D.ds.no.includes(r.id)?'':'checked'} onchange="pvDisVai({no:this.checked?PV.D.ds.no.filter(x=>x!='${r.id}'):[...PV.D.ds.no,'${r.id}']},${a})"> ${esc(pvDisNm(r))}</label>`).join(''):''}<span id="pvdiss" class="mu"></span></div>`}
+const pvStCk=(t,on,ch)=>`<label style="display:flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--tx);cursor:pointer"><input type="checkbox" style="width:18px;height:18px;min-height:0;margin:0;flex:none" ${on?'checked':''} onchange="${ch}"> ${t}</label>`;
+function pvDisBar(ig){const D=PV.D,p=D.p,l=D.ds?pvMobs(D,ig):[],a=ig?`'${ig}'`:'null';
+  return `<div class="noprint" id="pvdisb" style="display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;margin:0 0 12px;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card,var(--bg));font-size:14px;color:var(--tx)"><b>Cosa si vede:</b>${pvStCk('Totale di ogni capitolo',p.mostra_parziali,`pvStOpz('mostra_parziali',this,${a})`)}${pvStCk('Prezzo di ogni voce',p.mostra_unitari,`pvStOpz('mostra_unitari',this,${a})`)}${pvStCk('Firma',pvOpz('firma',null,true),`pvStOpz('firma',this,${a})`)}${l.length?`<span style="display:flex;gap:8px;align-items:center"><b>🪑 Disegno dei mobili</b><select style="width:auto;margin:0" onchange="pvDisVai({v:this.value},${a})">${pvDisOpt(D.ds.v)}</select></span>${D.ds.v&&l.length>1?l.map(r=>pvStCk(esc(pvDisNm(r)),!D.ds.no.includes(r.id),`pvDisVai({no:this.checked?PV.D.ds.no.filter(x=>x!='${r.id}'):[...PV.D.ds.no,'${r.id}']},${a})`)).join(''):''}<span id="pvdiss" class="mu"></span>`:''}</div>`}
+/* le stesse caselle di «Dati e stampa», anche qui: si salvano allo stesso modo e il foglio si aggiorna subito */
+async function pvStOpz(k,el,ig){const o=document.getElementById('ov'),y=o.scrollTop;document.querySelectorAll('#pvdisb input,#pvdisb select').forEach(x=>x.disabled=true);if(k=='firma')pvOpzSet('firma',null,el.checked);else await pvHd(k,el);if(!o.isConnected)return;
+  const d=PV.D.dis;render();if(d&&PV.D){PV.D.dis=d;pvStampa(true,ig,true)}else pvStampa(true,ig);document.getElementById('ov').scrollTop=y}
 async function pvDisVai(o,ig){document.querySelectorAll('#pvdisb input,#pvdisb select').forEach(x=>x.disabled=true);const y=document.getElementById('ov');await pvDisSave(o);if(y&&y.isConnected)pvStampa(true,ig)}
 let PVDT=0;
 async function pvDisMostra(ig){
