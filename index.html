@@ -166,7 +166,7 @@ body.tb:not(.sbc) .sbl1+.sbi{min-height:50px!important;padding:8px 12px;border-r
 .sbpop .pit{padding:8px 12px 4px;font-size:13px;color:var(--mu)}.sbpop button.on{font-weight:700;background:color-mix(in srgb,var(--ac) 12%,transparent)}.sbpop .ck{margin-left:auto;color:var(--ac);font-weight:700}.sbpop .tmr{display:flex;gap:4px;padding:2px 6px 4px}.sbpop .tmr button{flex:1;justify-content:center;padding:9px 10px;border:1px solid var(--bd)}.sbpop .tmr button.on{border-color:var(--ac);color:var(--ac)}
 /* v287 pagina dei preventivi a parte */
 .lavm{display:flex;gap:4px;align-items:center;margin:0 -24px;padding:7px 24px;background:#17483b;overflow-x:auto;scrollbar-width:none}body.tb .lavm{margin:0 -20px;padding:7px 20px}.lavm button{width:auto!important;max-width:none!important;flex:none;margin:0;padding:9px 16px;min-height:42px!important;border-radius:9px;background:transparent;color:#dcebe5;font-size:16px;font-weight:600;white-space:nowrap}.lavm button:hover{background:rgba(255,255,255,.12)}.lavm button.on{background:#fff;color:#17483b}.lavm .lavg{margin-right:14px;border:1px solid rgba(255,255,255,.35)}
-.lavif{position:fixed;left:0;right:0;bottom:0;top:56px;width:100%;height:auto;border:0;z-index:30;background:#fff}.lavif[hidden]{display:none}body.lavf{overflow:hidden}@supports(height:1dvh){.lavif{height:calc(100dvh - 56px)}}.lavm+.full,.lavm+.card{margin-top:16px}@media print{.lavm,.lavif{display:none!important}}
+.lavif{position:fixed;left:0;right:0;bottom:0;top:56px;width:100%;height:auto;border:0;z-index:30;background:var(--bg)}.lavif[hidden]{display:none}body.lavf{overflow:hidden}@supports(height:1dvh){.lavif{height:calc(100dvh - 56px)}}.lavm+.full,.lavm+.card{margin-top:16px}@media print{.lavm,.lavif{display:none!important}}
 /* v293 sul PC la pagina dei preventivi è rimpicciolita; la misura si cambia coi tasti A− e A+ (pvZoom); dalla v300 anche sul tablet, che parte da misura normale */
 @media screen{body.pvfull main{zoom:var(--pvz,.75)}}
 /* v300 A− e A+ su quasi tutte le pagine (PC e tablet): ogni pagina ricorda la sua misura (pgSync).
@@ -220,7 +220,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-29-305';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-29-306';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
