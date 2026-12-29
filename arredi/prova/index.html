@@ -492,7 +492,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-29-70';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-29-71';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -1021,7 +1021,7 @@ function renderForm() {
     ${a.accessori.map((x, i) => `<tr><td><input list="dl-acc" data-acc="${i}" data-af="nome" data-rr="1" value="${esc(x.nome)}" title="${esc(x.nome)}" placeholder="Cerca accessorio…"><div class="hint uno" data-accinfo="${i}"></div></td>
       <td><input data-acc="${i}" data-af="misura" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(posTipo(x) ? (x.posiz || '') : (x.misura_f || (x.misura === '' || x.misura == null ? '' : Math.round(parseFloat(String(x.misura).replace(',', '.')) * 1000) / 1000)))}" style="text-align:right${posTipo(x) === 3 && x.lato === 'vani' ? ';font-size:12px;padding-left:3px;padding-right:4px' : ''}"><div class="hint" data-accmis="${i}"></div></td>
       <td><input type="number" step="any" data-acc="${i}" data-af="qta" ${posTipo(x) === 3 ? 'data-rr="1"' : ''} value="${esc(x.qta)}"></td>
-      <td><div class="dsg">${posTipo(x) === 3 ? `<div class="row lato1" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'vani' ? 'pri' : ''}" data-lato="${i}" data-v="vani" style="flex:1.2" title="Scrivi la larghezza interna di ogni vano: i fianchi li mette l'app">↔ Vani</button><button class="mini ${x.lato === 'dx' || x.lato === 'vani' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos" data-rr="1">${opt(POS_ACC, x.pos || 'auto')}</select>${['led_lati', 'fianco_term'].includes(posizioniAccessori(a)[i]) ? `<div class="row lati" style="gap:3px;margin-top:4px">${[['sx', 'SX'], ['', 'Entrambi'], ['dx', 'DX']].map(([v, lb]) => `<button type="button" class="mini ${(x.ledLato || '') === v ? 'pri' : ''}" data-ledlato="${i}" data-v="${v}" style="flex:1;padding:3px 2px">${lb}</button>`).join('')}</div>` : ''}${posizioniAccessori(a)[i] === 'fianco_term' && !isScriv(a) ? `<div class="row" style="gap:4px;margin-top:4px;align-items:center" title="Di quanti mm il fianco sale sopra la struttura"><span class="hint" style="flex:none">sopra</span><input type="number" step="any" min="0" data-acc="${i}" data-af="ftSopra" value="${esc(x.ftSopra ?? '')}" placeholder="0" style="width:42px;padding-right:4px;text-align:right"><span class="hint" style="flex:none">mm</span></div>` : ''}${posizioniAccessori(a)[i] === 'appendiabiti' ? barraVaniMulti(a, x, i) : ''}${/^led_/.test(posizioniAccessori(a)[i]) && nVani(a) > 1 ? barraVani(a, x, i) : ''}`}</div><div class="hint uno" data-accpos="${i}"></div></td>
+      <td><div class="dsg">${posTipo(x) === 3 ? `<div class="row lato1" style="gap:4px"><span class="hint" style="flex:none">Misura da</span><button class="mini ${x.lato === 'vani' ? 'pri' : ''}" data-lato="${i}" data-v="vani" style="flex:1.2" title="Scrivi la larghezza interna di ogni vano: i fianchi li mette l'app">↔ Vani</button><button class="mini ${x.lato === 'dx' || x.lato === 'vani' ? '' : 'pri'}" data-lato="${i}" data-v="sx" style="flex:1">◀ SX</button><button class="mini ${x.lato === 'dx' ? 'pri' : ''}" data-lato="${i}" data-v="dx" style="flex:1">DX ▶</button></div>` : posTipo(x) === 4 ? barraVani(a, x, i) : `<select data-acc="${i}" data-af="pos" data-rr="1">${opt(POS_ACC, x.pos || 'auto')}</select>${['led_lati', 'fianco_term'].includes(posizioniAccessori(a)[i]) ? `<div class="row lati" style="gap:3px;margin-top:4px">${[['sx', 'SX'], ['', 'Entrambi'], ['dx', 'DX']].map(([v, lb]) => `<button type="button" class="mini ${(x.ledLato || '') === v ? 'pri' : ''}" data-ledlato="${i}" data-v="${v}" style="flex:1;padding:3px 2px">${lb}</button>`).join('')}</div>` : ''}${posizioniAccessori(a)[i] === 'fianco_term' && !isScriv(a) ? `<div class="row" style="gap:4px;margin-top:4px;align-items:center" title="Di quanti mm il fianco sale sopra la struttura"><span class="hint" style="flex:none">sopra</span><input type="number" step="any" min="0" data-acc="${i}" data-af="ftSopra" value="${esc(x.ftSopra ?? '')}" placeholder="0" style="width:42px;padding-right:4px;text-align:right"><span class="hint" style="flex:none">mm</span></div>` : ''}${posizioniAccessori(a)[i] === 'mensola_int' ? `${nVani(a) > 1 ? `<div style="flex:1 1 100%;display:flex;gap:6px;align-items:center">${barraVani(a, x, i)}</div>` : ''}<input data-acc="${i}" data-af="mensH" value="${esc(x.mensH || '')}" placeholder="altezze da terra, es. 700; 1200" title="Altezza di ogni mensola dal basso del mobile, in mm, separate da ; (vuoto = a distanze uguali)" style="margin-top:4px;width:100%;box-sizing:border-box">` : ''}${posizioniAccessori(a)[i] === 'appendiabiti' ? barraVaniMulti(a, x, i) : ''}${/^led_/.test(posizioniAccessori(a)[i]) && nVani(a) > 1 ? barraVani(a, x, i) : ''}`}</div><div class="hint uno" data-accpos="${i}"></div></td>
       <td class="num" data-acccost="${i}"></td><td><button class="x" data-delacc="${i}" title="Togli">✕</button></td></tr>`).join('')}
     </tbody></table><button class="mini" id="addAcc">+ Accessorio</button><button type="button" class="mini colNorm" data-colnorm="acc">↺ Colonne normali</button>
   </div>
@@ -1561,7 +1561,7 @@ async function stampaCliente(prezzi, solo1) {
   const pag = (i, n) => {
     const a = c.arredi[i], dis = (() => { try { return disegnoArredo(a); } catch (e) { return {}; } })();
     const mis = [a.lung, a.prof, a.alt].map(x => String(x ?? '').trim()).filter(Boolean).join(' × ');
-    const accM = new Map(); (a.accessori || []).filter(x => x.nome && S.maps.accessori.get(String(x.nome).trim())).forEach(x => { const l = S.maps.accessori.get(String(x.nome).trim()), nm = pulisciNome(x.nome), q = +x.qta || 0, v = accM.get(nm) || { q: 0, m: +l.id_tipo === 2 }; v.q += q; accM.set(nm, v); });
+    const posAc = posizioniAccessori(a), accM = new Map(); (a.accessori || []).filter(x => x.nome && S.maps.accessori.get(String(x.nome).trim())).forEach(x => { const l = S.maps.accessori.get(String(x.nome).trim()), dv = doveRipiano(x, a, posAc[(a.accessori || []).indexOf(x)]), nm = pulisciNome(x.nome) + (dv ? ' (' + dv + ')' : ''), q = +x.qta || 0, v = accM.get(nm) || { q: 0, m: +l.id_tipo === 2 && !dv }; v.q += q; accM.set(nm, v); });
     const acc = [...accM].map(([nm, v]) => nm + (v.m ? '' : v.q > 1 ? ' × ' + v.q : ''));
     const fr = (a.frontali || []).filter(x => x.nome).map(x => `${pulisciNome(x.nome)} · ${x.lung} × ${x.larg} mm${+x.qta > 1 ? ' · n. ' + x.qta : ''}`);
     const sez = (k, v) => v ? `<div class="sp"><div class="sk">${k}</div><div class="sv">${v}</div></div>` : '';
@@ -1725,9 +1725,17 @@ function setPagina(size, margin) {
 }
 
 // =================== ACCESSORI: POSIZIONE NEL DISEGNO E FORMULE ===================
-const POS_ACC = [['auto', 'Automatico'], ['no', 'Non disegnare'], ['top', 'Top sopra il mobile'], ['parete', 'Pannello a parete (sopra il mobile)'], ['parete_terra', 'Pannello a parete (da terra)'], ['mensola', 'Mensola a parete'], ['zoccolo', 'Zoccolo sotto il mobile'], ['tamponamento', 'Tamponamento sopra il mobile (fino a soffitto)'], ['appendiabiti', 'Appendiabiti (dentro il mobile)'], ['fianco_term', 'Fianco terminale (esterno)'], ['led_lati', 'LED verticale ai lati dei vani'], ['led_ripiani', 'LED sotto ripiani e cielo']];
+const POS_ACC = [['auto', 'Automatico'], ['no', 'Non disegnare'], ['top', 'Top sopra il mobile'], ['parete', 'Pannello a parete (sopra il mobile)'], ['parete_terra', 'Pannello a parete (da terra)'], ['mensola', 'Mensola a parete (sopra il mobile)'], ['mensola_int', 'Mensola dentro il mobile (nel vano)'], ['zoccolo', 'Zoccolo sotto il mobile'], ['tamponamento', 'Tamponamento sopra il mobile (fino a soffitto)'], ['appendiabiti', 'Appendiabiti (dentro il mobile)'], ['fianco_term', 'Fianco terminale (esterno)'], ['led_lati', 'LED verticale ai lati dei vani'], ['led_ripiani', 'LED sotto ripiani e cielo']];
 const POS_NOME = Object.fromEntries(POS_ACC);
 // posizione di ogni accessorio nel disegno: scelta a mano oppure dedotta dal nome
+// mensole messe dentro il mobile: altezze valide, scritte come quelle dei ripiani
+const altezzeMens = (x, a) => { const r = posizioniMM(x.mensH, a, +String(a.alt || '').replace(',', '.') || 0); return r.err ? [] : r.v; };
+// ripiani e mensole interne: vano e altezze, per le stampe
+function doveRipiano(x, a, pos) {
+  const l = S.maps.accessori.get(String(x.nome || '').trim()); if (!l || (+l.id_tipo !== 4 && pos !== 'mensola_int')) return '';
+  const q = Math.max(0, Math.round(+x.qta || 0)), r = +l.id_tipo === 4 ? posizioniMM(x.posiz, a, +String(a.alt || '').replace(',', '.') || 0) : { v: altezzeMens(x, a) }, h = r.err ? [] : r.v.slice(0, q), v = Math.round(+x.vano || 0), nv = nVani(a);
+  return [nv > 1 ? (v && v <= nv ? 'vano ' + v + ' da sinistra' : 'in tutti i vani') : '', h.length ? 'altezza da sotto ' + h.map(y => String(y).replace('.', ',')).join(', ') + ' mm' + (h.length < q ? ' (gli altri a distanze uguali)' : '') : q > 1 ? 'a distanze uguali' : ''].filter(Boolean).join(' · ');
+}
 function posizioniAccessori(a) {
   let topVisto = false;
   return (a.accessori || []).map(x => {
@@ -1990,6 +1998,8 @@ function disegnoArredo(a) {
     if (pos === 'top' && !EX.top) EX.top = spNome(x.nome, 27);
     if (pos === 'parete' || pos === 'parete_terra') { const h = mq ? (W > 0 ? mis / (W / 1000) * 1000 : 0) : mis * 1000; if (h > 0) EX.pan.push({ t: Math.min(spNome(x.nome, 20), 60), h: Math.min(Math.max(h, 60), 3500), terra: pos === 'parete_terra' }); }
     if (pos === 'mensola') { const len = mq ? W : (mis * 1000 || W); for (let k = 0; k < q; k++) EX.mens.push({ len: Math.min(len, 6000), t: Math.min(spNome(x.nome, 40), 120), d: 250 }); }
+    if (pos === 'mensola_int') { const v = altezzeMens(x, a).slice(0, q), note2 = String(l.note || '').match(/prof\w*\s*(\d+)/i); RIPY.push(...v);
+      RIPROWS.push({ v, eq: q - v.length, vano: Math.max(0, Math.round(n(x.vano))), t: Math.min(spNome(x.nome, 40), 120), d: note2 ? n(note2[1]) : 300 }); }
     if (pos === 'zoccolo') EX.zoc = Math.min(hNome(x.nome, 80), 250);
     if (pos === 'tamponamento' && !EX.tamp) EX.tamp = Math.min(spNome(x.nome, 18), 40);
     if (pos === 'appendiabiti') { const sel = [...new Set(String(x.vani || '').split(',').map(v => Math.round(n(v))).filter(v => v > 0))];
@@ -2017,19 +2027,21 @@ function disegnoArredo(a) {
   VANI.forEach(v => { const rs = EX.rail.filter(r => r.v === v); v.rail = rs.length; v.giuY = rs.length ? Math.min(...rs.map(r => r.y)) - GIACCHE : null; v.suY = rs.length ? Math.max(...rs.map(r => r.y)) + 30 : null; });
   // ripiani: segmenti per vano. Nei vani con appendiabiti niente ripiani nello spazio giacche
   const SEG = [], senzaRail = VANI.filter(v => !v.rail), conRail = VANI.filter(v => v.rail);
-  const mettiRip = (y, vani) => vani.forEach(v => { if (v.rail && y > v.giuY && y < v.suY) return; SEG.push({ x1: v.x1, x2: v.x2, y }); });
+  const mettiRip = (y, vani, rw) => vani.forEach(v => { if (v.rail && y > v.giuY && y < v.suY) return; SEG.push({ x1: v.x1, x2: v.x2, y, t: rw.t || sp, d: rw.d || 0 }); });
   // ogni riga "Ripiano" può essere assegnata a un vano (1 = il primo da sinistra); vuoto = tutti i vani
   RIPROWS.forEach(rw => {
     const vs = rw.vano && VANI[rw.vano - 1] ? VANI[rw.vano - 1] : null, tv = vs ? [vs] : VANI;
-    rw.v.forEach(y => mettiRip(y, tv));
+    rw.v.forEach(y => mettiRip(y, tv, rw));
     const ne = Math.min(rw.eq, 25); if (!ne) return;
-    const metti = (alto, dove) => { for (let k = 1; k <= ne; k++) { const y = Math.round(alto * k / (ne + 1)); RIPY.push(y); mettiRip(y, dove); } };
+    const metti = (alto, dove) => { for (let k = 1; k <= ne; k++) { const y = Math.round(alto * k / (ne + 1)); RIPY.push(y); mettiRip(y, dove, rw); } };
     if (vs) metti(vs.rail ? Math.max(sp + 150, vs.giuY) : H, [vs]);
     else if (!EX.rail.length) metti(H, VANI);
     else if (senzaRail.length) metti(H, senzaRail);
     else metti(Math.max(sp + 150, Math.min(...conRail.map(v => v.giuY))), VANI);
   });
   RIPY.sort((p, q) => p - q);
+  // se i vani hanno ripiani diversi, le quote in fila a lato li mescolerebbero: bastano le altezze scritte nei vani
+  const ripMisti = new Set(VANI.map(v => SEG.filter(g => g.x1 === v.x1).map(g => g.y).sort((p, q) => p - q).join()).filter(Boolean)).size > 1;
   const conBox = W > 0 && H > 0 && !['MANUALE', 'ACCESSORI'].includes(t);
   // campate dei vani viste di fronte (dal centro di un fianco intermedio all'altro)
   const CAMP = []; { const b = [0, ...DIVX.filter(x => x > 0 && x < W), W]; for (let k = 0; k < b.length - 1; k++) CAMP.push({ x1: b[k], x2: b[k + 1] }); }
@@ -2090,7 +2102,7 @@ function disegnoArredo(a) {
           LEDLEN[e.i] = (LEDLEN[e.i] || 0) + (yc - y0);
           if (!fatti[ls]) { fatti[ls] = 1; LEDV.push({ x: ls === 'sx' ? v.x1 + 6 : v.x2 - 6, y1: y0 + 10, y2: yc - 10, lato: ls }); } })); }
       if (qui.some(e => e.tipo === 'led_ripiani')) {
-        const ys = [yc, ...SEG.filter(g => g.x1 >= v.x1 - 1 && g.x2 <= v.x2 + 1).map(g => g.y - sp)].filter(y => y > y0 + 80);
+        const ys = [yc, ...SEG.filter(g => g.x1 >= v.x1 - 1 && g.x2 <= v.x2 + 1).map(g => g.y - g.t)].filter(y => y > y0 + 80);
         [...new Set(ys)].forEach(y => { LEDH.push({ x1: v.x1 + 15, x2: v.x2 - 15, y: y - 4 }); ledAdd(qui, 'led_ripiani', v.x2 - v.x1); });
       }
     });
@@ -2120,6 +2132,7 @@ function disegnoArredo(a) {
   if (conBox && vis.H > H + 10) note.push('Attenzione: i frontali sono più alti della struttura.');
   if (pezzi.length) note.push('Disposizione di ante e cassetti indicativa, ricavata dalle misure inserite.');
   if (pezzi.some(p => p.interno)) note.push('I cassetti interni, dietro le ante, sono disegnati a tratteggio.');
+  if (SEG.length) note.push('Ripiani e mensole: «h» è l\'altezza dal basso del mobile, in mm.');
   if (rip || div) note.push(posDate ? 'Ripiani e fianchi intermedi nelle posizioni indicate (gli altri a distanze uguali), quotati: larghezza interna dei vani (fianchi da ' + sp + ' mm esclusi), ripiani dal basso del mobile.' : 'Ripiani e fianchi intermedi a tratteggio, a distanze uguali.');
   if (pezzi.some(p => p.cass && p.push)) note.push('Cassetti push (apertura a pressione): senza maniglia.');
   if (conBox && D && t !== 'BOISERIE' && pezzi.some(p => !p.interno)) note.push('«3D interno»: senza ante, con i cassetti estratti a metà e le ribalte aperte, per vedere ripiani, divisori e cassetti.');
@@ -2162,7 +2175,6 @@ function disegnoArredo(a) {
   if (conBox) {
     rect(X(0), Y(BH), BW * s, BH * s, 'fill="#fafaf7" stroke="#111" stroke-width="1.4"');
     if (t !== 'BOISERIE') { rect(X(0), Y(BH), sp * s, BH * s, 'fill="#e4e4de" stroke="#111" stroke-width=".6"'); rect(X(BW - sp), Y(BH), sp * s, BH * s, 'fill="#e4e4de" stroke="#111" stroke-width=".6"'); }
-    SEG.forEach(g => { rect(X(g.x1), Y(g.y), (g.x2 - g.x1) * s, Math.max(sp * s, 1.2), tratt); });
     DIVX.forEach(x => { rect(X(x - sp / 2), Y(BH - sp), Math.max(sp * s, 1.2), (BH - 2 * sp) * s, tratt); });
   }
   const ox2 = conBox ? 0 : 0;
@@ -2175,6 +2187,11 @@ function disegnoArredo(a) {
     else { const sx = nA++ % 2 === 0; const xa = sx ? x + 3 : x + w - 3, xb = sx ? x + w - 3 : x + 3; L.push(`<polyline points="${f1(xb)},${f1(y + 3)} ${f1(xa)},${f1(y + h / 2)} ${f1(xb)},${f1(y + h - 3)}" stroke="#999" stroke-width=".7" stroke-dasharray="4 3" fill="none"/>`); }
     if (w > 46 && h > 14) txt(x + w / 2, y + h / 2 + 4, p.w + '×' + p.h + (p.push ? ' push' : ''), 'font-size="9" fill="#333"');
   }));
+  // ripiani e mensole interne: tratteggiati sopra le ante, con l'altezza da sotto
+  if (conBox) SEG.forEach(g => { const dentro = vis.col.some(c => c.l.some(p => p.cass && p.x < g.x2 - 5 && p.x + p.w > g.x1 + 5 && g.y > p.y && g.y < p.y + p.h)); if (dentro) return;
+    rect(X(g.x1), Y(g.y), (g.x2 - g.x1) * s, Math.max(g.t * s, 1.2), g.d ? 'fill="#cdc6b4" fill-opacity=".5" stroke="#555" stroke-width=".8" stroke-dasharray="4 3"' : tratt);
+    const su = Math.min(BH, ...SEG.filter(o => o.x1 === g.x1 && o.y > g.y).map(o => o.y - o.t));
+    if ((su - g.y) * s > 9 && (g.x2 - g.x1) * s > 26) L.push(`<text x="${f1(X(g.x1) + 3)}" y="${f1(Y(g.y) - 2)}" font-size="7.5" font-family="Arial,Helvetica,sans-serif" fill="#2f7a3e">h ${Math.round(g.y)}</text>`); });
   // cassetti interni (dietro le ante): tratteggiati sopra il disegno
   const ox = 0;
   int.col.forEach(c => c.l.forEach(p => { rect(X(ox + p.x + 15), Y(p.y + p.h - 10), (p.w - 30) * s, (p.h - 20) * s, 'stroke="#555" stroke-width=".9" stroke-dasharray="3 3" fill="none"'); }));
@@ -2194,7 +2211,7 @@ function disegnoArredo(a) {
   if (yMin < 0 || yMax > BH + 1) quotaV(Y(yMin), Y(yMax), X(0) - 44, 'tot. ' + Math.round(yMax - yMin));
   // sotto: la luce interna di ogni vano (fianchi esclusi)
   if (conBox && divDati && DIVX.length) { VANI.forEach(v => { if (v.x2 > v.x1) quotaO(X(v.x1), X(v.x2), Y(yMin) + 40, Math.round(v.x2 - v.x1) + ''); }); txt(X(0) - 18, Y(yMin) + 43, 'vani', 'fill="#777"'); }
-  const quoteRip = xq => { const pts = [0, ...RIPY, BH]; for (let k = 0; k < pts.length - 1; k++) if ((pts[k + 1] - pts[k]) * s > 12) quotaV(Y(pts[k]), Y(pts[k + 1]), xq, Math.round(pts[k + 1] - pts[k]) + ''); };
+  const quoteRip = xq => { if (ripMisti) return; const pts = [0, ...RIPY, BH]; for (let k = 0; k < pts.length - 1; k++) if ((pts[k + 1] - pts[k]) * s > 12) quotaV(Y(pts[k]), Y(pts[k + 1]), xq, Math.round(pts[k + 1] - pts[k]) + ''); };
   if (conBox && ripDati && RIPY.length && !DD) quoteRip(X(BW) + 16);
   // --- FIANCO ---
   if (DD) {
@@ -2209,7 +2226,7 @@ function disegnoArredo(a) {
     EX.mens.forEach(m2 => rect(X(x0 + DD - m2.d), Y(m2.y + m2.t), m2.d * s, Math.max(m2.t * s, 2), stMen));
     if (t !== 'BOISERIE') {
       rect(X(x0 + DD - sp), Y(BH), sp * s, BH * s, 'fill="#e4e4de" stroke="#111" stroke-width=".6"');
-      RIPY.forEach(y => { rect(X(x0 + 10), Y(y), (DD - sp - 10) * s, Math.max(sp * s, 1.2), tratt); });
+      SEG.forEach((g, k) => { if (SEG.findIndex(o => o.y === g.y && o.t === g.t && o.d === g.d) !== k) return; const dg = g.d ? Math.min(g.d, DD - sp - 10) : DD - sp - 10; rect(X(x0 + DD - sp - dg), Y(g.y), dg * s, Math.max(g.t * s, 1.2), g.d ? stMen : tratt); });
       LEDV.filter((l2, k, arr) => arr.findIndex(o => o.y1 === l2.y1 && o.y2 === l2.y2) === k).forEach(l2 => ledL(X(x0 + 40), Y(l2.y2), X(x0 + 40), Y(l2.y1)));
       LEDH.forEach(l2 => ledL(X(x0 + 25), Y(l2.y), X(x0 + 70), Y(l2.y)));
       if (vis.col.length) rect(X(x0) - spF * s, Y(Math.min(BH, vis.H)), spF * s, Math.min(BH, vis.H) * s, 'fill="#eef5ef" stroke="#111" stroke-width=".8"');
@@ -2268,7 +2285,7 @@ function disegnoArredo(a) {
       poly([[sp, 0, Z - 8], [BW - sp, 0, Z - 8], [BW - sp, BH, Z - 8], [sp, BH, Z - 8]], 'fill="#efeee9" stroke="#999" stroke-width=".4"');
       poly([[sp, 0, 0], [sp, BH, 0], [sp, BH, Z], [sp, 0, Z]], 'fill="#dedcd4" stroke="#999" stroke-width=".4"');
       // da sinistra a destra: i pezzi a destra coprono quelli a sinistra
-      [...DIVX.map(x => ({ x: x - sp / 2, d: () => { blocco(x - sp / 2, x + sp / 2, sp, BH - sp, 0, Z - 8, ['#d2d0c6', '#c4c2b8', '#bdbbb1']); if (0) poly([[x, sp, 0], [x, BH - sp, 0], [x, BH - sp, Z - 8], [x, sp, Z - 8]], 'fill="#d9d8cf" stroke="#555" stroke-width=".6"'); } })), ...EX.rail.map(r => ({ x: r.x1 + 1, d: () => { blocco(r.x1, r.x2, r.y - 12, r.y + 12, Z / 2 - 12, Z / 2 + 12, ['#c8c8c8', '#9a9a9a', '#b5b5b5']); } })), ...SEG.map(g => ({ x: g.x1, d: () => { poly([[g.x1, g.y, 0], [g.x2, g.y, 0], [g.x2, g.y, Z - 8], [g.x1, g.y, Z - 8]], 'fill="#cfcdc3" stroke="#444" stroke-width=".7"'); poly([[g.x1, g.y, 0], [g.x2, g.y, 0], [g.x2, g.y - sp, 0], [g.x1, g.y - sp, 0]], 'fill="#bdbbb1" stroke="#444" stroke-width=".5"'); } }))].sort((p2, q2) => p2.x - q2.x).forEach(o => o.d());
+      [...DIVX.map(x => ({ x: x - sp / 2, d: () => { blocco(x - sp / 2, x + sp / 2, sp, BH - sp, 0, Z - 8, ['#d2d0c6', '#c4c2b8', '#bdbbb1']); if (0) poly([[x, sp, 0], [x, BH - sp, 0], [x, BH - sp, Z - 8], [x, sp, Z - 8]], 'fill="#d9d8cf" stroke="#555" stroke-width=".6"'); } })), ...EX.rail.map(r => ({ x: r.x1 + 1, d: () => { blocco(r.x1, r.x2, r.y - 12, r.y + 12, Z / 2 - 12, Z / 2 + 12, ['#c8c8c8', '#9a9a9a', '#b5b5b5']); } })), ...SEG.slice().sort((p2, q2) => p2.y - q2.y).map(g => ({ x: g.x1, d: () => { if (g.d) { blocco(g.x1, g.x2, g.y - g.t, g.y, Math.max(0, Z - 8 - g.d), Z - 8, ['#ddd7c7', '#b9b29f', '#cdc6b4']); return; } poly([[g.x1, g.y, 0], [g.x2, g.y, 0], [g.x2, g.y, Z - 8], [g.x1, g.y, Z - 8]], 'fill="#cfcdc3" stroke="#444" stroke-width=".7"'); poly([[g.x1, g.y, 0], [g.x2, g.y, 0], [g.x2, g.y - g.t, 0], [g.x1, g.y - g.t, 0]], 'fill="#bdbbb1" stroke="#444" stroke-width=".5"'); } }))].sort((p2, q2) => p2.x - q2.x).forEach(o => o.d());
       const led3 = (a3, b3) => { L.push(`<polyline points="${Pt(...a3)} ${Pt(...b3)}" stroke="#ffd84d" stroke-width="4" stroke-opacity=".6" stroke-linecap="round" fill="none"/>`); L.push(`<polyline points="${Pt(...a3)} ${Pt(...b3)}" stroke="#e0a100" stroke-width="1.4" stroke-linecap="round" fill="none"/>`); };
       LEDV.forEach(l2 => led3([l2.x, l2.y1, 40], [l2.x, l2.y2, 40]));
       LEDH.forEach(l2 => led3([l2.x1, l2.y, 30], [l2.x2, l2.y, 30]));
@@ -2324,6 +2341,10 @@ function disegnoArredo(a) {
       poly([q(x1, 0, su), q(x2, 0, su), q(x2, l, su), q(x1, l, su)], 'fill="#e3efe5" ' + fl);
       if (!p.alto) bracci();
     });
+    // altezza da sotto di ripiani e mensole, scritta sul loro bordo davanti
+    if (aperto) SEG.forEach(g => { const su = Math.min(BH, ...SEG.filter(o => o.x1 === g.x1 && o.y > g.y).map(o => o.y - o.t)); if ((su - g.y) * si < 9 || (g.x2 - g.x1) * si < 24) return;
+      const zg = g.d ? Math.max(0, Z - 8 - g.d) : 0, [px, py] = Pt(g.x1 + 15, g.y, zg).split(',').map(Number);
+      L.push(`<text transform="translate(${f1(px)} ${f1(py - 1)}) skewY(30)" font-size="6" font-weight="bold" font-family="Arial,Helvetica,sans-serif" fill="#1f6a2e">h ${Math.round(g.y)}</text>`); });
     if (EX.top) blocco(0, BW, BH, yTop, 0, Z, ['#e0dbcc', '#bfb8a6', '#d6d0c0'], aperto ? .3 : 0);
     if (FT.dx && conBox && Z) blocco(BW, BW + FT.dx, -zoc, ftY2, zFT, Z, colFT);
     if (EX.tamp) blocco(0, BW, EX.tampY1, EX.tampY2, 0, EX.tamp, ['#e6e1d3', '#cfc9b8', '#e6e1d3'], aperto ? .25 : 0);
@@ -2482,10 +2503,11 @@ function stampaSchede(interna) {
       ['Ore di montaggio', `${nf(v.ore_montaggio || 0, 1)} h <span class="nota">(calcolate ${nf(v.ore_calcolate || 0, 1)}${+a.ore_extra ? ', extra ' + nf(+a.ore_extra, 1) : ''})</span>`],
       ['Volume', `${nf(v.volume_m3 || 0, 3)} m³`]
     ]);
+    const posAc = posizioniAccessori(a);
     const accRows = (a.accessori || []).filter(x => x.nome).map(x => {
       const l = S.maps.accessori.get(String(x.nome).trim()) || {};
       const mis = +l.id_tipo === 2 ? `${n2(x.misura)} ${esc(String(l.um || '').replace('€/', ''))}${x.misura_f ? `<div class="nota">${esc(x.misura_f)}</div>` : ''}` : '';
-      const pz = (+l.id_tipo >= 3 && String(x.posiz || '').trim() ? `<div class="nota">${+l.id_tipo === 3 && x.lato === 'vani' ? 'larghezza interna dei vani da sinistra' : +l.id_tipo === 3 ? 'posizione dal lato ' + (x.lato === 'dx' ? 'destro' : 'sinistro') + ' (al centro)' : 'altezze dal basso'}: ${esc(x.posiz)} mm</div>` : '') + (+l.id_tipo === 4 && +x.vano ? `<div class="nota">nel vano ${+x.vano} da sinistra</div>` : '');
+      const pz = (+l.id_tipo === 3 && String(x.posiz || '').trim() ? `<div class="nota">${+l.id_tipo === 3 && x.lato === 'vani' ? 'larghezza interna dei vani da sinistra' : +l.id_tipo === 3 ? 'posizione dal lato ' + (x.lato === 'dx' ? 'destro' : 'sinistro') + ' (al centro)' : 'altezze dal basso'}: ${esc(x.posiz)} mm</div>` : '') + (dv => dv ? `<div class="nota">${esc(dv)}</div>` : '')(doveRipiano(x, a, posAc[(a.accessori || []).indexOf(x)]));
       return `<tr><td>${esc(x.nome)} <span class="nota">· ${esc(ID_ACC[l.id_tipo] || 'non nel listino')}</span>${pz}</td><td class="r">${mis}</td><td class="r">${esc(x.qta)}</td>${interna ? `<td class="r">${x._costo != null ? e2(x._costo) : ''}</td>` : ''}</tr>`;
     }).join('');
     const frRows = (a.frontali || []).filter(x => x.nome).map(x => {
