@@ -645,8 +645,8 @@ function pvDisH(d,v){
   const im=(x,w)=>`<img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(x.svg)}" style="display:block;width:${w}%;aspect-ratio:${x.w}/${x.h}">`;
   const rg=h=>`<div style="display:flex;justify-content:center;align-items:center;gap:3%;padding:2px 0 8px">${h}</div>`;
   if(d.foto)return rg(d.foto.map(s=>`<img alt="" src="${esc(s)}" style="display:block;max-width:46%;max-height:230px">`).join(''));
-  const t=[d.c3,d.i3].filter(Boolean),pw=d.pf?Math.min(100,Math.round(d.pf.w/d.pf.h*46)):0;
-  return (t.length?rg(t.map(x=>im(x,40)).join('')):'')+(d.pf&&(v=='mis'||!t.length)?rg(im(d.pf,pw)):'')}
+  const t=[d.c3,d.i3].filter(Boolean),pw=d.pf?Math.min(100,Math.round(d.pf.w/d.pf.h*38)):0;
+  return (t.length?rg(t.map(x=>im(x,v=='mis'?28:36)).join('')):'')+(d.pf&&(v=='mis'||!t.length)?rg(im(d.pf,pw)):'')}
 /* barra in alto nella stampa: quale disegno e per quali mobili */
 const pvDisNm=r=>{const t=pvOne(r.descrizione).split(/ — | \(/)[0];return t.length>34?t.slice(0,33)+'…':t};
 function pvDisBar(ig){const D=PV.D,l=pvMobs(D,ig);if(!l.length||!D.ds)return '';const a=ig?`'${ig}'`:'null';
@@ -5066,19 +5066,19 @@ function pvStampa(cli,igId,pronti){PV.fresh=new Set();if(!pronti&&!PVSO&&PV.D)PV
   const kS=pvScK;
   const scD=(t,k)=>k&&t.p?`<div style="font-weight:400;font-size:11.5px;color:#555;white-space:nowrap">scontato −${pvScPc(k)}: <b style="color:#1d2420">${fm(pvR2(t.p*(1-k)))}</b></div>`:'';
   const subRow=(lab,t,big,k)=>{const ps=k?pvR2(t.p*(1-k)):t.p;return cli?`<tr>${td('<b>'+lab+'</b>','left','border-top:1px solid #999')}${td('','right','border-top:1px solid #999')}${uni?td('','right','border-top:1px solid #999'):''}${td('<b>'+fm(t.p)+'</b>'+scD(t,k),'right','border-top:1px solid #999;white-space:nowrap')}</tr>`:`<tr>${td('<b>'+lab+'</b>','left','border-top:1px solid #999')}${td('','right','border-top:1px solid #999')}${td('<b>'+fm(t.c)+'</b>','right','border-top:1px solid #999')}${td('<b>'+fm(t.p)+'</b>'+scD(t,k),'right','border-top:1px solid #999')}${td('<b>'+fm(ps-t.c)+' · '+pvPc(ps-t.c,ps)+'</b>','right','border-top:1px solid #999')}</tr>`};
-  const band=(t,sz)=>`<tr><td colspan="${NC}" style="padding:8px 6px 4px;font-weight:700;font-size:${sz||14}px;border-top:2px solid #333">${esc(t)}</td></tr>`;
+  const band=(t,sz)=>`<tr data-nb="1" style="break-after:avoid;page-break-after:avoid"><td colspan="${NC}" style="padding:8px 6px 4px;font-weight:700;font-size:${sz||14}px;border-top:2px solid #333">${esc(t)}</td></tr>`;
   const nums=pvNums();
   const section=(sid,titolo)=>{
     const fs=pvSX(D.f.filter(f=>(f.integrazione_id||null)==sid));if(!fs.length)return '';
     let h='',cap=null;const capTot={},K=kS(sid);
     const flush=()=>{if(cap!==null&&par&&cap!==''){h+=subRow('Totale '+cap,capTot[cap],0,K)}};
-    if(titolo)h+=`<tr><td colspan="${NC}" style="padding:14px 6px 4px;font-weight:700;font-size:15px;background:#f1f1ee">${esc(titolo)}</td></tr>`;
+    if(titolo)h+=`<tr data-nb="1" style="break-after:avoid;page-break-after:avoid"><td colspan="${NC}" style="padding:14px 6px 4px;font-weight:700;font-size:15px;background:#f1f1ee">${esc(titolo)}</td></tr>`;
     fs.forEach(f=>{
       const c=pvCn(f.capitolo),NN=nums[f.id]||{c:'',s:''},rows=pvS(D.r.filter(r=>r.fase_id==f.id)),t=pvSum(rows,off);if(!rows.length)return;
       if(c!==cap){flush();cap=c;capTot[c]=capTot[c]||{c:0,p:0};if(c)h+=band(NN.c+' · '+c)}
       capTot[c].c=pvR2(capTot[c].c+t.c);capTot[c].p=pvR2(capTot[c].p+t.p);
       const so=c&&pvSoloCap(f);
-      h+=(so?'':`<tr><td colspan="${NC}" style="padding:6px 6px 2px;font-weight:600;font-size:13px;color:#333">${esc((NN.s?NN.s+'  ':'')+f.nome)}</td></tr>`)+rows.map(voce).join('');
+      h+=(so?'':`<tr data-nb="1" style="break-after:avoid;page-break-after:avoid"><td colspan="${NC}" style="padding:6px 6px 2px;font-weight:600;font-size:13px;color:#333">${esc((NN.s?NN.s+'  ':'')+f.nome)}</td></tr>`)+rows.map(voce).join('');
       if(par&&!so)h+=subRow('Totale '+f.nome,t,0,K);
     });
     flush();

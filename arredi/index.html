@@ -724,10 +724,12 @@ function arredoDiVoce(v) {
   if (l.length < 2) return l[0] || null;
   const e = l.filter(a => a.descrizione ? d.includes(T(a.descrizione)) : true); return e.length === 1 ? e[0] : null;
 }
+// come immagine l'SVG deve essere XML corretto (nei disegni qualche attributo è ripetuto): lo rilegge il browser
+const svgPulito = h => new XMLSerializer().serializeToString(new DOMParser().parseFromString(h, 'text/html').querySelector('svg'));
 function disegnoVoce(a) {
   let d; try { d = disegnoArredo(a); } catch (e) { console.error(e); d = {}; }
   const z = d.zone || {}, o = {};
-  if (d.svg) ['c3', 'i3', 'pf'].forEach(k => { if (z[k]) o[k] = { w: z[k][1], h: z.h, svg: d.svg.replace(/<svg [^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${z[k][0]} 0 ${z[k][1]} ${z.h}" width="${z[k][1]}" height="${z.h}">`) }; });
+  if (d.svg) ['c3', 'i3', 'pf'].forEach(k => { if (z[k]) o[k] = { w: z[k][1], h: z.h, svg: svgPulito(d.svg.replace(/<svg [^>]*>/, `<svg viewBox="${z[k][0]} 0 ${z[k][1]} ${z.h}" width="${z[k][1]}" height="${z.h}">`)) }; });
   if (!o.c3 && !o.pf) { const f = (a.immagini || []).slice(0, 2).map(x => x.src).filter(Boolean); if (!f.length) return null; o.foto = f; }
   return o;
 }
