@@ -492,7 +492,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-29-69';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-29-70';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -611,9 +611,11 @@ function vistaLogin(msg) {
 async function dopoAccesso() {
   const { data: socio, error } = await sb.rpc('arredi_e_socio');
   if (error) { $('#app').innerHTML = `<div class="card login"><h2>Archivio non pronto</h2><p>Esegui prima lo script <b>arredi_supabase.sql</b> su Supabase.</p><div class="err">${esc(error.message)}</div></div>`; return; }
+  if (!socio && SOLO_DIS) return;
   if (!socio) { await sb.auth.signOut(); return vistaLogin('Questa app è riservata ai soci.'); }
   $('#hdr').style.display = MOB ? 'none' : ''; $('#uemail').textContent = S.user.email;
   await caricaTutto();
+  if (SOLO_DIS) { S.disT = Date.now(); return; }
   if (MOB) apriMobile(); else vai('preventivi');
 }
 $('#esci').onclick = async () => { if (S.dirty && !confirm('Ci sono modifiche non salvate. Uscire lo stesso?')) return; S.dirty = false; await sb.auth.signOut(); location.reload(); };
@@ -702,6 +704,35 @@ function apriMobile() {
     if (MOB.uid) alert('Il calcolo di questo mobile non c\'è più: ne preparo uno nuovo.');
     nuovoPreventivo(); S.cur.cliente = MOB.cliente; S.cur.riferimento = MOB.oggetto; S.cur.arredi = [nuovoMobile(1)]; vistaEditor(); setDirty(true);
   }
+}
+// ---------- disegni dei mobili per la stampa del preventivo ----------
+// Il Gestionale apre questa pagina nascosta (#disegni) e chiede i disegni delle sue voci: [{id: voce, a: foglio, u: uid}] se collegate,
+// oppure [{id, cod: 'ARREDI <numero>', d: descrizione}] per i mobili mandati con «Invia al Gestionale».
+const SOLO_DIS = location.hash === '#disegni' && parent !== window;
+window.arrDisegni = async voci => {
+  await window.arrPronto;
+  if (!S.L || Date.now() - (S.disT || 0) > 5000) { if (!S.user) throw new Error('accesso non riuscito'); await caricaTutto(); S.disT = Date.now(); }
+  if (!S.L || !S.prevs) throw new Error('archivio arredi non disponibile');
+  const out = {}; voci.forEach(v => { const a = arredoDiVoce(v), d = a && disegnoVoce(a); if (d) out[v.id] = d; }); return out;
+};
+// nei mobili non collegati si va per nome e misure: nel dubbio nessun disegno, meglio che quello sbagliato
+function arredoDiVoce(v) {
+  if (v.a) { const p = S.prevs.find(x => x.id === v.a); return p && (p.arredi || []).find(a => a.uid === v.u); }
+  const cod = String(v.cod || '').replace(/ \(\d+\)$/, ''), p = S.prevs.find(x => 'ARREDI ' + x.numero + (x.revisione ? ' rev.' + x.revisione : '') === cod); if (!p) return null;
+  const T = s => capNorm(s), d = T(v.d), mis = a => [a.lung, a.prof, a.alt].map(x => String(x ?? '').trim()).filter(Boolean).join(' × ');
+  const nome = a => { const n = T(a.nome || 'Arredo'), q = d.slice(n.length); return d.startsWith(n) && !/^[\p{L}\d]/u.test(q) && !/^ \d/.test(q); };
+  const l = (p.arredi || []).filter(a => nome(a) && mis(a) && d.includes('(' + T(mis(a)) + ' mm)'));
+  if (l.length < 2) return l[0] || null;
+  const e = l.filter(a => a.descrizione ? d.includes(T(a.descrizione)) : true); return e.length === 1 ? e[0] : null;
+}
+// come immagine l'SVG deve essere XML corretto (nei disegni qualche attributo è ripetuto): lo rilegge il browser
+const svgPulito = h => new XMLSerializer().serializeToString(new DOMParser().parseFromString(h, 'text/html').querySelector('svg'));
+function disegnoVoce(a) {
+  let d; try { d = disegnoArredo(a); } catch (e) { console.error(e); d = {}; }
+  const z = d.zone || {}, o = {};
+  if (d.svg) ['c3', 'i3', 'pf'].forEach(k => { if (z[k]) o[k] = { w: z[k][1], h: z.h, svg: svgPulito(d.svg.replace(/<svg [^>]*>/, `<svg viewBox="${z[k][0]} 0 ${z[k][1]} ${z.h}" width="${z[k][1]}" height="${z.h}">`)) }; });
+  if (!o.c3 && !o.pf) { const f = (a.immagini || []).slice(0, 2).map(x => x.src).filter(Boolean); if (!f.length) return null; o.foto = f; }
+  return o;
 }
 const nuovoMobile = n => Object.assign(nuovoArredo(n), { nome: 'Mobile ' + n });
 function vestiMobile() {
@@ -2591,7 +2622,7 @@ $('#nvDopo').onclick = () => { $('#nuovaVer').style.display = 'none'; setTimeout
 document.addEventListener('visibilitychange', cercaVersione);
 setInterval(cercaVersione, 60000); setTimeout(cercaVersione, 3000);
 
-avvio();
+window.arrPronto = avvio();
 </script>
 </body>
 </html>
