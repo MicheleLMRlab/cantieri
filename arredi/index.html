@@ -491,7 +491,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-29-68';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-29-69';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -1613,12 +1613,24 @@ async function stampaCliente(prezzi, solo1) {
   // aspetta che tutte le immagini siano caricate, altrimenti in stampa escono vuote
   await Promise.all([...stE.querySelectorAll('img')].map(im => (im.complete && im.naturalWidth ? Promise.resolve() : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 4000); })).then(() => im.decode ? im.decode().catch(() => {}) : 0)));
   stE.setAttribute('style', stOld);
-  finisciStampa('A4 landscape', '0', `${c.numero || 'Preventivo'} - Schede tecniche arredi - ${c.cliente || ''}`.trim());
+  finisciStampa('A4 landscape', '0', nomeStampa('Schede tecniche arredi', quali.length === 1 ? c.arredi[quali[0]].nome : ''));
 }
+// nome del file proposto quando si salva la stampa in PDF: numero, cliente e lavoro del preventivo, poi che foglio è
+function nomeStampa(foglio, arredo) {
+  const c = S.cur;
+  return [`${c.numero || 'Preventivo'}${c.revisione ? ' rev. ' + c.revisione : ''}`, c.cliente, c.riferimento, foglio, arredo].map(x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 60).trim()).filter(Boolean).join(' - ');
+}
+// dentro il Gestionale (riquadro) il browser usa il titolo della pagina che sta fuori: va cambiato anche quello
+let RIPT = null;
 function titoloStampa(t) {
-  const vecchio = document.title; document.title = t.replace(/[\\/:*?"<>|]/g, '-');
-  const rip = () => { document.title = vecchio; window.removeEventListener('afterprint', rip); };
-  window.addEventListener('afterprint', rip); setTimeout(rip, 60000);
+  if (RIPT) RIPT();
+  t = t.replace(/[\\/:*?"<>|]+/g, '-');
+  const doc = [document]; try { if (parent !== window) doc.push(parent.document); if (top !== window && top !== parent) doc.push(top.document); } catch (e) { }
+  const vecchi = doc.map(d => d.title); doc.forEach(d => { d.title = t; });
+  let tm = 0;
+  const rip = () => { clearTimeout(tm); window.removeEventListener('afterprint', dopo); if (RIPT === rip) RIPT = null; doc.forEach((d, i) => { if (d.title === t) d.title = vecchi[i]; }); };
+  const dopo = () => { clearTimeout(tm); tm = setTimeout(rip, 1500); };
+  RIPT = rip; window.addEventListener('afterprint', dopo); tm = setTimeout(rip, 60000);
 }
 function stampa() {
   const c = S.cur, res = calc(), P = S.P, T = res.totali;
@@ -1672,7 +1684,7 @@ function stampa() {
       <b>Guadagno</b> = prezzo − costo pieno. <b>Margine</b> = guadagno ÷ costo pieno.
       ${c.note ? `<h3 style="margin-top:8px">Note</h3>${esc(c.note)}` : ''}</div></div>
   </div>`;
-  finisciStampa('A4 landscape', '10mm', `${c.numero || 'Preventivo'} - Riepilogo costi e guadagno - ${c.cliente || ''}`.trim());
+  finisciStampa('A4 landscape', '10mm', nomeStampa('Riepilogo costi e guadagno'));
 }
 function setPagina(size, margin) {
   let s = document.getElementById('stilePagina');
@@ -2476,7 +2488,7 @@ function stampaSchede(interna) {
       <div class="nota" style="margin-top:12px">I disegni sono schemi generati automaticamente dalle misure inserite: non sostituiscono il progetto esecutivo.</div></section>`;
   })();
   $('#stampa').innerHTML = `<div class="pt">${quali.map(pagina).join('')}${quali.length > 1 ? fine : ''}</div>`;
-  finisciStampa('A4 portrait', '0', `${c.numero || 'Preventivo'} - ${interna ? 'Scheda tecnica con costi' : 'Scheda produzione senza prezzi'}${quali.length === 1 ? ' - ' + (c.arredi[quali[0]].nome || '') : ''}`);
+  finisciStampa('A4 portrait', '0', nomeStampa(interna ? 'Scheda tecnica con costi' : 'Scheda produzione senza prezzi', quali.length === 1 ? c.arredi[quali[0]].nome : ''));
 }
 
 // =================== LISTINI ===================
