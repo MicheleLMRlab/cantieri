@@ -491,7 +491,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-29-72';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-29-73';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -1538,15 +1538,12 @@ async function stampaCliente(prezzi, solo1) {
   const ok = quali.filter(i => !res.righe[i].errori.length), P = S.P;
   const tot = ok.reduce((s, i) => s + res.righe[i].imponibile_tot, 0), iva = tot * P.iva_pct / 100;
   const cart = (n, elem, qta) => `<div class="ca">
-      <div class="c lg">${LOGO_LMR}</div>
-      <div class="c"><span>Cliente</span><b>${esc(c.cliente || '')}</b></div>
-      <div class="c"><span>Commessa</span><b>${esc(c.riferimento || '')}</b></div>
-      <div class="c w"><span>Elemento</span><b>${esc(elem)}</b></div>
-      <div class="c s"><span>Quantità</span><b>${qta}</b></div>
-      <div class="c s"><span>Data</span><b>${esc(dt)}</b></div>
-      <div class="c s"><span>Scala</span><b>n.s.</b></div>
-      <div class="c s"><span>Rev.</span><b>${c.revisione ? c.revisione : '0'}</b></div>
-      <div class="c s"><span>Tavola</span><b>${n} / ${N}</b></div></div>`;
+      <div class="c"><span>Cliente:</span><b>${esc(c.cliente || '')}</b></div>
+      <div class="c"><span>Lavoro:</span><b>${esc(c.riferimento || '')}</b></div>
+      <div class="c"><span>Preventivo:</span><b>${esc(c.numero || '')}${c.revisione ? ' rev. ' + c.revisione : ''}</b></div>
+      <div class="c"><span>Data:</span><b>${esc(dt)}</b></div>
+      <div class="c"><span>Quantità:</span><b>${qta}</b></div>
+      <div class="c"><span>Tavola:</span><b>${n} / ${N}</b></div></div>`;
   const cover = () => {
     const rows = quali.map((i, k) => { const a = c.arredi[i]; return `<tr><td>${k + 2}</td><td>${esc(a.nome || '')}</td><td class="nw">${esc([a.lung, a.prof, a.alt].filter(x => String(x ?? '').trim()).join(' × '))}</td><td class="r">${esc(a.qta)}</td></tr>`; });
     const tb = l => `<table class="rp ix"><tr><th>Tav.</th><th>Elemento</th><th>L × P × H (mm)</th><th class="r">Q.tà</th></tr>${l.join('')}</table>`, m = Math.ceil(rows.length / 2);
@@ -1563,18 +1560,18 @@ async function stampaCliente(prezzi, solo1) {
     const posAc = posizioniAccessori(a), accM = new Map(); (a.accessori || []).filter(x => x.nome && S.maps.accessori.get(String(x.nome).trim())).forEach(x => { const l = S.maps.accessori.get(String(x.nome).trim()), dv = posAc[(a.accessori || []).indexOf(x)] === 'mensola' ? doveRipiano(x, a, 'mensola') : '', nm = pulisciNome(x.nome) + (dv ? ' (' + dv + ')' : ''), q = +x.qta || 0, v = accM.get(nm) || { q: 0, m: +l.id_tipo === 2 && !dv }; v.q += q; accM.set(nm, v); });
     const acc = [...accM].map(([nm, v]) => nm + (v.m ? '' : v.q > 1 ? ' × ' + v.q : ''));
     const fr = (a.frontali || []).filter(x => x.nome).map(x => `${pulisciNome(x.nome)} · ${x.lung} × ${x.larg} mm${+x.qta > 1 ? ' · n. ' + x.qta : ''}`);
-    const sez = (k, v) => v ? `<div class="sp"><div class="sk">${k}</div><div class="sv">${v}</div></div>` : '';
+    const rig = (k, v) => v ? `<div class="kv"><b>${k}</b><span>${v}</span></div>` : '', sez = (k, v) => v ? `<h3>${k}</h3>${v}` : '';
+    const mm = (k, v) => String(v ?? '').trim() ? rig(k, esc(v) + ' mm') : '';
     const ims = (a.immagini || []).slice(0, 2);
     const vista = (k, mh) => { const z = dis.zone || {}, zz = z[k]; if (!dis.svg || !zz) return ''; const id = 'cv' + i + k;
       return dis.svg.replace(/<svg [^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" data-k="${k}" data-z="${zz[0]},${zz[1]},${z.h}" viewBox="${zz[0]} 0 ${zz[1]} ${z.h}" preserveAspectRatio="xMidYMid meet" style="display:block;width:60mm;height:40mm"><defs><clipPath id="${id}"><rect x="${zz[0]}" y="0" width="${zz[1]}" height="${z.h}"/></clipPath></defs><g clip-path="url(#${id})">`).replace(/<\/svg>\s*$/, '</g></svg>'); };
     const vv = ['pf', 'c3', 'i3'].map(k => vista(k)).filter(Boolean);
     return `<section class="tv"><div class="fr">
-      <div class="corpo"><div class="dw">${dis.svg && vv.length ? `<div class="lay">${vv.join('')}</div>` : ((a.immagini || []).length ? `<div class="v1" style="display:flex;gap:4mm;justify-content:center;align-items:center;height:100%">${a.immagini.slice(0, 2).map(im => `<img src="${im.src}" style="max-width:48%;max-height:165mm;object-fit:contain">`).join('')}</div>` : '<div class="nd">Elemento senza disegno automatico: aggiungi un\'immagine all\'arredo per mostrarlo qui.</div>')}</div>
-        <aside class="sd"><div class="ti">${esc(a.nome || 'Arredo')}</div>${a.descrizione ? `<div class="de">${esc(a.descrizione)}</div>` : ''}
-          ${sez('Dimensioni L × P × H', mis ? esc(mis) + ' mm' : '')}${sez('Tipologia', isScriv(a) ? 'Scrivania' : a.tipo === 'ACCESSORI' ? '' : esc((TIPI_DESC[a.tipo] || '').replace(/\s*\(.*\)/, '')))}${sez('Struttura', esc(pulisciNome(a.mat_struttura)))}${sez('Ante e cassetti', esc(pulisciNome(a.mat_frontali)))}${sez('Verniciatura', a.vern_parti ? esc((a.vern_parti + (a.vern_tipo ? ' · ' + a.vern_tipo : '')).toLowerCase()) : '')}${sez('Frontali', fr.map(esc).join('<br>'))}${sez('Dotazioni', acc.map(esc).join('<br>'))}
+      <div class="corpo"><aside class="sd sx"><div class="ti">${esc(a.nome || 'Arredo')}</div>${a.descrizione ? `<div class="de">${esc(a.descrizione)}</div>` : ''}
+          ${sez('Dati progetto', rig('Tipologia', isScriv(a) ? 'Scrivania' : a.tipo === 'ACCESSORI' ? '' : esc((TIPI_DESC[a.tipo] || '').replace(/\s*\(.*\)/, ''))) + rig('Struttura', esc(pulisciNome(a.mat_struttura))) + rig('Ante e cassetti', esc(pulisciNome(a.mat_frontali))) + rig('Verniciatura', a.vern_parti ? esc((a.vern_parti + (a.vern_tipo ? ' · ' + a.vern_tipo : '')).toLowerCase()) : ''))}${sez('Dimensioni', mm('Larghezza', a.lung) + mm('Profondità', a.prof) + mm('Altezza', a.alt))}${sez('Frontali', fr.map(esc).join('<br>'))}${sez('Dotazioni', acc.map(esc).join('<br>'))}
           <div class="pg">Progetto e disegno: ufficio tecnico LMR lab</div>
           ${ims.length ? `<div class="im">${ims.map(im => `<figure><img src="${im.src}">${im.didasc ? `<figcaption>${esc(im.didasc)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
-        </aside></div>
+        </aside><div class="dw dx"><div class="lo">${LOGO_LMR}</div>${dis.svg && vv.length ? `<div class="lay">${vv.join('')}</div>` : ((a.immagini || []).length ? `<div class="v1" style="display:flex;gap:4mm;justify-content:center;align-items:center;height:100%">${a.immagini.slice(0, 2).map(im => `<img src="${im.src}" style="max-width:48%;max-height:165mm;object-fit:contain">`).join('')}</div>` : '<div class="nd">Elemento senza disegno automatico: aggiungi un\'immagine all\'arredo per mostrarlo qui.</div>')}</div></div>
       ${cart(n, a.nome || 'Arredo', esc(a.qta))}</div></section>`;
   };
   const riep = n => `<section class="tv"><div class="fr"><div class="corpo"><div class="dw" style="display:block;padding:10mm 12mm;text-align:left">
@@ -1585,7 +1582,7 @@ async function stampaCliente(prezzi, solo1) {
       <div class="nt" style="margin-top:6mm">Per i dettagli economici e le condizioni fa fede il preventivo.</div></div>
       <aside class="sd"><div class="in">${esc(intest)}</div></aside></div>${cart(n, 'Riepilogo', '—')}</div></section>`;
   $('#stampa').innerHTML = `<style>
-    .cl{font-family:Inter,Arial,Helvetica,sans-serif;color:#1d2420}
+    .cl{font-family:Inter,Arial,Helvetica,sans-serif;color:#1d2420;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .cl .tv{width:297mm;height:209.5mm;padding:7mm;box-sizing:border-box;overflow:hidden;break-after:page;page-break-after:always;break-inside:avoid}.cl .tv:last-child{break-after:auto;page-break-after:auto}
     .cl .fr{height:100%;box-sizing:border-box;border:1.2px solid #1d2420;display:flex;flex-direction:column}
     .cl .corpo{flex:1;display:flex;min-height:0}
@@ -1593,15 +1590,16 @@ async function stampaCliente(prezzi, solo1) {
     .cl .lay{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5mm;height:100%}.cl .lay .rw{display:flex;align-items:center;justify-content:center;gap:6mm}.cl .lay .rw+.rw{border-top:1px dashed #ccc;padding-top:4mm}
     .cl .vr{display:flex;gap:5mm;align-items:center;justify-content:center;height:100%}.cl .vr>div{min-width:0;text-align:center}.cl .vr svg{max-width:100%}
     .cl .v1{text-align:center}.cl .v1 svg{max-width:100%}.cl .v2{display:flex;gap:4mm;border-top:1px dashed #ccc;padding-top:2mm}.cl .v2>div{flex:1;text-align:center}.cl .nd{color:#888;text-align:center}
+    .cl .sd.sx{width:74mm;flex:none;box-sizing:border-box;line-height:1.4}.cl .sx h3{font-size:1.15em;text-transform:none;letter-spacing:0;font-style:italic;color:#1f6f5c;margin:3mm 0 1mm}.cl .kv{display:flex;gap:2mm;padding:.35mm 0}.cl .kv b{width:25mm;flex:none;font-size:.82em;text-transform:uppercase;padding-top:.3mm}.cl .kv span{flex:1;min-width:0}
+    .cl .dw.dx{border-right:0;position:relative;justify-content:flex-start;padding-top:17mm}.cl .dx .lay{flex:1;min-height:0;height:auto}.cl .lo{position:absolute;right:4mm;top:4mm;width:44mm}.cl .lo svg{width:100%;height:auto;display:block}
     .cl .sd{width:78mm;padding:4mm 5mm;font-size:8.5pt;overflow:hidden}
     .cl .ti{font-size:13pt;font-weight:700;letter-spacing:.02em;border-bottom:2px solid #6fc52d;padding-bottom:2mm;margin-bottom:2mm}
     .cl .de{color:#333;white-space:pre-wrap;margin-bottom:2mm}
     .cl .sp{border-top:1px solid #e3e3df;padding:1.4mm 0}.cl .sk{font-size:6.8pt;color:#6b7570;text-transform:uppercase;letter-spacing:.07em}.cl .sv{font-size:8.5pt}
     .cl .im{display:grid;gap:2mm;margin-top:2.5mm}.cl .im figure{margin:0;border:1px solid #e3e3df;padding:1mm}.cl .im img{width:100%;max-height:44mm;object-fit:contain;display:block}.cl .im figcaption{font-size:6.8pt;color:#555;text-align:center}
-    .cl .ca{display:grid;grid-template-columns:44mm 1.2fr 1.2fr 1.6fr .55fr .7fr .45fr .45fr .6fr;border-top:1.2px solid #1d2420;height:17mm}
+    .cl .ca{display:grid;grid-template-columns:1.4fr 1.6fr 1.3fr .7fr .55fr .55fr;border-top:1.2px solid #1d2420;height:14mm;flex:none}
     .cl .ca .c{border-left:1px solid #1d2420;padding:1.5mm 2.5mm;display:flex;flex-direction:column;justify-content:center;overflow:hidden}.cl .ca .c:first-child{border-left:0}
-    .cl .ca .c span{font-size:6.3pt;color:#6b7570;text-transform:uppercase;letter-spacing:.07em}.cl .ca .c b{font-size:8.6pt;line-height:1.2}
-    .cl .ca .lg svg{width:100%;height:auto}
+    .cl .ca .c span{font-size:7.6pt;font-style:italic;color:#444}.cl .ca .c b{font-size:9.6pt;line-height:1.2}
     .cl .in{white-space:pre-line;font-size:8pt;color:#444;line-height:1.45}
     #stampa .cl table.rp{border-collapse:collapse;width:100%;font-size:9pt}#stampa .cl table.rp th{font-size:7pt;color:#6b7570;text-transform:uppercase;letter-spacing:.06em;text-align:left;border-bottom:1.5px solid #1d2420;padding:2mm}#stampa .cl table.rp td{border-bottom:1px solid #e3e3df;padding:1.6mm 2mm}.cl .r{text-align:right}
     .cl table.rt{border-collapse:collapse;width:55%;margin:6mm 0 0 auto;font-size:10pt}.cl table.rt td{padding:1.6mm 2.5mm}.cl table.rt tr.f td{background:#1f6f5c;color:#fff;font-weight:700}
@@ -1625,8 +1623,10 @@ async function stampaCliente(prezzi, solo1) {
     sv.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`); sv.dataset.a = vw / vh; sv.dataset.uh = vh;
     const r = sv.querySelector('clipPath rect'); if (r) { r.setAttribute('x', vx); r.setAttribute('y', vy); r.setAttribute('width', vw); r.setAttribute('height', vh); }
   } catch (e) {} });
-  // area utile per i disegni in una tavola (mm): 297 - 14 margini - 78 colonna - 8 padding; 210 - 14 - 17 cartiglio - 8
-  const AW = 196, AH = 168, G = 6;
+  // colonna dei dati: se le voci sono tante la scritta si stringe, così non se ne perde nessuna
+  document.querySelectorAll('#stampa .sd.sx').forEach(e => { for (let f = 8.5; e.scrollHeight > e.clientHeight + 1 && f > 5; f -= .25) e.style.fontSize = f + 'pt'; });
+  // area utile per i disegni in una tavola (mm): 297 - 14 margini - 74 colonna - 8 padding; 209.5 - 14 - 14 cartiglio - 17 logo - 4
+  const AW = 200, AH = 159, G = 6;
   document.querySelectorAll('#stampa .lay').forEach(L => {
     const sv = [...L.querySelectorAll('svg[data-z]')], A = sv.map(x => +x.dataset.a || 1), UH = sv.map(x => +x.dataset.uh || 1);
     const fit = (idx, hMax) => { const sa = idx.reduce((t, k) => t + A[k], 0), h = Math.min(hMax, (AW - G * (idx.length - 1)) / sa); return h; };
@@ -1635,9 +1635,8 @@ async function stampaCliente(prezzi, solo1) {
     opz.push({ righe: [sv.map((_, k) => k)], h: [fit(sv.map((_, k) => k), AH)] });                 // tutto in fila
     if (sv.length > 1) { const r2 = sv.map((_, k) => k).slice(1), Hd = AH - G;
       for (let f = .35; f <= .76; f += .05) { const h1 = fit([0], Hd * f), h2 = fit(r2, Hd - h1); const h1b = fit([0], Hd - h2); opz.push({ righe: [[0], r2], h: [h1b, h2] }); } }
-    if (sv.length === 3) { const Hd = AH - G; for (let f = .35; f <= .76; f += .05) { const h1 = fit([0, 1], Hd * f), h2 = fit([2], Hd - h1), h1b = fit([0, 1], Hd - h2); opz.push({ righe: [[0, 1], [2]], h: [h1b, h2] }); } }
-    const pun = o => { const sc = k => { const ri = o.righe.findIndex(r => r.includes(k)); return o.h[ri] / UH[k]; }; return Math.log(sc(0)) * 1.4 + sv.slice(1).reduce((t, _, k) => t + Math.log(sc(k + 1)), 0); };
-    const buone = opz.filter(o => Math.min(...o.h) >= Math.max(...o.h) * .55), best = (buone.length ? buone : opz).reduce((m, o) => pun(o) > pun(m) ? o : m, (buone.length ? buone : opz)[0]);
+    const pun = o => { const sc = k => { const ri = o.righe.findIndex(r => r.includes(k)); return o.h[ri] / UH[k]; }; return Math.log(sc(0)) * 6 + sv.slice(1).reduce((t, _, k) => t + Math.log(sc(k + 1)), 0); };
+    const buone = opz.filter(o => Math.min(...o.h) >= Math.max(...o.h) * .5), best = (buone.length ? buone : opz).reduce((m, o) => pun(o) > pun(m) ? o : m, (buone.length ? buone : opz)[0]);
     L.innerHTML = ''; best.righe.forEach((r, ri) => { const d = document.createElement('div'); d.className = 'rw';
       r.forEach(k => { const x = sv[k]; x.style.height = best.h[ri].toFixed(1) + 'mm'; x.style.width = (best.h[ri] * A[k]).toFixed(1) + 'mm'; d.appendChild(x); }); L.appendChild(d); });
   });
