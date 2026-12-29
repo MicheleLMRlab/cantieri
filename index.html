@@ -153,6 +153,7 @@ body.tb:not(.sbc) .sbl1+.sbi{min-height:50px!important;padding:8px 12px;border-r
 .lavif{position:fixed;left:0;right:0;bottom:0;top:56px;width:100%;height:auto;border:0;z-index:30;background:#fff}.lavif[hidden]{display:none}body.lavf{overflow:hidden}@supports(height:1dvh){.lavif{height:calc(100dvh - 56px)}}.lavm+.full,.lavm+.card{margin-top:16px}@media print{.lavm,.lavif{display:none!important}}
 /* v293 sul PC la pagina dei preventivi è rimpicciolita; la misura si cambia coi tasti A− e A+ (pvZoom); tablet no */
 @media screen{body.pvfull:not(.tb) main{zoom:var(--pvz,.75)}}
+.mobtg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mu);margin-top:4px}.mobtg button{width:auto!important;margin:0!important;padding:3px 10px!important;min-height:0!important;font-size:13px!important;color:var(--ac)}.mobok{display:flex;gap:12px;align-items:center;margin:0 0 10px;padding:10px 14px;border-radius:10px;background:#dff3e6;color:#12452f;border:1px solid #9fd3b4;font-size:15px}body.tb .mobtg span{display:none}body.tb .mobtg button{white-space:normal;padding:6px 8px!important}tr.mobhl td{background:#dff3e6!important}html.sc tr.mobhl td{background:#1f4a37!important}
 .lavz{margin-left:auto;display:flex;gap:4px;align-items:center;flex:none}.lavz button{padding:9px 12px;border:1px solid rgba(255,255,255,.35)}.lavz button:disabled{opacity:.4}body.tb .lavz{display:none}
 body.pvfull main{padding-top:0!important}body.pvfull .mu{font-size:14px}
 .pvbar{position:sticky;top:0;z-index:20;margin:0 -24px 16px;padding:12px 24px 0;background:var(--card);border-bottom:1px solid var(--bd);box-shadow:0 2px 10px rgba(0,0,0,.05)}body.tb .pvbar{margin:0 -20px 14px;padding:10px 20px 0}
@@ -193,7 +194,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-29-295';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-29-296';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -561,26 +562,46 @@ function sbOn(){return !!me&&!phone()&&tab!='preventivi'}
    con «url» si apre dentro la finestra così com'è, senza «url» è una parte di questa app. */
 const LAVM=[{k:'prev',ic:'📄',l:'Preventivi'},{k:'arr',ic:'🪑',l:'Calcolo costo arredi',url:'arredi/'}];
 let LAVS='prev';
-const pvxQ=()=>'pagina=preventivi'+(PV.cur?'&id='+PV.cur:'')+(LAVS!='prev'?'&sez='+LAVS:'');
+/* v296 'mob' = calcolo di un mobile su misura aperto da un preventivo: non ha una voce sua nel menu */
+const lavCur=()=>LAVS=='mob'?{k:'mob',l:'Mobile su misura',url:'arredi/#mobile'}:LAVM.find(x=>x.k==LAVS);
+const pvxQ=()=>'pagina=preventivi'+(PV.cur?'&id='+PV.cur:'')+(LAVS!='prev'&&LAVS!='mob'?'&sez='+LAVS:'');
 function lavApri(k){sbPopX();
   if(PVX||tab=='preventivi')return lavVai(k);
   PV.cur=null;PV.D=null;LAVS='prev';tab='preventivi';msg='';lavVai(k);scrollTo(0,0)}
 /* tornando ai preventivi li rilegge: dagli arredi può essere arrivato qualcosa con «Invia al Gestionale» */
-function lavVai(k){if(k=='prev'&&LAVS!='prev'){PV.D=null;PV.all=null}LAVS=k;render()}
+async function lavVai(k){if(LAVS=='mob'&&k!='mob'&&!await mobVia())return;if(k=='prev'&&LAVS!='prev'){PV.D=null;PV.all=null}LAVS=k;render()}
 const vaiPrev=()=>lavApri('prev');
-const lavMenu=()=>`<div class="lavm"><button class="lavg" onclick="pvEsci()" title="Torna al gestionale">← Gestionale</button>${LAVM.map(m=>`<button class="${LAVS==m.k?'on':''}" onclick="lavVai('${m.k}')">${m.ic} ${m.l}</button>`).join('')}${LAVS=='prev'?`<div class="lavz"><button onclick="pvZoomVai(-1)" title="Scritte più piccole" aria-label="Scritte più piccole">A−</button><button onclick="pvZoomVai(1)" title="Scritte più grandi" aria-label="Scritte più grandi">A+</button></div>`:''}</div>`;
+const lavMenu=()=>`<div class="lavm"><button class="lavg" onclick="pvEsci()" title="Torna al gestionale">← Gestionale</button>${LAVM.map(m=>`<button class="${LAVS==m.k||(LAVS=='mob'&&m.k=='prev')?'on':''}" onclick="lavVai('${m.k}')">${m.ic} ${m.l}</button>`).join('')}${LAVS=='prev'?`<div class="lavz"><button onclick="pvZoomVai(-1)" title="Scritte più piccole" aria-label="Scritte più piccole">A−</button><button onclick="pvZoomVai(1)" title="Scritte più grandi" aria-label="Scritte più grandi">A+</button></div>`:''}</div>`;
 /* le pagine con «url» restano aperte sotto quando si cambia voce, così non si perde quello che si stava scrivendo */
-function lavFrame(){const m=tab=='preventivi'&&!phone()&&me?LAVM.find(x=>x.k==LAVS&&x.url):null;document.body.classList.toggle('lavf',!!m);
+function lavFrame(){const lc=lavCur(),m=tab=='preventivi'&&!phone()&&me&&lc.url?lc:null;document.body.classList.toggle('lavf',!!m);
   document.querySelectorAll('.lavif').forEach(f=>{f.hidden=!m||f.dataset.k!=m.k});
   if(!me){document.querySelectorAll('.lavif').forEach(f=>f.remove());return}
   if(!m)return;let f=document.querySelector('.lavif[data-k="'+m.k+'"]');
   if(!f){f=document.createElement('iframe');f.className='lavif';f.dataset.k=m.k;f.title=m.l;f.onload=()=>{try{f.contentDocument.querySelectorAll('button').forEach(b=>{if(/← Gestionale/.test(b.textContent))b.style.display='none'})}catch(e){}};f.src=m.url;document.body.appendChild(f)}
   scrollTo(0,0);const h=document.querySelector('.lavm');if(h){const y=Math.floor(h.getBoundingClientRect().bottom);f.style.top=y+'px';f.style.height='calc(100% - '+y+'px)'}}
+/* v296 mobile su misura dentro un preventivo. Il foglio arredi resta nella sua pagina; il legame è in impostazioni:
+   arr_prev_<id foglio arredi> = {p:preventivo, i:integrazione o null, r:{codice dell'arredo: id della voce}}. Le voci le scrive arredi/ quando si salva (aggiornaVoci). */
+const lavF=k=>{const f=document.querySelector('.lavif[data-k="'+k+'"]');try{return f&&f.contentWindow}catch(e){return null}};
+async function mobLoad(){const D=PV.D,{data}=await sb.from('impostazioni').select('chiave,valore').like('chiave','arr_prev_%');D.mb={};D.mbf={};
+  (data||[]).forEach(x=>{try{const v=JSON.parse(x.valore||'null');if(!v||v.p!=D.p.id)return;const a=+x.chiave.slice(9),k=v.i||'b';if(!(D.mbf[k]>a))D.mbf[k]=a;Object.entries(v.r||{}).forEach(([u,r])=>{D.mb[r]={a,u}})}catch(e){}})}
+function mobApri(sid,rid){const D=PV.D,p=D.p,g=rid&&D.mb&&D.mb[rid],a=g?g.a:(D.mbf||{})[sid||'b']||null;
+  const w=lavF('arr');if(a&&w&&w.arrDaSalvare&&w.arrDaSalvare(a))return alert('In «Calcolo costo arredi» hai questo stesso foglio aperto con modifiche non salvate. Vai lì, salvalo e poi riprova.');
+  const ig=sid&&D.i.find(x=>x.id==sid);
+  window.MOBILE_PREV={p:p.id,i:sid||null,numero:p.numero||'',cliente:p.cliente||'',oggetto:p.oggetto||'',integr:ig?ig.titolo:'',arredi:a,uid:g?g.u:null};
+  document.querySelectorAll('.lavif[data-k="mob"]').forEach(f=>f.remove());PV.mobY=scrollY;lavVai('mob')}
+/* si esce dal mobile senza portarlo nel preventivo */
+async function mobVia(){const w=lavF('mob');if(w&&w.arrDaSalvare&&w.arrDaSalvare()&&!await conferma('Il mobile non è salvato: se esci adesso perdi le ultime modifiche.','Esci senza salvare'))return false;mobChiudi();return true}
+function mobChiudi(){document.querySelectorAll('.lavif[data-k="mob"]').forEach(f=>f.remove());window.MOBILE_PREV=null;const w=lavF('arr');if(w&&w.arrRicarica)w.arrRicarica()}
+/* chiamata da arredi/ quando il mobile è salvato e le voci sono scritte */
+function mobFatto(e){mobChiudi();LAVS='prev';PV.D=null;PV.all=null;PV.tb=e.i?'integr':'voci';PV.mob=e;render()}
+function mobBar(){const e=PV.mob;if(!e)return '';return `<div class="mobok"><span style="flex:1">${e.righe.map(t=>`<div>${esc(t)}</div>`).join('')}</span><button class="sec sm" style="flex:none;width:auto;margin:0" onclick="PV.mob=null;this.parentElement.remove()">Ho visto</button></div>`}
+function mobLuce(){const e=PV.mob;if(!e||e.vista)return;e.vista=1;const t=(e.ids||[]).map(i=>document.getElementById('r'+i)).filter(Boolean);t.forEach(x=>x.classList.add('mobhl'));if(t[0])t[0].scrollIntoView({block:'center'});setTimeout(()=>t.forEach(x=>x.classList.remove('mobhl')),6000)}
+const mobTag=(r,f)=>PV.D.mb&&PV.D.mb[r.id]?`<div class="mobtg"><span>🪑 Mobile su misura</span> <button class="sec sm" onclick="mobApri(${f.integrazione_id?`'${f.integrazione_id}'`:'null'},'${r.id}')" title="Apre il calcolo di questo mobile. Quando salvi, la voce si aggiorna">✏ Modifica il calcolo</button></div>`:'';
 /* chiude la scheda e torna al gestionale; aspetta un attimo perché l'ultima casella scritta finisca di salvarsi */
-function pvEsci(){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+async function pvEsci(){if(LAVS=='mob'){if(!await mobVia())return;LAVS='prev'}if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   if(!PVX){tab='cruscotto';PV.cur=null;PV.D=null;msg='';render();scrollTo(0,0);return}
   setTimeout(()=>{let o=null;try{o=window.opener&&!window.opener.closed?window.opener:null}catch(e){}if(o){try{o.focus()}catch(e){}window.close()}setTimeout(()=>{location.href=location.pathname},400)},900)}
-function pvUrl(){if(!PVX)return;const u=location.pathname+'?'+pvxQ();if(location.pathname+location.search!=u)history.replaceState(null,'',u);const p=PV.cur&&PV.D&&PV.D.p;document.title=LAVS!='prev'?LAVM.find(x=>x.k==LAVS).l+' · LMR lab':p?(p.numero||'')+' '+p.cliente+' · Preventivi LMR':'Preventivi LMR lab'}
+function pvUrl(){if(!PVX)return;const u=location.pathname+'?'+pvxQ();if(location.pathname+location.search!=u)history.replaceState(null,'',u);const p=PV.cur&&PV.D&&PV.D.p;document.title=LAVS!='prev'?lavCur().l+' · LMR lab':p?(p.numero||'')+' '+p.cliente+' · Preventivi LMR':'Preventivi LMR lab'}
 /* tornando su questa scheda rilegge cantieri e lavorazioni, che possono essere cambiati nell'altra */
 let NASC=0;
 document.addEventListener('visibilitychange',async()=>{if(document.hidden){NASC=Date.now();return}if(!me||me.ruolo!='socio'||phone()||Date.now()-NASC<2000)return;
@@ -633,7 +654,7 @@ function render(){
   if(phone()&&soc&&tab!='ore'&&tab!='cantieri'&&tab!='persone'&&tab!='cruscotto'&&tab!='calendario')tab='ore';
   const pvP=soc&&tab=='preventivi'&&!phone();document.body.classList.toggle('pvfull',pvP);
   const SB=sbOn()?sbV(soc,adm):'';document.body.classList.toggle('sbc',!!SB&&sbC());
-  if(pvP&&LAVM.find(x=>x.k==LAVS).url){pvUrl();app.innerHTML=lavMenu();return}
+  if(pvP&&lavCur().url){pvUrl();app.innerHTML=lavMenu();return}
   if(pvP){pvUrl();app.innerHTML=`${lavMenu()}
   ${NEWV?`<div class="card" style="border-color:var(--ac)"><b>C'è una nuova versione dell'app.</b><button style="margin-top:10px" onclick="aggiorna()">Aggiorna adesso</button></div>`:''}${msg?`<div class="card">${esc(msg)}</div>`:''}${pvV()}`;pvLay();return}
   app.innerHTML=`${SB}${SB?'':`<div class="row" style="margin-bottom:10px"><div><b>${esc(me.nome)}</b><div class="mu">${soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore'} · <b>${VLAB}</b></div><div class="mu"><a href="#" onclick="myPw();return false">🔑 Cambia la mia password</a></div></div><div class="row" style="flex:none;gap:6px;margin:0">${soc&&!phone()?`<button class="sm" style="flex:none;width:auto" onclick="vaiPrev()">📄 Preventivi e arredi</button>${APOK?`<button class="sm" style="flex:none;width:auto" onclick="tab='appunti';AP.rows=null;msg='';render();scrollTo(0,0)">✏️ Appunti</button>`:''}<button class="sm" style="flex:none;width:auto" onclick="docC('')">📁 Documenti</button><button class="sm" style="flex:none;width:auto" onclick="mlScrivi('')">✉️ Scrivi mail</button><button class="sm" style="flex:none;width:auto" onclick="paApri()">📥 Posta in arrivo</button><button class="sm" style="flex:none;width:auto" onclick="rubApri()">📇 Rubrica</button>`:''}<button class="sec sm" style="flex:none;width:auto" onclick="aggiorna()">↻ Aggiorna</button><button class="sec sm" style="flex:none;width:auto" onclick="out()">Esci</button></div></div>`}
@@ -3781,7 +3802,7 @@ function pvGRow(r,f,num,k){
   const cp=(l,w,h)=>`<label class="pvf" style="width:${w}px"><span>${l}</span>${h}</label>`;
   if(PVLG)return `<tr id="r${r.id}" class="pv1"><td class="pvm" style="${pvModOf(r.id)?'background:#f39c12':''}" title="${pvModOf(r.id)?'Modificata dopo l\'invio':''}"></td>
   <td><select onchange="pvGSub('${r.id}',this.value)" title="Sottocapitolo (in fondo al menu puoi spostare la voce in un altro capitolo)">${pvSubCap(pvCn(f.capitolo),pvSoloCap(f)?'':f.nome)}</select></td>
-  <td><textarea id="d${r.id}" class="pvd" rows="1" placeholder="Descrizione" title="Clicca per vedere e scrivere tutta la descrizione" oninput="pvAuto(this)" onfocus="pvAuto(this)" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea>${pvModOf(r.id)?`<div style="font-size:12.5px;color:#c26a00">● modificata il ${dm(pvModOf(r.id))}</div>`:''}</td>
+  <td><textarea id="d${r.id}" class="pvd" rows="1" placeholder="Descrizione" title="Clicca per vedere e scrivere tutta la descrizione" oninput="pvAuto(this)" onfocus="pvAuto(this)" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea>${mobTag(r,f)}${pvModOf(r.id)?`<div style="font-size:12.5px;color:#c26a00">● modificata il ${dm(pvModOf(r.id))}</div>`:''}</td>
   ${PVFC?`<td><input list="pvfor" value="${esc(r.fornitore||'')}" placeholder="—" title="Fornitore di questa voce (non compare nella stampa per il cliente)" onchange="pvRf('${r.id}','fornitore',this)"></td>`:''}
   <td class="pvcl">${pvClip(r)}</td>
   <td><select onchange="pvGUm('${r.id}',this.value)">${pvUmOpts(r.unita)}</select></td>
@@ -3794,7 +3815,7 @@ function pvGRow(r,f,num,k){
   return `<tr id="r${r.id}" class="pva"><td style="width:4px;padding:0;${pvModOf(r.id)?'background:#f39c12':''}" title="${pvModOf(r.id)?'Modificata dopo l\'invio':''}"></td>
   <td style="width:190px"><select onchange="pvGMove('${r.id}',this.value,null)" title="Capitolo">${pvCapOpts(pvCn(f.capitolo))}</select></td>
   <td style="width:180px"><select onchange="pvGMove('${r.id}',null,this.value)" title="Sottocapitolo">${pvSubOpts(pvCn(f.capitolo),pvSoloCap(f)?'':f.nome)}</select></td>
-  <td><textarea id="d${r.id}" class="pvd" rows="1" placeholder="Descrizione" title="Clicca per vedere e scrivere tutta la descrizione" style="width:100%;font-size:15px;line-height:1.4;padding:7px 9px;border-radius:8px;resize:none;overflow:hidden" oninput="pvAuto(this)" onfocus="pvAuto(this)" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea></td></tr>
+  <td><textarea id="d${r.id}" class="pvd" rows="1" placeholder="Descrizione" title="Clicca per vedere e scrivere tutta la descrizione" style="width:100%;font-size:15px;line-height:1.4;padding:7px 9px;border-radius:8px;resize:none;overflow:hidden" oninput="pvAuto(this)" onfocus="pvAuto(this)" onchange="pvRd('${r.id}',this)">${esc(r.descrizione)}</textarea>${mobTag(r,f)}</td></tr>
   <tr class="pvb"><td></td><td colspan="3"><div class="pvfs">
   ${PVFC?cp('Fornitore',190,`<input list="pvfor" value="${esc(r.fornitore||'')}" placeholder="—" title="Fornitore di questa voce (non compare nella stampa per il cliente)" onchange="pvRf('${r.id}','fornitore',this)">`):''}
   ${cp('Offerta',112,pvClip(r))}
@@ -3850,7 +3871,7 @@ function pvGrid(sid,fs,nm){
   return `<style>.pvch td{background:#e8efe9;color:var(--tx);padding:9px 10px;cursor:pointer;border-top:2px solid var(--bd);user-select:none}.pvch:hover td{filter:brightness(.97)}.pvch .pvcha{display:inline-block;transition:transform .15s;color:var(--ac)}.pvch.chiuso .pvcha{transform:rotate(-90deg)}.pvchn{color:var(--mu);font-weight:400;font-size:13px}.pvch .pvchadd{width:auto;margin:0 0 0 10px;padding:3px 12px;min-height:0;font-size:13px;font-weight:600;vertical-align:middle;color:var(--ac);background:var(--card)}.pvchr{float:right;display:flex;gap:14px;align-items:baseline}.pvchm{color:var(--mu);font-size:13px}.pvchp{font-size:15px}.pvt textarea.pvd:not(:focus){max-height:calc(2.8em + 7px)}.pvt tr.pvb td{border-top:none;padding-top:0;padding-bottom:10px}.pvfs{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.pvf{display:flex;flex-direction:column;gap:2px;margin:0;font-size:12px;color:var(--mu)}.pvf input,.pvf select{width:100%}.pvtt{font-size:15px;color:var(--tx);text-align:right;padding:7px 0}.pvt textarea.pvd:focus{position:relative;z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.18)}.pvnew td{background:var(--bg)}
   @media screen{:where(html.sc) .pvch td{background:#24332d}}</style>
   <datalist id="pvfor">${pvForn().map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>
-  ${caps.length?`<div class="row" style="gap:6px;margin:0 0 8px;flex-wrap:wrap"><button class="sm" style="flex:none;width:auto" onclick="pvGVaiNuova('${k}')">+ Nuova voce</button>${caps.length>1?`<button class="sec sm" style="flex:none;width:auto" onclick="pvCcAll(${sid?`'${sid}'`:'null'},true)">▸ Chiudi tutti i capitoli</button><button class="sec sm" style="flex:none;width:auto" onclick="pvCcAll(${sid?`'${sid}'`:'null'},false)">▾ Apri tutti</button>`:''}</div>`:''}
+  ${`<div class="row" style="gap:6px;margin:0 0 8px;flex-wrap:wrap">${caps.length?`<button class="sm" style="flex:none;width:auto" onclick="pvGVaiNuova('${k}')">+ Nuova voce</button>`:''}<button class="sm" style="flex:none;width:auto" onclick="mobApri(${sid?`'${sid}'`:'null'})" title="Apre il calcolo costo arredi. Quando hai finito, il mobile diventa una voce qui">🪑 + Mobile su misura</button>${caps.length>1?`<button class="sec sm" style="flex:none;width:auto" onclick="pvCcAll(${sid?`'${sid}'`:'null'},true)">▸ Chiudi tutti i capitoli</button><button class="sec sm" style="flex:none;width:auto" onclick="pvCcAll(${sid?`'${sid}'`:'null'},false)">▾ Apri tutti</button>`:''}</div>`}
   <div class="pvtw" style="${PVLG?'':'overflow-x:auto'}"><table class="pvt${PVLG?' pvt1':''}">${PVLG?`<colgroup><col style="width:5px"><col style="width:13%"><col>${PVFC?'<col style="width:11%">':''}<col style="width:58px"><col style="width:118px"><col style="width:78px"><col style="width:100px"><col style="width:76px"><col style="width:122px"><col style="width:112px"><col style="width:48px"></colgroup><thead><tr><th></th><th>Sottocapitolo</th><th>Descrizione</th>${PVFC?'<th>Fornitore</th>':''}<th title="Offerta del fornitore">Off.</th><th>U.M.</th><th class="n">Q.tà</th><th class="n">Costo €</th><th class="n">Ric. %</th><th class="n" title="Prezzo al cliente per una unità: costo + ricarico. Moltiplicato per la quantità dà il totale">Prezzo unit. €</th><th class="n">Totale €</th><th></th></tr></thead>`:'<thead><tr><th></th><th>Capitolo</th><th>Sottocapitolo</th><th>Descrizione</th></tr></thead>'}${h}
   <tbody>${PVLG?`<tr class="pvnew"><td></td><td colspan="${NC-1}"><div class="pvnw"><select id="gc${k}" title="Capitolo" onchange="pvGCap('${k}',this.value)">${pvCapOpts(gc)}</select><select id="gs${k}" title="Sottocapitolo" onchange="PV.gl={c:document.getElementById('gc${k}').value,s:this.value}">${pvSubOpts(gc,g.c==gc?g.s||'':'')}</select><input id="gn${k}" list="pvsg" placeholder="Nuova voce: scrivi la descrizione e premi Invio" onchange="pvGNew('${k}',this)"></div></td></tr></tbody></table></div>`:`<tr class="pvnew"><td></td><td><select id="gc${k}" onchange="pvGCap('${k}',this.value)">${pvCapOpts(gc)}</select></td><td><select id="gs${k}" onchange="PV.gl={c:document.getElementById('gc${k}').value,s:this.value}">${pvSubOpts(gc,g.c==gc?g.s||'':'')}</select></td><td colspan="${NC-3}"><input id="gn${k}" list="pvsg" placeholder="Nuova riga: scrivi la descrizione e premi Invio" style="width:100%" onchange="pvGNew('${k}',this)"></td></tr></tbody></table></div>`}
   <div class="mu" style="margin-top:6px">Invio passa da Quantità a Costo, Ricarico e poi alla riga nuova. Il <b>prezzo unitario</b> è quanto paga il cliente per una unità (1 mq, 1 pezzo, 1 a corpo): lo calcola l'app con costo + ricarico, e per la quantità dà il totale. Se lo scrivi tu diventa «a mano» e il ricarico che ne risulta si legge in grigio (≈): scrivi una % nel ricarico per farlo tornare calcolato.</div>`;
@@ -4138,7 +4159,7 @@ async function pvImp(){
   }catch(e){say('<span class="er">Non riuscito: '+esc(e.message||String(e))+'</span>')}
 }
 function pvNum(){const y=new Date().getFullYear(),n=(PV.all||[]).filter(x=>(x.p.numero||'').startsWith(y+'-')).reduce((m,x)=>Math.max(m,parseInt(x.p.numero.split('-')[1])||0),0)+1;return y+'-'+String(n).padStart(3,'0')}
-function pvOpen(id){PV.cur=id;PV.tb='voci';PV.D=null;PV.fresh=new Set();render();window.scrollTo(0,0)}
+function pvOpen(id){PV.mob=null;PV.cur=id;PV.tb='voci';PV.D=null;PV.fresh=new Set();render();window.scrollTo(0,0)}
 function pvBack(){PV.unl=null;PV.unI=null;PV.cur=null;PV.D=null;PV.all=null;PV.fresh=new Set();render()}
 /* integrazioni: numero, data (salvata in impostazioni, senza toccare il database) */
 const pvIgN=id=>PV.D.i.findIndex(x=>x.id==id)+1;
@@ -4154,7 +4175,7 @@ async function pvLoad(){
   await pvFixLoad();
   PV.D={p:p.data,i:i.data||[],f:fs,r:r.data||[],o:o.data||[]};
   {const {data:im}=await sb.from('impostazioni').select('chiave,valore').in('chiave',['ricarico_default','ricarico_'+id]);(im||[]).forEach(x=>{const v=parseFloat(x.valore);if(isNaN(v))return;if(x.chiave=='ricarico_default')PV.D.ricDef=v;else PV.D.ric=v})}
-  await pvIgDLoad();await pvModLoad();
+  await pvIgDLoad();await pvModLoad();await mobLoad();
   if(!PV.all&&!PV.ld){PV.ld=1;loadPV().finally(()=>{PV.ld=0})}
   render();pvSgFill();
 }
@@ -4543,7 +4564,7 @@ function pvLockBar(){const p=PV.D.p;if(p.stato=='bozza')return PV.D.mod&&(Object
 async function pvUnlock(){const p=PV.D.p;if(!await conferma('Questo preventivo è già '+(PVSTL[p.stato]||p.stato)+'. Vuoi davvero modificarlo? Se cambi qualcosa, il cliente ha in mano una versione diversa.','Sì, modifica'))return;PV.unl=p.id;render()}
 const PVLOK=/pvStato|pvLink|pvUnlink|pvCantiere|pvStampa|pvMail|pvOpz|mostra_|pvBack|pvDup|pvDel\b|pvCcAll|pvCcTog|apri\(|pvUnlock|PV\.unl|iaTxTorna|pvScHd|pvUnlockI|PV\.unI|pvIgScSet|'stato',this/;
 function pvLockApply(){if(!PV.D)return;const q=[...(pvLocked()?['.pvL']:[]),'.pvLi'],sl=x=>q.map(c=>x.split(',').map(y=>c+' '+y).join(',')).join(',');document.querySelectorAll(sl('input,select,textarea,button')).forEach(e=>{const a=(e.getAttribute('onchange')||'')+(e.getAttribute('onclick')||'');if(PVLOK.test(a))return;e.disabled=true;e.style.opacity='.75'});document.querySelectorAll(sl('label input[type=file]')).forEach(e=>{const l=e.closest('label');if(l){l.style.pointerEvents='none';l.style.opacity='.5'}})}
-function pvEd(){setTimeout(()=>{pvLockApply();document.querySelectorAll('textarea.pvtxa').forEach(pvAuto)},0);
+function pvEd(){setTimeout(()=>{pvLockApply();document.querySelectorAll('textarea.pvtxa').forEach(pvAuto);mobLuce()},0);
   const D=PV.D,p=D.p,lk=D.o,nm=pvOrder(),tb=PV.tb||'voci';
   const sec=(id,ig)=>{const fs=pvSX(D.f.filter(f=>(f.integrazione_id||null)==id));
     return `<div class="card${ig&&pvLockI(ig.id)?' pvLi':''}">${ig?pvLockBarI(ig):''}<div class="row" style="margin-bottom:8px;gap:8px">${ig?`<input value="${esc(ig.titolo)}" style="font-weight:600" onchange="pvIg('${ig.id}','titolo',this)"><select style="max-width:150px" onchange="pvIg('${ig.id}','stato',this)">${[['bozza','Bozza'],['inviata','Inviata'],['accettata','Accettata'],['rifiutata','Rifiutata']].map(([k,l])=>opt(k,l,ig.stato)).join('')}</select><button class="sec sm" style="flex:none;color:#c0392b" onclick="pvDelI('${ig.id}')">Elimina integrazione</button>`:'<h2 style="margin:0;flex:1">Voci del preventivo</h2>'}</div>
@@ -4561,7 +4582,7 @@ function pvEd(){setTimeout(()=>{pvLockApply();document.querySelectorAll('textare
   <div class="pvbar"><div class="pvb1"><button class="sec sm" onclick="pvBack()" title="Elenco preventivi">← Elenco</button><div class="pvbn"><b class="pvbt">${esc(p.cliente)}</b><div class="mu">N. ${esc(p.numero||'')} · ${esc(p.oggetto)}</div></div>
   <select class="pvst" title="Stato del preventivo" onchange="pvStato(this.value)">${Object.entries(PVST).map(([k,l])=>opt(k,l,p.stato)).join('')}</select>
   <button class="sm" style="flex:none" onclick="pvStampa(true)">🖨️ Stampa per il cliente</button><button class="sm" style="flex:none" onclick="pvMail(this)">✉ Invia per mail</button><span class="pvmore" style="flex:none"><button class="sec sm" style="font-weight:700;min-width:44px" onclick="pvMoreT(event)" title="Altro">⋯</button><div id="pvmorem" style="display:none"><button class="sec sm" onclick="pvMoreT();pvStampa(false)">Stampa interna</button><button class="sec sm" onclick="pvMoreT();pvDup()">Duplica</button>${p.stato=='accettato'&&!pvAr(p)?`<button class="sec sm" onclick="pvMoreT();pvArchivia('${p.id}')">🗄 Archivia</button>`:''}<button class="sec sm" style="color:#c0392b" onclick="pvMoreT();pvDel()">Elimina</button></div></span></div><div class="pvb2"><div class="pvtb">${PVTB.map(([k,ic,l])=>{const n=k=='voci'?D.r.length:k=='integr'?D.i.length:k=='off'?lk.length:0;return `<button data-t="${k}" class="${tb==k?'on':''}" onclick="pvTab('${k}')">${ic} ${l}${n?` <small>${n}</small>`:''}</button>`}).join('')}</div><div id="pvtot">${pvTotH()}</div></div></div>
-  <div class="full">${pvArBar()}${pvLockBar()}${pvStInfo()}
+  <div class="full">${mobBar()}${pvArBar()}${pvLockBar()}${pvStInfo()}
   <div data-pvt="dati" ${tb=='dati'?'':'hidden'}><div class="card pvh"><h2>Dati del preventivo</h2><div class="pvhg pvhg1 pvL">
   <div><label>Cliente</label>${pvCliDl()}<input list="pvcli" value="${esc(p.cliente)}" onchange="this.value=pvCliUguale(this.value);pvHd('cliente',this)"></div>
   <div><label>Oggetto</label><input value="${esc(p.oggetto)}" onchange="pvHd('oggetto',this)"></div>
@@ -4665,7 +4686,7 @@ async function pvAddFrom(fid,el){
   if(error)return alert('Errore: '+error.message);
   D.r.push(data);pvModMark(data.id);render();setTimeout(()=>{const e=document.getElementById('d'+data.id);if(e)e.scrollIntoView({block:'center'})},50);
 }
-async function pvDelR(id){if(!await conferma('Eliminare questa voce?'))return;{const r0=PV.D.r.find(r=>r.id==id);if(r0)pvModMark(id,pvOne(r0.descrizione).slice(0,60)||'voce')}const {error}=await sb.from('prev_righe').delete().eq('id',id);if(error)return alert('Errore: '+error.message);PV.D.r=PV.D.r.filter(r=>r.id!=id);render()}
+async function pvDelR(id){if(!await conferma('Eliminare questa voce?'+(PV.D.mb&&PV.D.mb[id]?' Il calcolo del mobile resta salvato in «Calcolo costo arredi».':'')))return;{const r0=PV.D.r.find(r=>r.id==id);if(r0)pvModMark(id,pvOne(r0.descrizione).slice(0,60)||'voce')}const {error}=await sb.from('prev_righe').delete().eq('id',id);if(error)return alert('Errore: '+error.message);PV.D.r=PV.D.r.filter(r=>r.id!=id);render()}
 async function pvDelF(id){const n=PV.D.r.filter(r=>r.fase_id==id).length;if(!await conferma('Eliminare questo sottocapitolo'+(n?' e le sue '+n+' voci?':'?')))return;const {error}=await sb.from('prev_fasi').delete().eq('id',id);if(error)return alert('Errore: '+error.message);await pvLoad()}
 async function pvMv(t,id,d){
   const D=PV.D,it=t=='r'?D.r.find(x=>x.id==id):D.f.find(x=>x.id==id),sib=pvS(t=='r'?D.r.filter(x=>x.fase_id==it.fase_id):D.f.filter(x=>(x.integrazione_id||null)==(it.integrazione_id||null)));
