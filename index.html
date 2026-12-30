@@ -221,7 +221,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-30-317';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-30-318';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())if(!/sw-avvisi\.js/.test((r.active||r.waiting||r.installing||{}).scriptURL||''))await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1190,9 +1190,11 @@ function ripPiu(l,tot){
 function ripTogli(l,k,tot){l.splice(k,1);if(l.every(r=>r.m))l[l.length-1].m=0;ripResto(l,tot,-1)}
 function ripAgg(sel,l){document.querySelectorAll(sel).forEach((e,n)=>{if(l[n])e.value=l[n].i})}
 function ripSet(k){const f=$('#fi');if(!f||!S.rip)return;if(ripResto(S.rip,nv(f.value),k))drawRip();else{ripAgg('#rip .ripi',S.rip);chk()}}
+// tutti i cantieri: prima gli aperti, in fondo i chiusi (una fattura può arrivare a lavoro già chiuso)
+function cantOp(cur){const f=x=>C.filter(c=>(c.stato=='chiuso')==x).map(c=>opt(c.id,c.nome+(x?' (chiuso)':''),cur)).join(''),z=f(true);return f(false)+(z?`<optgroup label="🔒 Cantieri chiusi">${z}</optgroup>`:'')}
 function drawRip(){
   const e=$('#rip');if(!e)return;
-  e.innerHTML=S.rip.map((r,k)=>`<div class="row" style="margin-bottom:6px"><select onchange="voRip('S',${k},this.value);drawRip()"><option value="">Scegli…</option>${C.filter(c=>c.stato!='chiuso').map(c=>opt(c.id,c.nome,r.c)).join('')}${S.ft=='emessa'?'':`<option value="gen" ${r.c=='gen'?'selected':''}>Costi della società (PC, software, materiali non di una sede)</option>`}</select>${S.ft=='emessa'?'':lavSel(r.c,r.l,'S.rip['+k+'].l')}<input class="ripi" value="${esc(r.i)}" inputmode="decimal" placeholder="€" style="flex:none;width:100px" oninput="S.rip[${k}].i=this.value;chk()" onchange="ripSet(${k})">${S.rip.length>1?`<button class="sec sm" style="flex:none" onclick="voVia('S',${k});ripTogli(S.rip,${k},nv($('#fi').value));drawRip()">×</button>`:''}</div>`).join('');
+  e.innerHTML=S.rip.map((r,k)=>`<div class="row" style="margin-bottom:6px"><select onchange="voRip('S',${k},this.value);drawRip()"><option value="">Scegli…</option>${S.ft=='emessa'?'':`<option value="gen" ${r.c=='gen'?'selected':''}>Costi della società (PC, software, materiali non di una sede)</option>`}${cantOp(r.c)}</select>${S.ft=='emessa'?'':lavSel(r.c,r.l,'S.rip['+k+'].l')}<input class="ripi" value="${esc(r.i)}" inputmode="decimal" placeholder="€" style="flex:none;width:100px" oninput="S.rip[${k}].i=this.value;chk()" onchange="ripSet(${k})">${S.rip.length>1?`<button class="sec sm" style="flex:none" onclick="voVia('S',${k});ripTogli(S.rip,${k},nv($('#fi').value));drawRip()">×</button>`:''}</div>`).join('');
   chk();
 }
 function chk(){
@@ -1253,7 +1255,7 @@ function fEdit(id){
 }
 function feDraw(){
   const q=FE;
-  const opts=cur=>`<option value="">Cantiere…</option>${C.map(c=>opt(c.id,c.nome+(c.stato=='chiuso'?' (chiuso)':''),cur)).join('')}${q.em?'':`<option value="gen" ${cur=='gen'?'selected':''}>Costi della società (PC, software, materiali non di una sede)</option>`}`;
+  const opts=cur=>`<option value="">Cantiere…</option>${q.em?'':`<option value="gen" ${cur=='gen'?'selected':''}>Costi della società (PC, software, materiali non di una sede)</option>`}${cantOp(cur)}`;
   let o=document.getElementById('ov');if(!o){o=document.createElement('div');o.id='ov';o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';document.body.appendChild(o)}
   o.innerHTML=`<div style="max-width:${q.v?860:560}px;margin:0 auto"><div class="card"><h2>A quali cantieri va questa fattura?</h2><div class="mu">${esc(q.t)} · imponibile <b>${fm(q.imp)} €</b></div>
   ${q.vm?`<div class="mu" style="margin-top:8px">${q.vm}</div>`:''}<div id="fvoc"></div>
@@ -1394,7 +1396,7 @@ function voRip(w,k,c){
 function voVia(w,k){const x=voX(w);if(!x)return;const o=x.l[k].c;if(x.l.filter(r=>r.c==o).length==1){x.v.r.forEach(r=>{if(r.c==o)r.c=''});if(x.v.dc==o)x.v.dc=''}}
 function voHtml(w){
   const x=voX(w);if(!x)return '';voAll(x);
-  const nm2=c=>c=='gen'?'Costi della società':cn(c),ap=cur=>C.filter(c=>w=='F'||c.stato!='chiuso'||c.id==cur).map(c=>opt(c.id,c.nome,cur)).join('')+(x.em?'':`<option value="gen" ${cur=='gen'?'selected':''}>Costi della società</option>`);
+  const ap=cur=>(x.em?'':`<option value="gen" ${cur=='gen'?'selected':''}>Costi della società</option>`)+cantOp(cur);
   const n4=n=>(+n).toLocaleString('it-IT',{maximumFractionDigits:2}),d=voD(x),no=x.v.r.filter(r=>!r.c).length+(d&&!x.v.dc?1:0);
   const sel=(k,c)=>`<select class="${c?'':'vono'}" aria-label="Cantiere della voce" onchange="voSet('${w}','${k}',this.value)"><option value="">Cantiere…</option>${ap(c)}</select>`;
   const pm=new Map(),rm=new Map();voParti(x).forEach(r=>pm.set(r.c,r.t));x.l.forEach(r=>rm.set(r.c||'',+((rm.get(r.c||'')||0)+nv(r.i)).toFixed(2)));
