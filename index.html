@@ -56,6 +56,7 @@ details.nf>summary{list-style:none;cursor:pointer;display:block;padding:16px;bor
 details.ab{margin:12px 0}details.ab>summary{list-style:none;cursor:pointer;display:block;padding:12px;border:1px solid var(--ac);border-radius:10px;color:var(--ac);font-weight:600;text-align:center;font-size:16px}details.ab>summary::-webkit-details-marker{display:none}details.ab[open]>summary{margin-bottom:8px;background:var(--bg)}
 input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box;min-height:46px;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+@media screen{:where(html.sc) :is(input[type=date],input[type=time],input[type=month],input[type=datetime-local]){color-scheme:dark}}
 input,select,textarea,button{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
 button{background:var(--ac);color:#fff;border:0;font-weight:600;margin-top:10px;cursor:pointer}
 button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}
@@ -221,7 +222,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-30-318';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-30-319';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())if(!/sw-avvisi\.js/.test((r.active||r.waiting||r.installing||{}).scriptURL||''))await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
