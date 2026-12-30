@@ -219,6 +219,7 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 .pt .descr{white-space:pre-wrap;color:#333;margin:2px 0 4px}
 /* misure di taglio */
 .tchips{flex-wrap:wrap;margin-bottom:12px;gap:6px}.tchips .on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+.tor{width:100%}.tor td{padding:6px 5px;vertical-align:middle}.tor td:first-child{width:30px}.tor .toq{white-space:nowrap}.tor .toq input{width:72px;text-align:right;font-weight:700}.tor select{width:210px;max-width:32vw}.tor .tos td{background:var(--sopra);font-weight:700;padding:7px 8px}.tor .tno{opacity:.5}.tor .tsc{float:right;font-weight:400;font-size:13px}.tor .tsc input{width:52px;text-align:right;padding:3px 5px}.tom textarea{width:100%;margin-top:10px;font-size:14.5px;line-height:1.45}.tob{flex-wrap:wrap;gap:8px;margin-top:8px}.tob button{min-height:46px}.tofa{color:var(--verde-sc);font-weight:700}
 .tcap{grid-template-columns:repeat(3,minmax(0,1fr))}#tCantI:empty{display:none}#tCantI{margin-top:6px}@media (max-width:640px){.tcap{grid-template-columns:1fr}}
 .tvis{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tvis button{flex:1 1 110px;padding:6px 8px;min-height:48px;font-size:16px;font-weight:600}.tvis button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .tbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}#tCorpo .tbody>#tRis{position:sticky;top:10px}
@@ -507,7 +508,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-30-76';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-30-77';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -2472,6 +2473,16 @@ async function foglioPdf(k, solo, prezzi, stato) {
 function apriMail(fogli, att) {
   const c = S.cur, interni = fogli.some(k => FOGLI[k][2]), perCliente = fogli.length === 1 && fogli[0] === 'cli';
   const lav = c.riferimento ? ' per ' + c.riferimento : '', num = `${c.numero || ''}${c.revisione ? ' rev. ' + c.revisione : ''}`;
+  apriMailCon({
+    att, cliente: perCliente ? c.cliente || '' : '',
+    oggetto: `Arredi su misura${c.riferimento ? ' – ' + c.riferimento : ''}${perCliente ? '' : ` (${num})`}`,
+    testo: perCliente ? `Buongiorno,\nin allegato le schede degli arredi su misura${lav}, con disegni e misure.\n\nRestiamo a disposizione per qualsiasi chiarimento.\n\nCordiali saluti`
+      : `Buongiorno,\nin allegato ${fogli.map(k => FOGLI[k][0].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' e $1')} del preventivo arredi ${num}${lav}.\n\nCordiali saluti`,
+    nota: interni ? '⚠️ <b>Negli allegati ci sono i nostri costi e il guadagno</b>: controlla bene a chi la mandi.' : ''
+  });
+}
+// apre la finestra Nuova mail del Gestionale con dentro d = {att, cliente, email, cid, oggetto, testo, nota}
+function apriMailCon(d) {
   let o = $('#mailFr'); if (o) o.remove();
   o = document.createElement('div'); o.id = 'mailFr'; o.style.cssText = 'position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.35)';
   o.innerHTML = `<div class="card" style="width:min(360px,90vw);margin:20vh auto 0;padding:20px;text-align:center"><p style="margin-top:0"><b id="mfT">Apro la mail…</b></p><button id="mfX">Annulla</button></div><iframe title="Nuova mail" style="position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden"></iframe>`;
@@ -2479,11 +2490,7 @@ function apriMail(fogli, att) {
   const errore = t => { if (o.isConnected) { $('#mfT').textContent = t; $('#mfX').textContent = 'Chiudi'; } };
   const fr = o.querySelector('iframe');
   window.MAIL_ARREDI = {
-    att, cliente: perCliente ? c.cliente || '' : '',
-    oggetto: `Arredi su misura${c.riferimento ? ' – ' + c.riferimento : ''}${perCliente ? '' : ` (${num})`}`,
-    testo: perCliente ? `Buongiorno,\nin allegato le schede degli arredi su misura${lav}, con disegni e misure.\n\nRestiamo a disposizione per qualsiasi chiarimento.\n\nCordiali saluti`
-      : `Buongiorno,\nin allegato ${fogli.map(k => FOGLI[k][0].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' e $1')} del preventivo arredi ${num}${lav}.\n\nCordiali saluti`,
-    nota: interni ? '⚠️ <b>Negli allegati ci sono i nostri costi e il guadagno</b>: controlla bene a chi la mandi.' : '',
+    ...d,
     pronta: () => { fr.style.visibility = 'visible'; }, chiudi, errore
   };
   document.body.appendChild(o); $('#mfX').onclick = chiudi;
@@ -2659,12 +2666,12 @@ const tM = x => String(tR(x)).replace('.', ',');
 const REGOLE = { sopra: 'fianco', sotto: 'fianco', schiena: 'canale', schV: '', spS: 18, spB: 8, spF: 18, ante: 'coprono', antePr: false,
   gioco: 3, can: 8, arr: 10, gripi: 2, ripar: 20, bordo: 1, bs: 'davanti', spC: 14, spFC: 8, canC: 7, guide: 26, menoC: 40, profC: '', dist: 25, conta: true };
 const PANN = { A: 2800, B: 2070, lama: 4, rif: 10, mat: {} };   // pannello intero, lama della sega e rifilo del bordo (mm); mat = misure diverse per materiale
-const tMob = n => Object.assign({ nome: 'Mobile ' + n, qta: 1, L: '', P: '', H: '', matS: '', matB: '', matF: '', matC: '', zoc: '', piano: '', matP: '' }, clone(REGOLE), clone(T.reg), { vani: [tVano()], fr: [], extra: [], ferr: [], mod: {} });
+const tMob = n => Object.assign({ nome: 'Mobile ' + n, qta: 1, L: '', P: '', H: '', matS: '', matB: '', matF: '', matC: '', zoc: '', piano: '', matP: '', psF: '', psL: '', psR: '', pbd: '1-2', pmis: '' }, clone(REGOLE), clone(T.reg), { vani: [tVano()], fr: [], extra: [], ferr: [], mod: {} });
 const tVano = () => ({ w: '', rip: '', ante: '', cass: '', hc: '', int: false });
 
 // il calcolo: dalle misure esterne ai pezzi. a = lunghezza, b = larghezza (finite, bordo compreso); la/lb = quanti lati lunghi a / b hanno il bordo
 function sviluppo(m) {
-  const n = k => tN(m[k]), err = [], avv = [], pz = [], ferr = [], geo = [];
+  const n = k => tN(m[k]), err = [], avv = [], pz = [], ferr = [], geo = [], top = [];
   const L = n('L'), P = n('P'), H = n('H'), s = n('spS'), sB = m.schiena === 'no' ? 0 : n('spB'), sF = n('spF'), f = n('gioco'), t = n('bordo');
   const out = { pz, err, avv, ferr, geo, vani: [] };
   if (!(L > 0 && P > 0 && H > 0)) { err.push('Scrivi larghezza, profondità e altezza esterne del mobile.'); return out; }
@@ -2754,11 +2761,14 @@ function sviluppo(m) {
     const int = r.t === 'int', dst = int ? Math.max(0, Math.min(n('dist'), (W[vi] - w) / 2)) : 0, prof = Di - (int || filo ? sF : 0);
     add('m' + i, nome + ' · frontale', q, w, h, sF, matF, 2, 2); cassa('m' + i, nome, q, Math.min(w, W[vi] - 2 * dst) - n('guide'), h, prof); });
   if (zoc) { add('zoc', 'Zoccolo', 1, L, zoc, s, matS, bA ? 1 : 0, 0); geo.push({ k: 'zoc', x: 0, y: 0, w: L, h: zoc }); }
-  if (pi) { const pp = D + (haFr && !filo ? sF : 0); add('piano', 'Piano sopra', 1, L, pp, pi, m.matP || 'Piano', 1, 2); geo.push({ k: 'piano', x: 0, y: H - pi, w: L, h: pi }); }
+  if (pi) { const pp = D + (haFr && !filo ? sF : 0); const pl = L + n('psL') + n('psR'), pf = pp + n('psF'), [ba, bb] = String(m.pbd || '1-2').split('-').map(Number);
+    if (m.pmis) top.push({ n: `Top ${pulisciNome(m.matP) || '(materiale da scrivere)'} a misura, ${tM(pl)} × ${tM(pf)} mm, sp. ${tM(pi)} mm`, q: 1 }); else add('piano', 'Top sopra il mobile', 1, pl, pf, pi, m.matP || 'Top', ba, bb);
+    geo.push({ k: 'piano', x: -n('psL'), y: H - pi, w: pl, h: pi }); }
+  else if (String(m.matP || '').trim()) avv.push('Top sopra il mobile: hai scritto il materiale ma non lo spessore, quindi non lo conto.');
   (m.extra || []).forEach((r, i) => { const q = Math.round(tN(r.q)), a = tN(r.a), b = tN(r.b); if (!(q > 0 && a > 0 && b > 0)) return;
     const [la, lb] = String(r.bd || '0-0').split('-').map(Number); pz.push({ k: 'x' + i, ex: 1, nome: r.n || 'Pezzo', q, a, b, sp: tN(r.sp) || s, mat: pulisciNome(r.mat || matS), la, lb, nota: '', ta: tR(a - lb * t), tb: tR(b - la * t) }); });
   pz.forEach((p, i) => { p.c = i < 26 ? String.fromCharCode(65 + i) : 'A' + (i - 25); });
-  const F = new Map(); [...(m.conta ? ferr : []), ...(m.ferr || []).filter(r => r.n && tN(r.q) > 0).map(r => ({ n: r.n, q: tN(r.q) }))].forEach(r => F.set(r.n, (F.get(r.n) || 0) + r.q)); out.ferr = [...F].map(([k, q]) => ({ n: k, q }));
+  const F = new Map(); [...top, ...(m.conta ? ferr : []), ...(m.ferr || []).filter(r => r.n && tN(r.q) > 0).map(r => ({ n: r.n, q: tN(r.q) }))].forEach(r => F.set(r.n, (F.get(r.n) || 0) + r.q)); out.ferr = [...F].map(([k, q]) => ({ n: k, q }));
   Object.assign(out, { D, Ds, Di, Hc, y0, ptot: D + (haFr && !filo ? sF : 0) });
   return out;
 }
@@ -2769,7 +2779,7 @@ const tMq = l => l.reduce((x, p) => x + p.ta * p.tb * p.q / 1e6, 0);
 // schema visto di fronte (con le lettere dei pezzi) e di fianco
 function tDisegno(m, r) {
   if (r.err.length && !r.geo.length || !r.Hc) return '';
-  const L = tN(m.L), H = tN(m.H), P = r.ptot, gap = Math.max(L * .12, 160), k = Math.min(560 / (L + gap + P), 330 / H), X = x => 46 + x * k, Y = y => 24 + (H - y) * k, o = [], f = v => Math.round(v * 10) / 10;
+  const L = tN(m.L), H = tN(m.H), P = r.ptot, tp = tN(m.piano) ? [tN(m.psF), tN(m.psL), tN(m.psR)] : [0, 0, 0], gap = Math.max(L * .12, 160) + tp[0] + tp[2], k = Math.min(560 / (L + gap + P + tp[1]), 330 / H), X = x => 46 + (x + tp[1]) * k, Y = y => 24 + (H - y) * k, o = [], f = v => Math.round(v * 10) / 10;
   const R = (x, y, w, h, st) => o.push(`<rect x="${f(X(x))}" y="${f(Y(y + h))}" width="${f(Math.max(w * k, 1))}" height="${f(Math.max(h * k, 1))}" ${st}/>`);
   const t = (x, y, s, ex) => o.push(`<text x="${f(x)}" y="${f(y)}" font-size="10" font-family="Arial,Helvetica,sans-serif" text-anchor="middle" fill="#2f7a3e" ${ex || ''}>${esc(s)}</text>`);
   const cod = {}, B = []; r.pz.forEach(p => { if (!p.via) cod[p.k] = p.c; });
@@ -2789,7 +2799,7 @@ function tDisegno(m, r) {
   if (a) R(x0, z, a, r.Hc, 'fill="#d7efdc" stroke="#2f7a3e" stroke-width=".9"');
   const c = tN(m.can), st = 'fill="#8d7b52" stroke="#333" stroke-width=".5"';
   if (m.schiena === 'canale') R(x0 + a + r.Di, z + s - c, sB, r.Hc - 2 * s + 2 * c, st); if (m.schiena === 'dentro') R(x0 + a + r.Di, z + s, sB, r.Hc - 2 * s, st); if (m.schiena === 'dietro') R(x0 + a + r.Ds, z, sB, r.Hc, st);
-  if (z) R(x0 + a, 0, s, z, leg); if (tN(m.piano)) R(x0, H - tN(m.piano), P, tN(m.piano), leg);
+  if (z) R(x0 + a, 0, s, z, leg); if (tN(m.piano)) R(x0 - tp[0], H - tN(m.piano), P + tp[0], tN(m.piano), leg);
   t(X(x0 + P / 2), 14, 'DI FIANCO', 'font-weight="bold"'); t(X(x0 + P / 2), Y(0) + 30, tM(P));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.ceil(X(x0 + P) + 24)} ${Math.ceil(Y(0) + 38)}">${o.join('')}</svg>`;
 }
@@ -2832,10 +2842,10 @@ async function tSalva() {
     const nuovo = !c.id, id = c.id || crypto.randomUUID().slice(0, 13), k = 'taglio_' + id;
     if (!nuovo) { const { data, error } = await sb.from('impostazioni').select('valore').eq('chiave', k).maybeSingle(); if (error) return dbErr(error, 'salvataggio');
       let v = null; try { v = JSON.parse(data && data.valore || 'null'); } catch (e) { } if ((v && v.agg || '') !== (c.agg || '') && !confirm('Questa lista è stata cambiata o cancellata da un altro dispositivo dopo che l\'hai aperta. Salvare la tua al suo posto?')) return; }
-    const agg = new Date().toISOString(), row = pulisci({ nome: c.nome, cliente: c.cliente, cant: c.cant || '', cantN: (tCantDi(c) || {}).nome || '', mob: c.mob, pan: c.pan, agg }), foto = JSON.stringify([c.mob, c.pan]) + c.nome + c.cliente + c.cant;
+    const agg = new Date().toISOString(), row = pulisci({ nome: c.nome, cliente: c.cliente, cant: c.cant || '', cantN: (tCantDi(c) || {}).nome || '', mob: c.mob, pan: c.pan, ord: c.ord, agg }), foto = JSON.stringify([c.mob, c.pan, c.ord]) + c.nome + c.cliente + c.cant;
     const { error } = await sb.from('impostazioni').upsert({ chiave: k, valore: JSON.stringify(row) }, { onConflict: 'chiave' }); if (error) return dbErr(error, 'salvataggio');
     c.id = id; c.agg = agg; T.L = [{ ...clone(row), id }, ...T.L.filter(x => x.id !== id)]; $('#tElim').disabled = false; toast('Lista salvata');
-    if (JSON.stringify([c.mob, c.pan]) + c.nome + c.cliente + c.cant === foto) tSporca(false);
+    if (JSON.stringify([c.mob, c.pan, c.ord]) + c.nome + c.cliente + c.cant === foto) tSporca(false);
   } finally { T.salvo = false; }
 }
 
@@ -2849,7 +2859,7 @@ function tEditor() {
     <datalist id="dl-tcli">${clientiNoti().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <datalist id="dl-tmat">${S.L.materiali.filter(x => x.attivo !== false).map(x => `<option value="${esc(x.nome)}">${x.sp ? 'sp. ' + esc(x.sp) + ' mm' : ''}</option>`).join('')}</datalist>
     <datalist id="dl-tacc">${['Cerniera', 'Coppia di guide', 'Ribalta con pistoni', 'Reggimensola a scomparsa', 'Maniglia', 'Apertura push', 'Piedino regolabile', 'Tubo appendiabiti', ...S.L.accessori.filter(x => x.attivo !== false).map(x => x.nome)].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
-    <div class="tvis" id="tVis">${[['mis', '📐 Misure'], ['pez', '✂️ Pezzi e ferramenta'], ['pan', '🟫 Pannelli'], ['tav', '📋 Tavole']].map(([k, l]) => `<button data-tvi="${k}">${l}</button>`).join('')}</div><div class="row tchips" id="tChips"></div><div id="tCorpo"></div>`;
+    <div class="tvis" id="tVis">${[['mis', '📐 Misure'], ['pez', '✂️ Pezzi e ferramenta'], ['pan', '🟫 Pannelli'], ['tav', '📋 Tavole'], ['ord', '🛒 Ordine']].map(([k, l]) => `<button data-tvi="${k}">${l}</button>`).join('')}</div><div class="row tchips" id="tChips"></div><div id="tCorpo"></div>`;
   document.querySelectorAll('[data-tvi]').forEach(b => b.onclick = () => { T.vista = b.dataset.tvi; tTutto(); });
   $('#tInd').onclick = () => { if (tEsci()) tElenco(); };
   tCantSel(); $('#tCant').onchange = e => tCantScegli(e.target.value); $('#tNome').oninput = e => { c.nome = e.target.value; tSporca(); }; $('#tCli').oninput = e => { c.cliente = e.target.value; tSporca(); };
@@ -2862,9 +2872,9 @@ function tTutto() {
   $('#tCorpo').innerHTML = v === 'mis' ? '<div class="tbody"><section class="card tform" id="tForm"></section><section id="tRis"></section></div>' : '<section id="tRis"></section>';
   if (v === 'mis') tForm(); tRis();
 }
-function tRis() { T.vista === 'pan' ? tPannelli() : T.vista === 'tav' ? tTavole() : tMobile(); }
+function tRis() { T.vista === 'pan' ? tPannelli() : T.vista === 'tav' ? tTavole() : T.vista === 'ord' ? tOrdine() : tMobile(); }
 function tChips() {
-  const c = T.cur; $('#tChips').style.display = T.vista === 'pan' ? 'none' : '';
+  const c = T.cur; $('#tChips').style.display = T.vista === 'pan' || T.vista === 'ord' ? 'none' : '';
   $('#tChips').innerHTML = c.mob.map((m, i) => `<button data-ts="${i}" class="${i === T.sel ? 'on' : ''}">${esc(m.nome || 'Mobile')}${tN(m.qta) !== 1 ? ' × ' + esc(m.qta) : ''}</button>`).join('') + `<button id="tPiu">+ Mobile</button><span class="sp"></span><button class="mini" id="tDup">Duplica</button><button class="mini dan" id="tVia" ${c.mob.length > 1 ? '' : 'disabled'}>Togli mobile</button>`;
   document.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => { T.sel = +b.dataset.ts; tTutto(); });
   $('#tPiu').onclick = () => { c.mob.push(tMob(c.mob.length + 1)); T.sel = c.mob.length - 1; tSporca(); tTutto(); };
@@ -2878,17 +2888,19 @@ function tForm() {
   $('#tForm').innerHTML = `
   <div class="sez"><h3>1. Misure esterne</h3><div class="g t2">${fld('Nome del mobile', `<input data-t="nome" value="${esc(m.nome)}">`)}${tNum('qta', 'Quanti uguali', m)}</div>
     <div class="g g3" style="margin-top:10px">${tNum('L', 'Larghezza (mm)', m)}${tNum('P', 'Profondità (mm)', m)}${tNum('H', 'Altezza (mm)', m)}</div>
-    <div class="g g3" style="margin-top:10px">${tSel('antePr', 'La profondità è', [['', 'senza le ante'], ['1', 'ante comprese']], { antePr: m.antePr ? '1' : '' })}${tNum('zoc', 'Zoccolo, altezza', m, 'nessuno')}${tNum('piano', 'Piano in più sopra, sp.', m, 'nessuno')}</div>
-    <div class="hint" style="margin-top:4px">Zoccolo e piano sono compresi nell'altezza.</div></div>
+    <div class="g g3" style="margin-top:10px">${tSel('antePr', 'La profondità è', [['', 'senza le ante'], ['1', 'ante comprese']], { antePr: m.antePr ? '1' : '' })}${tNum('zoc', 'Zoccolo, altezza', m, 'nessuno')}</div>
+    <div class="hint" style="margin-top:4px">L'altezza è quella totale: comprende lo zoccolo e il top sopra, se ci sono.</div></div>
   <div class="sez"><h3>2. Spessori</h3><div class="g g3">${tNum('spS', 'Struttura', m)}${tNum('spB', 'Schiena', m)}${tNum('spF', 'Ante e frontali', m)}</div>
     <div class="g g3" style="margin-top:10px">${mat('matS', 'Materiale struttura')}${mat('matB', 'Materiale schiena')}${mat('matF', 'Materiale ante')}</div></div>
-  <div class="sez"><h3>3. Chi comanda</h3><div class="g g2">${tSel('sopra', 'Sopra comanda', [['fianco', 'Il fianco'], ['top', 'Il top']], m)}${tSel('sotto', 'Sotto comanda', [['fianco', 'Il fianco'], ['fondo', 'Il fondo']], m)}
+  <div class="sez"><h3>3. Top sopra il mobile (se c'è)</h3><div class="g g3">${tNum('piano', 'Spessore', m, 'nessuno')}${mat('matP', 'Materiale')}${tSel('pmis', 'Come arriva', [['', 'Lo tagliamo noi'], ['1', 'Già a misura']], m)}</div>
+    <div class="g g4" style="margin-top:10px">${tNum('psF', 'Sporge davanti', m, '0')}${tNum('psL', 'A sinistra', m, '0')}${tNum('psR', 'A destra', m, '0')}${tSel('pbd', 'Bordo', [['1-2', 'davanti e lati'], ['1-0', 'solo davanti'], ['2-2', 'sui 4 lati'], ['0-0', 'nessuno']], m)}</div><div class="hint" style="margin-top:4px">Si aggiunge sopra la struttura, con spessore e materiale suoi.</div></div>
+  <div class="sez"><h3>4. Chi comanda</h3><div class="g g2">${tSel('sopra', 'Sopra comanda', [['fianco', 'Il fianco'], ['top', 'Il top']], m)}${tSel('sotto', 'Sotto comanda', [['fianco', 'Il fianco'], ['fondo', 'Il fondo']], m)}
     ${tSel('schiena', 'Schiena', [['canale', 'Nel canale (fresata)'], ['dietro', 'Applicata dietro'], ['dentro', 'Dentro, tra i fianchi'], ['no', 'Senza schiena']], m)}${tSel('schV', 'Schiena divisa', [['', 'No, un pezzo solo'], ['1', 'Sì, una per vano']], m)}${tSel('ante', 'Ante', [['coprono', 'Coprono la struttura'], ['filo', 'A filo, dentro']], m)}</div><div class="hint" style="margin-top:4px">Chi comanda resta intero, l'altro sta in mezzo.</div></div>
-  <div class="sez"><h3>4. Dentro, vano per vano</h3><table class="tt"><thead><tr><th></th><th>Largh. interna</th><th>Ripiani</th><th>Ante</th><th>Cassetti</th><th>Alt. frontale</th><th title="Cassetti dietro le ante">Dietro le ante</th><th></th></tr></thead><tbody>
+  <div class="sez"><h3>5. Dentro, vano per vano</h3><table class="tt"><thead><tr><th></th><th>Largh. interna</th><th>Ripiani</th><th>Ante</th><th>Cassetti</th><th>Alt. frontale</th><th title="Cassetti dietro le ante">Dietro le ante</th><th></th></tr></thead><tbody>
     ${m.vani.map((v, i) => `<tr><td class="muted">${i + 1}</td><td>${cella('vani', i, 'w', v)}</td><td>${cella('vani', i, 'rip', v)}</td><td>${cella('vani', i, 'ante', v)}</td><td>${cella('vani', i, 'cass', v)}</td><td>${cella('vani', i, 'hc', v)}</td><td style="text-align:center"><input type="checkbox" data-tg="vani" data-ti="${i}" data-tk="int" ${v.int ? 'checked' : ''} aria-label="Cassetti dietro le ante"></td>${m.vani.length > 1 ? via('vani', i) : '<td></td>'}</tr>`).join('')}</tbody></table>
     <button class="mini" data-tpiu="vani">+ Vano</button> <span class="hint">Dove lasci vuoto calcolo io: vani uguali, frontali che riempiono.</span>
     <details class="spiega" style="margin-top:10px" ${m.fr.length ? 'open' : ''}><summary>Ante e cassetti con misure scritte da te</summary>${m.fr.length ? `<table class="tt"><thead><tr><th>Tipo</th><th>Q.tà</th><th>Largh.</th><th>Altezza</th><th>Vano</th><th></th></tr></thead><tbody>${m.fr.map((r, i) => `<tr><td><select data-tg="fr" data-ti="${i}" data-tk="t" title="${esc(r.n || '')}">${opt([['anta', 'Anta'], ['cass', 'Cassetto'], ['int', 'Cassetto interno']], r.t)}</select></td><td>${cella('fr', i, 'q', r)}</td><td>${cella('fr', i, 'w', r)}</td><td>${cella('fr', i, 'h', r)}</td><td>${cella('fr', i, 'v', r)}</td>${via('fr', i)}</tr>`).join('')}</tbody></table>` : ''}<button class="mini" data-tpiu="fr">+ Anta o cassetto</button></details></div>
-  <div class="sez"><h3>5. Mensole, meccanismi e altri pezzi</h3>
+  <div class="sez"><h3>6. Mensole, meccanismi e altri pezzi</h3>
     ${m.extra.length ? `<div class="tscr"><table class="tt"><thead><tr><th>Pezzo da tagliare</th><th>Materiale</th><th>Q.tà</th><th>Lungh.</th><th>Largh.</th><th>Sp.</th><th>Bordo</th><th></th></tr></thead><tbody>${m.extra.map((r, i) => `<tr><td>${cella('extra', i, 'n', r, 'placeholder="es. Mensola"')}</td><td>${cella('extra', i, 'mat', r, 'list="dl-tmat" placeholder="struttura"')}</td><td>${cella('extra', i, 'q', r)}</td><td>${cella('extra', i, 'a', r)}</td><td>${cella('extra', i, 'b', r)}</td><td>${cella('extra', i, 'sp', r)}</td><td><select data-tg="extra" data-ti="${i}" data-tk="bd">${opt([['0-0', 'no'], ['1-0', '1 lungo'], ['2-0', '2 lunghi'], ['1-2', '1 lungo e 2 corti'], ['2-2', '4 lati']], r.bd)}</select></td>${via('extra', i)}</tr>`).join('')}</tbody></table></div>` : ''}<button class="mini" data-tpiu="extra">+ Mensola o altro pezzo</button>
     ${m.ferr.length ? `<table class="tt" style="margin-top:8px"><thead><tr><th>Ferramenta o meccanismo</th><th style="width:70px">Q.tà</th><th></th></tr></thead><tbody>${m.ferr.map((r, i) => `<tr><td>${cella('ferr', i, 'n', r, 'list="dl-tacc" placeholder="scrivi, o scegli dal listino"')}</td><td>${cella('ferr', i, 'q', r)}</td>${via('ferr', i)}</tr>`).join('')}</tbody></table>` : ''} <button class="mini" data-tpiu="ferr">+ Ferramenta o meccanismo</button>
     <div class="f chk" style="padding-top:10px"><input type="checkbox" id="tConta" ${m.conta ? 'checked' : ''}><label for="tConta">Conta da solo cerniere, guide e reggiripiani</label></div></div>
@@ -2908,7 +2920,7 @@ function tModPulisci(m, g) { Object.keys(m.mod).forEach(k => { if (g === 'fr' ? 
 document.addEventListener('input', e => {
   if (S.view !== 'taglio' || !T.cur) return; const d = e.target.dataset, m = T.cur.mob[T.sel]; if (!m) return;
   if (d.t) { m[d.t] = d.t === 'antePr' ? !!e.target.value : e.target.value;
-    const l = { matS: 'spS', matB: 'spB', matF: 'spF', matC: 'spC' }[d.t], x = l && S.maps.materiali.get(e.target.value.trim()); if (x && +x.sp) { m[l] = +x.sp; const i = $(`[data-t="${l}"]`); if (i) i.value = m[l]; }
+    const l = { matS: 'spS', matB: 'spB', matF: 'spF', matC: 'spC', matP: 'piano' }[d.t], x = l && S.maps.materiali.get(e.target.value.trim()); if (x && +x.sp) { m[l] = +x.sp; const i = $(`[data-t="${l}"]`); if (i) i.value = m[l]; }
     if (d.t === 'nome' || d.t === 'qta') tChips(); }
   else if (d.tg) { const r = m[d.tg][+d.ti]; r[d.tk] = val(e.target); if (d.tg === 'extra' && d.tk === 'mat') { const x = S.maps.materiali.get(e.target.value.trim()), i = $(`[data-tg="extra"][data-ti="${d.ti}"][data-tk="sp"]`); if (x && +x.sp) { r.sp = +x.sp; if (i) i.value = r.sp; } } } else return;
   tSporca(); tRis();
@@ -3068,6 +3080,81 @@ function tPannelli() {
   calcola();
 }
 
+// ---------- ordine: pannelli, bordi e ferramenta da comprare, divisi per fornitore ----------
+// c.ord: q = quantità corrette a mano, no = righe escluse, f = fornitore della riga (id in rubrica), piu = righe scritte a mano, sc = scorta % sul bordo, fatto = ordini già mandati
+const tOrd = c => { const o = c.ord = c.ord || {}, d = { q: {}, no: {}, f: {}, piu: [], sc: 10, dove: '', entro: '', fatto: {} }; Object.keys(d).forEach(k => { if (o[k] === undefined) o[k] = d[k]; }); return o; };
+const T_GEN = ['Struttura', 'Ante e frontali', 'Schiena', 'Cassetti', 'Cassetti (fondo)', 'Top'];   // nomi messi da noi quando il materiale non è scelto
+const T_SEZ = [['P', 'Pannelli interi'], ['B', 'Bordi'], ['F', 'Ferramenta e meccanismi'], ['X', 'Altro']];
+async function tFornitori() {
+  const [r, f] = await Promise.all([sb.from('rubrica').select('*').order('nome').limit(3000), sb.from('impostazioni').select('valore').eq('chiave', 'taglio_fornitori').maybeSingle()]);
+  if (r.error) console.error(r.error); T.rub = r.data || []; try { T.forn = JSON.parse(f.data && f.data.valore || '{}') || {}; } catch (e) { T.forn = {}; }
+}
+const tFor = id => id ? (T.rub || []).find(x => String(x.id) === String(id)) : null, tForN = r => r ? pulisciNome(r.azienda || r.nome || r.email || r.cellulare || 'Senza nome') : 'Fornitore da scegliere';
+// il fornitore della riga: quello scelto qui, altrimenti l'ultimo usato per la stessa cosa
+const tForDi = (o, x) => { const v = o.f[x.k] !== undefined ? o.f[x.k] : x.t === 'X' ? '' : (T.forn || {})[x.k] || (T.forn || {})[x.t] || ''; return tFor(v) ? String(v) : ''; };
+function tRigheOrd(l, pan) {
+  const o = tOrd(T.cur), out = [], B = new Map(), F = new Map();
+  pan.forEach(x => out.push({ t: 'P', k: 'P|' + x.g.k, n: `${x.g.mat}, sp. ${tM(x.g.sp)} mm`, d: `${tM(x.cf.A)} × ${tM(x.cf.B)} mm`, calc: x.n || 0, gen: T_GEN.includes(x.g.mat), ko: x.ko || (x.s && x.s.fuori.length ? 'Ci sono pezzi che non entrano nel pannello: qui non sono contati.' : '') }));
+  l.forEach(({ m, r, q }) => { const bo = tN(m.bordo); r.pz.filter(p => !p.via).forEach(p => { const mm = (p.la * p.a + p.lb * p.b) * p.q * q; if (!(mm > 0 && bo > 0)) return; const k = `B|${p.mat}|${p.sp}|${bo}`, x = B.get(k) || { t: 'B', k, n: `${p.mat}, sp. ${tM(bo)} mm`, d: `per pannello da ${tM(p.sp)} mm`, mm: 0, gen: T_GEN.includes(p.mat) }; x.mm += mm; B.set(k, x); });
+    r.ferr.forEach(f => { const n = pulisciNome(f.n), k = 'F|' + n, x = F.get(k) || { t: 'F', k, n, d: '', calc: 0, gen: n.includes('(materiale da scrivere)') }; x.calc += f.q * q; F.set(k, x); }); });
+  B.forEach(x => { x.calc = Math.ceil(x.mm / 1000 * (1 + Math.max(0, tN(o.sc)) / 100) - 1e-9); x.net = x.mm / 1000; out.push(x); }); F.forEach(x => out.push(x));
+  o.piu.forEach((r, i) => out.push({ t: 'X', k: 'X|' + r.id, i, n: r.n || '', d: '', calc: tN(r.q) }));
+  out.forEach(x => { x.q = x.t !== 'X' && o.q[x.k] !== undefined ? tN(o.q[x.k]) : x.calc; x.on = !o.no[x.k] && x.q > 0 && !!String(x.n).trim(); x.f = tForDi(o, x); });
+  return out;
+}
+const tQt = x => String(Math.round(x.q * 100) / 100).replace('.', ','), tRigaO = x => x.t === 'P' ? `${tQt(x)} ${x.q === 1 ? 'pannello' : 'pannelli'} ${x.n}, ${x.d}` : x.t === 'B' ? `${tQt(x)} m di bordo ${x.n}, ${x.d}` : `${tQt(x)} × ${x.n}`;
+const tPerForn = r => { const g = new Map(); r.filter(x => x.on).forEach(x => { if (!g.has(x.f)) g.set(x.f, []); g.get(x.f).push(x); }); return [...g].sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1)); };
+const tData = d => String(d || '').slice(0, 10).split('-').reverse().join('/');
+function tMess(righe) {
+  const c = T.cur, o = tOrd(c), k = tCantDi(c), rif = [...new Set([k && k.nome, c.nome].map(x => String(x || '').trim()).filter(Boolean))].join(', ');
+  return ['Buongiorno,', `vorremmo ordinare${rif ? ` (rif. ${rif})` : ''}:`, ...T_SEZ.flatMap(([t, n]) => { const l = righe.filter(x => x.t === t); return l.length ? ['', n.toUpperCase(), ...l.map(x => '- ' + tRigaO(x))] : []; }), '',
+    ...(String(o.dove).trim() ? ['Consegna: ' + String(o.dove).trim()] : []), ...(o.entro ? ['Ci serve entro il ' + tData(o.entro)] : []), 'Potete confermarci disponibilità, prezzo e tempi di consegna?', '', 'Grazie', 'LMR lab'].join('\n');
+}
+async function tOrdine() {
+  const l = tPronti(true), el = $('#tRis'), c = T.cur, vivo = () => T.vista === 'ord' && T.cur === c && $('#tRis') === el;
+  if (typeof l === 'string') { T_GIRO++; el.innerHTML = `<div class="err">Prima sistema le misure:<br>${esc(l).replace(/\n/g, '<br>')}</div>`; return; }
+  el.innerHTML = '<p class="muted">Conto pannelli, bordi e ferramenta…</p>'; const [pan] = await Promise.all([tCalcPan(l), tFornitori()]); if (!pan || !vivo()) return;
+  const o = tOrd(c), kc = tCantDi(c);
+  const scelte = x => { const t = T.rub.filter(r => !['Cliente', 'Interno'].includes(r.tipo) || String(r.id) === x.f).sort((a, b) => tForN(a).localeCompare(tForN(b), 'it')); return `<select data-of="${esc(x.k)}" data-ot="${x.t}" aria-label="Fornitore"><option value="">— scegli —</option>${t.map(r => `<option value="${esc(r.id)}" ${String(r.id) === x.f ? 'selected' : ''}>${esc(tForN(r))}</option>`).join('')}</select>`; };
+  const nota = x => x.t === 'X' ? '' : `${x.t === 'B' ? `servono ${nf(x.net, 1)} m netti` : ''}${o.q[x.k] !== undefined && x.q !== x.calc ? `${x.t === 'B' ? ' · ' : ''}io ne conto ${tQt({ q: x.calc })} <button class="mini" data-or="${esc(x.k)}">↺ Rimetti</button>` : ''}`;
+  const disegna = () => {
+    const r = tRigheOrd(l, pan), gen = r.some(x => x.on && x.gen);
+    el.innerHTML = `${gen ? '<div class="avviso" style="margin-bottom:10px">⚠ Per qualche pezzo non hai scritto il materiale: il fornitore non capirebbe cosa mandare. Scrivilo in «Misure», parte 2. Spessori.</div>' : ''}
+      <div class="card" style="padding:14px 16px;margin-bottom:12px"><h3>Cosa serve</h3><table class="tor"><thead><tr><th></th><th></th><th>Q.tà</th><th>Fornitore</th></tr></thead><tbody>${T_SEZ.map(([t, n]) => { const v = r.filter(x => x.t === t); return v.length ? `<tr class="tos"><td colspan="4">${n}${t === 'B' ? ` <label class="tsc">scorta <input data-osc inputmode="decimal" value="${esc(o.sc)}"> %</label>` : ''}</td></tr>${v.map(x => `<tr class="${o.no[x.k] ? 'tno' : ''}"><td><input type="checkbox" data-on="${esc(x.k)}" ${o.no[x.k] ? '' : 'checked'} aria-label="Da ordinare"></td>
+        <td>${t === 'X' ? `<input data-oxn="${x.i}" value="${esc(x.n)}" placeholder="es. Colla, viti…">` : `<b>${esc(x.n)}</b>${x.d ? `<div class="hint">${esc(x.d)}</div>` : ''}${x.gen && x.on ? '<div class="hint" style="color:var(--rosso)">materiale da scrivere</div>' : ''}${x.ko ? `<div class="hint" style="color:var(--rosso)">${esc(x.ko)}</div>` : ''}`}<div class="hint" data-onota="${esc(x.k)}">${nota(x)}</div></td>
+        <td class="toq"><input data-oq="${esc(x.k)}" inputmode="decimal" value="${tQt(x)}" aria-label="Quantità">${t === 'B' ? ' m' : ''}</td><td>${scelte(x)}${t === 'X' ? ` <button class="x" data-oxv="${x.i}" title="Togli">✕</button>` : ''}</td></tr>`).join('')}` : ''; }).join('')}</tbody></table>
+        <button class="mini" id="tOxP" style="margin-top:8px">+ Altra cosa da ordinare</button><div class="hint" style="margin-top:8px">I fornitori arrivano dalla rubrica (Strumenti, Mail e rubrica). Quello che scegli lo ricordo per le prossime volte.</div></div>
+      <div class="card" style="padding:14px 16px;margin-bottom:12px"><h3>Consegna</h3><div class="g g2">${fld('Dove', `<input id="tOdo" value="${esc(o.dove)}" placeholder="facoltativo">`)}${fld('Ci serve entro il', `<input type="date" id="tOen" value="${esc(o.entro)}">`)}</div>${kc && kc.indirizzo ? '<button class="mini" id="tOca" style="margin-top:8px">📍 In cantiere</button>' : ''}</div><div id="tOrdM"></div>`;
+    el.querySelectorAll('[data-on]').forEach(i => i.onchange = () => { if (i.checked) delete o.no[i.dataset.on]; else o.no[i.dataset.on] = 1; tSporca(); disegna(); });
+    el.querySelectorAll('[data-of]').forEach(i => i.onchange = () => { const k = i.dataset.of, t = i.dataset.ot, v = i.value; tRigheOrd(l, pan).forEach(x => { if (x.k === k || v && x.t === t && !x.f) o.f[x.k] = v; });   // le righe ancora vuote della stessa parte prendono lo stesso fornitore
+      if (v && t !== 'X') { T.forn[k] = v; T.forn[t] = v; sb.from('impostazioni').upsert({ chiave: 'taglio_fornitori', valore: JSON.stringify(T.forn) }, { onConflict: 'chiave' }).then(({ error }) => { if (error) console.error(error); }); } tSporca(); disegna(); });
+    el.querySelectorAll('[data-oq]').forEach(i => i.oninput = () => { const k = i.dataset.oq, x = o.piu.find(y => 'X|' + y.id === k); if (x) x.q = i.value; else if (!i.value.trim()) delete o.q[k]; else o.q[k] = tN(i.value); tSporca(); mess(); });
+    el.querySelectorAll('[data-oxn]').forEach(i => i.oninput = () => { o.piu[+i.dataset.oxn].n = i.value; tSporca(); mess(); });
+    el.querySelectorAll('[data-oxv]').forEach(b => b.onclick = () => { o.piu.splice(+b.dataset.oxv, 1); tSporca(); disegna(); });
+    const sc = el.querySelector('[data-osc]'); if (sc) sc.onchange = () => { o.sc = tN(sc.value); tSporca(); disegna(); };
+    $('#tOxP').onclick = () => { o.piu.push({ id: Date.now().toString(36), n: '', q: 1 }); tSporca(); disegna(); const i = el.querySelectorAll('[data-oxn]'); i[i.length - 1].focus(); };
+    $('#tOdo').oninput = e => { o.dove = e.target.value; tSporca(); mess(); }; $('#tOen').oninput = e => { o.entro = e.target.value; tSporca(); mess(); };
+    if ($('#tOca')) $('#tOca').onclick = () => { o.dove = `${kc.nome}, ${kc.indirizzo}`; $('#tOdo').value = o.dove; tSporca(); mess(); };
+    mess();
+  };
+  const mess = () => {
+    const r = tRigheOrd(l, pan), g = tPerForn(r), M = $('#tOrdM');
+    r.forEach(x => { const d = [...el.querySelectorAll('[data-onota]')].find(y => y.dataset.onota === x.k); if (d) d.innerHTML = nota(x); });
+    el.querySelectorAll('[data-or]').forEach(b => b.onclick = () => { delete o.q[b.dataset.or]; tSporca(); disegna(); });
+    M.innerHTML = g.map(([f, righe], i) => { const s = tFor(f), fa = o.fatto[f || '-'], firma = righe.map(tRigaO).join('|'), tel = s ? s.cellulare || s.telefono || '' : '';
+      return `<div class="card tom" style="padding:14px 16px;margin-bottom:12px"><div class="row" style="flex-wrap:wrap"><h3 style="margin:0">Ordine per ${s ? esc(tForN(s)) : '… (fornitore da scegliere)'}</h3><span class="sp"></span>${fa ? `<span class="tofa">✓ Ordinato il ${tData(fa.d)}</span>` : ''}</div>
+        ${s ? `<div class="hint">${esc([tel, s.email].filter(Boolean).join(' · ') || 'In rubrica mancano telefono e mail: aggiungili lì.')}</div>` : ''}${fa && fa.r !== firma ? '<div class="avviso" style="margin-top:8px">⚠ Dopo l\'ordine qualcosa è cambiato: controlla cosa manca prima di riordinare.</div>' : ''}
+        <textarea rows="${Math.min(18, tMess(righe).split('\n').length + 1)}" data-omt="${i}" aria-label="Messaggio">${esc(tMess(righe))}</textarea>
+        <div class="row tob"><button class="pri" data-ow="${i}">💬 WhatsApp</button><button class="pri" data-om="${i}">✉️ Mail</button><button data-oc="${i}">📋 Copia</button><span class="sp"></span><button data-os="${i}">${fa ? 'Togli «ordinato»' : '✓ Segna ordinato'}</button></div></div>`; }).join('') || '<p class="muted">Niente da ordinare.</p>';
+    const T1 = i => M.querySelector(`[data-omt="${i}"]`).value, ok = i => !g[i][1].some(x => x.gen) || confirm('Manca il nome di qualche materiale: il fornitore non capirebbe. Preparo lo stesso il messaggio?');
+    M.querySelectorAll('[data-ow]').forEach(b => b.onclick = () => { const i = +b.dataset.ow; if (!ok(i)) return; const s = tFor(g[i][0]); let t = String(s && (s.cellulare || s.telefono) || '').replace(/[^\d+]/g, ''); if (t.startsWith('00')) t = '+' + t.slice(2); if (t && !t.startsWith('+')) t = '39' + t; window.open('https://wa.me/' + t.replace('+', '') + '?text=' + encodeURIComponent(T1(i)), '_blank'); });
+    M.querySelectorAll('[data-om]').forEach(b => b.onclick = () => { const i = +b.dataset.om; if (!ok(i)) return; const s = tFor(g[i][0]), rif = kc ? kc.nome : c.nome; apriMailCon({ att: [], cliente: '', email: s && s.email || '', cid: kc ? kc.id : '', oggetto: `Ordine materiale${rif ? ' – ' + rif : ''}`, testo: T1(i), nota: s && !s.email ? `<b>${esc(tForN(s))}</b> in rubrica non ha una mail: scrivi tu l'indirizzo.` : '' }); });
+    M.querySelectorAll('[data-oc]').forEach(b => b.onclick = async () => { const a = M.querySelector(`[data-omt="${b.dataset.oc}"]`); try { await navigator.clipboard.writeText(a.value); } catch (e) { a.select(); document.execCommand('copy'); } toast('Messaggio copiato'); });
+    M.querySelectorAll('[data-os]').forEach(b => b.onclick = () => { const [f, righe] = g[+b.dataset.os], k = f || '-'; if (o.fatto[k]) delete o.fatto[k]; else o.fatto[k] = { d: oggi(), r: righe.map(tRigaO).join('|') }; tSporca(); mess(); });
+  };
+  disegna();
+}
+
 // ---------- tavole: ogni pezzo disegnato ----------
 function tSvgPz(p) {
   // lunghezza in orizzontale; il lato lungo col bordo davanti sta in basso
@@ -3087,9 +3174,9 @@ function tTavole() {
 // ---------- stampa ed Excel ----------
 function tStampa() {
   const l = tPronti(); if (!l) return; const o = document.createElement('div'); o.id = 'tOv'; o.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.35);overflow:auto;padding:8vh 12px 20px';
-  o.innerHTML = `<div class="card" style="width:min(480px,100%);margin:0 auto;padding:18px"><div class="row" style="margin-bottom:12px"><h2>🖨️ Cosa stampo?</h2><div class="sp"></div><button id="tOvX">Chiudi</button></div>${[['lista', 'Lista di taglio', 'I pezzi per materiale, con le caselle da spuntare'], ['pan', 'Schemi dei pannelli', 'Quanti pannelli servono e come tagliarli'], ['tav', 'Tavole dei pezzi', 'Ogni pezzo disegnato con misure, bordi e canale']].map(([k, n, d]) => `<label class="mfo"><input type="checkbox" value="${k}" checked><span><b>${n}</b><small>${d}</small></span></label>`).join('')}<button class="pri" id="tOvS" style="width:100%;min-height:46px;margin-top:6px">Stampa o salva PDF</button></div>`;
+  o.innerHTML = `<div class="card" style="width:min(480px,100%);margin:0 auto;padding:18px"><div class="row" style="margin-bottom:12px"><h2>🖨️ Cosa stampo?</h2><div class="sp"></div><button id="tOvX">Chiudi</button></div>${[['lista', 'Lista di taglio', 'I pezzi per materiale, con le caselle da spuntare'], ['pan', 'Schemi dei pannelli', 'Quanti pannelli servono e come tagliarli'], ['tav', 'Tavole dei pezzi', 'Ogni pezzo disegnato con misure, bordi e canale'], ['ord', 'Distinta per ordinare', 'Pannelli, bordi e ferramenta divisi per fornitore']].map(([k, n, d]) => `<label class="mfo"><input type="checkbox" value="${k}" ${(T.vista === 'ord') === (k === 'ord') ? 'checked' : ''}><span><b>${n}</b><small>${d}</small></span></label>`).join('')}<button class="pri" id="tOvS" style="width:100%;min-height:46px;margin-top:6px">Stampa o salva PDF</button></div>`;
   document.body.appendChild(o); $('#tOvX').onclick = () => o.remove();
-  $('#tOvS').onclick = async () => { const s = [...o.querySelectorAll('input:checked')].map(x => x.value); if (!s.length) return; const b = $('#tOvS'); b.disabled = true; b.textContent = 'Preparo…'; const p = s.includes('pan') ? await tCalcPan(l) : []; o.remove(); if (p) { tFoglio(l, s, p); finisciStampa('A4 portrait', '0', ['Misure di taglio', T.cur.cliente, T.cur.nome].map(x => String(x || '').trim()).filter(Boolean).join(' - ')); } };
+  $('#tOvS').onclick = async () => { const s = [...o.querySelectorAll('input:checked')].map(x => x.value); if (!s.length) return; const b = $('#tOvS'); b.disabled = true; b.textContent = 'Preparo…'; const p = s.includes('pan') || s.includes('ord') ? await tCalcPan(l) : []; if (p && s.includes('ord') && !T.rub) await tFornitori(); o.remove(); if (p) { tFoglio(l, s, p); finisciStampa('A4 portrait', '0', ['Misure di taglio', T.cur.cliente, T.cur.nome].map(x => String(x || '').trim()).filter(Boolean).join(' - ')); } };
 }
 function tFoglio(l, s, pan) {
   const c = T.cur, k = tCantDi(c), dt = oggi().split('-').reverse().join('/'), piu = l.length > 1;
@@ -3104,6 +3191,7 @@ function tFoglio(l, s, pan) {
     // due schemi per pagina; il riepilogo con il primo
     for (let i = 0; i === 0 || i < sc.length; i += i ? 2 : 1) out.push(`<section class="pg">${testa('Schemi dei pannelli')}${i ? '' : cop}${sc.slice(i, i + (i ? 2 : 1)).join('')}</section>`); }
   if (s.includes('tav')) l.forEach(({ m, r, q }, i) => { const p = tUnisci(r.pz, q); for (let j = 0; j < p.length; j += 8) out.push(`<section class="pg">${testa('Tavole dei pezzi')}${tit(m, r, q, i)}<div class="nota">Misure di taglio. Arancione = lato col bordo, azzurro = canale della schiena.</div><div class="tcarte">${p.slice(j, j + 8).map(tCarta).join('')}</div></section>`); });
+  if (s.includes('ord')) { const o = tOrd(c); out.push(`<section class="pg">${testa('Distinta per ordinare')}${tPerForn(tRigheOrd(l, pan)).map(([f, r]) => `<h1>${esc(tForN(tFor(f)))}</h1><table class="tls"><tr><th style="width:16px"></th><th class="r" style="width:70px">Q.tà</th><th>Cosa</th><th></th></tr>${r.map(x => `<tr><td><span class="qd"></span></td><td class="r tg">${tQt(x)}${x.t === 'B' ? ' m' : ''}</td><td>${x.t === 'P' ? 'Pannello ' : x.t === 'B' ? 'Bordo ' : ''}${esc(x.n)}</td><td>${esc(x.d)}</td></tr>`).join('')}</table>`).join('') || '<p>Niente da ordinare.</p>'}${o.dove ? `<div class="nota" style="margin-top:8px">Consegna: ${esc(o.dove)}</div>` : ''}${o.entro ? `<div class="nota">Entro il ${tData(o.entro)}</div>` : ''}</section>`); }
   $('#stampa').innerHTML = `<div class="pt">${out.join('')}</div>`;
 }
 async function tExcel() {
