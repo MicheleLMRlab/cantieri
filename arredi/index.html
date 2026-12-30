@@ -515,7 +515,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-30-81';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-30-82';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -2670,7 +2670,7 @@ const T = { L: null, reg: {}, cur: null, sel: 0, cerca: '', vista: 'mis', nest: 
 const tN = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : 0; };
 const tR = x => Math.round(x * 10) / 10;
 const tM = x => String(tR(x)).replace('.', ',');
-const REGOLE = { sopra: 'fianco', sotto: 'fianco', schiena: 'canale', schV: '', spS: 18, spB: 8, spF: 18, ante: 'coprono', antePr: false,
+const REGOLE = { sopra: 'fianco', sotto: 'fianco', schiena: 'canale', schV: '', spS: 18, spB: 8, spF: 18, ante: 'coprono', antePr: false, rieL: '', rieP: '',
   gioco: 3, can: 8, arr: 10, gripi: 2, ripar: 20, bordo: 1, bs: 'davanti', spC: 14, spFC: 8, canC: 7, guide: 26, menoC: 40, profC: '', dist: 25, conta: true,
   tg: 'sfere', gIn: 42, gLu: 10, gF: 75, gL: 24, gS: 87, gH: 84, gSp: 16, cint: 'fia', led: '', ledD: 60, ledW: 18, ledP: 8 };
 // guide dei cassetti: misure di serie dai produttori (Blum), tutte modificabili nelle regole. LW = luce del vano, NL = lunghezza della guida
@@ -2693,6 +2693,10 @@ function sviluppo(m) {
   const haFr = V.some(v => tN(v.ante) || (tN(v.cass) && !v.int)) || fr.some(x => x.t !== 'int');
   if ((haFr || V.some(v => tN(v.cass)) || fr.length) && !(sF > 0)) { err.push('Scrivi lo spessore di ante e frontali.'); return out; }
   const filo = m.ante === 'filo', zoc = n('zoc'), pi = n('piano'), Hc = H - zoc - pi, D = P - (haFr && !filo && m.antePr ? sF : 0);
+  // rientranza dell'anta dal fianco: se copre, di lato (dal filo esterno del fianco; vuota = mezza fuga); se è dentro, in profondità (dal davanti del fianco)
+  const haL = String(m.rieL ?? '').trim() !== '', rl = haL ? n('rieL') : f / 2, rp = filo ? n('rieP') : 0;
+  if (haFr && (rl < 0 || rp < 0)) { err.push('La rientranza dell\'anta non può essere sotto zero.'); return out; }
+  if (haFr && !filo && haL && s > 0) { if (rl >= s) { err.push(`Anta rientrata di ${tM(rl)} mm: non copre più il fianco, che è spesso ${tM(s)} mm.`); return out; } if (s - rl < 8) avv.push(`L'anta copre il fianco solo per ${tM(s - rl)} mm: controlla che le cerniere vadano bene.`); }
   const Lin = L - 2 * s, Hin = Hc - 2 * s, Ds = m.schiena === 'dietro' ? D - sB : D;               // Ds = profondità di fianchi, top e fondo
   const Di = m.schiena === 'canale' ? D - n('arr') - sB : m.schiena === 'dentro' ? D - sB : Ds;      // Di = profondità utile dentro, davanti alla schiena
   if (!(Lin > 0 && Hin > 0 && Di > 0)) { err.push('Con questi spessori non resta spazio dentro il mobile: controlla le misure.'); return out; }
@@ -2744,9 +2748,9 @@ function sviluppo(m) {
   const cern = (h, q) => ferr.push({ n: 'Cerniera', q: q * (h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : h <= 2400 ? 5 : 6) });
   let x = s;
   V.forEach((v, i) => {
-    const w = W[i], et = nv > 1 ? ' vano ' + (i + 1) : '', na = Math.round(tN(v.ante)), nc = Math.round(tN(v.cass)), nr = Math.round(tN(v.rip)), dietro = filo && (na || (nc && !v.int)) ? sF : 0;
+    const w = W[i], et = nv > 1 ? ' vano ' + (i + 1) : '', na = Math.round(tN(v.ante)), nc = Math.round(tN(v.cass)), nr = Math.round(tN(v.rip)), dietro = filo && (na || (nc && !v.int)) ? sF + rp : 0;
     // spazio dei frontali: se coprono, da metà divisorio a metà divisorio (all'esterno fino al bordo); se a filo, dentro il vano
-    const x1 = filo ? x : i ? x - s / 2 : 0, x2 = filo ? x + w : i < nv - 1 ? x + w + s / 2 : L, y1 = filo ? y0 + s : y0, alt = filo ? Hin : Hc, larF = x2 - x1, g = filo ? f : 0, orlo = filo ? f : f / 2;
+    const x1 = filo ? x : i ? x - s / 2 : rl - f / 2, x2 = filo ? x + w : i < nv - 1 ? x + w + s / 2 : L - rl + f / 2, y1 = filo ? y0 + s : y0, alt = filo ? Hin : Hc, larF = x2 - x1, g = filo ? f : 0, orlo = filo ? f : f / 2;
     let base = 0;
     if (nc) {
       const auto = !v.int && !na, hc = tN(v.hc) || (auto ? (alt - g - nc * f) / nc : 180), et2 = 'Cassetto' + (v.int ? ' interno' : '') + et; v._hc = hc;
@@ -2790,10 +2794,10 @@ function sviluppo(m) {
     // il vano: quello scelto, altrimenti il più vicino di larghezza
     const vi = tN(r.v) && W[tN(r.v) - 1] ? tN(r.v) - 1 : W.reduce((b2, y, j) => Math.abs(y - w) < Math.abs(W[b2] - w) ? j : b2, 0);
     if (!tN(r.v) && nv > 1 && new Set(W.map(tR)).size > 1) avv.push(`${nome}: non hai scelto il vano, uso il vano ${vi + 1}. Scegline uno se non è giusto.`);
-    const int = r.t === 'int', dst = int ? Math.max(0, Math.min(ent, (W[vi] - w) / 2)) : 0, prof = Di - (int || filo ? sF : 0);
+    const int = r.t === 'int', dst = int ? Math.max(0, Math.min(ent, (W[vi] - w) / 2)) : 0, prof = Di - (int || filo ? sF + rp : 0);
     add('m' + i, nome + ' · frontale', q, w, h, sF, matF, 2, 2); cassa('m' + i, nome, q, Math.min(w, W[vi] - 2 * dst), h, prof);
     if (int && fia) { if (dst < s) avv.push(`${nome}: è troppo largo per i fianchi interni, può essere al massimo ${tM(W[vi] - 2 * ent - 4)} mm.`); else intH.set(vi, (intH.get(vi) || 0) + q * (h + f)); } });
-  intH.forEach((h, vi) => { if (h > Hin) return err.push(`Vano ${vi + 1}: i cassetti interni sono più alti del mobile.`); fianchi('fm' + vi, nv > 1 ? ' vano ' + (vi + 1) : '', h, Di - sF); });
+  intH.forEach((h, vi) => { if (h > Hin) return err.push(`Vano ${vi + 1}: i cassetti interni sono più alti del mobile.`); fianchi('fm' + vi, nv > 1 ? ' vano ' + (vi + 1) : '', h, Di - sF - rp); });
   if (zoc) { add('zoc', 'Zoccolo', 1, L, zoc, s, matS, bA ? 1 : 0, 0); geo.push({ k: 'zoc', x: 0, y: 0, w: L, h: zoc }); }
   if (pi) { const pp = D + (haFr && !filo ? sF : 0); const pl = L + n('psL') + n('psR'), pf = pp + n('psF'), [ba, bb] = String(m.pbd || '1-2').split('-').map(Number);
     if (m.pmis) top.push({ n: `Top ${pulisciNome(m.matP) || '(materiale da scrivere)'} a misura, ${tM(pl)} × ${tM(pf)} mm, sp. ${tM(pi)} mm`, q: 1 }); else add('piano', 'Top sopra il mobile', 1, pl, pf, pi, m.matP || 'Top', ba, bb);
@@ -2808,7 +2812,7 @@ function sviluppo(m) {
       if (d < 55 && d + lw > 20 && pz.some(p => /^(an|m)\d/.test(p.k))) avv.push('Canale LED vicino al bordo davanti: può incontrare le basette delle cerniere, di solito a 37 mm.'); } }
   pz.forEach((p, i) => { p.c = i < 26 ? String.fromCharCode(65 + i) : 'A' + (i - 25); });
   const F = new Map(); [...top, ...(m.conta ? ferr : []), ...(m.ferr || []).filter(r => r.n && tN(r.q) > 0).map(r => ({ n: r.n, q: tN(r.q) }))].forEach(r => F.set(r.n, (F.get(r.n) || 0) + r.q)); out.ferr = [...F].map(([k, q]) => ({ n: k, q }));
-  Object.assign(out, { D, Ds, Di, Hc, y0, ptot: D + (haFr && !filo ? sF : 0) });
+  Object.assign(out, { D, Ds, Di, Hc, y0, ptot: D + (haFr && !filo ? sF : 0), den: haFr && filo ? [rp, sF] : null });
   return out;
 }
 const tBordo = p => p.la === 2 && p.lb === 2 ? '4 lati' : [p.la ? `${p.la} da ${tM(p.a)}` : '', p.lb ? `${p.lb} da ${tM(p.b)}` : ''].filter(Boolean).join(' + ') || 'no';
@@ -2835,6 +2839,7 @@ function tDisegno(m, r) {
   // fianco: davanti a sinistra
   const x0 = L + gap, a = P - r.D, s = tN(m.spS), sB = tN(m.spB), z = r.y0;
   R(x0 + a, z, r.Ds, r.Hc, 'fill="#f3efe4" stroke="#333" stroke-width=".9"'); R(x0 + a, z, r.Ds, s, leg); R(x0 + a, z + r.Hc - s, r.Ds, s, leg);
+  if (r.den) R(x0 + r.den[0], z + s, r.den[1], r.Hc - 2 * s, 'fill="#d7efdc" stroke="#2f7a3e" stroke-width=".9"');
   if (a) R(x0, z, a, r.Hc, 'fill="#d7efdc" stroke="#2f7a3e" stroke-width=".9"');
   const c = tN(m.can), st = 'fill="#8d7b52" stroke="#333" stroke-width=".5"';
   if (m.schiena === 'canale') R(x0 + a + r.Di, z + s - c, sB, r.Hc - 2 * s + 2 * c, st); if (m.schiena === 'dentro') R(x0 + a + r.Di, z + s, sB, r.Hc - 2 * s, st); if (m.schiena === 'dietro') R(x0 + a + r.Ds, z, sB, r.Hc, st);
@@ -2867,7 +2872,7 @@ async function apriTaglio() { document.title = 'Sviluppo misure'; $('#hdr').styl
 const tEsci = () => !S.dirty || confirm('Ci sono modifiche non salvate allo sviluppo misure. Uscire lo stesso?');
 function tSporca(v = true) { S.dirty = v; const b = $('#tSalva'); if (b) b.textContent = v ? 'Salva *' : 'Salvato'; }
 const tNuovoS = () => { T.cur = { id: null, nome: '', cliente: '', cant: '', cantN: '', mob: [tMob(1)], pan: { ...clone(PANN), ...clone(T.reg.pan || {}) } }; T.sel = 0; T.vista = 'mis'; tEditor(); tCantieri(); };
-const tCompleto = m => Object.assign(tMob(1), { cint: 'dist' }, m);
+const tCompleto = m => Object.assign(tMob(1), { cint: 'dist', rieL: '', rieP: '' }, m);
 function tApri(id, i) { const x = T.L.find(y => y.id === id); if (!x) return; T.cur = clone(x); T.cur.mob = T.cur.mob.map(tCompleto); T.cur.pan = { ...clone(PANN), ...(T.cur.pan || {}) }; T.sel = Math.min(i || 0, T.cur.mob.length - 1); T.vista = 'mis'; tEditor(); tCantieri(); scrollTo(0, 0); }
 // la prima pagina: i mobili già sviluppati, divisi per cantiere, dal più recente
 function tElenco() {
@@ -2991,7 +2996,7 @@ function tForm() {
   <div class="sez"><h3>3. Top sopra il mobile (se c'è)</h3><div class="g g3">${tNum('piano', 'Spessore', m, 'nessuno')}${mat('matP', 'Materiale')}${tSel('pmis', 'Come arriva', [['', 'Lo tagliamo noi'], ['1', 'Già a misura']], m)}</div>
     <div class="g g4" style="margin-top:10px">${tNum('psF', 'Sporge davanti', m, '0')}${tNum('psL', 'A sinistra', m, '0')}${tNum('psR', 'A destra', m, '0')}${tSel('pbd', 'Bordo', [['1-2', 'davanti e lati'], ['1-0', 'solo davanti'], ['2-2', 'sui 4 lati'], ['0-0', 'nessuno']], m)}</div><div class="hint" style="margin-top:4px">Si aggiunge sopra la struttura, con spessore e materiale suoi.</div></div>
   <div class="sez"><h3>4. Chi comanda</h3><div class="g g2">${tSel('sopra', 'Sopra comanda', [['fianco', 'Il fianco'], ['top', 'Il top']], m)}${tSel('sotto', 'Sotto comanda', [['fianco', 'Il fianco'], ['fondo', 'Il fondo']], m)}
-    ${tSel('schiena', 'Schiena', [['canale', 'Nel canale (fresata)'], ['dietro', 'Applicata dietro'], ['dentro', 'Dentro, tra i fianchi'], ['no', 'Senza schiena']], m)}${tSel('schV', 'Schiena divisa', [['', 'No, un pezzo solo'], ['1', 'Sì, una per vano']], m)}${tSel('ante', 'Ante', [['coprono', 'Coprono la struttura'], ['filo', 'A filo, dentro']], m)}</div><div class="hint" style="margin-top:4px">Chi comanda resta intero, l'altro sta in mezzo.</div></div>
+    ${tSel('schiena', 'Schiena', [['canale', 'Nel canale (fresata)'], ['dietro', 'Applicata dietro'], ['dentro', 'Dentro, tra i fianchi'], ['no', 'Senza schiena']], m)}${tSel('schV', 'Schiena divisa', [['', 'No, un pezzo solo'], ['1', 'Sì, una per vano']], m)}${tSel('ante', 'Ante', [['coprono', 'Coprono la struttura'], ['filo', 'Dentro, tra i fianchi']], m)}${m.ante === 'filo' ? tNum('rieP', 'Rientranza anta dal fianco', m, '0, a filo') : tNum('rieL', 'Rientranza anta dal fianco', m, tM(tN(m.gioco) / 2))}</div><div class="hint" style="margin-top:4px">${m.ante === 'filo' ? 'Rientranza: di quanti mm l\'anta sta più indietro del davanti del fianco.' : 'Rientranza: quanti mm di fianco restano in vista di lato, a destra e a sinistra. Se è vuota è metà della fuga.'}</div><div class="hint" style="margin-top:4px">Chi comanda resta intero, l'altro sta in mezzo.</div></div>
   <div class="sez"><h3>5. Dentro, vano per vano</h3><table class="tt"><thead><tr><th></th><th>Largh. interna</th><th>Ripiani</th><th>Ante affiancate</th><th>Una sopra l'altra</th><th>Cassetti</th><th>Alt. frontale</th><th title="Cassetti dietro le ante">Dietro le ante</th><th></th></tr></thead><tbody>
     ${m.vani.map((v, i) => `<tr><td class="muted">${i + 1}</td><td>${cella('vani', i, 'w', v)}</td><td>${cella('vani', i, 'rip', v)}</td><td>${cella('vani', i, 'ante', v)}</td><td><select data-tg="vani" data-ti="${i}" data-tk="nd" aria-label="Ante una sopra l'altra">${opt([['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], String(v.nd || 1))}</select></td><td>${cella('vani', i, 'cass', v)}</td><td>${cella('vani', i, 'hc', v)}</td><td style="text-align:center"><input type="checkbox" data-tg="vani" data-ti="${i}" data-tk="int" ${v.int ? 'checked' : ''} aria-label="Cassetti dietro le ante"></td>${m.vani.length > 1 ? via('vani', i) : '<td></td>'}</tr>${tN(v.nd) > 1 ? `<tr><td></td><td colspan="8"><div class="tand"><span class="hint">Altezze delle ante, dal basso:</span>${Array.from({ length: tN(v.nd) }, (_, j) => cella('vani', i, 'h' + j, v, 'inputmode="decimal" placeholder="uguali"')).join('')}</div></td></tr>` : ''}`).join('')}</tbody></table>
     <button class="mini" data-tpiu="vani">+ Vano</button> <span class="hint">Dove lasci vuoto calcolo io: vani uguali, frontali che riempiono.</span>
@@ -3019,7 +3024,7 @@ document.addEventListener('input', e => {
   if (S.view !== 'taglio' || !T.cur) return; const d = e.target.dataset, m = T.cur.mob[T.sel]; if (!m) return;
   if (d.t) { m[d.t] = d.t === 'antePr' ? !!e.target.value : e.target.value;
     const l = { matS: 'spS', matB: 'spB', matF: 'spF', matC: 'spC', matP: 'piano' }[d.t], x = l && S.maps.materiali.get(e.target.value.trim()); if (x && +x.sp) { m[l] = +x.sp; const i = $(`[data-t="${l}"]`); if (i) i.value = m[l]; }
-    if (d.t === 'tg') { Object.assign(m, GUIDE[m.tg].v); Object.keys(m.mod).forEach(k => { if (/^(c|m)\d+c/.test(k)) delete m.mod[k]; }); } if (d.t === 'tg' || d.t === 'led') setTimeout(tForm); }
+    if (d.t === 'tg') { Object.assign(m, GUIDE[m.tg].v); Object.keys(m.mod).forEach(k => { if (/^(c|m)\d+c/.test(k)) delete m.mod[k]; }); } if (d.t === 'tg' || d.t === 'led' || d.t === 'ante') setTimeout(tForm); }
   else if (d.tg) { const r = m[d.tg][+d.ti]; r[d.tk] = val(e.target); if (d.tg === 'vani' && d.tk === 'nd') { Object.keys(m.mod).forEach(k => { if (k.startsWith('an' + d.ti)) delete m.mod[k]; }); setTimeout(tForm); } if (d.tg === 'extra' && d.tk === 'mat') { const x = S.maps.materiali.get(e.target.value.trim()), i = $(`[data-tg="extra"][data-ti="${d.ti}"][data-tk="sp"]`); if (x && +x.sp) { r.sp = +x.sp; if (i) i.value = r.sp; } } } else return;
   tSporca(); tRis(); clearTimeout(T.tc); T.tc = setTimeout(() => { if (T.cur && $('#tChips')) tChips(); }, 300);   // dopo un attimo: un tocco su una scheda subito dopo aver scritto non va perso
 });
