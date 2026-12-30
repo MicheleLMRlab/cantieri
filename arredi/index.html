@@ -219,6 +219,7 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 .pt .descr{white-space:pre-wrap;color:#333;margin:2px 0 4px}
 /* misure di taglio */
 .tchips{flex-wrap:wrap;margin-bottom:12px;gap:6px}.tchips .on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+.tcap{grid-template-columns:repeat(3,minmax(0,1fr))}#tCantI:empty{display:none}#tCantI{margin-top:6px}@media (max-width:640px){.tcap{grid-template-columns:1fr}}
 .tvis{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tvis button{flex:1 1 110px;padding:6px 8px;min-height:48px;font-size:16px;font-weight:600}.tvis button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .tbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}#tCorpo .tbody>#tRis{position:sticky;top:10px}
 @media (max-width:859px){.tbody{grid-template-columns:minmax(0,1fr)}#tCorpo .tbody>#tRis{position:static;order:-1}}
@@ -506,7 +507,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-30-75';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-30-76';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -2800,17 +2801,30 @@ async function tCarica() {
   (data || []).forEach(x => { try { const v = JSON.parse(x.valore || 'null'); if (!v) return; if (x.chiave === 'taglio_regole') T.reg = v; else if (Array.isArray(v.mob)) T.L.push({ ...v, id: x.chiave.slice(7) }); } catch (e) { console.error(e); } });
   T.L.sort((a, b) => String(b.agg || '').localeCompare(String(a.agg || '')));
 }
-async function apriTaglio() { document.title = 'Misure di taglio'; $('#hdr').style.display = 'none'; S.view = 'taglio'; await tCarica(); if (T.L) tElenco(); }
+// cantieri del Gestionale: scegliendone uno arrivano cliente e indirizzo. Il nome si legge sempre dal cantiere, cantN serve solo se viene cancellato
+async function tCantieri() { const { data, error } = await sb.from('cantieri').select('id,nome,cliente,indirizzo,stato').order('nome'); if (error) return console.error(error); T.C = data || []; if ($('#tCant')) tCantSel(); }
+const tCantDi = c => c && c.cant ? (T.C || []).find(x => String(x.id) === String(c.cant)) || { id: c.cant, nome: c.cantN || 'Cantiere', cliente: '', indirizzo: '' } : null;
+function tCantSel() {
+  const c = T.cur, k = tCantDi(c), l = (T.C || []).filter(x => x.stato !== 'chiuso' && !/^generale/i.test(x.nome || '') || k && x.id === k.id); if (k && !l.some(x => x.id === k.id)) l.unshift(k);
+  $('#tCant').innerHTML = '<option value="">— Nessun cantiere —</option>' + l.map(x => `<option value="${esc(x.id)}" ${k && x.id === k.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('');
+  $('#tCantI').textContent = k && k.indirizzo ? '📍 ' + k.indirizzo : '';
+}
+function tCantScegli(id) {
+  const c = T.cur, prima = tCantDi(c); c.cant = id; const k = tCantDi(c); c.cantN = k ? k.nome : '';
+  if (k && k.cliente) c.cliente = k.cliente; if (k && (!c.nome || prima && c.nome === prima.nome)) c.nome = k.nome;
+  $('#tNome').value = c.nome; $('#tCli').value = c.cliente; tCantSel(); tSporca();
+}
+async function apriTaglio() { document.title = 'Misure di taglio'; $('#hdr').style.display = 'none'; S.view = 'taglio'; await Promise.all([tCarica(), tCantieri()]); if (T.L) tElenco(); }
 const tEsci = () => !S.dirty || confirm('Ci sono modifiche non salvate alla lista di taglio. Uscire lo stesso?');
 function tSporca(v = true) { S.dirty = v; const b = $('#tSalva'); if (b) b.textContent = v ? 'Salva *' : 'Salvato'; }
 function tElenco() {
-  T.cur = null; tSporca(false); const f = T.cerca.toLowerCase(), l = T.L.filter(x => !f || [x.nome, x.cliente, ...x.mob.map(m => m.nome)].join(' ').toLowerCase().includes(f));
-  $('#app').innerHTML = `<div class="row" style="margin-bottom:14px;flex-wrap:wrap"><h2>✂️ Misure di taglio</h2><div class="sp"></div><input id="tCerca" placeholder="Cerca lavoro, cliente, mobile…" style="max-width:300px" value="${esc(T.cerca)}"><button class="pri" id="tNuovo">+ Nuova lista di taglio</button></div>
+  T.cur = null; tSporca(false); const f = T.cerca.toLowerCase(), l = T.L.filter(x => !f || [x.nome, x.cliente, (tCantDi(x) || {}).nome, ...x.mob.map(m => m.nome)].join(' ').toLowerCase().includes(f));
+  $('#app').innerHTML = `<div class="row" style="margin-bottom:14px;flex-wrap:wrap"><h2>✂️ Misure di taglio</h2><div class="sp"></div><input id="tCerca" placeholder="Cerca lavoro, cantiere, cliente, mobile…" style="max-width:300px" value="${esc(T.cerca)}"><button class="pri" id="tNuovo">+ Nuova lista di taglio</button></div>
     <p class="muted" style="margin:0 0 12px">Scrivi le misure esterne del mobile e gli spessori: escono tutti i pezzi con le misure di taglio.</p>
-    <div class="card"><table><thead><tr><th>Lavoro</th><th>Cliente</th><th>Mobili</th><th>Data</th></tr></thead><tbody>${l.map(x => `<tr class="click" data-tid="${esc(x.id)}"><td><b>${esc(x.nome || 'Senza nome')}</b></td><td>${esc(x.cliente)}</td><td>${esc(x.mob.map(m => m.nome + (tN(m.qta) > 1 ? ' × ' + m.qta : '')).join(', ').slice(0, 120))}</td><td>${esc(String(x.agg || '').slice(0, 10).split('-').reverse().join('/'))}</td></tr>`).join('') || `<tr><td colspan="4" class="muted" style="padding:30px;text-align:center">${f ? 'Nessuna lista con questa ricerca.' : 'Nessuna lista. Crea la prima con «+ Nuova lista di taglio».'}</td></tr>`}</tbody></table></div>`;
+    <div class="card"><table><thead><tr><th>Lavoro</th><th>Cantiere</th><th>Cliente</th><th>Mobili</th><th>Data</th></tr></thead><tbody>${l.map(x => `<tr class="click" data-tid="${esc(x.id)}"><td><b>${esc(x.nome || 'Senza nome')}</b></td><td>${esc((tCantDi(x) || {}).nome || '')}</td><td>${esc(x.cliente)}</td><td>${esc(x.mob.map(m => m.nome + (tN(m.qta) > 1 ? ' × ' + m.qta : '')).join(', ').slice(0, 120))}</td><td>${esc(String(x.agg || '').slice(0, 10).split('-').reverse().join('/'))}</td></tr>`).join('') || `<tr><td colspan="5" class="muted" style="padding:30px;text-align:center">${f ? 'Nessuna lista con questa ricerca.' : 'Nessuna lista. Crea la prima con «+ Nuova lista di taglio».'}</td></tr>`}</tbody></table></div>`;
   $('#tCerca').oninput = e => { T.cerca = e.target.value; const p = e.target.selectionStart; tElenco(); const c = $('#tCerca'); c.focus(); c.setSelectionRange(p, p); };
-  $('#tNuovo').onclick = () => { T.cur = { id: null, nome: '', cliente: '', mob: [tMob(1)], pan: { ...clone(PANN), ...clone(T.reg.pan || {}) } }; T.sel = 0; T.vista = 'mis'; tEditor(); };
-  document.querySelectorAll('[data-tid]').forEach(r => r.onclick = () => { T.cur = clone(T.L.find(x => x.id === r.dataset.tid)); T.cur.mob = T.cur.mob.map(m => Object.assign(tMob(1), m)); T.cur.pan = { ...clone(PANN), ...(T.cur.pan || {}) }; T.sel = 0; T.vista = 'mis'; tEditor(); });
+  $('#tNuovo').onclick = () => { T.cur = { id: null, nome: '', cliente: '', cant: '', cantN: '', mob: [tMob(1)], pan: { ...clone(PANN), ...clone(T.reg.pan || {}) } }; T.sel = 0; T.vista = 'mis'; tEditor(); tCantieri(); };
+  document.querySelectorAll('[data-tid]').forEach(r => r.onclick = () => { T.cur = clone(T.L.find(x => x.id === r.dataset.tid)); T.cur.mob = T.cur.mob.map(m => Object.assign(tMob(1), m)); T.cur.pan = { ...clone(PANN), ...(T.cur.pan || {}) }; T.sel = 0; T.vista = 'mis'; tEditor(); tCantieri(); });
 }
 async function tSalva() {
   const c = T.cur; if (!c || T.salvo) return; T.salvo = true;
@@ -2818,10 +2832,10 @@ async function tSalva() {
     const nuovo = !c.id, id = c.id || crypto.randomUUID().slice(0, 13), k = 'taglio_' + id;
     if (!nuovo) { const { data, error } = await sb.from('impostazioni').select('valore').eq('chiave', k).maybeSingle(); if (error) return dbErr(error, 'salvataggio');
       let v = null; try { v = JSON.parse(data && data.valore || 'null'); } catch (e) { } if ((v && v.agg || '') !== (c.agg || '') && !confirm('Questa lista è stata cambiata o cancellata da un altro dispositivo dopo che l\'hai aperta. Salvare la tua al suo posto?')) return; }
-    const agg = new Date().toISOString(), row = pulisci({ nome: c.nome, cliente: c.cliente, mob: c.mob, pan: c.pan, agg }), foto = JSON.stringify([c.mob, c.pan]) + c.nome + c.cliente;
+    const agg = new Date().toISOString(), row = pulisci({ nome: c.nome, cliente: c.cliente, cant: c.cant || '', cantN: (tCantDi(c) || {}).nome || '', mob: c.mob, pan: c.pan, agg }), foto = JSON.stringify([c.mob, c.pan]) + c.nome + c.cliente + c.cant;
     const { error } = await sb.from('impostazioni').upsert({ chiave: k, valore: JSON.stringify(row) }, { onConflict: 'chiave' }); if (error) return dbErr(error, 'salvataggio');
     c.id = id; c.agg = agg; T.L = [{ ...clone(row), id }, ...T.L.filter(x => x.id !== id)]; $('#tElim').disabled = false; toast('Lista salvata');
-    if (JSON.stringify([c.mob, c.pan]) + c.nome + c.cliente === foto) tSporca(false);
+    if (JSON.stringify([c.mob, c.pan]) + c.nome + c.cliente + c.cant === foto) tSporca(false);
   } finally { T.salvo = false; }
 }
 
@@ -2831,14 +2845,14 @@ function tEditor() {
   const c = T.cur;
   $('#app').innerHTML = `<div class="edbar"><button id="tInd">← Elenco</button><div class="sp"></div>
       <button id="tPrendi">🪑 Prendi da arredi</button><button id="tStampa">🖨️ Stampa</button><button id="tExcel">📊 Excel</button><button class="dan" id="tElim" ${c.id ? '' : 'disabled'}>Elimina</button><button class="pri" id="tSalva"></button></div>
-    <div class="card" style="padding:12px 14px;margin-bottom:12px"><div class="g g2">${fld('Lavoro', `<input id="tNome" value="${esc(c.nome)}" placeholder="es. Cabina armadio">`)}${fld('Cliente', `<input id="tCli" value="${esc(c.cliente)}" list="dl-tcli">`)}</div></div>
+    <div class="card" style="padding:12px 14px;margin-bottom:12px"><div class="g tcap">${fld('Cantiere (se c\'è già)', `<select id="tCant"></select>`)}${fld('Lavoro', `<input id="tNome" value="${esc(c.nome)}" placeholder="es. Cabina armadio">`)}${fld('Cliente', `<input id="tCli" value="${esc(c.cliente)}" list="dl-tcli">`)}</div><div class="hint" id="tCantI"></div></div>
     <datalist id="dl-tcli">${clientiNoti().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <datalist id="dl-tmat">${S.L.materiali.filter(x => x.attivo !== false).map(x => `<option value="${esc(x.nome)}">${x.sp ? 'sp. ' + esc(x.sp) + ' mm' : ''}</option>`).join('')}</datalist>
     <datalist id="dl-tacc">${['Cerniera', 'Coppia di guide', 'Ribalta con pistoni', 'Reggimensola a scomparsa', 'Maniglia', 'Apertura push', 'Piedino regolabile', 'Tubo appendiabiti', ...S.L.accessori.filter(x => x.attivo !== false).map(x => x.nome)].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div class="tvis" id="tVis">${[['mis', '📐 Misure'], ['pez', '✂️ Pezzi e ferramenta'], ['pan', '🟫 Pannelli'], ['tav', '📋 Tavole']].map(([k, l]) => `<button data-tvi="${k}">${l}</button>`).join('')}</div><div class="row tchips" id="tChips"></div><div id="tCorpo"></div>`;
   document.querySelectorAll('[data-tvi]').forEach(b => b.onclick = () => { T.vista = b.dataset.tvi; tTutto(); });
   $('#tInd').onclick = () => { if (tEsci()) tElenco(); };
-  $('#tNome').oninput = e => { c.nome = e.target.value; tSporca(); }; $('#tCli').oninput = e => { c.cliente = e.target.value; tSporca(); };
+  tCantSel(); $('#tCant').onchange = e => tCantScegli(e.target.value); $('#tNome').oninput = e => { c.nome = e.target.value; tSporca(); }; $('#tCli').oninput = e => { c.cliente = e.target.value; tSporca(); };
   $('#tSalva').onclick = tSalva; $('#tStampa').onclick = tStampa; $('#tExcel').onclick = tExcel; $('#tPrendi').onclick = tPrendi;
   $('#tElim').onclick = async () => { if (!confirm(`Eliminare la lista di taglio «${c.nome || 'Senza nome'}»?`)) return; const { error } = await sb.from('impostazioni').delete().eq('chiave', 'taglio_' + c.id); if (error) return dbErr(error, 'eliminazione'); T.L = T.L.filter(x => x.id !== c.id); tElenco(); };
   tSporca(S.dirty); tTutto();
@@ -2951,7 +2965,8 @@ function tPrendi() {
   const o = document.createElement('div'); o.id = 'tOv'; o.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.35);overflow:auto;padding:5vh 12px 20px';
   o.innerHTML = `<div class="card" style="width:min(720px,100%);margin:0 auto;padding:18px"><div class="row"><h2>🪑 Prendi da Calcolo arredi</h2><div class="sp"></div><button id="tOvX">Chiudi</button></div><p class="muted" style="margin:8px 0 12px">Tocca un mobile: misure, materiali, vani e ante arrivano già scritti. Il calcolo dei costi non cambia.</p><input id="tOvC" placeholder="Cerca cliente, lavoro, mobile…"><div id="tOvL" style="margin-top:10px"></div></div>`;
   document.body.appendChild(o); $('#tOvX').onclick = () => o.remove();
-  const lista = () => { const f = $('#tOvC').value.toLowerCase(), v = S.prevs.map((p, pi) => ({ p, pi, l: (p.arredi || []).map((a, i) => ({ a, i })).filter(({ a }) => !f || [p.numero, p.cliente, p.riferimento, a.nome].join(' ').toLowerCase().includes(f)) })).filter(x => x.l.length).slice(0, 40);
+  const nc = v => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase(), suo = p => nc(T.cur.cliente) && nc(p.cliente) === nc(T.cur.cliente) ? 1 : 0; // prima i mobili del cliente scelto
+  const lista = () => { const f = $('#tOvC').value.toLowerCase(), v = S.prevs.map((p, pi) => ({ p, pi, l: (p.arredi || []).map((a, i) => ({ a, i })).filter(({ a }) => !f || [p.numero, p.cliente, p.riferimento, a.nome].join(' ').toLowerCase().includes(f)) })).filter(x => x.l.length).sort((a, b) => suo(b.p) - suo(a.p)).slice(0, 40);
     $('#tOvL').innerHTML = v.map(({ p, pi, l }) => `<div style="margin-bottom:12px"><b>${esc(p.cliente || 'Senza cliente')}</b> <span class="muted">${esc(p.numero)}${p.revisione ? ' rev. ' + p.revisione : ''} ${esc(p.riferimento || '')}</span>${l.map(({ a, i }) => `<button data-pr="${pi}" data-ar="${i}" ${ok(a) ? '' : 'disabled'} style="display:block;width:100%;text-align:left;margin-top:4px;padding:9px 12px">${esc(a.nome || 'Arredo')} <span class="muted">${ok(a) ? `${tM(tN(a.lung))} × ${tM(tN(a.prof))} × ${tM(tN(a.alt))}` : 'non si può: servono misure complete e struttura armadio, bussolotto o cassa'}</span></button>`).join('')}</div>`).join('') || '<p class="muted">Nessun mobile trovato.</p>';
     o.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => { const p = S.prevs[+b.dataset.pr], { m, nota } = daArredo(p.arredi[+b.dataset.ar]), c = T.cur, x = c.mob[T.sel];
       if (c.mob.length === 1 && !x.L && !x.P && !x.H) c.mob[0] = m; else { c.mob.push(m); T.sel = c.mob.length - 1; }
@@ -3077,8 +3092,8 @@ function tStampa() {
   $('#tOvS').onclick = async () => { const s = [...o.querySelectorAll('input:checked')].map(x => x.value); if (!s.length) return; const b = $('#tOvS'); b.disabled = true; b.textContent = 'Preparo…'; const p = s.includes('pan') ? await tCalcPan(l) : []; o.remove(); if (p) { tFoglio(l, s, p); finisciStampa('A4 portrait', '0', ['Misure di taglio', T.cur.cliente, T.cur.nome].map(x => String(x || '').trim()).filter(Boolean).join(' - ')); } };
 }
 function tFoglio(l, s, pan) {
-  const c = T.cur, dt = oggi().split('-').reverse().join('/'), piu = l.length > 1;
-  const testa = t => `<div class="ph"><div><b>LMRlab · ${t}</b><br>${esc(c.nome || '')}</div><div style="text-align:right">${esc(c.cliente || '')}<br>${dt}</div></div>`;
+  const c = T.cur, k = tCantDi(c), dt = oggi().split('-').reverse().join('/'), piu = l.length > 1;
+  const testa = t => `<div class="ph"><div><b>LMRlab · ${t}</b><br>${esc(c.nome || '')}${k && k.nome !== c.nome ? '<br>Cantiere: ' + esc(k.nome) : ''}${k && k.indirizzo ? '<br>' + esc(k.indirizzo) : ''}</div><div style="text-align:right">${esc(c.cliente || '')}<br>${dt}</div></div>`;
   const tab = pz => tGruppi(pz).map(g => `<h4>${esc(g.mat)} · sp. ${tM(g.sp)} mm · ${nf(tMq(g.l), 2)} m²</h4><table class="tls"><tr><th style="width:16px"></th><th style="width:44px"></th><th>Pezzo</th><th class="r">Q.tà</th><th class="r">Taglio lungh.</th><th class="r">Taglio largh.</th><th>Bordo</th><th class="r">Finita</th></tr>${g.l.map(p => `<tr><td><span class="qd"></span></td><td><b>${p.c}</b></td><td>${esc(p.nome)}</td><td class="r"><b>${p.q}</b></td><td class="r tg">${tM(p.ta)}</td><td class="r tg">${tM(p.tb)}</td><td>${esc(tBordo(p))}</td><td class="r">${tM(p.a)} × ${tM(p.b)}</td></tr>`).join('')}</table>`).join('');
   const tit = (m, r, q, i) => `<h1>${piu ? i + 1 + '. ' : ''}${esc(m.nome)} <span>× ${q} · L ${tM(tN(m.L))} × P ${tM(r.ptot)} × H ${tM(tN(m.H))} mm</span></h1>`, out = [];
   if (s.includes('lista')) l.forEach(({ m, r, q }, i) => out.push(`<section class="pg">${testa('Lista di taglio')}${tit(m, r, q, i)}<div class="dis tds">${tDisegno(m, r)}</div>
