@@ -222,7 +222,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-30-328';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-30-329';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())if(!/sw-avvisi\.js/.test((r.active||r.waiting||r.installing||{}).scriptURL||''))await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -3883,18 +3883,43 @@ async function avvBoot(){
 function paLS(k,v){const kk='pa_'+k+(k=='l_'?PIN.f:'')+'_'+((typeof me!='undefined'&&me&&me.id)||'');try{if(v===undefined)return JSON.parse(localStorage.getItem(kk)||'null');localStorage.setItem(kk,JSON.stringify(v))}catch(e){return null}}
 function paMcSalva(){const ks=Object.keys(PIN.mc);ks.sort((a,b)=>(PIN.mc[b]._t||0)-(PIN.mc[a]._t||0));const o={};ks.slice(0,25).forEach(k=>o[k]=PIN.mc[k]);PIN.mc=o;if(paLS('mc',o)===null&&ks.length>5){const p={};ks.slice(0,5).forEach(k=>p[k]=o[k]);paLS('mc',p)}}
 function paInitM(j){PIN.ck={};const at=j.mess.flatMap(m=>m.allegati.map(a=>({...a,mid:m.id})));at.forEach((a,k)=>{if(at.length==1||/\.pdf$/i.test(a.nome))PIN.ck[k]=true});PIN.tipo=paTipoDa(j.oggetto+' '+at.map(a=>a.nome).join(' '))}
-async function paCarica(piu){
-  if(PIN.car)return;PIN.car=true;PIN.err='';const da0=piu?PIN.da:0;paR();
-  const f0=PIN.f,q0=PIN.q;
-  try{const j=await mlChiama({azione:'posta',da:da0,n:25,q:PIN.q,solo:PIN.f=='att',salvate:PIN.f=='sal'});
-    if(f0!=PIN.f||q0!=PIN.q){PIN.car=false;return paCarica()}
-    const l=j.lista||[];PIN.l=piu?PIN.l.concat(l):l;PIN.da=da0+l.length;PIN.fine=l.length<25;
-    if(!piu){const t={};PIN.l.forEach(x=>{if(PIN.mul&&PIN.mul[x.tid])t[x.tid]=true});PIN.mul=t;if(!PIN.q)paLS('l_',PIN.l.slice(0,50))}
-    if(PIN.sel&&!PIN.l.some(x=>x.tid==PIN.sel)&&!piu){PIN.sel=null;PIN.m=null}
-    if(!PIN.sel&&PIN.l.length&&innerWidth>=800)paSel(PIN.l[0].tid)}
-  catch(e){PIN.err=e.message}
-  PIN.car=false;paR();
+// v329: zitto = controllo automatico, non tocca la mail aperta. Vale sempre l'ultima richiesta (PIN.seq): una rimasta appesa non blocca più le altre.
+async function paCarica(piu,zitto){
+  if(zitto&&PIN.car)return;
+  const sq=PIN.seq=(PIN.seq||0)+1;PIN.car=true;PIN.ult=Date.now();if(!zitto){PIN.err='';paR()}else paStato();
+  const da0=piu?Math.max(0,PIN.da-5):0; // un po' indietro: se intanto la posta è cambiata non si salta nessuna mail
+  let l,err='',tm;
+  try{const j=await Promise.race([mlChiama({azione:'posta',da:da0,n:25,q:PIN.q,solo:PIN.f=='att',salvate:PIN.f=='sal'}),new Promise((_,ko)=>{tm=setTimeout(()=>ko(new Error('Google non ha risposto in tempo.')),90000)})]);l=j.lista||[]}
+  catch(e){err=e.message||'errore sconosciuto'}
+  clearTimeout(tm);if(sq!=PIN.seq)return;
+  PIN.car=false;PIN.err=err;
+  if(err)return zitto?paStato():paR();
+  const prima=PIN.l;PIN.agg=Date.now();
+  if(piu){const ha=new Set(prima.map(x=>x.tid));PIN.l=prima.concat(l.filter(x=>!ha.has(x.tid)));PIN.da=da0+l.length;PIN.fine=l.length<25}
+  else{
+    const ul=l.length?l[l.length-1].data:'',nu=new Set(l.map(x=>x.tid));
+    // se avevi premuto Mostra altre, il controllo automatico tiene anche le mail più vecchie già caricate
+    const tieni=zitto&&l.length>=25&&l.some(x=>prima.some(y=>y.tid==x.tid&&y.data==x.data))?prima.filter(x=>!nu.has(x.tid)&&x.data<ul):[];
+    PIN.l=l.concat(tieni);PIN.da=PIN.l.length;if(!tieni.length)PIN.fine=l.length<25;
+    const t={};PIN.l.forEach(x=>{if(PIN.mul&&PIN.mul[x.tid])t[x.tid]=true});PIN.mul=t;if(!PIN.q)paLS('l_',PIN.l.slice(0,50))}
+  if(!document.getElementById('ovpa'))return;
+  if(zitto)return JSON.stringify(prima)==JSON.stringify(PIN.l)?paStato():paR();
+  if(PIN.sel&&!PIN.l.some(x=>x.tid==PIN.sel)&&!piu){PIN.sel=null;PIN.m=null}
+  if(!PIN.sel&&PIN.l.length&&innerWidth>=800)paSel(PIN.l[0].tid);
+  paR();
 }
+// riga in cima all'elenco: dice se sta controllando, a che ora ha controllato, oppure che non ci riesce
+function paStatoH(){
+  const h=PIN.agg?new Date(PIN.agg).toTimeString().slice(0,5):'';
+  if(PIN.car)return '<span class="mu">⏳ Controllo se ci sono mail nuove…</span>';
+  if(PIN.err)return `<div style="padding:8px 10px;background:#fde8e8;color:#7a1c12;border-radius:10px">⚠️ <b>Elenco non aggiornato</b>${h?' (fermo alle '+h+')':''}: ${esc(PIN.err)} <a href="#" style="color:inherit" onclick="paCarica();return false">Riprova</a></div>`;
+  return h?`<span class="mu">✓ Aggiornata alle ${h}</span>`:'';
+}
+function paStato(){const e=document.getElementById('past');if(e)e.innerHTML=paStatoH()}
+// si aggiorna da sola: ogni 3 minuti se la pagina è aperta e in vista, e subito quando torni sull'app
+function paAuto(ms){if(document.getElementById('ovpa')&&me&&ML.cfg&&ML.cfg.link&&!document.hidden&&Date.now()-(PIN.ult||0)>ms)paCarica(false,true)}
+setInterval(()=>paAuto(180000),20000);
+document.addEventListener('visibilitychange',()=>paAuto(30000));addEventListener('focus',()=>paAuto(30000));addEventListener('online',()=>paAuto(5000));
 const paIco=n=>{const e=String(n||'').split('.').pop().toLowerCase();return e=='pdf'?['PDF','#c0392b']:/^(jpe?g|png|heic|gif|webp)$/.test(e)?['FOTO','#8e44ad']:/^(xlsx?|csv|ods)$/.test(e)?['XLS','#2e7d32']:/^(docx?|odt|rtf)$/.test(e)?['DOC','#1f5fa8']:/^(dwg|dxf)$/.test(e)?['DWG','#b9770e']:/^(zip|rar|7z)$/.test(e)?['ZIP','#555']:[(e||'?').slice(0,4).toUpperCase(),'#777']};
 const paData=d=>{const x=new Date(d),o=new Date();if(x.toDateString()==o.toDateString())return 'oggi '+x.toTimeString().slice(0,5);const y=new Date(o-864e5);if(x.toDateString()==y.toDateString())return 'ieri';return x.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+(x.getFullYear()!=o.getFullYear()?'/'+String(x.getFullYear()).slice(2):'')};
 const paTipoDa=t=>/preventiv|offert/i.test(t)?'Preventivo fornitore':/conferm/i.test(t)?'Conferma d\'ordine':/ordin/i.test(t)?'Ordine':/disegn|tavol|progett|\.dwg/i.test(t)?'Disegno / Progetto':'Altro documento';
@@ -3946,11 +3971,11 @@ function paSvR(apri){
 }
 function paR(){
   let o=document.getElementById('ovpa');const ny=!o;if(ny){o=document.createElement('div');o.id='ovpa';o.style.cssText='position:fixed;inset:0;z-index:99;background:var(--bg);overflow:auto;padding:16px';document.body.appendChild(o)}
-  const ls=o.querySelector('.pasx'),sy=ls?ls.scrollTop:0;
+  const ls=o.querySelector('.pasx'),sy=ls?ls.scrollTop:0,q0=o.querySelector('#paq'),qf=q0&&document.activeElement==q0?[q0.value,q0.selectionStart]:null,pa0=!!o.querySelector('.papre[open]')&&o.dataset.sel==PIN.sel;o.dataset.sel=PIN.sel||'';
   const ch=(k,l)=>`<span class="${PIN.f==k?'on':''}" onclick="PIN.f='${k}';PIN.sel=null;PIN.m=null;PIN.l=PIN.q?[]:(paLS('l_')||[]);paCarica()">${l}</span>`;
   PIN.mul=PIN.mul||{};const nmul=PIN.l.filter(x=>PIN.mul[x.tid]).length;
   const lista=PIN.l.map(x=>`<div class="pait${x.tid==PIN.sel?' on':''}${x.nuova?' nw':''}${PIN.mul[x.tid]?' mk':''}" onclick="paSel('${esc(x.tid)}')"><label class="pack" onclick="event.stopPropagation()"><input type="checkbox" ${PIN.mul[x.tid]?'checked':''} onchange="PIN.mul['${esc(x.tid)}']=this.checked;paR()"></label><div class="pabd"><div class="paa"><b>${esc(x.da)}</b><span class="mu">${esc(paData(x.data))}</span></div><div class="pao">${esc(x.oggetto)}${x.n>1?` <span class="mu">(${x.n})</span>`:''}</div><div class="pap">${esc(paPezzo(x.pezzo))}</div>${x.allegati||x.salvata?`<div class="pacl">${x.allegati?`📎 ${x.allegati} allegat${x.allegati==1?'o':'i'}`:''}${x.salvata?` <span style="color:#1a7f37">✅ salvata</span>`:''}</div>`:''}</div></div>`).join('');
-  const vuoto=PIN.car&&!PIN.l.length?'<div class="mu" style="padding:16px">Sto leggendo la tua posta…</div>':PIN.err?`<div style="padding:14px;background:#fde8e8;border-radius:10px;margin:10px">Non riesco a leggere la posta: ${esc(PIN.err)}</div>`:!PIN.l.length?'<div class="mu" style="padding:16px">Nessuna mail.</div>':'';
+  const vuoto=PIN.car&&!PIN.l.length?'<div class="mu" style="padding:16px">Sto leggendo la tua posta…</div>':!PIN.l.length&&!PIN.err?'<div class="mu" style="padding:16px">Nessuna mail.</div>':'';
   let det='<div class="mu" style="padding:40px;text-align:center">Scegli una mail a sinistra.</div>';
   const m=PIN.m;
   if(PIN.sel&&!m)det='<div class="mu" style="padding:40px;text-align:center">Apro la mail…</div>';
@@ -3972,9 +3997,11 @@ function paR(){
    #ovpa .paf{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--bd);font-weight:400;cursor:pointer;margin:0}#ovpa .paf input{width:22px;height:22px;flex:none;margin:0}#ovpa .paic{width:40px;height:44px;border-radius:7px;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}#ovpa .palb{font-size:13px;color:var(--mu);margin:14px 0 6px}
    @media(max-width:800px){#ovpa .patw{flex-direction:column}#ovpa .pasx{width:auto;position:static;max-height:340px;align-self:stretch}#ovpa .padx{padding:16px;align-self:stretch}}</style>
    <div style="max-width:1500px;margin:0 auto 12px" class="row"><button class="sec sm" style="margin:0;flex:none;width:auto" onclick="mlChiudi('ovpa')">← Chiudi</button><h2 style="margin:0 0 0 6px;flex:1">📥 Posta in arrivo</h2><span class="mu" style="flex:none;font-size:13px;align-self:center">La tua Gmail${ML.cfg&&ML.cfg.da?' ('+esc(ML.cfg.da)+')':''} · le mail restano anche in Gmail</span>${ML.cfg&&ML.cfg.link?`<button class="sec sm" style="margin:0 0 0 10px;flex:none;width:auto" onclick="avvApri()">${avvSu()?'🔔 Avvisi accesi':'🔔 Avvisami'}</button>`:''}</div>
-   <div class="patw"><div class="pasx"><div class="pahd"><div class="row" style="gap:6px;margin:0 0 8px"><input id="paq" placeholder="🔍 Cerca mittente o oggetto" value="${esc(PIN.q)}" style="margin:0" onkeydown="if(event.key=='Enter'){PIN.q=this.value.trim();PIN.sel=null;PIN.m=null;PIN.l=PIN.q?[]:(paLS('l_')||[]);paCarica()}"><button class="sec sm" style="flex:none;width:auto;margin:0" title="Aggiorna" onclick="PIN.q=$('#paq').value.trim();paCarica()">${PIN.car?'⏳':'🔄'}</button></div><div class="pach">${ch('','Tutte')}${ch('att','📎 Con allegati')}${ch('sal','✅ Già salvate')}</div>${PIN.l.length?`<div class="pamb${nmul?' on':''}">${nmul?`<b>${nmul} selezionat${nmul==1?'a':'e'}</b><button class="sm" style="flex:none;width:auto;margin:0;background:#b42318;border-color:#b42318" onclick="paCestinaSel(this)">🗑 Cestina ${nmul==1?'la selezionata':'le selezionate'}</button><a href="#" onclick="PIN.mul={};paR();return false">Annulla</a>`:`<a href="#" onclick="PIN.l.forEach(x=>PIN.mul[x.tid]=true);paR();return false">☑ Seleziona tutte</a><span class="mu" style="font-size:13px">oppure spunta le caselle per cestinarne più insieme</span>`}</div>`:''}</div>${lista}${vuoto}${PIN.l.length&&!PIN.fine?`<div style="padding:10px;text-align:center"><button class="sec sm" style="width:auto" ${PIN.car?'disabled':''} onclick="paCarica(true)">${PIN.car?'Carico…':'Mostra altre'}</button></div>`:''}</div>
+   <div class="patw"><div class="pasx"><div class="pahd"><div class="row" style="gap:6px;margin:0 0 8px"><input id="paq" placeholder="🔍 Cerca mittente o oggetto" value="${esc(PIN.q)}" style="margin:0" onkeydown="if(event.key=='Enter'){PIN.q=this.value.trim();PIN.sel=null;PIN.m=null;PIN.l=PIN.q?[]:(paLS('l_')||[]);paCarica()}"><button class="sec sm" style="flex:none;width:auto;margin:0" title="Aggiorna" onclick="PIN.q=$('#paq').value.trim();paCarica()">${PIN.car?'⏳':'🔄'}</button></div><div class="pach">${ch('','Tutte')}${ch('att','📎 Con allegati')}${ch('sal','✅ Già salvate')}</div><div id="past" style="font-size:13px;margin-top:8px">${paStatoH()}</div>${PIN.l.length?`<div class="pamb${nmul?' on':''}">${nmul?`<b>${nmul} selezionat${nmul==1?'a':'e'}</b><button class="sm" style="flex:none;width:auto;margin:0;background:#b42318;border-color:#b42318" onclick="paCestinaSel(this)">🗑 Cestina ${nmul==1?'la selezionata':'le selezionate'}</button><a href="#" onclick="PIN.mul={};paR();return false">Annulla</a>`:`<a href="#" onclick="PIN.l.forEach(x=>PIN.mul[x.tid]=true);paR();return false">☑ Seleziona tutte</a><span class="mu" style="font-size:13px">oppure spunta le caselle per cestinarne più insieme</span>`}</div>`:''}</div>${lista}${vuoto}${PIN.l.length&&!PIN.fine?`<div style="padding:10px;text-align:center"><button class="sec sm" style="width:auto" ${PIN.car?'disabled':''} onclick="paCarica(true)">${PIN.car?'Carico…':'Mostra altre'}</button></div>`:''}</div>
    <div class="padx">${det}</div></div>`;
   const ls2=o.querySelector('.pasx');if(ls2)ls2.scrollTop=sy;
+  if(qf){const q=$('#paq');q.value=qf[0];q.focus();try{q.setSelectionRange(qf[1],qf[1])}catch(e){}}
+  if(pa0){const d=o.querySelector('.papre');if(d)d.open=true}
 }
 function paForn(){const ul=PIN.m.mess[PIN.m.mess.length-1];const r=ML.rub.find(x=>x.email&&x.email.toLowerCase()==ul.email);return r?(r.azienda||r.nome):(ul.da&&ul.da!=ul.email?ul.da:ul.email)}
 async function paSalva(b){
@@ -4004,7 +4031,7 @@ async function paCestinaSel(b){
   if(!confirm('Sposto '+(ts.length==1?'questa mail':'queste '+ts.length+' mail')+' nel cestino di Gmail?\nLe puoi recuperare dal cestino di Gmail per 30 giorni.'))return;
   b.disabled=true;let ok=0,ko=[];
   for(let i=0;i<ts.length;i+=5){b.textContent='⏳ Cestino '+Math.min(i+5,ts.length)+' di '+ts.length+'…';
-    await Promise.all(ts.slice(i,i+5).map(async t=>{try{await mlChiama({azione:'posta_cestina',tid:t});ok++;const k=PIN.l.findIndex(x=>x.tid==t);if(k>=0)PIN.l.splice(k,1);delete PIN.mul[t];if(PIN.sel==t){PIN.sel=null;PIN.m=null}}catch(e){ko.push(e.message)}}))}
+    await Promise.all(ts.slice(i,i+5).map(async t=>{try{await mlChiama({azione:'posta_cestina',tid:t});PIN.seq=(PIN.seq||0)+1;PIN.car=false;ok++;const k=PIN.l.findIndex(x=>x.tid==t);if(k>=0)PIN.l.splice(k,1);delete PIN.mul[t];if(PIN.sel==t){PIN.sel=null;PIN.m=null}}catch(e){ko.push(e.message)}}))}
   PIN.da=Math.max(0,PIN.da-ok);if(!PIN.q)paLS('l_',PIN.l.slice(0,50));paR();
   if(ko.length)alert('Cestinate '+ok+' mail. Non riuscite: '+ko.length+' ('+ko[0]+')');
   if(!PIN.l.length&&!PIN.fine)paCarica();
@@ -4014,7 +4041,7 @@ async function paCestina(b){
   if(ML.cfg.ver<7){ML.minV=7;ML.dopoV=()=>{};return mlAggiorna('Per <b>cestinare le mail</b> dall\'app serve aggiornare ancora una volta il collegamento con Google (stessi passi di prima).')}
   if(!confirm('Sposto questa mail nel cestino di Gmail?\nLa puoi recuperare dal cestino di Gmail per 30 giorni.'))return;
   b.disabled=true;b.textContent='⏳ Cestino…';
-  try{await mlChiama({azione:'posta_cestina',tid:m.tid});
+  try{await mlChiama({azione:'posta_cestina',tid:m.tid});PIN.seq=(PIN.seq||0)+1;PIN.car=false;
     const k=PIN.l.findIndex(x=>x.tid==m.tid);if(k>=0)PIN.l.splice(k,1);PIN.da=Math.max(0,PIN.da-1);if(PIN.mul)delete PIN.mul[m.tid];if(PIN.mc){delete PIN.mc[m.tid];paMcSalva()}if(!PIN.q)paLS('l_',PIN.l.slice(0,50));
     PIN.sel=null;PIN.m=null;const nx=PIN.l[Math.min(Math.max(k,0),PIN.l.length-1)];if(nx&&innerWidth>=800)paSel(nx.tid);else paR()}
   catch(e){b.disabled=false;b.textContent='🗑 Cestina';alert('Non sono riuscito a cestinarla: '+e.message)}
