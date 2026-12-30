@@ -67,6 +67,7 @@ button.sm{width:auto;padding:7px 12px;margin:0;white-space:nowrap}
 .tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
 .tabs button{margin:0;width:auto;padding:9px 14px;background:var(--card);color:var(--tx);border:1px solid var(--bd)}
 .tabs button.on{background:var(--ac);color:#fff}
+.vobx{border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0 12px}.voh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}.voh select,.vor select{width:230px;max-width:100%;flex:none;margin:0;padding:8px;font-size:14px}.vor{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--bd)}.vod{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}.vot{white-space:nowrap;text-align:right;min-width:86px;font-size:14px}.von{border-top:1px solid var(--bd);padding:8px 0 2px;font-size:12px;color:var(--mu);overflow-wrap:anywhere}.von+.vor{border-top:0;padding-top:2px}.vono{border-color:var(--ac)}@media(max-width:620px){.vor{flex-wrap:wrap}.vor select,.voh select{width:100%}}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--bd)}
 .mu{color:var(--mu);font-size:13px}.er{color:var(--er)}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-top:1px solid var(--bd);text-align:left}
@@ -220,7 +221,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-30-316';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-30-317';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())if(!/sw-avvisi\.js/.test((r.active||r.waiting||r.installing||{}).scriptURL||''))await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -1157,8 +1158,8 @@ function fattV(){
   <div class="row"><div><label>Numero</label><input id="fn"></div><div><label>Data</label><input id="fd" type="date" value="${today()}"></div></div>
   <div class="row"><div><label>Imponibile €</label><input id="fi" inputmode="decimal" oninput="chk()" onchange="ripSet(-1)"></div><div><label>Regime IVA</label><select id="fg" onchange="$('#fv').disabled=this.value!='ordinaria';if(this.value!='ordinaria')$('#fv').value=''"><option value="ordinaria">Con IVA</option><option value="senza_iva">Senza IVA</option><option value="reverse">Reverse charge</option></select></div><div><label>IVA €</label><input id="fv" inputmode="decimal"></div></div>
   <div class="row"><div><label id="fscl">Scadenza pagamento (facoltativa)</label><input id="fsc" type="date"></div>${me.ruolo=='socio'?`<div><label style="display:flex;gap:10px;align-items:center;margin-top:28px;color:var(--tx);font-size:15px"><input id="fpg" type="checkbox" style="width:24px;height:24px;padding:0" onchange="document.getElementById('fcb').style.display=this.checked&&S.ft!='emessa'?'block':'none'">Già pagata</label><div id="fcb" style="display:none;margin-top:8px"><label>Pagata con carta aziendale?</label><select id="fcs"><option value="no">No · non tocca la cassa</option><option value="si">Sì · scala dalla cassa</option></select><label>Data dell'addebito</label><input id="fcd" type="date" value="${today()}"></div></div>`:''}</div>
-  <label>PDF o foto della fattura (facoltativo, per rivederla)</label><input id="fx" type="file" accept="application/pdf,image/*">
-  <label>${S.ft=='emessa'?'Cantiere':'Ripartizione sui cantieri'} <span class="mu">· scrivi la parte di un cantiere, il resto lo calcolo io</span></label><div id="rip"></div>
+  <label>PDF o foto della fattura (facoltativo, per rivederla)</label><input id="fx" type="file" accept="application/pdf,image/*" onchange="voFx(this)">
+  <label>${S.ft=='emessa'?'Cantiere':'Ripartizione sui cantieri'} <span class="mu">· scrivi la parte di un cantiere, il resto lo calcolo io</span></label><div id="voc"></div><div id="rip"></div>
   <button class="sec" onclick="if(ripPiu(S.rip,nv($('#fi').value)))drawRip()">+ Aggiungi un altro cantiere</button>
   <p id="chk" class="mu"></p><button onclick="salvaF()">Salva fattura</button></details>`+`<div class="card"><h2>Fatture</h2>
   <input class="fq" type="search" placeholder="🔍 Cerca: scrivi fornitore, cliente o numero" value="${esc(ff.q)}" oninput="S.ff.q=this.value;S.ff.n=25;drawF()">
@@ -1191,11 +1192,12 @@ function ripAgg(sel,l){document.querySelectorAll(sel).forEach((e,n)=>{if(l[n])e.
 function ripSet(k){const f=$('#fi');if(!f||!S.rip)return;if(ripResto(S.rip,nv(f.value),k))drawRip();else{ripAgg('#rip .ripi',S.rip);chk()}}
 function drawRip(){
   const e=$('#rip');if(!e)return;
-  e.innerHTML=S.rip.map((r,k)=>`<div class="row" style="margin-bottom:6px"><select onchange="S.rip[${k}].c=this.value;S.rip[${k}].l='';drawRip()"><option value="">Scegli…</option>${C.filter(c=>c.stato!='chiuso').map(c=>opt(c.id,c.nome,r.c)).join('')}${S.ft=='emessa'?'':`<option value="gen" ${r.c=='gen'?'selected':''}>Costi della società (PC, software, materiali non di una sede)</option>`}</select>${S.ft=='emessa'?'':lavSel(r.c,r.l,'S.rip['+k+'].l')}<input class="ripi" value="${esc(r.i)}" inputmode="decimal" placeholder="€" style="flex:none;width:100px" oninput="S.rip[${k}].i=this.value;chk()" onchange="ripSet(${k})">${S.rip.length>1?`<button class="sec sm" style="flex:none" onclick="ripTogli(S.rip,${k},nv($('#fi').value));drawRip()">×</button>`:''}</div>`).join('');
+  e.innerHTML=S.rip.map((r,k)=>`<div class="row" style="margin-bottom:6px"><select onchange="voRip('S',${k},this.value);drawRip()"><option value="">Scegli…</option>${C.filter(c=>c.stato!='chiuso').map(c=>opt(c.id,c.nome,r.c)).join('')}${S.ft=='emessa'?'':`<option value="gen" ${r.c=='gen'?'selected':''}>Costi della società (PC, software, materiali non di una sede)</option>`}</select>${S.ft=='emessa'?'':lavSel(r.c,r.l,'S.rip['+k+'].l')}<input class="ripi" value="${esc(r.i)}" inputmode="decimal" placeholder="€" style="flex:none;width:100px" oninput="S.rip[${k}].i=this.value;chk()" onchange="ripSet(${k})">${S.rip.length>1?`<button class="sec sm" style="flex:none" onclick="voVia('S',${k});ripTogli(S.rip,${k},nv($('#fi').value));drawRip()">×</button>`:''}</div>`).join('');
   chk();
 }
 function chk(){
   const e=$('#chk');if(!e||!$('#fi'))return;
+  voPut('voc','S');
   const t=nv($('#fi').value),s=S.rip.reduce((a,r)=>a+nv(r.i),0);
   e.innerHTML=`Ripartito ${s.toFixed(2)} € su ${t.toFixed(2)} €`+(Math.abs(t-s)<.01&&t>0?' ✓':' <span class="er">— le parti devono sommare al totale</span>');
 }
@@ -1247,19 +1249,20 @@ function fEdit(id){
   const f=FD.find(x=>x.id==id);if(!f)return;
   FE={id,imp:+f.imponibile,em:f.tipo=='emessa',t:f.fornitore+(f.numero?' · n. '+f.numero:''),r:(f.fatture_righe||[]).map(r=>({c:r.generale?'gen':(r.cantiere_id||''),l:r.capitolo||'',i:String(+r.importo).replace('.',',')}))};
   if(!FE.r.length)FE.r=[{c:'',i:String(f.imponibile).replace('.',',')}];
-  feDraw();
+  feDraw();feVoci(f);
 }
 function feDraw(){
   const q=FE;
   const opts=cur=>`<option value="">Cantiere…</option>${C.map(c=>opt(c.id,c.nome+(c.stato=='chiuso'?' (chiuso)':''),cur)).join('')}${q.em?'':`<option value="gen" ${cur=='gen'?'selected':''}>Costi della società (PC, software, materiali non di una sede)</option>`}`;
   let o=document.getElementById('ov');if(!o){o=document.createElement('div');o.id='ov';o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:var(--bg);overflow:auto;padding:14px';document.body.appendChild(o)}
-  o.innerHTML=`<div style="max-width:560px;margin:0 auto"><div class="card"><h2>A quali cantieri va questa fattura?</h2><div class="mu">${esc(q.t)} · imponibile <b>${fm(q.imp)} €</b></div>
-  ${q.r.map((r,i)=>`<div class="row" style="margin-top:8px;align-items:center"><select onchange="FE.r[${i}].c=this.value;FE.r[${i}].l='';feDraw()">${opts(r.c)}</select>${q.em?'':lavSel(r.c,r.l,'FE.r['+i+'].l')}<input class="ripi" style="flex:none;width:110px" inputmode="decimal" value="${esc(r.i)}" onchange="feSet(${i},this.value)">${q.r.length>1?`<button class="sec sm" style="flex:none;width:auto;margin:0" onclick="ripTogli(FE.r,${i},FE.imp);feDraw()">×</button>`:''}</div>`).join('')}
+  o.innerHTML=`<div style="max-width:${q.v?860:560}px;margin:0 auto"><div class="card"><h2>A quali cantieri va questa fattura?</h2><div class="mu">${esc(q.t)} · imponibile <b>${fm(q.imp)} €</b></div>
+  ${q.vm?`<div class="mu" style="margin-top:8px">${q.vm}</div>`:''}<div id="fvoc"></div>
+  ${q.r.map((r,i)=>`<div class="row" style="margin-top:8px;align-items:center"><select onchange="voRip('F',${i},this.value);feDraw()">${opts(r.c)}</select>${q.em?'':lavSel(r.c,r.l,'FE.r['+i+'].l')}<input class="ripi" style="flex:none;width:110px" inputmode="decimal" value="${esc(r.i)}" onchange="feSet(${i},this.value)">${q.r.length>1?`<button class="sec sm" style="flex:none;width:auto;margin:0" onclick="voVia('F',${i});ripTogli(FE.r,${i},FE.imp);feDraw()">×</button>`:''}</div>`).join('')}
   <div class="row" style="margin-top:8px"><button class="sec sm" style="width:auto;flex:none" onclick="if(ripPiu(FE.r,FE.imp))feDraw()">+ Aggiungi un altro cantiere</button></div>
   <div class="mu" style="margin-top:8px;font-size:12px">Scrivi la parte di un cantiere: il resto lo calcolo io.</div>
   <p id="fem"></p>
   <div class="row"><button onclick="feSave()" ${q.r.some(r=>!r.c)?'disabled':''}>Salva</button><button class="sec" onclick="document.getElementById('ov').remove();FE=null">Annulla</button></div></div></div>`;
-  feMsg();
+  voPut('fvoc','F');feMsg();
 }
 function feMsg(){
   const q=FE,e=document.getElementById('fem');if(!q||!e)return;
@@ -1267,7 +1270,7 @@ function feMsg(){
   e.className=Math.abs(diff)>0.01?'er':'mu';
   e.innerHTML=`${Math.abs(diff)>0.01?'Le righe sommano '+fm(tot)+' €: '+(diff>0?'mancano ':'sono in più ')+fm(Math.abs(diff))+' € rispetto all\'imponibile.':'Le righe sommano esattamente l\'imponibile ✓'}`;
 }
-function feSet(k,v){FE.r[k].i=v;if(ripResto(FE.r,FE.imp,k))feDraw();else{ripAgg('#ov .ripi',FE.r);feMsg()}}
+function feSet(k,v){FE.r[k].i=v;if(ripResto(FE.r,FE.imp,k))feDraw();else{ripAgg('#ov .ripi',FE.r);voPut('fvoc','F');feMsg()}}
 async function feSave(){
   const q=FE;if(!q)return;
   const tot=q.r.reduce((s2,r)=>s2+nv(r.i),0);
@@ -1324,6 +1327,92 @@ async function atDel(id){
   const {error}=await sb.from('fatture_attese').delete().eq('id',id);if(error)return alert('Errore: '+error.message);
   if(S.attId==id)S.attId=null;R=null;loadAT();
 }
+/* ===== VOCI DELLA FATTURA: si vedono mentre la dividi, ognuna col suo cantiere, e le parti si sommano da sole ===== */
+// tiene le voci con un importo; le righe di solo testo (DDT, riferimenti) restano come nota sopra la voce che segue
+function voNote(l){
+  const o=[];let nt=[],ul='';
+  l.forEach(r=>{const d=String(r.d||'').replace(/\s+/g,' ').trim();
+    if(Math.abs(r.t)<0.000001){if(!r.p&&/[a-z0-9]/i.test(d)&&!/^Asw\w+/.test(d)&&!nt.includes(d))nt.push(d);return}
+    const n=nt.join(' · ');nt=[];o.push({...r,d:d||'(senza descrizione)',n:n&&n!=ul?n:'',c:''});if(n)ul=n});
+  return o;
+}
+// le stesse voci lette dal PDF "copia della fattura elettronica" mandato da TS
+function voPdf(pages){
+  const num=s=>/^-?\d{1,3}(\.\d{3})*(,\d+)?$|^-?\d+(,\d+)?$/.test(s)?+s.replace(/\./g,'').replace(',','.'):null,L=[];
+  (pages||[]).forEach(pg=>{
+    const hd=pg.find(i=>/^Prezzo totale$/i.test(i.s)&&pg.some(j=>Math.abs(j.y-i.y)<3&&/^Descrizione$/i.test(j.s)));if(!hd)return;
+    const H=t=>(pg.find(i=>Math.abs(i.y-hd.y)<3&&t.test(i.s))||{}),xq=H(/^Quantit/i).x||300,xp=H(/^Prezzo unitario/i).x||346,xu=H(/^UM$/i).x||410,xs=H(/^Sconto/i).x||432,xt=hd.x-6;
+    const stop=Math.max(0,...pg.filter(i=>i.y<hd.y-3&&/^(RIEPILOGHI IVA|TOTALI|DATI TRASPORTO|DESTINAZIONE MERCE|Dati Cassa Previdenziale|Dati Ritenuta.*|Modalit. pagamento|Allegati:?|Pagina|Copia della fattura elettronica.*)$/i.test(i.s)).map(i=>i.y));
+    const its=pg.filter(i=>i.y<hd.y-3&&i.y>stop+1&&i.x>=80),rg=[];
+    its.sort((a,b)=>b.y-a.y||a.x-b.x).forEach(i=>{const u=rg[rg.length-1];if(u&&Math.abs(u.y-i.y)<3)u.i.push(i);else rg.push({y:i.y,i:[i]})});
+    let py=1e9,cur=null;
+    rg.forEach(r=>{const fi=r.i.sort((a,b)=>a.x-b.x),z=(a,b)=>fi.filter(i=>i.x>=a&&i.x<b).map(i=>i.s).join(' ').trim();
+      const d=fi.filter(i=>i.x<xq-6).map(i=>i.s).join(' ').trim(),t=num(z(xt,1e9)),q=num(z(xq-6,xp-6)),pu=num(z(xp-6,xu-2));
+      if(!cur||t!=null||q!=null||py-r.y>12.5){cur={d,q:q||0,p:pu||0,um:z(xu-2,xs-4),sc:z(xs-4,xt-34).replace(/\.00%/,'%'),t:t||0};L.push(cur)}
+      else if(d&&!/^Asw\w+/.test(d))cur.d+=' '+d;
+      py=r.y})});
+  return voNote(L);
+}
+const voNew=(f,r)=>r&&r.length?{f,r,dc:''}:null;
+async function voFile(b,nome){
+  if(/\.(xml|p7m)$/i.test(nome)){const x=parseX(new TextDecoder('utf-8').decode(await b.arrayBuffer()),'acquisto');return x?x.righe:[]}
+  if(/\.pdf$/i.test(nome))return voPdf(await pdfItems(await b.arrayBuffer()));
+  return [];
+}
+async function voFx(inp){
+  const f=inp.files[0];if(!f||S.xml||S.tsFile){return}
+  let r=[];try{r=await voFile(f,f.name)}catch(e){}
+  if(inp.files[0]!==f)return;S.voc=voNew(f,r);chk();
+}
+// w: 'S' = nuova fattura, 'F' = fattura già salvata (tasto «Cantieri»)
+function voX(w){
+  if(w=='F')return FE&&FE.v?{v:FE.v,l:FE.r,imp:FE.imp,em:FE.em,dr:feDraw}:null;
+  const v=S.voc,f=S.xml||S.tsFile||(($('#fx')||{}).files||[])[0];
+  return v&&f&&v.f===f&&$('#fi')&&S.rip?{v,l:S.rip,imp:nv($('#fi').value),em:S.ft=='emessa',dr:drawRip}:null;
+}
+// quello che sta nell'imponibile ma non in una voce (cassa previdenza, trasporto, sconto in fondo); i centesimi di arrotondamento non contano
+const voD=x=>{const d=+(x.imp-x.v.r.reduce((a,r)=>a+r.t,0)).toFixed(2);return x.imp>0&&Math.abs(d)>0.05?d:0};
+function voParti(x){
+  const m=new Map(),d=voD(x),ad=(c,t)=>m.set(c||'',(m.get(c||'')||0)+t);x.v.r.forEach(r=>ad(r.c,r.t));if(d)ad(x.v.dc,d);
+  const a=[...m].map(([c,t])=>({c,t:+t.toFixed(2)})).sort((p,q)=>(p.c=='')-(q.c=='')),re=+(x.imp-a.reduce((s,r)=>s+r.t,0)).toFixed(2);
+  if(re&&a.length)(a.find(r=>!r.c)||a.reduce((p,q)=>Math.abs(q.t)>Math.abs(p.t)?q:p)).t+=re;
+  return a.map(r=>({c:r.c,t:+r.t.toFixed(2)}));
+}
+function voCalc(x){
+  const old=x.l.slice(),n=voParti(x).map(r=>({c:r.c,l:(old.find(o=>o.c==r.c&&o.l)||{}).l||'',i:ripV(r.t),m:r.c?1:0,...(r.c?{}:{x:1})}));
+  if(n.length==1)n[0].m=0;x.l.splice(0,x.l.length,...n);
+}
+function voSet(w,k,c){const x=voX(w);if(!x)return;voAll(x);if(k=='d')x.v.dc=c;else x.v.r[k].c=c;voCalc(x);x.dr()}
+function voTutte(w,c){const x=voX(w);if(!x||!c)return;voAll(x);x.v.r.forEach(r=>{if(!r.c)r.c=c});if(voD(x)&&!x.v.dc)x.v.dc=c;voCalc(x);x.dr()}
+// con una sola riga di ripartizione tutte le voci sono di quel cantiere
+function voAll(x){if(x.l.length==1){x.v.r.forEach(r=>r.c=x.l[0].c);x.v.dc=x.l[0].c}}
+function voRip(w,k,c){
+  const x=voX(w),l=w=='F'?FE.r:S.rip,o=l[k].c;
+  if(x&&l.length>1&&l.filter(r=>r.c==o).length==1){x.v.r.forEach(r=>{if(r.c==o)r.c=c});if(x.v.dc==o)x.v.dc=c}
+  l[k].c=c;l[k].l='';
+}
+function voVia(w,k){const x=voX(w);if(!x)return;const o=x.l[k].c;if(x.l.filter(r=>r.c==o).length==1){x.v.r.forEach(r=>{if(r.c==o)r.c=''});if(x.v.dc==o)x.v.dc=''}}
+function voHtml(w){
+  const x=voX(w);if(!x)return '';voAll(x);
+  const nm2=c=>c=='gen'?'Costi della società':cn(c),ap=cur=>C.filter(c=>w=='F'||c.stato!='chiuso'||c.id==cur).map(c=>opt(c.id,c.nome,cur)).join('')+(x.em?'':`<option value="gen" ${cur=='gen'?'selected':''}>Costi della società</option>`);
+  const n4=n=>(+n).toLocaleString('it-IT',{maximumFractionDigits:2}),d=voD(x),no=x.v.r.filter(r=>!r.c).length+(d&&!x.v.dc?1:0);
+  const sel=(k,c)=>`<select class="${c?'':'vono'}" aria-label="Cantiere della voce" onchange="voSet('${w}','${k}',this.value)"><option value="">Cantiere…</option>${ap(c)}</select>`;
+  const pm=new Map(),rm=new Map();voParti(x).forEach(r=>pm.set(r.c,r.t));x.l.forEach(r=>rm.set(r.c||'',+((rm.get(r.c||'')||0)+nv(r.i)).toFixed(2)));
+  const man=x.v.r.some(r=>r.c)&&x.imp>0&&[...new Set([...pm.keys(),...rm.keys()])].some(c=>Math.abs((pm.get(c)||0)-(rm.get(c)||0))>=.01);
+  return `<div class="vobx"><div class="voh"><b>Voci della fattura <span class="mu">· ${x.v.r.length}, importi senza IVA</span></b>${no?`<select aria-label="Metti le voci rimaste su un cantiere" onchange="voTutte('${w}',this.value)"><option value="">${no==x.v.r.length+(d?1:0)?'Metti tutte le voci su…':'Metti le '+no+' rimaste su…'}</option>${ap('')}</select>`:''}</div>
+  <div class="mu" style="font-size:12px;margin-bottom:4px">Scegli il cantiere accanto a ogni voce: le parti qui sotto si sommano da sole.</div>
+  ${x.v.r.map((r,k)=>`${r.n?`<div class="von">${esc(r.n.slice(0,200))}</div>`:''}<div class="vor"><div class="vod" title="${esc(r.d)}">${esc(r.d)}${r.q&&r.p?`<div class="mu">${n4(r.q)}${r.um?' '+esc(r.um):''} × ${fm(r.p)} €${r.sc?' · sconto '+esc(r.sc.replace(/^-/,'')):''}</div>`:''}</div><b class="vot">${fm(r.t)} €</b>${sel(k,r.c)}</div>`).join('')}
+  ${d?`<div class="vor"><div class="vod">${d>0?'Altre spese comprese nel totale':'Sconto sul totale'}<div class="mu">${d>0?'per esempio cassa previdenza, trasporto o bollo':'non è diviso tra le voci'}</div></div><b class="vot">${fm(d)} €</b>${sel('d',x.v.dc)}</div>`:''}
+  ${man?'<div class="mu" style="padding-top:8px;border-top:1px solid var(--bd)">✋ Hai cambiato gli importi a mano: valgono quelli qui sotto, non la somma delle voci.</div>':''}</div>`;
+}
+// ridisegna solo se è cambiato qualcosa: un tocco su un menu non deve andare perso
+function voPut(id,w){const e=document.getElementById(id);if(!e)return;const h=voHtml(w);if(e._h!==h){e._h=h;e.innerHTML=h}}
+async function feVoci(f){
+  const p=f.xml_path||(/\.(xml|p7m|pdf)$/i.test(f.file_path||'')?f.file_path:'');if(!p)return;
+  const q=FE;q.vm='Leggo le voci della fattura…';feDraw();let r=[];
+  try{const {data,error}=await sb.storage.from('fatture').download(p);if(error)throw error;r=await voFile(data,p)}catch(e){}
+  if(FE!==q)return;q.v=voNew(p,r);q.vm=q.v?'':`Le voci di questo file non si leggono da sole: <a href="#" onclick="${/\.pdf$/i.test(p)?'apri':'vediXml'}('${esc(p)}');return false">apri la fattura</a>.`;feDraw();
+}
 /* ===== FATTURE DA CONTROLLARE: arrivano da sole dalla mail di TeamSystem (script Google "Fatture TS") ===== */
 let TS=null;const TSP={};
 function tsV(){return me.ruolo=='socio'?'<div id="tsbox" class="full"></div>':''}
@@ -1332,7 +1421,7 @@ const tsIsXml=x=>/\.(xml|p7m)$/i.test(x.file_nome||'');
 function tsFile(x){return new File([tsBytes(x.file_b64)],String(x.file_nome||'fattura.pdf').replace(/[^\w.\-]/g,'_'),{type:tsIsXml(x)?'text/xml':'application/pdf'})}
 async function pdfItems(buf){
   await loadPdf();const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise,P=[];
-  for(let n=1;n<=Math.min(pdf.numPages,8);n++){const tc=await (await pdf.getPage(n)).getTextContent();P.push(tc.items.filter(i=>String(i.str||'').trim()).map(i=>({x:i.transform[4],y:i.transform[5],w:i.width||0,s:String(i.str).trim()})))}
+  for(let n=1;n<=Math.min(pdf.numPages,40);n++){const tc=await (await pdf.getPage(n)).getTextContent();P.push(tc.items.filter(i=>String(i.str||'').trim()).map(i=>({x:i.transform[4],y:i.transform[5],w:i.width||0,s:String(i.str).trim()})))}
   return P;
 }
 // lettore del PDF "copia della fattura elettronica" (foglio di stile Agenzia Entrate) mandato da TS
@@ -1375,12 +1464,13 @@ function tsLeggi(pages){
   const r0=(o.rate||[])[0]||{};o.scadenza=r0.sc||null;o.mp=r0.mp||null;o.iban=r0.iban||'';o.banca=r0.banca||'';
   if(o.totale==null)o.totale=Math.round((o.imponibile+o.iva)*100)/100;
   else if(Math.abs(o.totale-(o.imponibile+o.iva))>0.02&&!o.avvisi.includes('ritenuta'))o.avvisi.push('totale');
+  try{o.righe=voPdf(pages)}catch(e){o.righe=[]}
   o.ok=!!(o.fornitore&&o.data&&o.imponibile);
   return o;
 }
 async function tsParse(x){
   if(tsIsXml(x)){const s=new TextDecoder('utf-8').decode(tsBytes(x.file_b64)),q=parseX(s,'acquisto');if(!q)return {ok:false};
-    return {ok:true,xml:true,fornitore:q.fo,numero:q.num,data:q.data,imponibile:q.imp,iva:q.iva||0,regime:q.reg,scadenza:q.sc,mp:q.mp,rate:q.rate,iban:q.iban||'',banca:q.banca||'',rit:q.rit||0,totale:Math.round((q.imp+(q.iva||0))*100)/100,avvisi:[]}}
+    return {ok:true,xml:true,fornitore:q.fo,numero:q.num,data:q.data,imponibile:q.imp,iva:q.iva||0,regime:q.reg,scadenza:q.sc,mp:q.mp,rate:q.rate,iban:q.iban||'',banca:q.banca||'',rit:q.rit||0,righe:q.righe,totale:Math.round((q.imp+(q.iva||0))*100)/100,avvisi:[]}}
   return tsLeggi(await pdfItems(tsBytes(x.file_b64)));
 }
 async function loadTS(){
@@ -1412,7 +1502,7 @@ function tsApri(id){
   S.ft='acquisto';S.attId=null;S.tsNo=false;S.tsId=id;S.fo=true;
   const f=tsFile(x);if(p.xml){S.xml=f;S.tsFile=null;S.xrate=p.rate||[]}else{S.xml=null;S.tsFile=f;S.xrate=null}
   S.xr=p.rit||0;S.xmp=p.mp?pgL(p.mp):null;S.xib=p.iban||'';S.xbn=p.banca||'';
-  S.rip=[{c:'',i:p.imponibile?(+p.imponibile).toFixed(2):''}];S.tsPre=p;
+  S.rip=[{c:'',i:p.imponibile?(+p.imponibile).toFixed(2):''}];S.tsPre=p;S.voc=voNew(f,p.righe);
   render();setTimeout(()=>{const e=tsAtt().length?$('#tslk'):$('#ff');if(e)e.scrollIntoView({block:'center'})},150);
 }
 function preTS(){
@@ -1883,7 +1973,7 @@ async function leggiXml(inp){
   const sc=$('#fsc');if(sc&&x.sc)sc.value=x.sc;
   S.xr=x.rit||0;S.xmp=pgL(x.mp);S.xrate=x.rate;S.xib=x.iban||'';S.xbn=x.banca||'';
   const l=document.getElementById('fscl');if(l)l.textContent='Scadenza pagamento'+(x.sc||S.xmp?' (letta dal file'+(S.xmp?': '+S.xmp:'')+(x.rate.length>1?' · '+x.rate.length+' rate, qui la prima':'')+')':' (facoltativa)');
-  S.xml=f;if(S.rip.length==1&&(!S.rip[0].i||S.attId)){S.rip[0].i=x.imp.toFixed(2);drawRip()}else ripSet(-1);
+  S.xml=f;S.voc=voNew(f,x.righe);if(S.rip.length==1&&(!S.rip[0].i||S.attId)){S.rip[0].i=x.imp.toFixed(2);drawRip()}else ripSet(-1);
 }
 async function vediXml(p){
   const {data,error}=await sb.storage.from('fatture').download(p);if(error)return alert('Errore: '+error.message);
@@ -2463,7 +2553,8 @@ function parseX(s,tipo){
   const dg=g('DatiGeneraliDocumento')[0]||d;
   let imp=0,iva=0,nat='';g('DatiRiepilogo').forEach(r=>{imp+=+tx('ImponibileImporto',r)||0;iva+=+tx('Imposta',r)||0;nat+=tx('Natura',r)});
   const rate=g('DettaglioPagamento').map(p=>({sc:tx('DataScadenzaPagamento',p),imp:+tx('ImportoPagamento',p)||0,mp:tx('ModalitaPagamento',p)})).filter(r=>r.sc).sort((a,b)=>a.sc.localeCompare(b.sc));
-  return {rate:rate.length>1?rate:[],fo:par(tipo=='emessa'?'CessionarioCommittente':'CedentePrestatore'),num:tx('Numero',dg),data:tx('Data',dg)||today(),imp:+imp.toFixed(2),iva:+iva.toFixed(2),reg:(/N6/.test(nat)||/^TD1[6-9]$/.test(tx('TipoDocumento',dg)))?'reverse':iva>0?'ordinaria':'senza_iva',nc:tx('TipoDocumento',dg)=='TD04',sc:rate.length?rate[0].sc:tx('DataScadenzaPagamento'),mp:tx('ModalitaPagamento'),rit:+tx('ImportoRitenuta')||0,iban:(tx('IBAN')||'').replace(/\s+/g,'').toUpperCase(),banca:tx('IstitutoFinanziario')};
+  const righe=voNote(g('DettaglioLinee').map(l=>({d:tx('Descrizione',l),q:+tx('Quantita',l)||0,um:tx('UnitaMisura',l),p:+tx('PrezzoUnitario',l)||0,sc:g('ScontoMaggiorazione',l).map(x=>+tx('Percentuale',x)?(tx('Tipo',x)=='MG'?'+':'-')+(+tx('Percentuale',x))+'%':'').filter(Boolean).join(' '),t:+tx('PrezzoTotale',l)||0})));
+  return {righe,rate:rate.length>1?rate:[],fo:par(tipo=='emessa'?'CessionarioCommittente':'CedentePrestatore'),num:tx('Numero',dg),data:tx('Data',dg)||today(),imp:+imp.toFixed(2),iva:+iva.toFixed(2),reg:(/N6/.test(nat)||/^TD1[6-9]$/.test(tx('TipoDocumento',dg)))?'reverse':iva>0?'ordinaria':'senza_iva',nc:tx('TipoDocumento',dg)=='TD04',sc:rate.length?rate[0].sc:tx('DataScadenzaPagamento'),mp:tx('ModalitaPagamento'),rit:+tx('ImportoRitenuta')||0,iban:(tx('IBAN')||'').replace(/\s+/g,'').toUpperCase(),banca:tx('IstitutoFinanziario')};
 }
 function bulkV(){
   const tp=S.bt=='emessa'?'emessa':'acquisto',B=S.bulk;
