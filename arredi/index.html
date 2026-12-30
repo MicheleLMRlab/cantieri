@@ -220,6 +220,7 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 /* misure di taglio */
 .tchips{flex-wrap:wrap;margin-bottom:12px;gap:6px}.tchips .on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
 .tor{width:100%}.tor td{padding:6px 5px;vertical-align:middle}.tor td:first-child{width:30px}.tor .toq{white-space:nowrap}.tor .toq input{width:72px;text-align:right;font-weight:700}.tor select{width:210px;max-width:32vw}.tor .tos td{background:var(--sopra);font-weight:700;padding:7px 8px}.tor .tno{opacity:.5}.tor .tsc{float:right;font-weight:400;font-size:13px}.tor .tsc input{width:52px;text-align:right;padding:3px 5px}.tom textarea{width:100%;margin-top:10px;font-size:14.5px;line-height:1.45}.tob{flex-wrap:wrap;gap:8px;margin-top:8px}.tob button{min-height:46px}.tofa{color:var(--verde-sc);font-weight:700}
+.tt select[data-tk=nd]{min-width:54px}.tand{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0 8px}.tand input{width:84px;text-align:right}
 .tcap{grid-template-columns:repeat(3,minmax(0,1fr))}#tCantI:empty{display:none}#tCantI{margin-top:6px}@media (max-width:640px){.tcap{grid-template-columns:1fr}}
 .tvis{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tvis button{flex:1 1 110px;padding:6px 8px;min-height:48px;font-size:16px;font-weight:600}.tvis button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .tbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}#tCorpo .tbody>#tRis{position:sticky;top:10px}
@@ -508,7 +509,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-30-77';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-30-78';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -2655,7 +2656,7 @@ function vistaParametri() {
 }
 
 // =================== MISURE DI TAGLIO (sviluppo dei pezzi) ===================
-// Pagina a parte (arredi/#taglio, voce «Misure di taglio» in Strumenti nel Gestionale), chiesta da Roland il 2026-12-30:
+// Pagina a parte (arredi/#taglio, voce «Sviluppo misure» in Strumenti nel Gestionale), chiesta da Roland il 2026-12-30:
 // misure esterne + spessori → tutti i pezzi. Non tocca costi e preventivi. Ogni lista è una riga di impostazioni: taglio_<id> = JSON;
 // taglio_regole = regole proposte per i mobili nuovi.
 const TAG = location.hash === '#taglio' && parent !== window;
@@ -2664,10 +2665,15 @@ const tN = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); retur
 const tR = x => Math.round(x * 10) / 10;
 const tM = x => String(tR(x)).replace('.', ',');
 const REGOLE = { sopra: 'fianco', sotto: 'fianco', schiena: 'canale', schV: '', spS: 18, spB: 8, spF: 18, ante: 'coprono', antePr: false,
-  gioco: 3, can: 8, arr: 10, gripi: 2, ripar: 20, bordo: 1, bs: 'davanti', spC: 14, spFC: 8, canC: 7, guide: 26, menoC: 40, profC: '', dist: 25, conta: true };
+  gioco: 3, can: 8, arr: 10, gripi: 2, ripar: 20, bordo: 1, bs: 'davanti', spC: 14, spFC: 8, canC: 7, guide: 26, menoC: 40, profC: '', dist: 25, conta: true,
+  tg: 'sfere', gIn: 42, gLu: 10, gF: 75, gL: 24, gS: 87, gH: 84, gSp: 16, cint: 'fia', led: '', ledD: 60, ledW: 18, ledP: 8 };
+// guide dei cassetti: misure di serie dai produttori (Blum), tutte modificabili nelle regole. LW = luce del vano, NL = lunghezza della guida
+// sotto: larghezza interna = LW - gIn, fianco = NL - gLu. Sponde in metallo: fondo LW - gF per NL - gL, schienale LW - gS alto gH
+const GUIDE = { sfere: { n: 'A sfera, ai lati (cassetto in legno)', v: { guide: 26 } }, sotto: { n: 'A scomparsa, sotto (cassetto in legno)', v: { gIn: 42, gLu: 10 } },
+  tbx: { n: 'Sponde in metallo Tandembox', b: 'Tandembox', v: { gF: 75, gL: 24, gS: 87, gH: 84, gSp: 16 } }, lbx: { n: 'Sponde in metallo Legrabox', b: 'Legrabox', v: { gF: 35, gL: 10, gS: 38, gH: 63, gSp: 16 } } };
 const PANN = { A: 2800, B: 2070, lama: 4, rif: 10, mat: {} };   // pannello intero, lama della sega e rifilo del bordo (mm); mat = misure diverse per materiale
 const tMob = n => Object.assign({ nome: 'Mobile ' + n, qta: 1, L: '', P: '', H: '', matS: '', matB: '', matF: '', matC: '', zoc: '', piano: '', matP: '', psF: '', psL: '', psR: '', pbd: '1-2', pmis: '' }, clone(REGOLE), clone(T.reg), { vani: [tVano()], fr: [], extra: [], ferr: [], mod: {} });
-const tVano = () => ({ w: '', rip: '', ante: '', cass: '', hc: '', int: false });
+const tVano = () => ({ w: '', rip: '', ante: '', nd: 1, cass: '', hc: '', int: false });
 
 // il calcolo: dalle misure esterne ai pezzi. a = lunghezza, b = larghezza (finite, bordo compreso); la/lb = quanti lati lunghi a / b hanno il bordo
 function sviluppo(m) {
@@ -2710,13 +2716,25 @@ function sviluppo(m) {
   if (sin && sv) W.forEach((w, i) => add('sc' + i, 'Schiena vano ' + (i + 1), 1, sin[0], m.schiena === 'dietro' ? w + s / 2 * (2 - (i ? 0 : -1) - (i < nv - 1 ? 0 : -1)) : w + sin[1], sB, matB, 0, 0, sin[2]));
   if (nv > 1) add('div', 'Divisorio (fianco in mezzo)', nv - 1, Hin, sv ? Ds : Di, s, matS, bA, bB, sv && m.schiena === 'canale' ? 'canale della schiena su tutte e due le facce' : '');
   if (sv && m.schiena === 'canale') { const d = pz.find(p => p.k === 'div'); if (d) d.can = [n('arr'), sB, c]; if (2 * c >= s) avv.push('Schiena divisa: i due canali si incontrano dentro il divisorio. Falla entrare di meno.'); }
-  const cassa = (k, et, q, lar, hf, prof) => {   // cassa del cassetto: lar = larghezza esterna già senza guide
-    const sC = n('spC'), hb = hf - n('menoC'), pc = n('profC') || Math.floor((prof - 10) / 50) * 50, cc = n('canC');
+  const cassa = (k, et, q, lw, hf, prof) => {   // cassa del cassetto: lw = luce tra i fianchi (o tra i fianchi interni)
+    const tg = GUIDE[m.tg] ? m.tg : 'sfere', met = GUIDE[tg].b, aria = tg === 'sfere' ? 10 : 3, pc = n('profC') || Math.floor((prof - aria) / 50) * 50;
+    if (pc >= 150 && pc + (tg === 'sfere' ? 0 : 3) > prof) avv.push(`${et}: la guida da ${tM(pc)} mm non ci sta, dentro ci sono ${tM(prof)} mm.`);
+    if (met) {
+      const sF2 = n('gSp'), h = n('gH');
+      if (!(sF2 > 0 && h > 0) || pc < 150 || lw - n('gF') < 50) { err.push(`${et}: non resta spazio per il cassetto.`); return; }
+      if (h + 20 > hf) avv.push(`${et}: lo schienale alto ${tM(h)} mm è troppo per un frontale da ${tM(hf)}.`);
+      add(k + 'cb', et + ' · fondo', q, lw - n('gF'), pc - n('gL'), sF2, matC, 0, 0, `per sponde ${met}`); add(k + 'cp', et + ' · schienale', q, lw - n('gS'), h, sF2, matC, m.bs === 'no' ? 0 : 1, 0, `per sponde ${met}`);
+      ferr.push({ n: `Cassetto ${met}: sponde e guide, ${tM(pc)} mm, per schienale alto ${tM(h)} mm`, q }); return;
+    }
+    const sC = n('spC'), hb = hf - n('menoC'), cc = n('canC'), lar = tg === 'sotto' ? lw - n('gIn') + 2 * sC : lw - n('guide'), lu = tg === 'sotto' ? pc - n('gLu') : pc;
     if (!(sC > 0) || hb < 40 || pc < 150 || lar - 2 * sC < 50) { err.push(`${et}: non resta spazio per la cassa del cassetto.`); return; }
-    if (pc > prof) avv.push(`${et}: la cassa è profonda ${tM(pc)} mm ma dentro ce ne sono ${tM(prof)}.`);
-    add(k + 'cf', et + ' · fianco cassa', 2 * q, pc, hb, sC, matC, m.bs === 'no' ? 0 : 1, 0); add(k + 'ct', et + ' · davanti e dietro cassa', 2 * q, lar - 2 * sC, hb, sC, matC, m.bs === 'no' ? 0 : 1, 0);
-    add(k + 'cb', et + ' · fondo cassa', q, lar - 2 * sC + 2 * cc, pc - 2 * sC + 2 * cc, n('spFC'), matC + ' (fondo)', 0, 0, `entra ${tM(cc)} mm nel canale su ogni lato`);
-    ferr.push({ n: `Coppia di guide per cassetto, ${tM(pc)} mm`, q }); };
+    if (tg === 'sotto' && sC > 16) avv.push(`${et}: con le guide a scomparsa i fianchi del cassetto possono essere al massimo da 16 mm.`);
+    add(k + 'cf', et + ' · fianco cassa', 2 * q, lu, hb, sC, matC, m.bs === 'no' ? 0 : 1, 0, tg === 'sotto' ? 'fondo rialzato di 13 mm, sotto passa la guida' : ''); add(k + 'ct', et + ' · davanti e dietro cassa', 2 * q, lar - 2 * sC, hb, sC, matC, m.bs === 'no' ? 0 : 1, 0);
+    add(k + 'cb', et + ' · fondo cassa', q, lar - 2 * sC + 2 * cc, lu - 2 * sC + 2 * cc, n('spFC'), matC + ' (fondo)', 0, 0, `entra ${tM(cc)} mm nel canale su ogni lato`);
+    ferr.push({ n: `Coppia di guide ${tg === 'sotto' ? 'a scomparsa ' : ''}per cassetto, ${tM(pc)} mm`, q }); };
+  // quanto entra per lato il cassetto dietro le ante, e i pezzi che lo reggono
+  const fia = m.cint !== 'dist', ent = fia ? Math.max(n('dist'), s) : n('dist');
+  const fianchi = (k, et, h, prof) => add(k, 'Fianco interno per cassetti' + et, 2, h, prof, s, matS, bA, bB, ent > s ? `staccato ${tM(ent - s)} mm dal fianco del mobile, per stare fuori dalle cerniere` : 'contro il fianco del mobile');
   const cern = (h, q) => ferr.push({ n: 'Cerniera', q: q * (h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : h <= 2400 ? 5 : 6) });
   let x = s;
   V.forEach((v, i) => {
@@ -2730,19 +2748,26 @@ function sviluppo(m) {
       if (occ > (v.int ? Hin : alt) + 0.6) err.push(`Vano ${i + 1}: i cassetti sono più alti del mobile.`);
       else {
         if (auto && alt - occ > 5) avv.push(`Vano ${i + 1}: sopra i cassetti restano liberi ${tM(alt - occ)} mm.`);
-        const dst = v.int ? n('dist') : 0, wf = v.int ? w - 2 * dst - 4 : larF - f - g, prof = Di - dietro - (v.int ? sF : 0);
+        const dst = v.int ? ent : 0, wf = v.int ? w - 2 * dst - 4 : larF - f - g, prof = Di - dietro - (v.int ? sF : 0);
         add('cf' + i, et2 + ' · frontale', nc, wf, hc, sF, matF, 2, 2);
-        if (dst) { add('ds' + i, et2 + ' · distanziale', 2, prof, nc * (hc + f), dst, matC, bA, 0, 'tra il fianco e le guide, per far passare il cassetto davanti alle cerniere'); }
-        cassa('c' + i, et2, nc, w - 2 * dst - n('guide'), hc, prof);
+        if (dst && fia) { fianchi('fi' + i, et, nc * (hc + f), prof); [x + dst - s, x + w - dst].forEach(gx => geo.push({ k: 'fi' + i, x: gx, y: y0 + s, w: s, h: nc * (hc + f) })); }
+        else if (dst) { add('ds' + i, et2 + ' · distanziale', 2, prof, nc * (hc + f), dst, matC, bA, 0, 'tra il fianco e le guide, per far passare il cassetto davanti alle cerniere'); }
+        cassa('c' + i, et2, nc, w - 2 * dst, hc, prof);
         for (let j = 0; j < nc; j++) geo.push({ k: 'cf' + i, fr: 1, int: !!v.int, cass: 1, x: v.int ? x + dst + 2 : x1 + orlo, y: (v.int ? y0 + s : y1) + orlo + j * (hc + f), w: wf, h: hc });
         base = v.int ? nc * (hc + f) : occ - g;
+        if (v.int && m.cint === 'fiat') { if (base + s > Hin) err.push(`Vano ${i + 1}: sopra i cassetti non c'è posto per il ripiano.`); add('cs' + i, 'Ripiano sopra i cassetti' + et, 1, w - n('gripi'), Di - dietro - n('ripar'), s, matS, bA, bB); geo.push({ k: 'cs' + i, x, y: y0 + s + base, w, h: s }); base += s; }
       }
     }
     if (na) {
-      const giu = v.int ? 0 : base, wa = (larF - g - na * f) / na, ha = alt - giu - f - g;
-      add('an' + i, 'Anta' + et, na, ha, wa, sF, matF, 2, 2); if (ha > 0) cern(ha, na);
-      if (wa > 650) avv.push(`Anta${et} larga ${tM(wa)} mm: è molto larga, forse servono più ante.`);
-      for (let j = 0; j < na; j++) geo.push({ k: 'an' + i, fr: 1, x: x1 + orlo + j * (wa + f), y: y1 + orlo + giu, w: wa, h: ha });
+      const giu = v.int ? 0 : base, wa = (larF - g - na * f) / na, nd = Math.max(1, Math.min(4, Math.round(tN(v.nd)) || 1)), tot = alt - giu - g - nd * f;   // nd = ante una sopra l'altra
+      const hs = Array.from({ length: nd }, (_, j) => nd > 1 ? tN(v['h' + j]) : 0), dat = hs.reduce((a2, y) => a2 + y, 0), vuo = hs.filter(y => !(y > 0)).length;
+      if (nd > 1 && (vuo ? dat >= tot - 50 * vuo : Math.abs(dat - tot) > 0.6)) err.push(`Vano ${i + 1}: le ante una sopra l'altra devono fare ${tM(tot)} mm in tutto, quelle scritte fanno ${tM(dat)}. Lascia vuota un'altezza e la calcolo io.`);
+      else {
+        const hh = hs.map(y => y > 0 ? y : (tot - dat) / vuo), ug = hh.every(y => Math.abs(y - hh[0]) < 0.05), no = j => ug ? '' : j === 0 ? ' bassa' : j === nd - 1 ? ' alta' : nd === 3 ? ' in mezzo' : ' ' + (j + 1) + ' dal basso';
+        if (ug) add('an' + i, 'Anta' + et, na * nd, hh[0], wa, sF, matF, 2, 2); else hh.forEach((h, j) => add('an' + i + '_' + j, 'Anta' + no(j) + et, na, h, wa, sF, matF, 2, 2));
+        let ya = y1 + orlo + giu; hh.forEach((h, j2) => { if (h > 0) cern(h, na); for (let j = 0; j < na; j++) geo.push({ k: ug ? 'an' + i : 'an' + i + '_' + j2, fr: 1, x: x1 + orlo + j * (wa + f), y: ya, w: wa, h }); ya += h + f; });
+        if (wa > 650) avv.push(`Anta${et} larga ${tM(wa)} mm: è molto larga, forse servono più ante.`);
+      }
     }
     if (nr) {
       add('rp' + i, 'Ripiano' + et, nr, w - n('gripi'), Di - dietro - n('ripar'), s, matS, bA, bB); ferr.push({ n: 'Reggiripiano', q: nr * 4 });
@@ -2753,13 +2778,16 @@ function sviluppo(m) {
     x += w + s;
   });
   // ante e cassetti con le misure scritte a mano
+  const intH = new Map();
   fr.forEach((r, i) => { const q = Math.round(tN(r.q)), w = tN(r.w), h = tN(r.h), nome = r.n || (r.t === 'anta' ? 'Anta' : r.t === 'int' ? 'Cassetto interno' : 'Cassetto');
     if (r.t === 'anta') { add('m' + i, nome, q, h, w, sF, matF, 2, 2); if (!/ribalt|vasistas|scorrev/i.test(nome)) cern(h, q); return; }
     // il vano: quello scelto, altrimenti il più vicino di larghezza
     const vi = tN(r.v) && W[tN(r.v) - 1] ? tN(r.v) - 1 : W.reduce((b2, y, j) => Math.abs(y - w) < Math.abs(W[b2] - w) ? j : b2, 0);
     if (!tN(r.v) && nv > 1 && new Set(W.map(tR)).size > 1) avv.push(`${nome}: non hai scelto il vano, uso il vano ${vi + 1}. Scegline uno se non è giusto.`);
-    const int = r.t === 'int', dst = int ? Math.max(0, Math.min(n('dist'), (W[vi] - w) / 2)) : 0, prof = Di - (int || filo ? sF : 0);
-    add('m' + i, nome + ' · frontale', q, w, h, sF, matF, 2, 2); cassa('m' + i, nome, q, Math.min(w, W[vi] - 2 * dst) - n('guide'), h, prof); });
+    const int = r.t === 'int', dst = int ? Math.max(0, Math.min(ent, (W[vi] - w) / 2)) : 0, prof = Di - (int || filo ? sF : 0);
+    add('m' + i, nome + ' · frontale', q, w, h, sF, matF, 2, 2); cassa('m' + i, nome, q, Math.min(w, W[vi] - 2 * dst), h, prof);
+    if (int && fia) { if (dst < s) avv.push(`${nome}: è troppo largo per i fianchi interni, può essere al massimo ${tM(W[vi] - 2 * ent - 4)} mm.`); else intH.set(vi, (intH.get(vi) || 0) + q * (h + f)); } });
+  intH.forEach((h, vi) => { if (h > Hin) return err.push(`Vano ${vi + 1}: i cassetti interni sono più alti del mobile.`); fianchi('fm' + vi, nv > 1 ? ' vano ' + (vi + 1) : '', h, Di - sF); });
   if (zoc) { add('zoc', 'Zoccolo', 1, L, zoc, s, matS, bA ? 1 : 0, 0); geo.push({ k: 'zoc', x: 0, y: 0, w: L, h: zoc }); }
   if (pi) { const pp = D + (haFr && !filo ? sF : 0); const pl = L + n('psL') + n('psR'), pf = pp + n('psF'), [ba, bb] = String(m.pbd || '1-2').split('-').map(Number);
     if (m.pmis) top.push({ n: `Top ${pulisciNome(m.matP) || '(materiale da scrivere)'} a misura, ${tM(pl)} × ${tM(pf)} mm, sp. ${tM(pi)} mm`, q: 1 }); else add('piano', 'Top sopra il mobile', 1, pl, pf, pi, m.matP || 'Top', ba, bb);
@@ -2767,6 +2795,11 @@ function sviluppo(m) {
   else if (String(m.matP || '').trim()) avv.push('Top sopra il mobile: hai scritto il materiale ma non lo spessore, quindi non lo conto.');
   (m.extra || []).forEach((r, i) => { const q = Math.round(tN(r.q)), a = tN(r.a), b = tN(r.b); if (!(q > 0 && a > 0 && b > 0)) return;
     const [la, lb] = String(r.bd || '0-0').split('-').map(Number); pz.push({ k: 'x' + i, ex: 1, nome: r.n || 'Pezzo', q, a, b, sp: tN(r.sp) || s, mat: pulisciNome(r.mat || matS), la, lb, nota: '', ta: tR(a - lb * t), tb: tR(b - la * t) }); });
+  if (m.led) { const d = n('ledD'), lw = n('ledW'), pr = n('ledP');
+    if (!(lw > 0 && pr > 0)) err.push('Canale LED: scrivi larghezza e profondità.');
+    else { pz.filter(p => p.k === 'fianco' || p.k === 'div' && m.led === 'div').forEach(p => { const due = p.k === 'div'; p.led = [d, lw, pr]; p.nota = [p.nota, `canale LED a ${tM(d)} mm da davanti, largo ${tM(lw)}, profondo ${tM(pr)}${due ? ', su tutte e due le facce' : ''}`].filter(Boolean).join(' · '); if (!p.via) ferr.push({ n: `Profilo LED da ${tM(p.a)} mm`, q: p.q * (due ? 2 : 1) });
+        if (pr * (due ? 2 : 1) >= p.sp) avv.push(`${p.nome}: il canale LED è profondo quanto il pannello.`); if (d + lw > p.b) avv.push(`${p.nome}: il canale LED esce dal pannello.`); });
+      if (d < 55 && d + lw > 20 && pz.some(p => /^(an|m)\d/.test(p.k))) avv.push('Canale LED vicino al bordo davanti: può incontrare le basette delle cerniere, di solito a 37 mm.'); } }
   pz.forEach((p, i) => { p.c = i < 26 ? String.fromCharCode(65 + i) : 'A' + (i - 25); });
   const F = new Map(); [...top, ...(m.conta ? ferr : []), ...(m.ferr || []).filter(r => r.n && tN(r.q) > 0).map(r => ({ n: r.n, q: tN(r.q) }))].forEach(r => F.set(r.n, (F.get(r.n) || 0) + r.q)); out.ferr = [...F].map(([k, q]) => ({ n: k, q }));
   Object.assign(out, { D, Ds, Di, Hc, y0, ptot: D + (haFr && !filo ? sF : 0) });
@@ -2824,27 +2857,27 @@ function tCantScegli(id) {
   if (k && k.cliente) c.cliente = k.cliente; if (k && (!c.nome || prima && c.nome === prima.nome)) c.nome = k.nome;
   $('#tNome').value = c.nome; $('#tCli').value = c.cliente; tCantSel(); tSporca();
 }
-async function apriTaglio() { document.title = 'Misure di taglio'; $('#hdr').style.display = 'none'; S.view = 'taglio'; await Promise.all([tCarica(), tCantieri()]); if (T.L) tElenco(); }
-const tEsci = () => !S.dirty || confirm('Ci sono modifiche non salvate alla lista di taglio. Uscire lo stesso?');
+async function apriTaglio() { document.title = 'Sviluppo misure'; $('#hdr').style.display = 'none'; S.view = 'taglio'; await Promise.all([tCarica(), tCantieri()]); if (T.L) tElenco(); }
+const tEsci = () => !S.dirty || confirm('Ci sono modifiche non salvate allo sviluppo misure. Uscire lo stesso?');
 function tSporca(v = true) { S.dirty = v; const b = $('#tSalva'); if (b) b.textContent = v ? 'Salva *' : 'Salvato'; }
 function tElenco() {
   T.cur = null; tSporca(false); const f = T.cerca.toLowerCase(), l = T.L.filter(x => !f || [x.nome, x.cliente, (tCantDi(x) || {}).nome, ...x.mob.map(m => m.nome)].join(' ').toLowerCase().includes(f));
-  $('#app').innerHTML = `<div class="row" style="margin-bottom:14px;flex-wrap:wrap"><h2>✂️ Misure di taglio</h2><div class="sp"></div><input id="tCerca" placeholder="Cerca lavoro, cantiere, cliente, mobile…" style="max-width:300px" value="${esc(T.cerca)}"><button class="pri" id="tNuovo">+ Nuova lista di taglio</button></div>
+  $('#app').innerHTML = `<div class="row" style="margin-bottom:14px;flex-wrap:wrap"><h2>✂️ Sviluppo misure</h2><div class="sp"></div><input id="tCerca" placeholder="Cerca lavoro, cantiere, cliente, mobile…" style="max-width:300px" value="${esc(T.cerca)}"><button class="pri" id="tNuovo">+ Nuovo sviluppo</button></div>
     <p class="muted" style="margin:0 0 12px">Scrivi le misure esterne del mobile e gli spessori: escono tutti i pezzi con le misure di taglio.</p>
-    <div class="card"><table><thead><tr><th>Lavoro</th><th>Cantiere</th><th>Cliente</th><th>Mobili</th><th>Data</th></tr></thead><tbody>${l.map(x => `<tr class="click" data-tid="${esc(x.id)}"><td><b>${esc(x.nome || 'Senza nome')}</b></td><td>${esc((tCantDi(x) || {}).nome || '')}</td><td>${esc(x.cliente)}</td><td>${esc(x.mob.map(m => m.nome + (tN(m.qta) > 1 ? ' × ' + m.qta : '')).join(', ').slice(0, 120))}</td><td>${esc(String(x.agg || '').slice(0, 10).split('-').reverse().join('/'))}</td></tr>`).join('') || `<tr><td colspan="5" class="muted" style="padding:30px;text-align:center">${f ? 'Nessuna lista con questa ricerca.' : 'Nessuna lista. Crea la prima con «+ Nuova lista di taglio».'}</td></tr>`}</tbody></table></div>`;
+    <div class="card"><table><thead><tr><th>Lavoro</th><th>Cantiere</th><th>Cliente</th><th>Mobili</th><th>Data</th></tr></thead><tbody>${l.map(x => `<tr class="click" data-tid="${esc(x.id)}"><td><b>${esc(x.nome || 'Senza nome')}</b></td><td>${esc((tCantDi(x) || {}).nome || '')}</td><td>${esc(x.cliente)}</td><td>${esc(x.mob.map(m => m.nome + (tN(m.qta) > 1 ? ' × ' + m.qta : '')).join(', ').slice(0, 120))}</td><td>${esc(String(x.agg || '').slice(0, 10).split('-').reverse().join('/'))}</td></tr>`).join('') || `<tr><td colspan="5" class="muted" style="padding:30px;text-align:center">${f ? 'Nessuno sviluppo con questa ricerca.' : 'Nessuno sviluppo. Crea il primo con «+ Nuovo sviluppo».'}</td></tr>`}</tbody></table></div>`;
   $('#tCerca').oninput = e => { T.cerca = e.target.value; const p = e.target.selectionStart; tElenco(); const c = $('#tCerca'); c.focus(); c.setSelectionRange(p, p); };
   $('#tNuovo').onclick = () => { T.cur = { id: null, nome: '', cliente: '', cant: '', cantN: '', mob: [tMob(1)], pan: { ...clone(PANN), ...clone(T.reg.pan || {}) } }; T.sel = 0; T.vista = 'mis'; tEditor(); tCantieri(); };
-  document.querySelectorAll('[data-tid]').forEach(r => r.onclick = () => { T.cur = clone(T.L.find(x => x.id === r.dataset.tid)); T.cur.mob = T.cur.mob.map(m => Object.assign(tMob(1), m)); T.cur.pan = { ...clone(PANN), ...(T.cur.pan || {}) }; T.sel = 0; T.vista = 'mis'; tEditor(); tCantieri(); });
+  document.querySelectorAll('[data-tid]').forEach(r => r.onclick = () => { T.cur = clone(T.L.find(x => x.id === r.dataset.tid)); T.cur.mob = T.cur.mob.map(m => Object.assign(tMob(1), { cint: 'dist' }, m)); T.cur.pan = { ...clone(PANN), ...(T.cur.pan || {}) }; T.sel = 0; T.vista = 'mis'; tEditor(); tCantieri(); });
 }
 async function tSalva() {
   const c = T.cur; if (!c || T.salvo) return; T.salvo = true;
   try {
     const nuovo = !c.id, id = c.id || crypto.randomUUID().slice(0, 13), k = 'taglio_' + id;
     if (!nuovo) { const { data, error } = await sb.from('impostazioni').select('valore').eq('chiave', k).maybeSingle(); if (error) return dbErr(error, 'salvataggio');
-      let v = null; try { v = JSON.parse(data && data.valore || 'null'); } catch (e) { } if ((v && v.agg || '') !== (c.agg || '') && !confirm('Questa lista è stata cambiata o cancellata da un altro dispositivo dopo che l\'hai aperta. Salvare la tua al suo posto?')) return; }
+      let v = null; try { v = JSON.parse(data && data.valore || 'null'); } catch (e) { } if ((v && v.agg || '') !== (c.agg || '') && !confirm('Questo sviluppo è stato cambiato o cancellato da un altro dispositivo dopo che l\'hai aperto. Salvare il tuo al suo posto?')) return; }
     const agg = new Date().toISOString(), row = pulisci({ nome: c.nome, cliente: c.cliente, cant: c.cant || '', cantN: (tCantDi(c) || {}).nome || '', mob: c.mob, pan: c.pan, ord: c.ord, agg }), foto = JSON.stringify([c.mob, c.pan, c.ord]) + c.nome + c.cliente + c.cant;
     const { error } = await sb.from('impostazioni').upsert({ chiave: k, valore: JSON.stringify(row) }, { onConflict: 'chiave' }); if (error) return dbErr(error, 'salvataggio');
-    c.id = id; c.agg = agg; T.L = [{ ...clone(row), id }, ...T.L.filter(x => x.id !== id)]; $('#tElim').disabled = false; toast('Lista salvata');
+    c.id = id; c.agg = agg; T.L = [{ ...clone(row), id }, ...T.L.filter(x => x.id !== id)]; $('#tElim').disabled = false; toast('Sviluppo salvato');
     if (JSON.stringify([c.mob, c.pan, c.ord]) + c.nome + c.cliente + c.cant === foto) tSporca(false);
   } finally { T.salvo = false; }
 }
@@ -2864,7 +2897,7 @@ function tEditor() {
   $('#tInd').onclick = () => { if (tEsci()) tElenco(); };
   tCantSel(); $('#tCant').onchange = e => tCantScegli(e.target.value); $('#tNome').oninput = e => { c.nome = e.target.value; tSporca(); }; $('#tCli').oninput = e => { c.cliente = e.target.value; tSporca(); };
   $('#tSalva').onclick = tSalva; $('#tStampa').onclick = tStampa; $('#tExcel').onclick = tExcel; $('#tPrendi').onclick = tPrendi;
-  $('#tElim').onclick = async () => { if (!confirm(`Eliminare la lista di taglio «${c.nome || 'Senza nome'}»?`)) return; const { error } = await sb.from('impostazioni').delete().eq('chiave', 'taglio_' + c.id); if (error) return dbErr(error, 'eliminazione'); T.L = T.L.filter(x => x.id !== c.id); tElenco(); };
+  $('#tElim').onclick = async () => { if (!confirm(`Eliminare lo sviluppo «${c.nome || 'Senza nome'}»?`)) return; const { error } = await sb.from('impostazioni').delete().eq('chiave', 'taglio_' + c.id); if (error) return dbErr(error, 'eliminazione'); T.L = T.L.filter(x => x.id !== c.id); tElenco(); };
   tSporca(S.dirty); tTutto();
 }
 function tTutto() {
@@ -2896,9 +2929,11 @@ function tForm() {
     <div class="g g4" style="margin-top:10px">${tNum('psF', 'Sporge davanti', m, '0')}${tNum('psL', 'A sinistra', m, '0')}${tNum('psR', 'A destra', m, '0')}${tSel('pbd', 'Bordo', [['1-2', 'davanti e lati'], ['1-0', 'solo davanti'], ['2-2', 'sui 4 lati'], ['0-0', 'nessuno']], m)}</div><div class="hint" style="margin-top:4px">Si aggiunge sopra la struttura, con spessore e materiale suoi.</div></div>
   <div class="sez"><h3>4. Chi comanda</h3><div class="g g2">${tSel('sopra', 'Sopra comanda', [['fianco', 'Il fianco'], ['top', 'Il top']], m)}${tSel('sotto', 'Sotto comanda', [['fianco', 'Il fianco'], ['fondo', 'Il fondo']], m)}
     ${tSel('schiena', 'Schiena', [['canale', 'Nel canale (fresata)'], ['dietro', 'Applicata dietro'], ['dentro', 'Dentro, tra i fianchi'], ['no', 'Senza schiena']], m)}${tSel('schV', 'Schiena divisa', [['', 'No, un pezzo solo'], ['1', 'Sì, una per vano']], m)}${tSel('ante', 'Ante', [['coprono', 'Coprono la struttura'], ['filo', 'A filo, dentro']], m)}</div><div class="hint" style="margin-top:4px">Chi comanda resta intero, l'altro sta in mezzo.</div></div>
-  <div class="sez"><h3>5. Dentro, vano per vano</h3><table class="tt"><thead><tr><th></th><th>Largh. interna</th><th>Ripiani</th><th>Ante</th><th>Cassetti</th><th>Alt. frontale</th><th title="Cassetti dietro le ante">Dietro le ante</th><th></th></tr></thead><tbody>
-    ${m.vani.map((v, i) => `<tr><td class="muted">${i + 1}</td><td>${cella('vani', i, 'w', v)}</td><td>${cella('vani', i, 'rip', v)}</td><td>${cella('vani', i, 'ante', v)}</td><td>${cella('vani', i, 'cass', v)}</td><td>${cella('vani', i, 'hc', v)}</td><td style="text-align:center"><input type="checkbox" data-tg="vani" data-ti="${i}" data-tk="int" ${v.int ? 'checked' : ''} aria-label="Cassetti dietro le ante"></td>${m.vani.length > 1 ? via('vani', i) : '<td></td>'}</tr>`).join('')}</tbody></table>
+  <div class="sez"><h3>5. Dentro, vano per vano</h3><table class="tt"><thead><tr><th></th><th>Largh. interna</th><th>Ripiani</th><th>Ante affiancate</th><th>Una sopra l'altra</th><th>Cassetti</th><th>Alt. frontale</th><th title="Cassetti dietro le ante">Dietro le ante</th><th></th></tr></thead><tbody>
+    ${m.vani.map((v, i) => `<tr><td class="muted">${i + 1}</td><td>${cella('vani', i, 'w', v)}</td><td>${cella('vani', i, 'rip', v)}</td><td>${cella('vani', i, 'ante', v)}</td><td><select data-tg="vani" data-ti="${i}" data-tk="nd" aria-label="Ante una sopra l'altra">${opt([['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], String(v.nd || 1))}</select></td><td>${cella('vani', i, 'cass', v)}</td><td>${cella('vani', i, 'hc', v)}</td><td style="text-align:center"><input type="checkbox" data-tg="vani" data-ti="${i}" data-tk="int" ${v.int ? 'checked' : ''} aria-label="Cassetti dietro le ante"></td>${m.vani.length > 1 ? via('vani', i) : '<td></td>'}</tr>${tN(v.nd) > 1 ? `<tr><td></td><td colspan="8"><div class="tand"><span class="hint">Altezze delle ante, dal basso:</span>${Array.from({ length: tN(v.nd) }, (_, j) => cella('vani', i, 'h' + j, v, 'inputmode="decimal" placeholder="uguali"')).join('')}</div></td></tr>` : ''}`).join('')}</tbody></table>
     <button class="mini" data-tpiu="vani">+ Vano</button> <span class="hint">Dove lasci vuoto calcolo io: vani uguali, frontali che riempiono.</span>
+    <div class="g g2" style="margin-top:10px">${tSel('tg', 'Guide dei cassetti', Object.entries(GUIDE).map(([k, x]) => [k, x.n]), m)}${tSel('cint', 'Cassetti dietro le ante, si reggono su', [['fia', 'Fianchi interni'], ['fiat', 'Fianchi interni e ripiano sopra'], ['dist', 'Distanziali sul fianco']], m)}</div><div class="hint" style="margin-top:4px">Le misure del cassetto cambiano da sole con la guida. Controllale sulla scheda del produttore prima di tagliare.</div>
+    <div class="g g4" style="margin-top:10px">${tSel('led', 'Canale LED', [['', 'No'], ['fia', 'Sui 2 fianchi'], ['div', 'Fianchi e divisori']], m)}${m.led ? tNum('ledD', 'Da davanti', m) + tNum('ledW', 'Largo', m) + tNum('ledP', 'Profondo', m) : ''}</div>
     <details class="spiega" style="margin-top:10px" ${m.fr.length ? 'open' : ''}><summary>Ante e cassetti con misure scritte da te</summary>${m.fr.length ? `<table class="tt"><thead><tr><th>Tipo</th><th>Q.tà</th><th>Largh.</th><th>Altezza</th><th>Vano</th><th></th></tr></thead><tbody>${m.fr.map((r, i) => `<tr><td><select data-tg="fr" data-ti="${i}" data-tk="t" title="${esc(r.n || '')}">${opt([['anta', 'Anta'], ['cass', 'Cassetto'], ['int', 'Cassetto interno']], r.t)}</select></td><td>${cella('fr', i, 'q', r)}</td><td>${cella('fr', i, 'w', r)}</td><td>${cella('fr', i, 'h', r)}</td><td>${cella('fr', i, 'v', r)}</td>${via('fr', i)}</tr>`).join('')}</tbody></table>` : ''}<button class="mini" data-tpiu="fr">+ Anta o cassetto</button></details></div>
   <div class="sez"><h3>6. Mensole, meccanismi e altri pezzi</h3>
     ${m.extra.length ? `<div class="tscr"><table class="tt"><thead><tr><th>Pezzo da tagliare</th><th>Materiale</th><th>Q.tà</th><th>Lungh.</th><th>Largh.</th><th>Sp.</th><th>Bordo</th><th></th></tr></thead><tbody>${m.extra.map((r, i) => `<tr><td>${cella('extra', i, 'n', r, 'placeholder="es. Mensola"')}</td><td>${cella('extra', i, 'mat', r, 'list="dl-tmat" placeholder="struttura"')}</td><td>${cella('extra', i, 'q', r)}</td><td>${cella('extra', i, 'a', r)}</td><td>${cella('extra', i, 'b', r)}</td><td>${cella('extra', i, 'sp', r)}</td><td><select data-tg="extra" data-ti="${i}" data-tk="bd">${opt([['0-0', 'no'], ['1-0', '1 lungo'], ['2-0', '2 lunghi'], ['1-2', '1 lungo e 2 corti'], ['2-2', '4 lati']], r.bd)}</select></td>${via('extra', i)}</tr>`).join('')}</tbody></table></div>` : ''}<button class="mini" data-tpiu="extra">+ Mensola o altro pezzo</button>
@@ -2907,7 +2942,7 @@ function tForm() {
   <div class="sez"><details class="spiega" id="tReg" ${T.regA ? 'open' : ''}><summary>Regole di lavorazione (giochi, bordi, cassetti)</summary>
     <div class="g g3" style="margin-top:8px">${tNum('bordo', 'Spessore bordo', m)}${tSel('bs', 'Bordo struttura', [['davanti', 'solo davanti'], ['tutti', 'sui 4 lati'], ['no', 'nessuno']], m)}${tNum('gioco', 'Fuga tra ante', m)}
       ${tNum('can', 'Schiena, quanto entra', m)}${tNum('arr', 'Canale, distanza da dietro', m)}${tNum('ripar', 'Ripiano arretrato di', m)}${tNum('gripi', 'Gioco ripiano, in tutto', m)}
-      ${tNum('spC', 'Cassa cassetto, sp.', m)}${tNum('spFC', 'Fondo cassetto, sp.', m)}${tNum('canC', 'Fondo, quanto entra', m)}${tNum('guide', 'Spazio guide, in tutto', m)}${tNum('menoC', 'Cassa più bassa del frontale di', m)}${tNum('profC', 'Profondità cassa', m, 'la calcolo io')}${tNum('dist', 'Distanziale cassetti interni', m)}${mat('matC', 'Materiale cassetti')}</div>
+      ${tNum('spC', 'Cassa cassetto, sp.', m)}${tNum('spFC', 'Fondo cassetto, sp.', m)}${tNum('canC', 'Fondo, quanto entra', m)}${m.tg === 'sotto' ? tNum('gIn', 'Cassetto più stretto della luce di (dentro)', m) + tNum('gLu', 'Fianco più corto della guida di', m) : GUIDE[m.tg] && GUIDE[m.tg].b ? tNum('gF', 'Fondo: luce meno', m) + tNum('gL', 'Fondo: guida meno', m) + tNum('gS', 'Schienale: luce meno', m) + tNum('gH', 'Schienale, altezza', m) + tNum('gSp', 'Fondo e schienale, sp.', m) : tNum('guide', 'Spazio guide, in tutto', m)}${tNum('menoC', 'Cassa più bassa del frontale di', m)}${tNum('profC', 'Lunghezza guida', m, 'la calcolo io')}${tNum('dist', 'Cassetti interni, rientro per lato', m)}${mat('matC', 'Materiale cassetti')}</div>
     <div class="row" style="margin-top:10px"><button class="mini" id="tSempre">Usa sempre queste regole</button><span class="hint">Spessori, chi comanda e regole valgono così anche per i prossimi mobili.</span></div></details></div>`;
   $('#tConta').onchange = e => { m.conta = e.target.checked; tSporca(); tRis(); };
   $('#tReg').ontoggle = e => { T.regA = e.target.open; };
@@ -2916,13 +2951,13 @@ function tForm() {
   $('#tForm').querySelectorAll('[data-tvia]').forEach(b => b.onclick = () => { const g = b.dataset.tvia; m[g].splice(+b.dataset.ti, 1); if (g === 'vani' || g === 'fr') tModPulisci(m, g); tSporca(); tForm(); tRis(); });
 }
 // tolto un vano (o una riga) i numeri cambiano: le correzioni a mano di quei pezzi non valgono più
-function tModPulisci(m, g) { Object.keys(m.mod).forEach(k => { if (g === 'fr' ? /^m\d/.test(k) : /^(cf|ds|c|an|rp|sc)\d/.test(k)) delete m.mod[k]; }); }
+function tModPulisci(m, g) { Object.keys(m.mod).forEach(k => { if (g === 'fr' ? /^f?m\d/.test(k) : /^(cf|ds|fi|cs|c|an|rp|sc)\d/.test(k)) delete m.mod[k]; }); }
 document.addEventListener('input', e => {
   if (S.view !== 'taglio' || !T.cur) return; const d = e.target.dataset, m = T.cur.mob[T.sel]; if (!m) return;
   if (d.t) { m[d.t] = d.t === 'antePr' ? !!e.target.value : e.target.value;
     const l = { matS: 'spS', matB: 'spB', matF: 'spF', matC: 'spC', matP: 'piano' }[d.t], x = l && S.maps.materiali.get(e.target.value.trim()); if (x && +x.sp) { m[l] = +x.sp; const i = $(`[data-t="${l}"]`); if (i) i.value = m[l]; }
-    if (d.t === 'nome' || d.t === 'qta') tChips(); }
-  else if (d.tg) { const r = m[d.tg][+d.ti]; r[d.tk] = val(e.target); if (d.tg === 'extra' && d.tk === 'mat') { const x = S.maps.materiali.get(e.target.value.trim()), i = $(`[data-tg="extra"][data-ti="${d.ti}"][data-tk="sp"]`); if (x && +x.sp) { r.sp = +x.sp; if (i) i.value = r.sp; } } } else return;
+    if (d.t === 'nome' || d.t === 'qta') tChips(); if (d.t === 'tg') { Object.assign(m, GUIDE[m.tg].v); Object.keys(m.mod).forEach(k => { if (/^(c|m)\d+c/.test(k)) delete m.mod[k]; }); } if (d.t === 'tg' || d.t === 'led') setTimeout(tForm); }
+  else if (d.tg) { const r = m[d.tg][+d.ti]; r[d.tk] = val(e.target); if (d.tg === 'vani' && d.tk === 'nd') { Object.keys(m.mod).forEach(k => { if (k.startsWith('an' + d.ti)) delete m.mod[k]; }); setTimeout(tForm); } if (d.tg === 'extra' && d.tk === 'mat') { const x = S.maps.materiali.get(e.target.value.trim()), i = $(`[data-tg="extra"][data-ti="${d.ti}"][data-tk="sp"]`); if (x && +x.sp) { r.sp = +x.sp; if (i) i.value = r.sp; } } } else return;
   tSporca(); tRis();
 });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && S.view === 'taglio' && T.cur) { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); tSalva(); } });
@@ -2987,7 +3022,7 @@ function tPrendi() {
 }
 
 // pezzi uguali dello stesso mobile insieme
-function tUnisci(pz, q) { const g = new Map(); pz.filter(p => !p.via).forEach(p => { const nome = p.nome.replace(/ vano \d+/, ''), k = [nome, p.ta, p.tb, p.sp, p.mat, p.la, p.lb, p.can || ''].join('|'), x = g.get(k); if (x) { x.q += p.q * q; x.c += ',' + p.c; } else g.set(k, { ...p, nome, q: p.q * q }); }); return [...g.values()]; }
+function tUnisci(pz, q) { const g = new Map(); pz.filter(p => !p.via).forEach(p => { const nome = p.nome.replace(/ vano \d+/, ''), k = [nome, p.ta, p.tb, p.sp, p.mat, p.la, p.lb, p.can || '', p.led || ''].join('|'), x = g.get(k); if (x) { x.q += p.q * q; x.c += ',' + p.c; } else g.set(k, { ...p, nome, q: p.q * q }); }); return [...g.values()]; }
 function tPronti(zitto) {
   const l = T.cur.mob.map(m => ({ m, r: sviluppo(m), q: Math.max(0, Math.round(tN(m.qta))) })), ko = l.filter(x => x.r.err.length || !x.q);
   if (!ko.length) return l;
@@ -3061,7 +3096,7 @@ function tPannelli() {
   const c = T.cur, l = tPronti(true), el = $('#tRis'); if (typeof l === 'string') { T_GIRO++; el.innerHTML = `<div class="err">Prima sistema le misure:<br>${esc(l).replace(/\n/g, '<br>')}</div>`; return; }
   const cp = (k, lab) => fld(lab, `<input inputmode="decimal" data-tp="${k}" value="${esc(c.pan[k])}" style="text-align:right">`), gr = tMateriali(l);
   el.innerHTML = `<div class="card" style="padding:14px 16px;margin-bottom:12px"><h3>Pannello intero</h3><div class="g g4 tpan">${cp('A', 'Lunghezza (mm)')}${cp('B', 'Larghezza (mm)')}${cp('lama', 'Spessore della lama')}${cp('rif', 'Rifilo sui bordi')}</div>
-      <div class="hint" style="margin:6px 0">Vale per tutti i materiali. Se uno ha un pannello diverso, scrivilo nella sua riga qui sotto.</div><button class="mini" id="tPanR">Ricorda per le prossime liste</button></div><div id="tPanS" class="hint" style="margin-bottom:8px">Cerco la disposizione con meno sfrido…</div>
+      <div class="hint" style="margin:6px 0">Vale per tutti i materiali. Se uno ha un pannello diverso, scrivilo nella sua riga qui sotto.</div><button class="mini" id="tPanR">Ricorda per i prossimi sviluppi</button></div><div id="tPanS" class="hint" style="margin-bottom:8px">Cerco la disposizione con meno sfrido…</div>
     ${gr.map((g, i) => `<div class="card" style="padding:14px 16px;margin-bottom:12px"><div class="row" style="flex-wrap:wrap"><b style="font-size:16px">${esc(g.mat)} · sp. ${tM(g.sp)}</b><span class="sp"></span><label class="row tgir"><input type="checkbox" data-tpg="${i}" ${tConf(g.k).gira ? 'checked' : ''}> I pezzi si possono girare (senza vena)</label>
       <span class="row" style="gap:4px"><input class="tpm" inputmode="decimal" data-tpm="${i}" data-tk="A" value="${esc((c.pan.mat[g.k] || {}).A ?? '')}" placeholder="${esc(c.pan.A)}" aria-label="Lunghezza pannello"> × <input class="tpm" inputmode="decimal" data-tpm="${i}" data-tk="B" value="${esc((c.pan.mat[g.k] || {}).B ?? '')}" placeholder="${esc(c.pan.B)}" aria-label="Larghezza pannello"></span></div><div id="tPg${i}" class="muted" style="margin-top:8px">…</div></div>`).join('')}`;
   const cambia = () => { tSporca(); clearTimeout(T.tm); T.tm = setTimeout(calcola, 350); }, ms = i => c.pan.mat[gr[i].k] = c.pan.mat[gr[i].k] || {};
@@ -3161,6 +3196,7 @@ function tSvgPz(p) {
   const k = Math.min(230 / p.ta, 120 / p.tb), w = Math.max(p.ta * k, 14), h = Math.max(p.tb * k, 8), x = 34 + (230 - w) / 2, y = 10 + (120 - h) / 2, f = v => Math.round(v * 10) / 10, o = [], b = 'stroke="#d9822b" stroke-width="3.5"', L = (x1, y1, x2, y2, s) => o.push(`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" ${s}/>`), t = (a, c, s, ex) => o.push(`<text x="${f(a)}" y="${f(c)}" font-size="13" font-weight="bold" font-family="Arial,Helvetica,sans-serif" text-anchor="middle" fill="#111" ${ex || ''}>${s}</text>`);
   o.push(`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="#faf7ef" stroke="#333" stroke-width="1.2"/>`);
   if (p.can) { const c = 'stroke="#2f6fb0" stroke-width="1" stroke-dasharray="6 3"'; L(x, y + p.can[0] * k, x + w, y + p.can[0] * k, c); L(x, y + (p.can[0] + p.can[1]) * k, x + w, y + (p.can[0] + p.can[1]) * k, c); }
+  if (p.led) o.push(`<rect x="${f(x)}" y="${f(y + h - (p.led[0] + p.led[1]) * k)}" width="${f(w)}" height="${f(Math.max(p.led[1] * k, 2))}" fill="#f4c542" stroke="#8a6500" stroke-width=".7"/>`);
   if (p.la > 0) L(x, y + h, x + w, y + h, b); if (p.la > 1) L(x, y, x + w, y, b); if (p.lb > 0) L(x + w, y, x + w, y + h, b); if (p.lb > 1) L(x, y, x, y + h, b);
   t(x + w / 2, y + h + 17, tM(p.ta)); t(x - 9, y + h / 2, tM(p.tb), `transform="rotate(-90 ${f(x - 9)} ${f(y + h / 2)})"`);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 154">${o.join('')}</svg>`;
@@ -3168,20 +3204,20 @@ function tSvgPz(p) {
 const tCarta = p => `<div class="tcar"><div class="tct"><b>${p.c}</b> ${esc(p.nome)}<span>× ${p.q}</span></div>${tSvgPz(p)}<div class="tcn">${esc(p.mat)} · sp. ${tM(p.sp)}<br>Bordo: ${esc(tBordo(p))}${p.can ? `<br>Canale a ${tM(p.can[0])} da dietro, largo ${tM(p.can[1])}, profondo ${tM(p.can[2])}` : ''}${p.nota ? `<br>${esc(p.nota)}` : ''}</div></div>`;
 function tTavole() {
   const m = T.cur.mob[T.sel], r = sviluppo(m), q = Math.max(1, Math.round(tN(m.qta)));
-  $('#tRis').innerHTML = r.err.length ? `<div class="err">${r.err.map(esc).join('<br>')}</div>` : `<div class="hint" style="margin-bottom:8px">Misure di taglio in mm${q > 1 ? `, quantità per ${q} mobili` : ''}. In arancione i lati col bordo, in azzurro il canale della schiena.</div><div class="card tdis">${tDisegno(m, r)}</div><div class="tcarte">${tUnisci(r.pz, q).map(tCarta).join('')}</div>`;
+  $('#tRis').innerHTML = r.err.length ? `<div class="err">${r.err.map(esc).join('<br>')}</div>` : `<div class="hint" style="margin-bottom:8px">Misure di taglio in mm${q > 1 ? `, quantità per ${q} mobili` : ''}. In arancione i lati col bordo, in azzurro il canale della schiena, in giallo il canale LED.</div><div class="card tdis">${tDisegno(m, r)}</div><div class="tcarte">${tUnisci(r.pz, q).map(tCarta).join('')}</div>`;
 }
 
 // ---------- stampa ed Excel ----------
 function tStampa() {
   const l = tPronti(); if (!l) return; const o = document.createElement('div'); o.id = 'tOv'; o.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.35);overflow:auto;padding:8vh 12px 20px';
-  o.innerHTML = `<div class="card" style="width:min(480px,100%);margin:0 auto;padding:18px"><div class="row" style="margin-bottom:12px"><h2>🖨️ Cosa stampo?</h2><div class="sp"></div><button id="tOvX">Chiudi</button></div>${[['lista', 'Lista di taglio', 'I pezzi per materiale, con le caselle da spuntare'], ['pan', 'Schemi dei pannelli', 'Quanti pannelli servono e come tagliarli'], ['tav', 'Tavole dei pezzi', 'Ogni pezzo disegnato con misure, bordi e canale'], ['ord', 'Distinta per ordinare', 'Pannelli, bordi e ferramenta divisi per fornitore']].map(([k, n, d]) => `<label class="mfo"><input type="checkbox" value="${k}" ${(T.vista === 'ord') === (k === 'ord') ? 'checked' : ''}><span><b>${n}</b><small>${d}</small></span></label>`).join('')}<button class="pri" id="tOvS" style="width:100%;min-height:46px;margin-top:6px">Stampa o salva PDF</button></div>`;
+  o.innerHTML = `<div class="card" style="width:min(480px,100%);margin:0 auto;padding:18px"><div class="row" style="margin-bottom:12px"><h2>🖨️ Cosa stampo?</h2><div class="sp"></div><button id="tOvX">Chiudi</button></div>${[['lista', 'Lista di taglio', 'I pezzi per materiale, con le caselle da spuntare'], ['pan', 'Schemi dei pannelli', 'Quanti pannelli servono e come tagliarli'], ['tav', 'Tavole dei pezzi', 'Ogni pezzo disegnato con misure, bordi e canale'], ['ord', 'Materiale da ordinare', 'Pannelli, bordi e ferramenta divisi per fornitore']].map(([k, n, d]) => `<label class="mfo"><input type="checkbox" value="${k}" ${(T.vista === 'ord') === (k === 'ord') ? 'checked' : ''}><span><b>${n}</b><small>${d}</small></span></label>`).join('')}<button class="pri" id="tOvS" style="width:100%;min-height:46px;margin-top:6px">Stampa o salva PDF</button></div>`;
   document.body.appendChild(o); $('#tOvX').onclick = () => o.remove();
-  $('#tOvS').onclick = async () => { const s = [...o.querySelectorAll('input:checked')].map(x => x.value); if (!s.length) return; const b = $('#tOvS'); b.disabled = true; b.textContent = 'Preparo…'; const p = s.includes('pan') || s.includes('ord') ? await tCalcPan(l) : []; if (p && s.includes('ord') && !T.rub) await tFornitori(); o.remove(); if (p) { tFoglio(l, s, p); finisciStampa('A4 portrait', '0', ['Misure di taglio', T.cur.cliente, T.cur.nome].map(x => String(x || '').trim()).filter(Boolean).join(' - ')); } };
+  $('#tOvS').onclick = async () => { const s = [...o.querySelectorAll('input:checked')].map(x => x.value); if (!s.length) return; const b = $('#tOvS'); b.disabled = true; b.textContent = 'Preparo…'; const p = s.includes('pan') || s.includes('ord') ? await tCalcPan(l) : []; if (p && s.includes('ord') && !T.rub) await tFornitori(); o.remove(); if (p) { tFoglio(l, s, p); finisciStampa('A4 portrait', '0', ['Sviluppo misure', T.cur.cliente, T.cur.nome].map(x => String(x || '').trim()).filter(Boolean).join(' - ')); } };
 }
 function tFoglio(l, s, pan) {
   const c = T.cur, k = tCantDi(c), dt = oggi().split('-').reverse().join('/'), piu = l.length > 1;
   const testa = t => `<div class="ph"><div><b>LMRlab · ${t}</b><br>${esc(c.nome || '')}${k && k.nome !== c.nome ? '<br>Cantiere: ' + esc(k.nome) : ''}${k && k.indirizzo ? '<br>' + esc(k.indirizzo) : ''}</div><div style="text-align:right">${esc(c.cliente || '')}<br>${dt}</div></div>`;
-  const tab = pz => tGruppi(pz).map(g => `<h4>${esc(g.mat)} · sp. ${tM(g.sp)} mm · ${nf(tMq(g.l), 2)} m²</h4><table class="tls"><tr><th style="width:16px"></th><th style="width:44px"></th><th>Pezzo</th><th class="r">Q.tà</th><th class="r">Taglio lungh.</th><th class="r">Taglio largh.</th><th>Bordo</th><th class="r">Finita</th></tr>${g.l.map(p => `<tr><td><span class="qd"></span></td><td><b>${p.c}</b></td><td>${esc(p.nome)}</td><td class="r"><b>${p.q}</b></td><td class="r tg">${tM(p.ta)}</td><td class="r tg">${tM(p.tb)}</td><td>${esc(tBordo(p))}</td><td class="r">${tM(p.a)} × ${tM(p.b)}</td></tr>`).join('')}</table>`).join('');
+  const tab = pz => tGruppi(pz).map(g => `<h4>${esc(g.mat)} · sp. ${tM(g.sp)} mm · ${nf(tMq(g.l), 2)} m²</h4><table class="tls"><tr><th style="width:16px"></th><th style="width:44px"></th><th>Pezzo</th><th class="r">Q.tà</th><th class="r">Taglio lungh.</th><th class="r">Taglio largh.</th><th>Bordo</th><th class="r">Finita</th></tr>${g.l.map(p => `<tr><td><span class="qd"></span></td><td><b>${p.c}</b></td><td>${esc(p.nome)}${p.led ? `<br><small>canale LED a ${tM(p.led[0])} da davanti, ${tM(p.led[1])} × ${tM(p.led[2])}</small>` : ''}</td><td class="r"><b>${p.q}</b></td><td class="r tg">${tM(p.ta)}</td><td class="r tg">${tM(p.tb)}</td><td>${esc(tBordo(p))}</td><td class="r">${tM(p.a)} × ${tM(p.b)}</td></tr>`).join('')}</table>`).join('');
   const tit = (m, r, q, i) => `<h1>${piu ? i + 1 + '. ' : ''}${esc(m.nome)} <span>× ${q} · L ${tM(tN(m.L))} × P ${tM(r.ptot)} × H ${tM(tN(m.H))} mm</span></h1>`, out = [];
   if (s.includes('lista')) l.forEach(({ m, r, q }, i) => out.push(`<section class="pg">${testa('Lista di taglio')}${tit(m, r, q, i)}<div class="dis tds">${tDisegno(m, r)}</div>
     ${tab(tUnisci(r.pz, q))}${r.ferr.length ? `<h4>Ferramenta${q > 1 ? ' per ' + q + ' mobili' : ''}</h4>${r.ferr.map(x => `${esc(String(x.q * q).replace('.', ','))} × ${esc(pulisciNome(x.n))}`).join(' · ')}` : ''}
@@ -3190,17 +3226,17 @@ function tFoglio(l, s, pan) {
     const cop = `<h1>Pannelli da usare</h1><table class="tls"><tr><th>Materiale</th><th class="r">Sp.</th><th class="r">Pannelli</th><th class="r">Misura</th><th class="r">Sfrido</th></tr>${pan.map(x => `<tr><td>${esc(x.g.mat)}${x.ko || x.s.fuori.length ? ` <b style="color:#b42318">${x.ko || 'attenzione: pezzi che non entrano nel pannello: ' + x.s.fuori.length}</b>` : ''}</td><td class="r">${tM(x.g.sp)}</td><td class="r"><b>${x.n || '—'}</b></td><td class="r">${tM(x.cf.A)} × ${tM(x.cf.B)}</td><td class="r">${x.n ? nf(x.sfr, 1) + '%' : ''}</td></tr>`).join('')}</table>${piu ? '<div class="nota" style="margin-top:4px">Il numero davanti alla lettera è il mobile: ' + l.map((x, i) => `${i + 1} = ${esc(x.m.nome)}`).join(', ') + '.</div>' : ''}`;
     // due schemi per pagina; il riepilogo con il primo
     for (let i = 0; i === 0 || i < sc.length; i += i ? 2 : 1) out.push(`<section class="pg">${testa('Schemi dei pannelli')}${i ? '' : cop}${sc.slice(i, i + (i ? 2 : 1)).join('')}</section>`); }
-  if (s.includes('tav')) l.forEach(({ m, r, q }, i) => { const p = tUnisci(r.pz, q); for (let j = 0; j < p.length; j += 8) out.push(`<section class="pg">${testa('Tavole dei pezzi')}${tit(m, r, q, i)}<div class="nota">Misure di taglio. Arancione = lato col bordo, azzurro = canale della schiena.</div><div class="tcarte">${p.slice(j, j + 8).map(tCarta).join('')}</div></section>`); });
-  if (s.includes('ord')) { const o = tOrd(c); out.push(`<section class="pg">${testa('Distinta per ordinare')}${tPerForn(tRigheOrd(l, pan)).map(([f, r]) => `<h1>${esc(tForN(tFor(f)))}</h1><table class="tls"><tr><th style="width:16px"></th><th class="r" style="width:70px">Q.tà</th><th>Cosa</th><th></th></tr>${r.map(x => `<tr><td><span class="qd"></span></td><td class="r tg">${tQt(x)}${x.t === 'B' ? ' m' : ''}</td><td>${x.t === 'P' ? 'Pannello ' : x.t === 'B' ? 'Bordo ' : ''}${esc(x.n)}</td><td>${esc(x.d)}</td></tr>`).join('')}</table>`).join('') || '<p>Niente da ordinare.</p>'}${o.dove ? `<div class="nota" style="margin-top:8px">Consegna: ${esc(o.dove)}</div>` : ''}${o.entro ? `<div class="nota">Entro il ${tData(o.entro)}</div>` : ''}</section>`); }
+  if (s.includes('tav')) l.forEach(({ m, r, q }, i) => { const p = tUnisci(r.pz, q); for (let j = 0; j < p.length; j += 8) out.push(`<section class="pg">${testa('Tavole dei pezzi')}${tit(m, r, q, i)}<div class="nota">Misure di taglio. Arancione = lato col bordo, azzurro = canale della schiena, giallo = canale LED.</div><div class="tcarte">${p.slice(j, j + 8).map(tCarta).join('')}</div></section>`); });
+  if (s.includes('ord')) { const o = tOrd(c); out.push(`<section class="pg">${testa('Materiale da ordinare')}${tPerForn(tRigheOrd(l, pan)).map(([f, r]) => `<h1>${esc(tForN(tFor(f)))}</h1><table class="tls"><tr><th style="width:16px"></th><th class="r" style="width:70px">Q.tà</th><th>Cosa</th><th></th></tr>${r.map(x => `<tr><td><span class="qd"></span></td><td class="r tg">${tQt(x)}${x.t === 'B' ? ' m' : ''}</td><td>${x.t === 'P' ? 'Pannello ' : x.t === 'B' ? 'Bordo ' : ''}${esc(x.n)}</td><td>${esc(x.d)}</td></tr>`).join('')}</table>`).join('') || '<p>Niente da ordinare.</p>'}${o.dove ? `<div class="nota" style="margin-top:8px">Consegna: ${esc(o.dove)}</div>` : ''}${o.entro ? `<div class="nota">Entro il ${tData(o.entro)}</div>` : ''}</section>`); }
   $('#stampa').innerHTML = `<div class="pt">${out.join('')}</div>`;
 }
 async function tExcel() {
   const l = tPronti(); if (!l) return; const pan = await tCalcPan(l); if (!pan) return;
   const cel = v => { let s = typeof v === 'number' ? String(tR(v)).replace('.', ',') : String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@]/.test(s)) s = "'" + s; return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const rows = [['Mobile', 'Sigla', 'Pezzo', 'Quantità', 'Lunghezza taglio', 'Larghezza taglio', 'Spessore', 'Materiale', 'Bordo', 'Lunghezza finita', 'Larghezza finita'], ...l.flatMap(({ m, r, q }) => tUnisci(r.pz, q).map(p => [m.nome, p.c, p.nome, p.q, p.ta, p.tb, p.sp, p.mat, tBordo(p), p.a, p.b])),
+  const rows = [['Mobile', 'Sigla', 'Pezzo', 'Quantità', 'Lunghezza taglio', 'Larghezza taglio', 'Spessore', 'Materiale', 'Bordo', 'Lunghezza finita', 'Larghezza finita', 'Lavorazioni'], ...l.flatMap(({ m, r, q }) => tUnisci(r.pz, q).map(p => [m.nome, p.c, p.nome, p.q, p.ta, p.tb, p.sp, p.mat, tBordo(p), p.a, p.b, [p.can ? `canale schiena a ${tM(p.can[0])} da dietro, ${tM(p.can[1])} × ${tM(p.can[2])}` : '', p.nota].filter(Boolean).join(' · ')])),
     [], ['Mobile', 'Ferramenta', 'Quantità'], ...l.flatMap(({ m, r, q }) => r.ferr.map(x => [m.nome, pulisciNome(x.n), x.q * q])), [], ['Materiale', 'Spessore', 'Pannelli', 'Lunghezza', 'Larghezza', 'Sfrido %'], ...pan.filter(x => x.n).map(x => [x.g.mat, x.g.sp, x.n, x.cf.A, x.cf.B, x.sfr])];
   const u = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cel).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
-  a.href = u; a.download = ['Misure di taglio', T.cur.cliente, T.cur.nome].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, '-') + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  a.href = u; a.download = ['Sviluppo misure', T.cur.cliente, T.cur.nome].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, '-') + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
 }
 
 // ---------- versione e aggiornamenti ----------
