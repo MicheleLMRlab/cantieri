@@ -238,6 +238,8 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 .tform{padding:14px 16px}.tform .t2{grid-template-columns:minmax(0,1fr) 120px}
 .tt{table-layout:auto;margin-bottom:6px}.tt th{padding:3px;border:none;font-size:11.5px;white-space:normal;vertical-align:bottom}.tt td{padding:3px;border:none}.tt input:not([type=checkbox]),.tt select{padding:6px}.tt select{min-width:96px}.tscr{overflow-x:auto}.tscr .tt{min-width:640px}.tscr td:first-child{min-width:110px}
 .tdis{background:#fff;padding:8px;margin-bottom:12px;text-align:center}.tdis svg{width:100%;max-height:440px;height:auto}
+.t3{position:relative;height:440px;max-height:62vh;overflow:hidden}.t3 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-2px}.t3 canvas:active{cursor:grabbing}.t3 span{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-size:12px;font-weight:700;color:#2f7a3e;background:rgba(255,255,255,.85);padding:0 4px;border-radius:4px}
+.tdis .tvb{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:6px}.tdis .tseg{display:inline-flex;border:1px solid #b9c2b4;border-radius:9px;overflow:hidden}.tdis .tseg button{border:0;border-radius:0;background:#fff;color:#222;min-height:40px;padding:0 14px}.tdis .tseg button+button{border-left:1px solid #b9c2b4}.tdis .tseg button.on{background:#2f7a3e;color:#fff;font-weight:700}.tdis .hint{color:#555}
 .tpz th{padding:6px 5px}.tpz td{padding:4px 5px}.tpz input{width:64px;padding:4px 5px;text-align:right}.tpz input[data-pk=q]{width:46px}.tpz select{width:auto;max-width:150px;padding:4px}
 .tpz .tg{font-size:17px;font-weight:700;color:var(--verde-sc)}.tpz .tfin{white-space:nowrap}.tpz .tmat td{background:var(--sopra);font-weight:700;padding:6px 8px}.tpz .tmod td{background:var(--ambra-in)}.tpz .tvia td{color:var(--grigio);text-decoration:line-through}.tpz .tvia td:last-child{text-decoration:none}
 .pt .tls{font-size:11.5px}.pt .tls td{padding:3px 5px!important}.pt .tls tr{break-inside:avoid}.pt .tls .tg{font-size:14px;font-weight:700}.pt .qd{display:inline-block;width:11px;height:11px;border:1px solid #333}.pt .tds svg{max-height:68mm;width:100%}
@@ -515,7 +517,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-30-83';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-30-84';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -2691,7 +2693,7 @@ const tRett = m => String(m.rett ?? '').trim() === '' ? tN(m.bordo) : tN(m.rett)
 function sviluppo(m) {
   const n = k => tN(m[k]), err = [], avv = [], pz = [], ferr = [], geo = [], top = [];
   const L = n('L'), P = n('P'), H = n('H'), s = n('spS'), sB = m.schiena === 'no' ? 0 : n('spB'), sF = n('spF'), f = n('gioco'), re = tRett(m), t = n('bordo') - re;   // t = quanto si toglie dalla misura finita per ogni lato bordato: il bordo, meno quello che la bordatrice rettifica
-  const out = { pz, err, avv, ferr, geo, vani: [] };
+  const g3 = [], out = { pz, err, avv, ferr, geo, g3, vani: [] };   // geo = visto di fronte; g3 = pezzi che si vedono solo in 3D. z = 0 sul davanti dei fianchi, cresce verso il fondo, d = profondità
   if (!(L > 0 && P > 0 && H > 0)) { err.push('Scrivi larghezza, profondità e altezza esterne del mobile.'); return out; }
   if (!(s > 0)) { err.push('Scrivi lo spessore della struttura.'); return out; }
   if (m.schiena !== 'no' && !(sB > 0)) { err.push('Scrivi lo spessore della schiena.'); return out; }
@@ -2720,7 +2722,7 @@ function sviluppo(m) {
   add('fianco', 'Fianco', 2, Hc - (topI ? s : 0) - (fonI ? s : 0), Ds, s, matS, bA, bB);
   add('top', 'Top (cielo)', 1, topI ? L : Lin, Ds, s, matS, bA, bB); add('fondo', 'Fondo', 1, fonI ? L : Lin, Ds, s, matS, bA, bB);
   const fy = y0 + (fonI ? s : 0), fh = Hc - (topI ? s : 0) - (fonI ? s : 0);
-  geo.push({ k: 'fianco', x: 0, y: fy, w: s, h: fh }, { k: 'fianco', x: L - s, y: fy, w: s, h: fh }, { k: 'top', x: topI ? 0 : s, y: y0 + Hc - s, w: topI ? L : Lin, h: s }, { k: 'fondo', x: fonI ? 0 : s, y: y0, w: fonI ? L : Lin, h: s });
+  geo.push({ k: 'fianco', x: 0, y: fy, w: s, h: fh, z: 0, d: Ds }, { k: 'fianco', x: L - s, y: fy, w: s, h: fh, z: 0, d: Ds }, { k: 'top', x: topI ? 0 : s, y: y0 + Hc - s, w: topI ? L : Lin, h: s, z: 0, d: Ds }, { k: 'fondo', x: fonI ? 0 : s, y: y0, w: fonI ? L : Lin, h: s, z: 0, d: Ds });
   const c = n('can');
   if (m.schiena === 'canale') pz.forEach(p => { p.can = [n('arr'), sB, c]; });
   if (m.schiena === 'canale' && c >= s) avv.push('Il canale della schiena è profondo quanto il pannello: controlla.');
@@ -2732,6 +2734,9 @@ function sviluppo(m) {
   const sv = m.schV && nv > 1, sin = { canale: [Hin + 2 * c, 2 * c, `entra ${tM(c)} mm nel canale su ogni lato`], dietro: [Hc, 0, 'applicata dietro'], dentro: [Hin, 0, 'dentro la struttura'] }[m.schiena];
   if (sin && !sv) add('schiena', 'Schiena', 1, sin[0], (m.schiena === 'dietro' ? L : Lin) + sin[1], sB, matB, 0, 0, sin[2]);
   if (sin && sv) W.forEach((w, i) => add('sc' + i, 'Schiena vano ' + (i + 1), 1, sin[0], m.schiena === 'dietro' ? w + s / 2 * (2 - (i ? 0 : -1) - (i < nv - 1 ? 0 : -1)) : w + sin[1], sB, matB, 0, 0, sin[2]));
+  if (sin) { const g = { y: y0 + (Hc - sin[0]) / 2, h: sin[0], z: m.schiena === 'dietro' ? Ds : Di, d: sB }, di = m.schiena === 'dietro'; let xs = s;
+    if (!sv) g3.push({ k: 'schiena', x: di ? 0 : s - sin[1] / 2, w: di ? L : Lin + sin[1], ...g });
+    else W.forEach((w, i) => { const a = di ? (i ? xs - s / 2 : 0) : xs - sin[1] / 2, b = di ? (i < nv - 1 ? xs + w + s / 2 : L) : xs + w + sin[1] / 2; g3.push({ k: 'sc' + i, x: a, w: b - a, ...g }); xs += w + s; }); }
   if (nv > 1) add('div', 'Divisorio (fianco in mezzo)', nv - 1, Hin, sv ? Ds : Di, s, matS, bA, bB, sv && m.schiena === 'canale' ? 'canale della schiena su tutte e due le facce' : '');
   if (sv && m.schiena === 'canale') { const d = pz.find(p => p.k === 'div'); if (d) d.can = [n('arr'), sB, c]; if (2 * c >= s) avv.push('Schiena divisa: i due canali si incontrano dentro il divisorio. Falla entrare di meno.'); }
   const cassa = (k, et, q, lw, hf, prof) => {   // cassa del cassetto: lw = luce tra i fianchi (o tra i fianchi interni)
@@ -2742,14 +2747,14 @@ function sviluppo(m) {
       if (!(sF2 > 0 && h > 0) || pc < 150 || lw - n('gF') < 50) { err.push(`${et}: non resta spazio per il cassetto.`); return; }
       if (h + 20 > hf) avv.push(`${et}: lo schienale alto ${tM(h)} mm è troppo per un frontale da ${tM(hf)}.`);
       add(k + 'cb', et + ' · fondo', q, lw - n('gF'), pc - n('gL'), sF2, matC, 0, 0, `per sponde ${met}`); add(k + 'cp', et + ' · schienale', q, lw - n('gS'), h, sF2, matC, m.bs === 'no' ? 0 : 1, 0, `per sponde ${met}`);
-      ferr.push({ n: `Cassetto ${met}: sponde e guide, ${tM(pc)} mm, per schienale alto ${tM(h)} mm`, q }); return;
+      ferr.push({ n: `Cassetto ${met}: sponde e guide, ${tM(pc)} mm, per schienale alto ${tM(h)} mm`, q }); return { w: lw - 30, h, d: pc, sp: 14 };
     }
     const sC = n('spC'), hb = hf - n('menoC'), cc = n('canC'), lar = tg === 'sotto' ? lw - n('gIn') + 2 * sC : lw - n('guide'), lu = tg === 'sotto' ? pc - n('gLu') : pc;
     if (!(sC > 0) || hb < 40 || pc < 150 || lar - 2 * sC < 50) { err.push(`${et}: non resta spazio per la cassa del cassetto.`); return; }
     if (tg === 'sotto' && sC > 16) avv.push(`${et}: con le guide a scomparsa i fianchi del cassetto possono essere al massimo da 16 mm.`);
     add(k + 'cf', et + ' · fianco cassa', 2 * q, lu, hb, sC, matC, m.bs === 'no' ? 0 : 1, 0, tg === 'sotto' ? 'fondo rialzato di 13 mm, sotto passa la guida' : ''); add(k + 'ct', et + ' · davanti e dietro cassa', 2 * q, lar - 2 * sC, hb, sC, matC, m.bs === 'no' ? 0 : 1, 0);
     add(k + 'cb', et + ' · fondo cassa', q, lar - 2 * sC + 2 * cc, lu - 2 * sC + 2 * cc, n('spFC'), matC + ' (fondo)', 0, 0, `entra ${tM(cc)} mm nel canale su ogni lato`);
-    ferr.push({ n: `Coppia di guide ${tg === 'sotto' ? 'a scomparsa ' : ''}per cassetto, ${tM(pc)} mm`, q }); };
+    ferr.push({ n: `Coppia di guide ${tg === 'sotto' ? 'a scomparsa ' : ''}per cassetto, ${tM(pc)} mm`, q }); return { w: lar, h: hb, d: lu, sp: sC }; };
   // quanto entra per lato il cassetto dietro le ante, e i pezzi che lo reggono
   const fia = m.cint !== 'dist', ent = fia ? Math.max(n('dist'), s) : n('dist');
   const fianchi = (k, et, h, prof) => add(k, 'Fianco interno per cassetti' + et, 2, h, prof, s, matS, bA, bB, ent > s ? `staccato ${tM(ent - s)} mm dal fianco del mobile, per stare fuori dalle cerniere` : 'contro il fianco del mobile');
@@ -2768,12 +2773,13 @@ function sviluppo(m) {
         if (auto && alt - occ > 5) avv.push(`Vano ${i + 1}: sopra i cassetti restano liberi ${tM(alt - occ)} mm.`);
         const dst = v.int ? ent : 0, wf = v.int ? w - 2 * dst - 4 : larF - f - g, prof = Di - dietro - (v.int ? sF : 0);
         add('cf' + i, et2 + ' · frontale', nc, wf, hc, sF, matF, 2, 2);
-        if (dst && fia) { fianchi('fi' + i, et, nc * (hc + f), prof); [x + dst - s, x + w - dst].forEach(gx => geo.push({ k: 'fi' + i, x: gx, y: y0 + s, w: s, h: nc * (hc + f) })); }
-        else if (dst) { add('ds' + i, et2 + ' · distanziale', 2, prof, nc * (hc + f), dst, matC, bA, 0, 'tra il fianco e le guide, per far passare il cassetto davanti alle cerniere'); }
-        cassa('c' + i, et2, nc, w - 2 * dst, hc, prof);
-        for (let j = 0; j < nc; j++) geo.push({ k: 'cf' + i, fr: 1, int: !!v.int, cass: 1, x: v.int ? x + dst + 2 : x1 + orlo, y: (v.int ? y0 + s : y1) + orlo + j * (hc + f), w: wf, h: hc });
+        if (dst && fia) { fianchi('fi' + i, et, nc * (hc + f), prof); [x + dst - s, x + w - dst].forEach(gx => geo.push({ k: 'fi' + i, x: gx, y: y0 + s, w: s, h: nc * (hc + f), z: dietro + sF, d: prof })); }
+        else if (dst) { add('ds' + i, et2 + ' · distanziale', 2, prof, nc * (hc + f), dst, matC, bA, 0, 'tra il fianco e le guide, per far passare il cassetto davanti alle cerniere'); [x, x + w - dst].forEach(gx => g3.push({ k: 'ds' + i, x: gx, y: y0 + s, w: dst, h: nc * (hc + f), z: dietro + sF, d: prof })); }
+        const cs = cassa('c' + i, et2, nc, w - 2 * dst, hc, prof);
+        for (let j = 0; j < nc; j++) { const cy = (v.int ? y0 + s : y1) + orlo + j * (hc + f); geo.push({ k: 'cf' + i, fr: 1, int: !!v.int, cass: 1, x: v.int ? x + dst + 2 : x1 + orlo, y: cy, w: wf, h: hc, z: v.int ? dietro : filo ? rp : -sF, d: sF, esce: prof * .55 });
+          if (cs) g3.push({ k: 'c' + i + (GUIDE[m.tg] && GUIDE[m.tg].b ? 'cb' : 'cf'), cassa: cs.sp, x: x + (w - cs.w) / 2, y: cy + Math.max(0, hc - cs.h) / 2, w: cs.w, h: cs.h, z: dietro + (v.int ? sF : 0), d: cs.d, esce: prof * .55 }); }
         base = v.int ? nc * (hc + f) : occ - g;
-        if (v.int && m.cint === 'fiat') { if (base + s > Hin) err.push(`Vano ${i + 1}: sopra i cassetti non c'è posto per il ripiano.`); add('cs' + i, 'Ripiano sopra i cassetti' + et, 1, w - n('gripi'), Di - dietro - n('ripar'), s, matS, bA, bB); geo.push({ k: 'cs' + i, x, y: y0 + s + base, w, h: s }); base += s; }
+        if (v.int && m.cint === 'fiat') { if (base + s > Hin) err.push(`Vano ${i + 1}: sopra i cassetti non c'è posto per il ripiano.`); add('cs' + i, 'Ripiano sopra i cassetti' + et, 1, w - n('gripi'), Di - dietro - n('ripar'), s, matS, bA, bB); geo.push({ k: 'cs' + i, x, y: y0 + s + base, w, h: s, z: dietro + n('ripar'), d: Di - dietro - n('ripar') }); base += s; }
       }
     }
     if (na) {
@@ -2783,16 +2789,16 @@ function sviluppo(m) {
       else {
         const hh = hs.map(y => y > 0 ? y : (tot - dat) / vuo), ug = hh.every(y => Math.abs(y - hh[0]) < 0.05), no = j => ug ? '' : j === 0 ? ' bassa' : j === nd - 1 ? ' alta' : nd === 3 ? ' in mezzo' : ' ' + (j + 1) + ' dal basso';
         if (ug) add('an' + i, 'Anta' + et, na * nd, hh[0], wa, sF, matF, 2, 2); else hh.forEach((h, j) => add('an' + i + '_' + j, 'Anta' + no(j) + et, na, h, wa, sF, matF, 2, 2));
-        let ya = y1 + orlo + giu; hh.forEach((h, j2) => { if (h > 0) cern(h, na); for (let j = 0; j < na; j++) geo.push({ k: ug ? 'an' + i : 'an' + i + '_' + j2, fr: 1, x: x1 + orlo + j * (wa + f), y: ya, w: wa, h }); ya += h + f; });
+        let ya = y1 + orlo + giu; hh.forEach((h, j2) => { if (h > 0) cern(h, na); for (let j = 0; j < na; j++) geo.push({ k: ug ? 'an' + i : 'an' + i + '_' + j2, fr: 1, x: x1 + orlo + j * (wa + f), y: ya, w: wa, h, z: filo ? rp : -sF, d: sF, cern: j < na / 2 ? -1 : 1 }); ya += h + f; });
         if (wa > 650) avv.push(`Anta${et} larga ${tM(wa)} mm: è molto larga, forse servono più ante.`);
       }
     }
     if (nr) {
       add('rp' + i, 'Ripiano' + et, nr, w - n('gripi'), Di - dietro - n('ripar'), s, matS, bA, bB); ferr.push({ n: 'Reggiripiano', q: nr * 4 });
       if (w > 1000 && s < 25) avv.push(`Ripiano${et} lungo ${tM(w)} mm: con ${tM(s)} mm di spessore può piegarsi.`);
-      const yb = y0 + s + base; for (let j = 1; j <= nr; j++) geo.push({ k: 'rp' + i, x, y: yb + (y0 + Hc - s - yb) * j / (nr + 1), w, h: s });
+      const yb = y0 + s + base; for (let j = 1; j <= nr; j++) geo.push({ k: 'rp' + i, x, y: yb + (y0 + Hc - s - yb) * j / (nr + 1), w, h: s, z: dietro + n('ripar'), d: Di - dietro - n('ripar') });
     }
-    if (i < nv - 1) geo.push({ k: 'div', x: x + w, y: y0 + s, w: s, h: Hin });
+    if (i < nv - 1) geo.push({ k: 'div', x: x + w, y: y0 + s, w: s, h: Hin, z: 0, d: sv ? Ds : Di });
     x += w + s;
   });
   // ante e cassetti con le misure scritte a mano
@@ -2806,10 +2812,10 @@ function sviluppo(m) {
     add('m' + i, nome + ' · frontale', q, w, h, sF, matF, 2, 2); cassa('m' + i, nome, q, Math.min(w, W[vi] - 2 * dst), h, prof);
     if (int && fia) { if (dst < s) avv.push(`${nome}: è troppo largo per i fianchi interni, può essere al massimo ${tM(W[vi] - 2 * ent - 4)} mm.`); else intH.set(vi, (intH.get(vi) || 0) + q * (h + f)); } });
   intH.forEach((h, vi) => { if (h > Hin) return err.push(`Vano ${vi + 1}: i cassetti interni sono più alti del mobile.`); fianchi('fm' + vi, nv > 1 ? ' vano ' + (vi + 1) : '', h, Di - sF - rp); });
-  if (zoc) { add('zoc', 'Zoccolo', 1, L, zoc, s, matS, bA ? 1 : 0, 0); geo.push({ k: 'zoc', x: 0, y: 0, w: L, h: zoc }); }
+  if (zoc) { add('zoc', 'Zoccolo', 1, L, zoc, s, matS, bA ? 1 : 0, 0); geo.push({ k: 'zoc', x: 0, y: 0, w: L, h: zoc, z: 0, d: s }); }
   if (pi) { const pp = D + (haFr && !filo ? sF : 0); const pl = L + n('psL') + n('psR'), pf = pp + n('psF'), [ba, bb] = String(m.pbd || '1-2').split('-').map(Number);
     if (m.pmis) top.push({ n: `Top ${pulisciNome(m.matP) || '(materiale da scrivere)'} a misura, ${tM(pl)} × ${tM(pf)} mm, sp. ${tM(pi)} mm`, q: 1 }); else add('piano', 'Top sopra il mobile', 1, pl, pf, pi, m.matP || 'Top', ba, bb);
-    geo.push({ k: 'piano', x: -n('psL'), y: H - pi, w: pl, h: pi }); }
+    geo.push({ k: 'piano', x: -n('psL'), y: H - pi, w: pl, h: pi, z: D - pf, d: pf }); }
   else if (String(m.matP || '').trim()) avv.push('Top sopra il mobile: hai scritto il materiale ma non lo spessore, quindi non lo conto.');
   (m.extra || []).forEach((r, i) => { const q = Math.round(tN(r.q)), a = tN(r.a), b = tN(r.b); if (!(q > 0 && a > 0 && b > 0)) return;
     const [la, lb] = String(r.bd || '0-0').split('-').map(Number); pz.push({ k: 'x' + i, ex: 1, nome: r.n || 'Pezzo', q, a, b, sp: tN(r.sp) || s, mat: pulisciNome(r.mat || matS), la, lb, nota: '', ta: tR(a - lb * t), tb: tR(b - la * t) }); });
@@ -2854,6 +2860,85 @@ function tDisegno(m, r) {
   if (z) R(x0 + a, 0, s, z, leg); if (tN(m.piano)) R(x0 - tp[0], H - tN(m.piano), P + tp[0], tN(m.piano), leg);
   t(X(x0 + P / 2), 14, 'DI FIANCO', 'font-weight="bold"'); t(X(x0 + P / 2), Y(0) + 30, tM(P));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.ceil(X(x0 + P) + 24)} ${Math.ceil(Y(0) + 38)}">${o.join('')}</svg>`;
+}
+
+// lo stesso mobile in 3D, da girare col dito o col mouse (Michele, 30/12/2026). Una sola tela, T.g3, che resta viva quando la pagina si ridisegna
+const T3 = { yaw: -.6, pit: .3, zoom: 1, ap: 0, apA: 0, senza: false };
+function t3Scatole(m, r) {
+  const via = new Set(r.pz.filter(p => p.via).map(p => p.k)), o = [], s = tN(m.spS), B = (g, c, mv) => { if (g.w > 0 && g.h > 0 && g.d > 0) o.push({ x: g.x, y: g.y, z: g.z, w: g.w, h: g.h, d: g.d, c, ...mv }); };
+  const leg = [.90, .86, .77], mus = [.80, .75, .64], vis = [...r.geo, ...r.g3].filter(g => !via.has(g.k) && !(T3.senza && g.fr && !g.int));
+  vis.forEach(g => {
+    if (g.cassa) { const e = { esce: g.esce }, q = g.cassa, c = [.93, .89, .80];   // la cassa del cassetto, aperta sopra
+      B({ ...g, w: q }, c, e); B({ ...g, x: g.x + g.w - q, w: q }, c, e); B({ ...g, x: g.x + q, w: g.w - 2 * q, d: q }, c, e); B({ ...g, x: g.x + q, w: g.w - 2 * q, z: g.z + g.d - q, d: q }, c, e); B({ ...g, x: g.x + q, w: g.w - 2 * q, z: g.z + q, d: g.d - 2 * q, y: g.y + 8, h: 8 }, mus, e); return; }
+    B(g, g.fr ? (g.cass ? [.78, .87, .97] : [.80, .91, .83]) : /^sc/.test(g.k) ? mus : g.k === 'piano' ? [.72, .66, .56] : leg, g.cern ? { cern: g.cern } : g.esce ? { esce: g.esce } : {}); });
+  if (m.led) r.geo.filter(g => g.k === 'fianco' || g.k === 'div' && m.led === 'div').forEach(g => { const l = { y: r.y0 + s, h: r.Hc - 2 * s, z: tN(m.ledD), d: tN(m.ledW), w: 1.5 }; if (g.x > 0) B({ ...l, x: g.x - 1.5 }, [1, .82, .25]); if (g.x + g.w < tN(m.L)) B({ ...l, x: g.x + g.w }, [1, .82, .25]); });
+  return o;
+}
+function t3Nuova() {
+  const e = document.createElement('div'); e.className = 't3'; e.innerHTML = `<canvas tabindex="0" role="img" aria-label="Mobile in 3D, trascina per girarlo"></canvas><span></span><span></span><span></span>`;
+  const cv = e.firstChild, gl = cv.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true }); if (!gl) return null;
+  const sh = (t, x) => { const q = gl.createShader(t); gl.shaderSource(q, x); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q)); return q; }, pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, `#version 300 es
+in vec3 p; in vec3 n; in vec2 u; in vec3 c; uniform mat4 M; out vec3 vn; out vec2 vu; out vec3 vc; void main(){ vn=n; vu=u; vc=c; gl_Position=M*vec4(p,1.); }`));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float; in vec3 vn; in vec2 vu; in vec3 vc; out vec4 o; uniform float px; void main(){ float l=.78+.10*vn.z+.16*vn.y+.05*vn.x-.05*max(0.,-vn.z); vec2 d=min(vu,1.-vu)/max(fwidth(vu),vec2(1e-6)); float b=1.-smoothstep(px*.6,px*1.2,min(d.x,d.y)); o=vec4(mix(vc*l*1.08,vec3(.22,.21,.18),b*.8),1.); }`));
+  gl.linkProgram(pr); gl.useProgram(pr); const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  [['p', 3, 0], ['n', 3, 12], ['u', 2, 24], ['c', 3, 32]].forEach(([k, q, of]) => { const l = gl.getAttribLocation(pr, k); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, q, gl.FLOAT, false, 44, of); });
+  gl.enable(gl.DEPTH_TEST); gl.clearColor(1, 1, 1, 1);
+  const G = { e, cv, gl, uM: gl.getUniformLocation(pr, 'M'), uP: gl.getUniformLocation(pr, 'px'), box: [], dim: null }, dita = new Map(); let pinza = 0;
+  cv.onpointerdown = ev => { dita.set(ev.pointerId, [ev.clientX, ev.clientY]); try { cv.setPointerCapture(ev.pointerId); } catch (x) {} pinza = 0; };
+  cv.onpointermove = ev => { const a = dita.get(ev.pointerId); if (!a) return; const dx = ev.clientX - a[0], dy = ev.clientY - a[1]; dita.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (dita.size > 1) { const [p, q] = [...dita.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pinza) t3Zoom(d / pinza); pinza = d; return; }
+    t3Gira(dx * .009, dy * .009); };
+  cv.onpointerup = cv.onpointercancel = ev => { dita.delete(ev.pointerId); pinza = 0; };
+  cv.onkeydown = ev => { const k = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1] }[ev.key]; if (k) { ev.preventDefault(); t3Gira(...k); } };
+  new ResizeObserver(() => t3Vai()).observe(e);
+  // se il tablet libera la memoria della grafica la tela si rifà da capo
+  cv.addEventListener('webglcontextlost', ev => { ev.preventDefault(); if (T.g3 === G) { T.g3 = null; if (e.isConnected) setTimeout(tRis, 300); } });
+  return G;
+}
+const t3Gira = (a, b) => { T3.yaw += a; T3.pit = Math.max(-.5, Math.min(1.45, T3.pit + b)); t3Vai(); };
+const t3Zoom = k => { T3.zoom = Math.max(.6, Math.min(5, T3.zoom * k)); t3Vai(); };
+const t3Vai = () => { if (!T3.af) T3.af = requestAnimationFrame(() => { T3.af = 0; const d = T3.ap - T3.apA; if (Math.abs(d) > .004) { T3.apA += d * .2; t3Vai(); } else T3.apA = T3.ap; t3Disegna(); }); };
+function t3Disegna() {
+  const G = T.g3; if (!G || !G.dim || !G.e.isConnected) return; const { gl, cv, e } = G, w = e.clientWidth, h = e.clientHeight, dp = Math.min(devicePixelRatio || 1, 2); if (!w || !h) return;
+  if (cv.width !== Math.round(w * dp) || cv.height !== Math.round(h * dp)) { cv.width = Math.round(w * dp); cv.height = Math.round(h * dp); }
+  const [L, H, z0, z1] = G.dim, cx = L / 2, cy = H / 2, cz = (z0 + z1) / 2, v = [], ap = T3.apA, F = [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
+  let R = Math.hypot(L, H, z1 - z0) / 2;
+  G.box.forEach(b => {
+    const z = b.z - (b.esce || 0) * ap, an = (b.cern || 0) * ap * 1.66, ca = Math.cos(an), sa = Math.sin(an), hx = b.cern < 0 ? b.x : b.x + b.w, hz = b.z;
+    // nel 3D la z viene verso chi guarda; l'anta gira sullo spigolo davanti dalla parte delle cerniere
+    const P = (a, c, d) => { let x = b.x + a * b.w, q = -(z + d * b.d); if (an) { const X = x - hx, Z = q + hz; x = hx + X * ca + Z * sa; q = -hz - X * sa + Z * ca; } const o = [x - cx, b.y + c * b.h - cy, q + cz]; if (ap) R = Math.max(R, Math.hypot(...o) * ap); return o; };
+    F.forEach(f => { const N = an ? [f[0] * ca + f[2] * sa, f[1], -f[0] * sa + f[2] * ca] : f;
+      const q = f[2] ? [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, c]) => P(a, c, f[2] > 0 ? 0 : 1)) : f[0] ? [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, c]) => P(f[0] > 0 ? 1 : 0, c, a)) : [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, c]) => P(a, f[1] > 0 ? 1 : 0, c)), U = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      [0, 1, 2, 0, 2, 3].forEach(i => v.push(...q[i], ...N, ...U[i], ...b.c)); }); });
+  const fo = 1 / Math.tan(.26), as = w / h, dist = R * .98 / Math.sin(.26) / Math.min(1, as) / T3.zoom, cY = Math.cos(T3.yaw), sY = Math.sin(T3.yaw), cP = Math.cos(T3.pit), sP = Math.sin(T3.pit), near = Math.max(dist - R * 1.6, R * .02), far = dist + R * 1.6;
+  // riga per riga: giro (yaw), inclinazione (pit), camera a «dist», prospettiva
+  const rx = [cY, 0, sY], ry = [sP * sY, cP, -sP * cY], rz = [-cP * sY, sP, cP * cY], A = (far + near) / (near - far), B = 2 * far * near / (near - far);
+  const M = [0, 1, 2].flatMap(i => [rx[i] * fo / as, ry[i] * fo, rz[i] * A, -rz[i]]).concat([0, 0, -dist * A + B, dist]);
+  gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW); gl.uniformMatrix4fv(G.uM, false, M); gl.uniform1f(G.uP, dp); gl.drawArrays(gl.TRIANGLES, 0, v.length / 11);
+  // le tre misure esterne, sugli spigoli che si vedono
+  const S = (x, y, z) => { const p = [x - cx, y - cy, cz - z], d = (a) => a[0] * p[0] + a[1] * p[1] + a[2] * p[2], q = dist - d(rz); return [w / 2 + d(rx) * fo / as / q * w / 2, h / 2 - d(ry) * fo / q * h / 2]; };
+  const zl = Math.cos(T3.yaw) >= 0 ? z0 : z1, xp = Math.sin(T3.yaw) < 0 ? L : 0, hs = [[0, z0], [L, z0], [0, z1], [L, z1]].map(a => S(a[0], H / 2, a[1])).sort((a, b) => a[0] - b[0])[0], s = e.querySelectorAll('span');
+  const met = (i, p, t, dx, dy, no) => { s[i].textContent = t; s[i].style.display = no ? 'none' : ''; s[i].style.left = Math.max(22, Math.min(w - 22, p[0] + dx)) + 'px'; s[i].style.top = Math.max(10, Math.min(h - 10, p[1] + dy)) + 'px'; };
+  met(0, S(L / 2, 0, zl), tM(L), 0, 14, Math.abs(cY) < .2); met(1, S(xp, 0, (z0 + z1) / 2), tM(z1 - z0), 14 * (S(xp, 0, 0)[0] > w / 2 ? 1 : -1), 14, Math.abs(sY) < .2); met(2, hs, tM(H), -22, 0, cP < .3);
+}
+// il riquadro del disegno: di fronte e di fianco con le lettere, oppure in 3D
+function tVista(m, r) {
+  if (T.d3 === undefined) { try { T.d3 = localStorage.getItem('taglio_3d') === '1'; } catch (e) { T.d3 = false; } }
+  const no = r.err.length || !r.Hc, d3 = T.d3 && !no, fr = r.geo.some(g => g.fr), seg = (l, k) => `<div class="tseg">${l.map(([v, n, on]) => `<button data-${k}="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}">${n}</button>`).join('')}</div>`;
+  const nota = d3 ? [m.fr.some(x => tN(x.q) > 0) || m.extra.some(x => tN(x.q) > 0) ? 'I pezzi con le misure scritte da te e le mensole aggiunte non si vedono qui.' : '', r.pz.some(p => p.mod && !p.via) ? 'Le misure cambiate a mano nella lista dei pezzi non cambiano il disegno.' : ''].filter(Boolean).join(' ') : '';
+  return `<div class="card tdis"><div class="tvb">${no ? '' : seg([['', 'Disegno', !d3], ['1', '3D', d3]], 'v3')}${d3 && fr ? seg([['c', 'Chiuso', !T3.senza && !T3.ap], ['a', 'Aperto', !T3.senza && !!T3.ap], ['s', 'Senza ante', T3.senza]], 'a3') : ''}</div>${d3 ? `<div id="t3Qui"></div><div class="tvb"><span class="hint">Trascina per girarlo</span>${seg([['-', '−'], ['+', '+'], ['0', 'Rimetti dritto']].map(x => [...x, false]), 'z3')}</div>${nota ? `<div class="hint">${nota}</div>` : ''}` : tDisegno(m, r)}</div>`;
+}
+function tVistaOn(m, r) {
+  const sel = q => $('#tRis').querySelectorAll(q);
+  sel('[data-v3]').forEach(b => b.onclick = () => { T.d3 = !!b.dataset.v3; try { localStorage.setItem('taglio_3d', T.d3 ? '1' : '0'); } catch (e) {} tRis(); });
+  sel('[data-a3]').forEach(b => b.onclick = () => { T3.senza = b.dataset.a3 === 's'; T3.ap = b.dataset.a3 === 'a' ? 1 : 0; tRis(); });
+  sel('[data-z3]').forEach(b => b.onclick = () => { if (b.dataset.z3 === '0') { Object.assign(T3, { yaw: -.6, pit: .3, zoom: 1 }); t3Vai(); } else t3Zoom(b.dataset.z3 === '+' ? 1.25 : .8); });
+  const q = $('#t3Qui'); if (!q) return;
+  try { if (!T.g3) T.g3 = t3Nuova(); } catch (e) { console.error(e); T.g3 = null; }
+  if (!T.g3) { q.innerHTML = `<div class="hint" style="padding:8px">Su questo dispositivo il 3D non funziona: ecco il disegno normale.</div>${tDisegno(m, r)}`; return; }
+  q.replaceWith(T.g3.e); T.g3.box = t3Scatole(m, r); const pr = r.D - r.ptot; T.g3.dim = [tN(m.L), tN(m.H), pr, r.D]; t3Vai();
 }
 
 // ---------- archivio delle liste ----------
@@ -3047,11 +3132,11 @@ function tMobile() {
       <td>${p.ex ? '' : p.mod ? `<button class="mini" data-trim="${p.k}" title="Torna alla misura calcolata">↺</button>` : `<button class="x" data-tcan="${p.k}" title="Togli dalla lista">✕</button>`}</td></tr>`;
   const g = new Map(); r.pz.forEach(p => { const k = p.mat + '|' + p.sp; if (!g.has(k)) g.set(k, []); g.get(k).push(p); });
   $('#tRis').innerHTML = `${r.err.length ? `<div class="err" style="margin-bottom:10px">${r.err.map(esc).join('<br>')}</div>` : ''}${r.avv.length ? `<div class="avviso" style="margin-bottom:10px">${r.avv.map(x => '⚠ ' + esc(x)).join('<br>')}</div>` : ''}
-    ${r.pz.length && T.vista === 'mis' ? `<div class="card tdis">${tDisegno(m, r)}</div><button class="pri tvai" id="tVaiP">✂️ Vedi i ${r.pz.filter(p => !p.via).reduce((x, p) => x + p.q, 0)} pezzi con le misure di taglio</button>` : ''}
+    ${r.pz.length && T.vista === 'mis' ? `${tVista(m, r)}<button class="pri tvai" id="tVaiP">✂️ Vedi i ${r.pz.filter(p => !p.via).reduce((x, p) => x + p.q, 0)} pezzi con le misure di taglio</button>` : ''}
     ${r.pz.length && T.vista === 'pez' ? `<div class="card" style="padding:12px 14px"><div class="row"><h3 style="margin:0">Pezzi per un mobile</h3><span class="sp"></span><span class="hint">${q > 1 ? `In stampa e in Excel le quantità sono già per ${q} mobili.` : 'Misure in mm.'}</span></div>
       <div class="hint" style="margin-bottom:6px">Per ogni lato col bordo: tolti ${tM(tN(m.bordo))} mm di bordo${tRett(m) ? `, aggiunti ${tM(tRett(m))} mm che toglie la bordatrice con la rettifica${tRett(m) === tN(m.bordo) ? '. Il taglio è uguale alla misura finita' : ''}` : ', nessuna rettifica della bordatrice'}.</div><div style="overflow-x:auto"><table class="tpz"><thead><tr><th></th><th>Pezzo</th><th>Q.tà</th><th colspan="2" style="text-align:center">TAGLIO</th><th>Bordo</th><th>Finita, col bordo</th><th></th></tr></thead><tbody>${[...g.values()].map(l => `<tr class="tmat"><td colspan="8">${esc(l[0].mat)} · sp. ${tM(l[0].sp)} <span class="muted">· ${nf(tMq(l.filter(p => !p.via)), 2)} m²</span></td></tr>${l.map(riga).join('')}`).join('')}</tbody></table></div>
       ${r.ferr.length ? `<h3 style="margin:14px 0 4px">Ferramenta</h3>${r.ferr.map(x => `<div>${esc(String(x.q).replace('.', ','))} × ${esc(pulisciNome(x.n))}</div>`).join('')}<div class="hint" style="margin-top:4px">${m.conta ? 'Cerniere, guide e reggiripiani sono contati in automatico: controllali.' : ''}</div>` : ''}</div>` : ''}`;
-  if ($('#tVaiP')) $('#tVaiP').onclick = () => { T.vista = 'pez'; tTutto(); scrollTo(0, 0); };
+  tVistaOn(m, r); if ($('#tVaiP')) $('#tVaiP').onclick = () => { T.vista = 'pez'; tTutto(); scrollTo(0, 0); };
   $('#tRis').querySelectorAll('[data-pm]').forEach(i => i.onchange = () => { const o = m.mod[i.dataset.pm] = m.mod[i.dataset.pm] || {}, k = i.dataset.pk, v = k === 'bd' ? i.value : k === 'q' ? Math.round(tN(i.value)) : tN(i.value);
     if (k !== 'bd' && !(v > 0)) { if (!Object.keys(o).length) delete m.mod[i.dataset.pm]; return tRis(); } o[k] = v; tSporca(); tRis(); });
   $('#tRis').querySelectorAll('[data-trim]').forEach(b => b.onclick = () => { delete m.mod[b.dataset.trim]; tSporca(); tRis(); });
