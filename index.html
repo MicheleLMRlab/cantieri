@@ -1147,6 +1147,8 @@ function riepV(){
 const nv=x=>{x=String(x||'');if(x.includes(',')&&x.includes('.'))x=x.replace(/\./g,'');return parseFloat(x.replace(',','.'))||0};
 /* v288 importi scritti a mano: 1.200 è milleduecento, non 1,2 */
 const nvE=x=>{x=String(x||'').replace(/[€\s]/g,'');return nv(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(x)?x.replace(/\./g,''):x)};
+// ricevute senza scadenza: vale il giorno in cui la si registra, così in Scadenziario si vede subito
+const fscD=()=>S.ft=='emessa'?'':today(),fscT=()=>S.ft=='emessa'?'Scadenza pagamento (facoltativa)':'Scadenza pagamento (se la fattura non la dice, metto oggi)';
 function fattV(){
   if(!S.rip)S.rip=[{c:'',i:''}];
   setTimeout(()=>{drawRip();loadF();loadAT();preAT();preTS();loadTS()},0);
@@ -1158,7 +1160,7 @@ function fattV(){
   <label>${S.ft=='emessa'?'Cliente':'Fornitore'}</label><input id="ff">
   <div class="row"><div><label>Numero</label><input id="fn"></div><div><label>Data</label><input id="fd" type="date" value="${today()}"></div></div>
   <div class="row"><div><label>Imponibile €</label><input id="fi" inputmode="decimal" oninput="chk()" onchange="ripSet(-1)"></div><div><label>Regime IVA</label><select id="fg" onchange="$('#fv').disabled=this.value!='ordinaria';if(this.value!='ordinaria')$('#fv').value=''"><option value="ordinaria">Con IVA</option><option value="senza_iva">Senza IVA</option><option value="reverse">Reverse charge</option></select></div><div><label>IVA €</label><input id="fv" inputmode="decimal"></div></div>
-  <div class="row"><div><label id="fscl">Scadenza pagamento (facoltativa)</label><input id="fsc" type="date"></div>${me.ruolo=='socio'?`<div><label style="display:flex;gap:10px;align-items:center;margin-top:28px;color:var(--tx);font-size:15px"><input id="fpg" type="checkbox" style="width:24px;height:24px;padding:0" onchange="document.getElementById('fcb').style.display=this.checked&&S.ft!='emessa'?'block':'none'">Già pagata</label><div id="fcb" style="display:none;margin-top:8px"><label>Pagata con carta aziendale?</label><select id="fcs"><option value="no">No · non tocca la cassa</option><option value="si">Sì · scala dalla cassa</option></select><label>Data dell'addebito</label><input id="fcd" type="date" value="${today()}"></div></div>`:''}</div>
+  <div class="row"><div><label id="fscl">${fscT()}</label><input id="fsc" type="date" value="${fscD()}"></div>${me.ruolo=='socio'?`<div><label style="display:flex;gap:10px;align-items:center;margin-top:28px;color:var(--tx);font-size:15px"><input id="fpg" type="checkbox" style="width:24px;height:24px;padding:0" onchange="document.getElementById('fcb').style.display=this.checked&&S.ft!='emessa'?'block':'none'">Già pagata</label><div id="fcb" style="display:none;margin-top:8px"><label>Pagata con carta aziendale?</label><select id="fcs"><option value="no">No · non tocca la cassa</option><option value="si">Sì · scala dalla cassa</option></select><label>Data dell'addebito</label><input id="fcd" type="date" value="${today()}"></div></div>`:''}</div>
   <label>PDF o foto della fattura (facoltativo, per rivederla)</label><input id="fx" type="file" accept="application/pdf,image/*" onchange="voFx(this)">
   <label>${S.ft=='emessa'?'Cantiere':'Ripartizione sui cantieri'} <span class="mu">· scrivi la parte di un cantiere, il resto lo calcolo io</span></label><div id="voc"></div><div id="rip"></div>
   <button class="sec" onclick="if(ripPiu(S.rip,nv($('#fi').value)))drawRip()">+ Aggiungi un altro cantiere</button>
@@ -1215,7 +1217,7 @@ async function salvaF(){
   let fp=null,xp=null,ant='';
   const up=async fl=>{const k=crypto.randomUUID()+'/'+fl.name.replace(/[^\w.\-]/g,'_');const {error}=await sb.storage.from('fatture').upload(k,fl);if(error)throw new Error(error.message);return k};
   try{const fl=$('#fx').files[0]||S.tsFile;if(fl)fp=await up(fl);if(S.xml)xp=await up(S.xml)}catch(e){return alert('Errore file: '+e.message)}
-  const {data:f,error}=await insF({fornitore:fo,ritenuta:S.xr||0,pagamento:S.xmp||null,rate:S.xml?(S.xrate||[]):null,iban:S.xib||'',banca:S.xbn||'',tipo:S.ft||'acquisto',numero:$('#fn').value||null,data:$('#fd').value,imponibile:t,regime:$('#fg').value,iva:$('#fg').value=='ordinaria'?nv($('#fv').value):0,file_path:fp,xml_path:xp,scadenza:($('#fsc')||{}).value||null,pagata:!!($('#fpg')||{}).checked,inserita_da:me.id});
+  const {data:f,error}=await insF({fornitore:fo,ritenuta:S.xr||0,pagamento:S.xmp||null,rate:S.xml?(S.xrate||[]):null,iban:S.xib||'',banca:S.xbn||'',tipo:S.ft||'acquisto',numero:$('#fn').value||null,data:$('#fd').value,imponibile:t,regime:$('#fg').value,iva:$('#fg').value=='ordinaria'?nv($('#fv').value):0,file_path:fp,xml_path:xp,scadenza:($('#fsc')||{}).value||fscD()||null,pagata:!!($('#fpg')||{}).checked,inserita_da:me.id});
   if(error)return alert('Errore: '+error.message);
   const {error:e2}=await sb.from('fatture_righe').insert(S.rip.map(r=>({fattura_id:f.id,cantiere_id:r.c=='gen'?null:r.c,generale:r.c=='gen',importo:nv(r.i),...(LAVF?{capitolo:(r.c!='gen'&&r.l)||null}:{})})));
   if(e2){await sb.from('fatture').delete().eq('id',f.id);return alert('Errore ripartizione: '+e2.message)}
@@ -1973,9 +1975,9 @@ async function leggiXml(inp){
   $('#fi').value=x.imp.toFixed(2);
   $('#fg').value=x.reg;
   $('#fv').value=x.iva?x.iva.toFixed(2):'';$('#fv').disabled=$('#fg').value!='ordinaria';
-  const sc=$('#fsc');if(sc&&x.sc)sc.value=x.sc;
+  const sc=$('#fsc');if(sc)sc.value=x.sc||fscD();
   S.xr=x.rit||0;S.xmp=pgL(x.mp);S.xrate=x.rate;S.xib=x.iban||'';S.xbn=x.banca||'';
-  const l=document.getElementById('fscl');if(l)l.textContent='Scadenza pagamento'+(x.sc||S.xmp?' (letta dal file'+(S.xmp?': '+S.xmp:'')+(x.rate.length>1?' · '+x.rate.length+' rate, qui la prima':'')+')':' (facoltativa)');
+  const l=document.getElementById('fscl');if(l)l.textContent='Scadenza pagamento'+(x.sc||S.xmp?' (letta dal file'+(S.xmp?': '+S.xmp:'')+(x.rate.length>1?' · '+x.rate.length+' rate, qui la prima':'')+')':'');if(l&&!x.sc)l.textContent=fscT();
   S.xml=f;S.voc=voNew(f,x.righe);if(S.rip.length==1&&(!S.rip[0].i||S.attId)){S.rip[0].i=x.imp.toFixed(2);drawRip()}else ripSet(-1);
 }
 async function vediXml(p){
