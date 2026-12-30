@@ -222,7 +222,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-30-329';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-30-330';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())if(!/sw-avvisi\.js/.test((r.active||r.waiting||r.installing||{}).scriptURL||''))await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -3828,7 +3828,7 @@ async function paApri(ok6,tid){
   if(ML.cfg.ver<6&&!ok6){ML.minV=6;ML.dopoV=()=>paApri(1,tid);return mlAggiorna('Per vedere la <b>posta in arrivo</b> nell\'app serve aggiornare il collegamento con Google, una volta sola.')}
   if(!DOC.rows.length&&!DOC.carMl){DOC.carMl=1;const d=await sb.from('cantiere_documenti').select('*');if(!d.error)DOC.rows=d.data||[]}
   PIN.sel=null;PIN.m=null;PIN.q='';PIN.f='';PIN.mc=PIN.mc||paLS('mc')||{};
-  const c=paLS('l_');PIN.l=c||[];PIN.da=PIN.l.length;PIN.fine=false;
+  const c=paLS('l_');PIN.l=c||[];PIN.da=0;PIN.w=[];PIN.fine=false;
   if(tid)paSel(tid);else if(PIN.l.length&&innerWidth>=800)paSel(PIN.l[0].tid);else paR();
   paCarica();
 }
@@ -3883,29 +3883,51 @@ async function avvBoot(){
 function paLS(k,v){const kk='pa_'+k+(k=='l_'?PIN.f:'')+'_'+((typeof me!='undefined'&&me&&me.id)||'');try{if(v===undefined)return JSON.parse(localStorage.getItem(kk)||'null');localStorage.setItem(kk,JSON.stringify(v))}catch(e){return null}}
 function paMcSalva(){const ks=Object.keys(PIN.mc);ks.sort((a,b)=>(PIN.mc[b]._t||0)-(PIN.mc[a]._t||0));const o={};ks.slice(0,25).forEach(k=>o[k]=PIN.mc[k]);PIN.mc=o;if(paLS('mc',o)===null&&ks.length>5){const p={};ks.slice(0,5).forEach(k=>p[k]=o[k]);paLS('mc',p)}}
 function paInitM(j){PIN.ck={};const at=j.mess.flatMap(m=>m.allegati.map(a=>({...a,mid:m.id})));at.forEach((a,k)=>{if(at.length==1||/\.pdf$/i.test(a.nome))PIN.ck[k]=true});PIN.tipo=paTipoDa(j.oggetto+' '+at.map(a=>a.nome).join(' '))}
-// v329: zitto = controllo automatico, non tocca la mail aperta. Vale sempre l'ultima richiesta (PIN.seq): una rimasta appesa non blocca più le altre.
+// v330: Gmail mette le conversazioni in ordine del PRIMO messaggio trovato, non dell'ultimo: chiedendo "le prime 25" una conversazione vecchia con una
+// risposta di oggi resta fuori. Per questo si legge a periodi (tutte le conversazioni con mail arrivate in quei giorni) e l'ordine lo fa l'app.
+// PIN.w = periodi letti [{a,b,l}], dal più recente. Con la ricerca e con "Già salvate" si va invece a gruppi di 25.
+const paAGiorni=()=>!PIN.q&&PIN.f!='sal';
+const paOrd=l=>l.sort((x,y)=>x.data<y.data?1:x.data>y.data?-1:0);
+function paUna(da,q){let tm;return Promise.race([mlChiama({azione:'posta',da,n:25,q:q||PIN.q,solo:PIN.f=='att',salvate:PIN.f=='sal'}),new Promise((_,ko)=>{tm=setTimeout(()=>ko(new Error('Google non ha risposto in tempo.')),90000)})]).then(j=>j.lista||[]).finally(()=>clearTimeout(tm))}
+async function paPeriodo(a,b){
+  const q='after:'+a+(b?' before:'+b:''),t=[];
+  for(let da=0;da<400;da+=50){const [x,y]=await Promise.all([paUna(da,q),paUna(da+25,q)]);t.push(...x,...y);if(x.length<25||y.length<25)break}
+  return {a,b,l:t};
+}
+function paUnisci(w){const v={},o=[];w.forEach(p=>p.l.forEach(x=>{if(!v[x.tid]){v[x.tid]=1;o.push(x)}}));return paOrd(o)}
+function paVia(tid){PIN.seq=(PIN.seq||0)+1;PIN.car=false;(PIN.w||[]).forEach(p=>p.l=p.l.filter(x=>x.tid!=tid))}
+// zitto = controllo automatico, non tocca la mail aperta. Vale sempre l'ultima richiesta (PIN.seq): una rimasta appesa non blocca più le altre.
 async function paCarica(piu,zitto){
-  if(zitto&&PIN.car)return;
+  if(zitto&&(PIN.car||(!paAGiorni()&&PIN.l.length>25)))return;
   const sq=PIN.seq=(PIN.seq||0)+1;PIN.car=true;PIN.ult=Date.now();if(!zitto){PIN.err='';paR()}else paStato();
-  const da0=piu?Math.max(0,PIN.da-5):0; // un po' indietro: se intanto la posta è cambiata non si salta nessuna mail
-  let l,err='',tm;
-  try{const j=await Promise.race([mlChiama({azione:'posta',da:da0,n:25,q:PIN.q,solo:PIN.f=='att',salvate:PIN.f=='sal'}),new Promise((_,ko)=>{tm=setTimeout(()=>ko(new Error('Google non ha risposto in tempo.')),90000)})]);l=j.lista||[]}
-  catch(e){err=e.message||'errore sconosciuto'}
-  clearTimeout(tm);if(sq!=PIN.seq)return;
+  const G=86400,prima=PIN.l;let w=[],l,da=0,fine=false,err='';
+  try{
+    if(paAGiorni()){
+      w=(PIN.w||[]).slice();
+      if(zitto&&w.length){const v=w[0],n=await paPeriodo(v.a,0),c=new Set(n.l.map(x=>x.tid)),via=new Set(v.l.filter(x=>!c.has(x.tid)).map(x=>x.tid)); // sparite da Gmail (archiviate o cestinate là): via anche dai periodi più vecchi
+        w=[n,...w.slice(1).map(p=>({...p,l:p.l.filter(x=>!via.has(x.tid))}))]}
+      else{
+        if(!piu||!w.length)w=[await paPeriodo(Math.floor(Date.now()/1000)-2*G,0)];
+        const n0=piu?prima.length:0;let u=w[w.length-1],gg=u.b?(u.b-u.a)/G:2;
+        // si va indietro finché ci sono almeno 25 conversazioni in più; se in un periodo ce n'è poche il prossimo è più lungo
+        for(let k=0;k<12&&paUnisci(w).length<n0+25&&sq==PIN.seq;k++){gg=u.l.length<10?gg*2:u.l.length>40?Math.max(1,gg/2):gg;u=await paPeriodo(Math.max(1,Math.floor(u.a-gg*G)),u.a);w.push(u);if(u.a<1072915200){fine=true;break}}
+      }
+      if(zitto)fine=PIN.fine;l=paUnisci(w);
+    }else{
+      const da0=piu?Math.max(0,PIN.da-5):0,n=await paUna(da0),ha=new Set(n.map(x=>x.tid)); // un po' indietro: se intanto la posta è cambiata non si salta nessuna mail
+      l=paOrd((piu?prima.filter(x=>!ha.has(x.tid)):[]).concat(n));da=da0+n.length;fine=n.length<25;
+    }
+  }catch(e){err=e.message||'errore sconosciuto'}
+  if(sq!=PIN.seq)return;
   PIN.car=false;PIN.err=err;
   if(err)return zitto?paStato():paR();
-  const prima=PIN.l;PIN.agg=Date.now();
-  if(piu){const ha=new Set(prima.map(x=>x.tid));PIN.l=prima.concat(l.filter(x=>!ha.has(x.tid)));PIN.da=da0+l.length;PIN.fine=l.length<25}
-  else{
-    const ul=l.length?l[l.length-1].data:'',nu=new Set(l.map(x=>x.tid));
-    // se avevi premuto Mostra altre, il controllo automatico tiene anche le mail più vecchie già caricate
-    const tieni=zitto&&l.length>=25&&l.some(x=>prima.some(y=>y.tid==x.tid&&y.data==x.data))?prima.filter(x=>!nu.has(x.tid)&&x.data<ul):[];
-    PIN.l=l.concat(tieni);PIN.da=PIN.l.length;if(!tieni.length)PIN.fine=l.length<25;
-    const t={};PIN.l.forEach(x=>{if(PIN.mul&&PIN.mul[x.tid])t[x.tid]=true});PIN.mul=t;if(!PIN.q)paLS('l_',PIN.l.slice(0,50))}
+  PIN.agg=Date.now();PIN.l=l;PIN.w=w;PIN.da=da;PIN.fine=fine;
+  if(!piu){const t={};l.forEach(x=>{if(PIN.mul&&PIN.mul[x.tid])t[x.tid]=true});PIN.mul=t}
+  if(!PIN.q)paLS('l_',l.slice(0,50));
   if(!document.getElementById('ovpa'))return;
-  if(zitto)return JSON.stringify(prima)==JSON.stringify(PIN.l)?paStato():paR();
-  if(PIN.sel&&!PIN.l.some(x=>x.tid==PIN.sel)&&!piu){PIN.sel=null;PIN.m=null}
-  if(!PIN.sel&&PIN.l.length&&innerWidth>=800)paSel(PIN.l[0].tid);
+  if(zitto)return JSON.stringify(prima)==JSON.stringify(l)?paStato():paR();
+  if(PIN.sel&&!l.some(x=>x.tid==PIN.sel)&&!piu){PIN.sel=null;PIN.m=null}
+  if(!PIN.sel&&l.length&&innerWidth>=800)paSel(l[0].tid);
   paR();
 }
 // riga in cima all'elenco: dice se sta controllando, a che ora ha controllato, oppure che non ci riesce
@@ -3916,9 +3938,9 @@ function paStatoH(){
   return h?`<span class="mu">✓ Aggiornata alle ${h}</span>`:'';
 }
 function paStato(){const e=document.getElementById('past');if(e)e.innerHTML=paStatoH()}
-// si aggiorna da sola: ogni 3 minuti se la pagina è aperta e in vista, e subito quando torni sull'app
+// si aggiorna da sola: ogni 5 minuti se la pagina è aperta e in vista, e subito quando torni sull'app
 function paAuto(ms){if(document.getElementById('ovpa')&&me&&ML.cfg&&ML.cfg.link&&!document.hidden&&Date.now()-(PIN.ult||0)>ms)paCarica(false,true)}
-setInterval(()=>paAuto(180000),20000);
+setInterval(()=>paAuto(300000),20000);
 document.addEventListener('visibilitychange',()=>paAuto(30000));addEventListener('focus',()=>paAuto(30000));addEventListener('online',()=>paAuto(5000));
 const paIco=n=>{const e=String(n||'').split('.').pop().toLowerCase();return e=='pdf'?['PDF','#c0392b']:/^(jpe?g|png|heic|gif|webp)$/.test(e)?['FOTO','#8e44ad']:/^(xlsx?|csv|ods)$/.test(e)?['XLS','#2e7d32']:/^(docx?|odt|rtf)$/.test(e)?['DOC','#1f5fa8']:/^(dwg|dxf)$/.test(e)?['DWG','#b9770e']:/^(zip|rar|7z)$/.test(e)?['ZIP','#555']:[(e||'?').slice(0,4).toUpperCase(),'#777']};
 const paData=d=>{const x=new Date(d),o=new Date();if(x.toDateString()==o.toDateString())return 'oggi '+x.toTimeString().slice(0,5);const y=new Date(o-864e5);if(x.toDateString()==y.toDateString())return 'ieri';return x.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+(x.getFullYear()!=o.getFullYear()?'/'+String(x.getFullYear()).slice(2):'')};
@@ -4031,7 +4053,7 @@ async function paCestinaSel(b){
   if(!confirm('Sposto '+(ts.length==1?'questa mail':'queste '+ts.length+' mail')+' nel cestino di Gmail?\nLe puoi recuperare dal cestino di Gmail per 30 giorni.'))return;
   b.disabled=true;let ok=0,ko=[];
   for(let i=0;i<ts.length;i+=5){b.textContent='⏳ Cestino '+Math.min(i+5,ts.length)+' di '+ts.length+'…';
-    await Promise.all(ts.slice(i,i+5).map(async t=>{try{await mlChiama({azione:'posta_cestina',tid:t});PIN.seq=(PIN.seq||0)+1;PIN.car=false;ok++;const k=PIN.l.findIndex(x=>x.tid==t);if(k>=0)PIN.l.splice(k,1);delete PIN.mul[t];if(PIN.sel==t){PIN.sel=null;PIN.m=null}}catch(e){ko.push(e.message)}}))}
+    await Promise.all(ts.slice(i,i+5).map(async t=>{try{await mlChiama({azione:'posta_cestina',tid:t});paVia(t);ok++;const k=PIN.l.findIndex(x=>x.tid==t);if(k>=0)PIN.l.splice(k,1);delete PIN.mul[t];if(PIN.sel==t){PIN.sel=null;PIN.m=null}}catch(e){ko.push(e.message)}}))}
   PIN.da=Math.max(0,PIN.da-ok);if(!PIN.q)paLS('l_',PIN.l.slice(0,50));paR();
   if(ko.length)alert('Cestinate '+ok+' mail. Non riuscite: '+ko.length+' ('+ko[0]+')');
   if(!PIN.l.length&&!PIN.fine)paCarica();
@@ -4041,7 +4063,7 @@ async function paCestina(b){
   if(ML.cfg.ver<7){ML.minV=7;ML.dopoV=()=>{};return mlAggiorna('Per <b>cestinare le mail</b> dall\'app serve aggiornare ancora una volta il collegamento con Google (stessi passi di prima).')}
   if(!confirm('Sposto questa mail nel cestino di Gmail?\nLa puoi recuperare dal cestino di Gmail per 30 giorni.'))return;
   b.disabled=true;b.textContent='⏳ Cestino…';
-  try{await mlChiama({azione:'posta_cestina',tid:m.tid});PIN.seq=(PIN.seq||0)+1;PIN.car=false;
+  try{await mlChiama({azione:'posta_cestina',tid:m.tid});paVia(m.tid);
     const k=PIN.l.findIndex(x=>x.tid==m.tid);if(k>=0)PIN.l.splice(k,1);PIN.da=Math.max(0,PIN.da-1);if(PIN.mul)delete PIN.mul[m.tid];if(PIN.mc){delete PIN.mc[m.tid];paMcSalva()}if(!PIN.q)paLS('l_',PIN.l.slice(0,50));
     PIN.sel=null;PIN.m=null;const nx=PIN.l[Math.min(Math.max(k,0),PIN.l.length-1)];if(nx&&innerWidth>=800)paSel(nx.tid);else paR()}
   catch(e){b.disabled=false;b.textContent='🗑 Cestina';alert('Non sono riuscito a cestinarla: '+e.message)}
