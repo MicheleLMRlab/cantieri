@@ -166,14 +166,14 @@ body.tb:not(.sbc) .sbl1+.sbi{min-height:50px!important;padding:8px 12px;border-r
 .sbpop .pit{padding:8px 12px 4px;font-size:13px;color:var(--mu)}.sbpop button.on{font-weight:700;background:color-mix(in srgb,var(--ac) 12%,transparent)}.sbpop .ck{margin-left:auto;color:var(--ac);font-weight:700}.sbpop .tmr{display:flex;gap:4px;padding:2px 6px 4px}.sbpop .tmr button{flex:1;justify-content:center;padding:9px 10px;border:1px solid var(--bd)}.sbpop .tmr button.on{border-color:var(--ac);color:var(--ac)}
 /* v287 pagina dei preventivi a parte */
 .lavm{display:flex;gap:4px;align-items:center;margin:0 -24px;padding:7px 24px;background:#17483b;overflow-x:auto;scrollbar-width:none}body.tb .lavm{margin:0 -20px;padding:7px 20px}.lavm button{width:auto!important;max-width:none!important;flex:none;margin:0;padding:9px 16px;min-height:42px!important;border-radius:9px;background:transparent;color:#dcebe5;font-size:16px;font-weight:600;white-space:nowrap}.lavm button:hover{background:rgba(255,255,255,.12)}.lavm button.on{background:#fff;color:#17483b}.lavm .lavg{margin-right:14px;border:1px solid rgba(255,255,255,.35)}
-.lavif{position:fixed;left:0;right:0;bottom:0;top:56px;width:100%;height:auto;border:0;z-index:30;background:var(--bg)}.lavif[hidden]{display:none}body.lavf{overflow:hidden}@supports(height:1dvh){.lavif{height:calc(100dvh - 56px)}}.lavm+.full,.lavm+.card{margin-top:16px}@media print{.lavm,.lavif{display:none!important}}
+.lavif{position:fixed;left:0;right:0;bottom:0;top:56px;width:100%;height:auto;border:0;z-index:30;background:var(--bg)}.lavif[hidden]{display:none}.tagif{position:fixed;border:0;z-index:30;background:var(--bg)}.tagif[hidden]{display:none}body.tagf{overflow:hidden}@media print{.tagif{display:none!important}}body.lavf{overflow:hidden}@supports(height:1dvh){.lavif{height:calc(100dvh - 56px)}}.lavm+.full,.lavm+.card{margin-top:16px}@media print{.lavm,.lavif{display:none!important}}
 /* v293 sul PC la pagina dei preventivi è rimpicciolita; la misura si cambia coi tasti A− e A+ (pvZoom); dalla v300 anche sul tablet, che parte da misura normale */
 @media screen{body.pvfull main{zoom:var(--pvz,.75)}}
 /* v300 A− e A+ su quasi tutte le pagine (PC e tablet): ogni pagina ricorda la sua misura (pgSync).
    v303 stanno in alto a destra, in una fascia tutta loro (--pgh) così non coprono niente; sulle finestrelle e sul foglio la fascia è trasparente */
 body{--pgh:44px}body.tb{--pgh:calc(50px + env(safe-area-inset-top))}
 @media screen{body.sbon #app>*:not(.sb){zoom:var(--pgz,1)}body.dk #ov>*{zoom:var(--ovz,1)}body.dk #ovpa>*{zoom:var(--paz,1)}body.dk #ovrb>*{zoom:var(--rbz,1)}
-body.dk #ov:has(>div>.dtwo)>div{max-width:calc(1500px/var(--ovz,1))!important}body.dk #ovpa .patw{max-width:calc(1500px/var(--paz,1))}body.dk .lavif{zoom:var(--arz,1)}body.dk #ovdw>.dw{zoom:var(--dwz,1)}body.dk #ovml>.card,body.dk #ovm>.card{zoom:var(--mlz,1)}}
+body.dk #ov:has(>div>.dtwo)>div{max-width:calc(1500px/var(--ovz,1))!important}body.dk #ovpa .patw{max-width:calc(1500px/var(--paz,1))}body.dk .lavif{zoom:var(--arz,1)}body.dk .tagif{zoom:var(--pgz,1)}body.dk #ovdw>.dw{zoom:var(--dwz,1)}body.dk #ovml>.card,body.dk #ovm>.card{zoom:var(--mlz,1)}}
 #pgz{position:fixed;left:0;right:0;top:0;height:var(--pgh);box-sizing:border-box;z-index:100;display:flex;align-items:flex-end;justify-content:flex-end;gap:4px;padding:0 18px 4px;background:var(--bg)}#pgz[hidden]{display:none}#pgz button{flex:none;width:44px!important;min-height:34px!important;height:34px;margin:0;padding:0!important;border:1px solid var(--bd);border-radius:9px;background:var(--card);color:var(--tx);font-size:15px;font-weight:650;pointer-events:auto}#pgz button:hover{border-color:var(--ac)}#pgz button:disabled{opacity:.4}body.tb #pgz button{width:50px!important;height:42px;font-size:17px}
 body.sbon #pgz.pg{left:240px;padding-right:32px}body.tb.sbon #pgz.pg{left:210px;padding-right:20px}body.sbon.sbc #pgz.pg{left:72px}body.sbon.pgzon main{padding-top:calc(var(--pgh) + 6px)}
 #pgz.tr{background:transparent;pointer-events:none}#ovis~#pgz{z-index:111;height:60px;align-items:center;padding:0 14px}
@@ -220,7 +220,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-29-312';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-30-313';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())if(!/sw-avvisi\.js/.test((r.active||r.waiting||r.installing||{}).scriptURL||''))await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -607,6 +607,11 @@ function lavFrame(){const lc=lavCur(),m=tab=='preventivi'&&!phone()&&me&&lc.url?
   scrollTo(0,0);const h=document.querySelector('.lavm');if(h)lavMis()}
 /* v300 col riquadro rimpicciolito le misure vanno divise per lo zoom */
 function lavMis(){const h=document.querySelector('.lavm');if(!h)return;const y=Math.floor(h.getBoundingClientRect().bottom),z=pgVal('arr');document.querySelectorAll('.lavif').forEach(f=>{f.style.top=y/z+'px';f.style.height='calc(100% - '+y/z+'px)'})}
+/* v313 Strumenti › Misure di taglio: è arredi/#taglio in un riquadro accanto al menu. Resta vivo quando si cambia pagina, così non si perde la lista che si sta scrivendo */
+function tagFrame(){let f=document.querySelector('.tagif');if(!me){if(f)f.remove();return}const on=tab=='taglio'&&sbOn();document.body.classList.toggle('tagf',on);if(!on){if(f)f.hidden=true;return}
+  if(!f){f=document.createElement('iframe');f.className='tagif';f.title='Misure di taglio';f.onload=()=>{try{f.contentWindow.addEventListener('beforeprint',()=>f.style.zoom=1);f.contentWindow.addEventListener('afterprint',()=>f.style.zoom='')}catch(e){}};f.src='arredi/#taglio';document.body.appendChild(f)}
+  f.hidden=false;const s=document.querySelector('.sb'),z=pgVal('t_taglio'),x=s?s.getBoundingClientRect().right:0,b=document.getElementById('pgz'),y=b&&!b.hidden?b.getBoundingClientRect().bottom:0;Object.assign(f.style,{left:x/z+'px',top:y/z+'px',width:`calc(100% - ${x/z}px)`,height:`calc(100% - ${y/z}px)`})}
+addEventListener('resize',()=>{if(tab=='taglio')tagFrame()});
 /* v296 mobile su misura dentro un preventivo. Il foglio arredi resta nella sua pagina; il legame è in impostazioni:
    arr_prev_<id foglio arredi> = {p:preventivo, i:integrazione o null, r:{codice dell'arredo: id della voce}}. Le voci le scrive arredi/ quando si salva (aggiornaVoci). */
 const lavF=k=>{const f=document.querySelector('.lavif[data-k="'+k+'"]');try{return f&&f.contentWindow}catch(e){return null}};
@@ -723,7 +728,7 @@ function sbPop(k,el){const was=document.getElementById('sbpop');sbPopX();if(was&
 document.addEventListener('click',e=>{const o=document.getElementById('sbpop');if(o&&!o.contains(e.target)&&!e.target.closest('[data-sbp]'))o.remove()});
 /* v253 (dalla v286 anche su PC) Lavoro, Soldi e Strumenti sono tasti che si aprono, uno alla volta; Cruscotto e (v298) Preventivi e arredi restano sempre fuori */
 let SBG='',SBGT='';
-const SBGR={calendario:'lavoro',ore:'lavoro',cantieri:'lavoro',persone:'lavoro',fatture:'soldi',scadenze:'soldi',pagamenti:'soldi',tasse:'soldi',bilancio:'soldi',riepilogo:'soldi',report:'soldi',collab:'soldi',offerte:'strumenti',appunti:'strumenti',password:'strumenti'};
+const SBGR={calendario:'lavoro',ore:'lavoro',cantieri:'lavoro',persone:'lavoro',fatture:'soldi',scadenze:'soldi',pagamenti:'soldi',tasse:'soldi',bilancio:'soldi',riepilogo:'soldi',report:'soldi',collab:'soldi',offerte:'strumenti',appunti:'strumenti',password:'strumenti',taglio:'strumenti'};
 function sbGrp(k){SBG=SBG==k?'':k;sbPopX();document.querySelectorAll('.sb .sbg').forEach(g=>{const on=g.dataset.g==SBG;g.classList.toggle('ap',on);g.querySelector('.sbgb').setAttribute('aria-expanded',on)})}
 function sbV(soc,adm){
  if(SBGT!=tab){SBGT=tab;if(SBGR[tab])SBG=SBGR[tab]}
@@ -731,7 +736,7 @@ function sbV(soc,adm){
  const it=(t,ic,l,js)=>`<button class="sbi${tab==t?' on':''}" title="${l}" onclick="${js||`sbGo('${t}')`}"><span class="ic">${ic}</span><span class="tx">${l}</span></button>`;
  let h='';
  if(adm)h=`<div class="sbgr">Soldi</div>${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}`;
- else if(soc)h=`<div class="sbgr sbl1">Lavoro</div>${it('cruscotto','🏠','Cruscotto')}${it('preventivi','📄','Preventivi e arredi')}${gr('lavoro','🏗️','Lavoro',`${it('calendario','📆','Calendario')}${it('ore','⏱️','Ore e km')}${it('cantieri','🏗️','Cantieri')}${it('persone','👥','Persone e mezzi')}`)}${gr('soldi','💶','Soldi',`${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}${it('tasse','🏛️','Tasse e F24')}${it('bilancio','📈','Bilancio')}${it('riepilogo','📊','Riepilogo')}${it('report','🚐','Report Roland')}${it('collab','👷','Report collaboratori')}`)}${gr('strumenti','🧰','Strumenti',`${it('offerte','⚖️','Controllo costi')}${APOK?it('appunti','✏️','Appunti'):''}${it('-','📁','Documenti',"sbPopX();docC('')")}<button class="sbi" data-sbp="1" title="Mail e rubrica" onclick="sbPop('mail',this)"><span class="ic">✉️</span><span class="tx">Mail e rubrica</span></button>${it('password','🔐','Password')}`)}`;
+ else if(soc)h=`<div class="sbgr sbl1">Lavoro</div>${it('cruscotto','🏠','Cruscotto')}${it('preventivi','📄','Preventivi e arredi')}${gr('lavoro','🏗️','Lavoro',`${it('calendario','📆','Calendario')}${it('ore','⏱️','Ore e km')}${it('cantieri','🏗️','Cantieri')}${it('persone','👥','Persone e mezzi')}`)}${gr('soldi','💶','Soldi',`${it('fatture','🧾','Fatture')}${it('scadenze','📅','Scadenziario')}${it('pagamenti','💶','Pagamenti')}${it('tasse','🏛️','Tasse e F24')}${it('bilancio','📈','Bilancio')}${it('riepilogo','📊','Riepilogo')}${it('report','🚐','Report Roland')}${it('collab','👷','Report collaboratori')}`)}${gr('strumenti','🧰','Strumenti',`${it('taglio','✂️','Misure di taglio')}${it('offerte','⚖️','Controllo costi')}${APOK?it('appunti','✏️','Appunti'):''}${it('-','📁','Documenti',"sbPopX();docC('')")}<button class="sbi" data-sbp="1" title="Mail e rubrica" onclick="sbPop('mail',this)"><span class="ic">✉️</span><span class="tx">Mail e rubrica</span></button>${it('password','🔐','Password')}`)}`;
  else h=`<div class="sbgr">Lavoro</div>${it('ore','⏱️','Ore e km')}`;
  const ru=soc?'Socio':adm?'Amministrazione':me.ruolo=='dipendente'?'Dipendente':'Collaboratore';
  return `<aside class="sb"><div class="sbbr"><span class="sblg"></span><div><b>LMR lab</b><div class="mu">Gestionale · ${VLAB.split(' ·')[0]}</div></div>${document.body.classList.contains('tb')?`<button class="sbtg" title="${sbC()?'Allarga il menu':'Stringi il menu'}" onclick="sbTg()">${sbC()?'»':'«'}</button>`:''}</div>${soc&&APOK?`<button class="sbnew" title="Nuovo appunto" onclick="sbPopX();tab='appunti';msg='';render();apApri()"><span class="ic">✏️</span><span class="tx">Nuovo appunto</span></button>`:''}${h}
@@ -739,7 +744,7 @@ function sbV(soc,adm){
 }
 function render(){
   if(PVX&&me&&me.ruolo=='socio'&&!phone()){S.cruInit=1;tab='preventivi'}
-  setTimeout(lavFrame,0);setTimeout(pgSync,0);
+  setTimeout(lavFrame,0);setTimeout(tagFrame,0);setTimeout(pgSync,0);
   sbPopX();document.body.classList.toggle('sbon',sbOn());
   if(!me){app.innerHTML=loginV();return}
   if(tab!='scadenze'&&tab!='cruscotto'&&tab!='calendario')SD.f=null;
@@ -762,7 +767,7 @@ function render(){
   ${LOADERR?`<div class="card er"><b>Problema nel leggere i dati:</b> ${esc(LOADERR)}</div>`:''}
   ${msg?`<div class="card">${esc(msg)}${S.go?`<button class="sec" style="margin-top:10px" onclick="S.vista='${S.go.v}';S.go=null;msg='';render()">${esc(S.go.l)}</button>`:''}</div>`:''}
   ${SB?'':tabsV(soc)}
-  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='calendario'?calV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='tasse'?taxV():tab=='bilancio'?blV():tab=='preventivi'?pvV():tab=='appunti'?apV():tab=='offerte'?offV():tab=='password'?pwsV():tab=='report'?rrV():tab=='collab'?rcBox():riepV()}${vistaF()}`;
+  ${adm?(phone()?'<div class="card"><h2>Da computer</h2><p class="mu">Scadenziario e Pagamenti si usano dal computer. Apri l\'app dal PC.</p><p class="mu">Se ti serve davvero qui, scegli la vista <b>Computer</b> con il pulsante in fondo alla pagina.</p></div>':tab=='pagamenti'?pagV():tab=='fatture'?fattAdmV():scadV()):!soc||tab=='ore'?oreV(soc):tab=='cruscotto'?cruV():tab=='calendario'?calV():tab=='cantieri'?cantV():tab=='persone'?persV():tab=='fatture'?fattV():tab=='scadenze'?scadV():tab=='pagamenti'?pagV():tab=='tasse'?taxV():tab=='bilancio'?blV():tab=='preventivi'?pvV():tab=='appunti'?apV():tab=='offerte'?offV():tab=='password'?pwsV():tab=='taglio'?'':tab=='report'?rrV():tab=='collab'?rcBox():riepV()}${vistaF()}`;
 }
 
 function oreV(soc){
@@ -4117,7 +4122,7 @@ function pgCtx(){if(!me||phone()||self!==top||document.querySelector('.aped,.apo
   return document.body.classList.contains('sbon')?'t_'+tab:''}
 function pgSync(){const st=document.documentElement.style,o=document.getElementById('ov'),k=pgCtx();
   st.setProperty('--pgz',pgVal('t_'+tab));st.setProperty('--ovz',o?pgVal(pgOvK(o)):1);st.setProperty('--paz',pgVal('posta'));st.setProperty('--rbz',pgVal('rubrica'));st.setProperty('--arz',pgVal('arr'));st.setProperty('--dwz',pgVal('documento'));st.setProperty('--mlz',pgVal('mail'));
-  document.body.classList.toggle('pgzon',!!k);let b=document.getElementById('pgz');
+  setTimeout(tagFrame,0);document.body.classList.toggle('pgzon',!!k);let b=document.getElementById('pgz');
   if(!b){if(!k)return;b=document.createElement('div');b.id='pgz';b.className='noprint';b.innerHTML='<button onclick="pgVai(-1)" title="Scritte più piccole in questa pagina" aria-label="Scritte più piccole">A−</button><button onclick="pgVai(1)" title="Scritte più grandi in questa pagina" aria-label="Scritte più grandi">A+</button>'}
   /* deve stare subito sopra la pagina aperta e sotto le finestrelle */
   const s=k&&!k.startsWith('t_')?document.getElementById({posta:'ovpa',rubrica:'ovrb',mail:document.getElementById('ovm')?'ovm':'ovml',documento:'ovdw',foglio:'ovis'}[k]||'ov'):null;
