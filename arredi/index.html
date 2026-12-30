@@ -220,7 +220,10 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 /* misure di taglio */
 .tchips{flex-wrap:wrap;margin-bottom:12px;gap:6px}.tchips .on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
 .tor{width:100%}.tor td{padding:6px 5px;vertical-align:middle}.tor td:first-child{width:30px}.tor .toq{white-space:nowrap}.tor .toq input{width:72px;text-align:right;font-weight:700}.tor select{width:210px;max-width:32vw}.tor .tos td{background:var(--sopra);font-weight:700;padding:7px 8px}.tor .tno{opacity:.5}.tor .tsc{float:right;font-weight:400;font-size:13px}.tor .tsc input{width:52px;text-align:right;padding:3px 5px}.tom textarea{width:100%;margin-top:10px;font-size:14.5px;line-height:1.45}.tob{flex-wrap:wrap;gap:8px;margin-top:8px}.tob button{min-height:46px}.tofa{color:var(--verde-sc);font-weight:700}
-.tt select[data-tk=nd]{min-width:54px}.tand{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0 8px}.tand input{width:84px;text-align:right}
+.tt select[data-tk=nd]{min-width:54px}.tsal{flex-wrap:wrap;margin:14px 0 4px}.tsal h3{margin:0;font-size:16px;text-transform:none;letter-spacing:0;color:inherit}.tsal input{max-width:320px}.tgc{font-weight:700;margin:14px 0 8px}
+.tsch{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-items:start}.tsc1{padding:12px;cursor:pointer}.tsc1:hover,.tsc1:focus-visible{border-color:var(--verde)}.tsd{background:#fff;border-radius:8px;height:130px;display:flex;align-items:center;justify-content:center;color:#777;font-size:13px;overflow:hidden}.tsd svg{width:100%;height:122px}
+.tst{display:flex;flex-direction:column;margin:8px 0 6px}.tst b{font-size:16px}.tsm{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;width:100%;text-align:left;padding:9px 10px;margin-top:5px;min-height:42px;align-items:center}.tsm span{font-size:13px;color:var(--grigio)}.tsc1 .tofa{margin-top:8px;font-size:13.5px}
+.tand{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0 8px}.tand input{width:84px;text-align:right}
 .tcap{grid-template-columns:repeat(3,minmax(0,1fr))}#tCantI:empty{display:none}#tCantI{margin-top:6px}@media (max-width:640px){.tcap{grid-template-columns:1fr}}
 .tvis{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tvis button{flex:1 1 110px;padding:6px 8px;min-height:48px;font-size:16px;font-weight:600}.tvis button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .tbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}#tCorpo .tbody>#tRis{position:sticky;top:10px}
@@ -509,7 +512,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-30-78';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-30-79';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -2860,14 +2863,29 @@ function tCantScegli(id) {
 async function apriTaglio() { document.title = 'Sviluppo misure'; $('#hdr').style.display = 'none'; S.view = 'taglio'; await Promise.all([tCarica(), tCantieri()]); if (T.L) tElenco(); }
 const tEsci = () => !S.dirty || confirm('Ci sono modifiche non salvate allo sviluppo misure. Uscire lo stesso?');
 function tSporca(v = true) { S.dirty = v; const b = $('#tSalva'); if (b) b.textContent = v ? 'Salva *' : 'Salvato'; }
+const tNuovoS = () => { T.cur = { id: null, nome: '', cliente: '', cant: '', cantN: '', mob: [tMob(1)], pan: { ...clone(PANN), ...clone(T.reg.pan || {}) } }; T.sel = 0; T.vista = 'mis'; tEditor(); tCantieri(); };
+const tCompleto = m => Object.assign(tMob(1), { cint: 'dist' }, m);
+function tApri(id, i) { const x = T.L.find(y => y.id === id); if (!x) return; T.cur = clone(x); T.cur.mob = T.cur.mob.map(tCompleto); T.cur.pan = { ...clone(PANN), ...(T.cur.pan || {}) }; T.sel = Math.min(i || 0, T.cur.mob.length - 1); T.vista = 'mis'; tEditor(); tCantieri(); scrollTo(0, 0); }
+// la prima pagina: i mobili già sviluppati, divisi per cantiere, dal più recente
 function tElenco() {
-  T.cur = null; tSporca(false); const f = T.cerca.toLowerCase(), l = T.L.filter(x => !f || [x.nome, x.cliente, (tCantDi(x) || {}).nome, ...x.mob.map(m => m.nome)].join(' ').toLowerCase().includes(f));
-  $('#app').innerHTML = `<div class="row" style="margin-bottom:14px;flex-wrap:wrap"><h2>✂️ Sviluppo misure</h2><div class="sp"></div><input id="tCerca" placeholder="Cerca lavoro, cantiere, cliente, mobile…" style="max-width:300px" value="${esc(T.cerca)}"><button class="pri" id="tNuovo">+ Nuovo sviluppo</button></div>
-    <p class="muted" style="margin:0 0 12px">Scrivi le misure esterne del mobile e gli spessori: escono tutti i pezzi con le misure di taglio.</p>
-    <div class="card"><table><thead><tr><th>Lavoro</th><th>Cantiere</th><th>Cliente</th><th>Mobili</th><th>Data</th></tr></thead><tbody>${l.map(x => `<tr class="click" data-tid="${esc(x.id)}"><td><b>${esc(x.nome || 'Senza nome')}</b></td><td>${esc((tCantDi(x) || {}).nome || '')}</td><td>${esc(x.cliente)}</td><td>${esc(x.mob.map(m => m.nome + (tN(m.qta) > 1 ? ' × ' + m.qta : '')).join(', ').slice(0, 120))}</td><td>${esc(String(x.agg || '').slice(0, 10).split('-').reverse().join('/'))}</td></tr>`).join('') || `<tr><td colspan="5" class="muted" style="padding:30px;text-align:center">${f ? 'Nessuno sviluppo con questa ricerca.' : 'Nessuno sviluppo. Crea il primo con «+ Nuovo sviluppo».'}</td></tr>`}</tbody></table></div>`;
-  $('#tCerca').oninput = e => { T.cerca = e.target.value; const p = e.target.selectionStart; tElenco(); const c = $('#tCerca'); c.focus(); c.setSelectionRange(p, p); };
-  $('#tNuovo').onclick = () => { T.cur = { id: null, nome: '', cliente: '', cant: '', cantN: '', mob: [tMob(1)], pan: { ...clone(PANN), ...clone(T.reg.pan || {}) } }; T.sel = 0; T.vista = 'mis'; tEditor(); tCantieri(); };
-  document.querySelectorAll('[data-tid]').forEach(r => r.onclick = () => { T.cur = clone(T.L.find(x => x.id === r.dataset.tid)); T.cur.mob = T.cur.mob.map(m => Object.assign(tMob(1), { cint: 'dist' }, m)); T.cur.pan = { ...clone(PANN), ...(T.cur.pan || {}) }; T.sel = 0; T.vista = 'mis'; tEditor(); tCantieri(); });
+  T.cur = null; tSporca(false);
+  $('#app').innerHTML = `<div class="row" style="margin-bottom:6px;flex-wrap:wrap"><h2>✂️ Sviluppo misure</h2><div class="sp"></div><button id="tDaArr">🪑 Parti da un mobile di Calcolo costo arredi</button><button class="pri" id="tNuovo">+ Nuovo sviluppo</button></div>
+    <div class="row tsal"><h3>📁 Mobili già sviluppati <span class="muted" id="tConto"></span></h3><div class="sp"></div>${T.L.length ? `<input id="tCerca" placeholder="Cerca lavoro, cantiere, cliente, mobile…" value="${esc(T.cerca)}">` : ''}</div><div id="tLista"></div>`;
+  $('#tNuovo').onclick = tNuovoS; $('#tDaArr').onclick = () => { tNuovoS(); tPrendi(tElenco); };
+  if ($('#tCerca')) $('#tCerca').oninput = e => { T.cerca = e.target.value; T.tutti = false; tListaR(); }; T.tutti = false; tListaR();
+}
+function tListaR() {
+  const f = T.cerca.trim().toLowerCase(), l = T.L.filter(x => !f || [x.nome, x.cliente, (tCantDi(x) || {}).nome, ...x.mob.map(m => m.nome)].join(' ').toLowerCase().includes(f)), vis = T.tutti ? l : l.slice(0, 30), g = new Map();
+  vis.forEach(x => { const k = tCantDi(x), n = k ? k.nome : ''; if (!g.has(n)) g.set(n, []); g.get(n).push(x); });
+  const dis = m => { try { const k = tCompleto(clone(m)), r2 = sviluppo(k); return r2.err.length ? '' : tDisegno(k, r2); } catch (e) { return ''; } };
+  $('#tConto').textContent = l.length ? `(${l.reduce((a, x) => a + x.mob.length, 0)})` : '';
+  $('#tLista').innerHTML = [...g].sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1)).map(([n, v]) => `<div class="tgc">${n ? '🏗️ ' + esc(n) : 'Senza cantiere'}</div><div class="tsch">${v.map(x => { const d = dis(x.mob[0]);
+    return `<div class="card tsc1" data-tid="${esc(x.id)}" role="button" tabindex="0"><div class="tsd">${d || '<span>misure da completare</span>'}</div><div class="tst"><b>${esc(x.nome || 'Senza nome')}</b><span class="muted">${esc([x.cliente, tData(x.agg)].filter(Boolean).join(' · '))}</span></div>
+      ${x.mob.map((m, i) => `<button class="tsm" data-tm="${i}"><b>${esc(m.nome || 'Mobile')}${tN(m.qta) > 1 ? ' × ' + esc(m.qta) : ''}</b><span>${tN(m.L) && tN(m.P) && tN(m.H) ? `${tM(tN(m.L))} × ${tM(tN(m.P))} × ${tM(tN(m.H))}` : 'da completare'}</span></button>`).join('')}${Object.keys((x.ord || {}).fatto || {}).length ? '<div class="tofa">✓ Materiale ordinato</div>' : ''}</div>`; }).join('')}</div>`).join('')
+    + (l.length > vis.length ? `<button id="tAltri" style="width:100%;min-height:46px">Mostra anche gli altri ${l.length - vis.length}</button>` : '')
+    || `<div class="card muted" style="padding:34px 20px;text-align:center">${f ? 'Nessun mobile con questa ricerca.' : 'Qui trovi tutti i mobili che sviluppi e salvi. Per ora non ce ne sono: comincia con «+ Nuovo sviluppo».'}</div>`;
+  if ($('#tAltri')) $('#tAltri').onclick = () => { T.tutti = true; tListaR(); };
+  document.querySelectorAll('[data-tid]').forEach(c => { c.onclick = e => { const b = e.target.closest('[data-tm]'); tApri(c.dataset.tid, b ? +b.dataset.tm : 0); }; c.onkeydown = e => { if (e.key === 'Enter' && e.target === c) tApri(c.dataset.tid, 0); }; });
 }
 async function tSalva() {
   const c = T.cur; if (!c || T.salvo) return; T.salvo = true;
@@ -2877,7 +2895,7 @@ async function tSalva() {
       let v = null; try { v = JSON.parse(data && data.valore || 'null'); } catch (e) { } if ((v && v.agg || '') !== (c.agg || '') && !confirm('Questo sviluppo è stato cambiato o cancellato da un altro dispositivo dopo che l\'hai aperto. Salvare il tuo al suo posto?')) return; }
     const agg = new Date().toISOString(), row = pulisci({ nome: c.nome, cliente: c.cliente, cant: c.cant || '', cantN: (tCantDi(c) || {}).nome || '', mob: c.mob, pan: c.pan, ord: c.ord, agg }), foto = JSON.stringify([c.mob, c.pan, c.ord]) + c.nome + c.cliente + c.cant;
     const { error } = await sb.from('impostazioni').upsert({ chiave: k, valore: JSON.stringify(row) }, { onConflict: 'chiave' }); if (error) return dbErr(error, 'salvataggio');
-    c.id = id; c.agg = agg; T.L = [{ ...clone(row), id }, ...T.L.filter(x => x.id !== id)]; $('#tElim').disabled = false; toast('Sviluppo salvato');
+    c.id = id; c.agg = agg; T.L = [{ ...clone(row), id }, ...T.L.filter(x => x.id !== id)]; $('#tElim').disabled = false; toast('Salvato: lo ritrovi in «Mobili salvati»');
     if (JSON.stringify([c.mob, c.pan, c.ord]) + c.nome + c.cliente + c.cant === foto) tSporca(false);
   } finally { T.salvo = false; }
 }
@@ -2886,7 +2904,7 @@ async function tSalva() {
 const tSel = (k, lab, l, m) => fld(lab, `<select data-t="${k}">${opt(l, m[k])}</select>`), tNum = (k, lab, m, ph) => fld(lab, `<input inputmode="decimal" data-t="${k}" value="${esc(m[k])}" placeholder="${ph || ''}" style="text-align:right">`);
 function tEditor() {
   const c = T.cur;
-  $('#app').innerHTML = `<div class="edbar"><button id="tInd">← Elenco</button><div class="sp"></div>
+  $('#app').innerHTML = `<div class="edbar"><button id="tInd">← Mobili salvati</button><div class="sp"></div>
       <button id="tPrendi">🪑 Prendi da arredi</button><button id="tStampa">🖨️ Stampa</button><button id="tExcel">📊 Excel</button><button class="dan" id="tElim" ${c.id ? '' : 'disabled'}>Elimina</button><button class="pri" id="tSalva"></button></div>
     <div class="card" style="padding:12px 14px;margin-bottom:12px"><div class="g tcap">${fld('Cantiere (se c\'è già)', `<select id="tCant"></select>`)}${fld('Lavoro', `<input id="tNome" value="${esc(c.nome)}" placeholder="es. Cabina armadio">`)}${fld('Cliente', `<input id="tCli" value="${esc(c.cliente)}" list="dl-tcli">`)}</div><div class="hint" id="tCantI"></div></div>
     <datalist id="dl-tcli">${clientiNoti().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
@@ -2896,7 +2914,7 @@ function tEditor() {
   document.querySelectorAll('[data-tvi]').forEach(b => b.onclick = () => { T.vista = b.dataset.tvi; tTutto(); });
   $('#tInd').onclick = () => { if (tEsci()) tElenco(); };
   tCantSel(); $('#tCant').onchange = e => tCantScegli(e.target.value); $('#tNome').oninput = e => { c.nome = e.target.value; tSporca(); }; $('#tCli').oninput = e => { c.cliente = e.target.value; tSporca(); };
-  $('#tSalva').onclick = tSalva; $('#tStampa').onclick = tStampa; $('#tExcel').onclick = tExcel; $('#tPrendi').onclick = tPrendi;
+  $('#tSalva').onclick = tSalva; $('#tStampa').onclick = tStampa; $('#tExcel').onclick = tExcel; $('#tPrendi').onclick = () => tPrendi();
   $('#tElim').onclick = async () => { if (!confirm(`Eliminare lo sviluppo «${c.nome || 'Senza nome'}»?`)) return; const { error } = await sb.from('impostazioni').delete().eq('chiave', 'taglio_' + c.id); if (error) return dbErr(error, 'eliminazione'); T.L = T.L.filter(x => x.id !== c.id); tElenco(); };
   tSporca(S.dirty); tTutto();
 }
@@ -3007,11 +3025,11 @@ function daArredo(a) {
   if (a.magg_struttura) nota.push('La struttura è ' + a.magg_struttura + ': le misure sono quelle di un mobile dritto.');
   return { m, nota };
 }
-function tPrendi() {
+function tPrendi(chiuso) {   // chiuso: cosa fare se si chiude senza scegliere
   const ok = a => ['ARMADIO', 'BUSS.', 'CASSA'].includes(a.tipo) && tN(a.lung) > 0 && tN(a.prof) > 0 && tN(a.alt) > 0;
   const o = document.createElement('div'); o.id = 'tOv'; o.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.35);overflow:auto;padding:5vh 12px 20px';
   o.innerHTML = `<div class="card" style="width:min(720px,100%);margin:0 auto;padding:18px"><div class="row"><h2>🪑 Prendi da Calcolo arredi</h2><div class="sp"></div><button id="tOvX">Chiudi</button></div><p class="muted" style="margin:8px 0 12px">Tocca un mobile: misure, materiali, vani e ante arrivano già scritti. Il calcolo dei costi non cambia.</p><input id="tOvC" placeholder="Cerca cliente, lavoro, mobile…"><div id="tOvL" style="margin-top:10px"></div></div>`;
-  document.body.appendChild(o); $('#tOvX').onclick = () => o.remove();
+  document.body.appendChild(o); $('#tOvX').onclick = () => { o.remove(); if (chiuso) chiuso(); };
   const nc = v => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase(), suo = p => nc(T.cur.cliente) && nc(p.cliente) === nc(T.cur.cliente) ? 1 : 0; // prima i mobili del cliente scelto
   const lista = () => { const f = $('#tOvC').value.toLowerCase(), v = S.prevs.map((p, pi) => ({ p, pi, l: (p.arredi || []).map((a, i) => ({ a, i })).filter(({ a }) => !f || [p.numero, p.cliente, p.riferimento, a.nome].join(' ').toLowerCase().includes(f)) })).filter(x => x.l.length).sort((a, b) => suo(b.p) - suo(a.p)).slice(0, 40);
     $('#tOvL').innerHTML = v.map(({ p, pi, l }) => `<div style="margin-bottom:12px"><b>${esc(p.cliente || 'Senza cliente')}</b> <span class="muted">${esc(p.numero)}${p.revisione ? ' rev. ' + p.revisione : ''} ${esc(p.riferimento || '')}</span>${l.map(({ a, i }) => `<button data-pr="${pi}" data-ar="${i}" ${ok(a) ? '' : 'disabled'} style="display:block;width:100%;text-align:left;margin-top:4px;padding:9px 12px">${esc(a.nome || 'Arredo')} <span class="muted">${ok(a) ? `${tM(tN(a.lung))} × ${tM(tN(a.prof))} × ${tM(tN(a.alt))}` : 'non si può: servono misure complete e struttura armadio, bussolotto o cassa'}</span></button>`).join('')}</div>`).join('') || '<p class="muted">Nessun mobile trovato.</p>';
