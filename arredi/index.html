@@ -220,7 +220,11 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 /* misure di taglio */
 .tchips{flex-wrap:wrap;margin-bottom:12px;gap:6px}.tchips .on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
 .tor{width:100%}.tor td{padding:6px 5px;vertical-align:middle}.tor td:first-child{width:30px}.tor .toq{white-space:nowrap}.tor .toq input{width:72px;text-align:right;font-weight:700}.tor select{width:210px;max-width:32vw}.tor .tos td{background:var(--sopra);font-weight:700;padding:7px 8px}.tor .tno{opacity:.5}.tor .tsc{float:right;font-weight:400;font-size:13px}.tor .tsc input{width:52px;text-align:right;padding:3px 5px}.tom textarea{width:100%;margin-top:10px;font-size:14.5px;line-height:1.45}.tob{flex-wrap:wrap;gap:8px;margin-top:8px}.tob button{min-height:46px}.tofa{color:var(--verde-sc);font-weight:700}
-.tt select[data-tk=nd]{min-width:54px}.tand{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0 8px}.tand input{width:84px;text-align:right}
+.tt select[data-tk=nd]{min-width:54px}.tsal{flex-wrap:wrap;margin:14px 0 4px}.tsal h3{margin:0;font-size:16px;text-transform:none;letter-spacing:0;color:inherit}.tsal input{max-width:320px}.tgc{font-weight:700;margin:14px 0 8px}
+.tsch{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-items:start}.tsc1{padding:12px;cursor:pointer}.tsc1:hover,.tsc1:focus-visible{border-color:var(--verde)}.tsd{background:#fff;border-radius:8px;height:130px;display:flex;align-items:center;justify-content:center;color:#777;font-size:13px;overflow:hidden}.tsd svg{width:100%;height:122px}
+.tst{display:flex;flex-direction:column;margin:8px 0 6px}.tst b{font-size:16px}.tsm{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;width:100%;text-align:left;padding:9px 10px;margin-top:5px;min-height:42px;align-items:center}.tsm span{font-size:13px;color:var(--grigio)}.tsc1 .tofa{margin-top:8px;font-size:13.5px}
+.tko{flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.tand{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0 8px}.tand input{width:84px;text-align:right}
 .tcap{grid-template-columns:repeat(3,minmax(0,1fr))}#tCantI:empty{display:none}#tCantI{margin-top:6px}@media (max-width:640px){.tcap{grid-template-columns:1fr}}
 .tvis{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tvis button{flex:1 1 110px;padding:6px 8px;min-height:48px;font-size:16px;font-weight:600}.tvis button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .tbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}#tCorpo .tbody>#tRis{position:sticky;top:10px}
@@ -509,7 +513,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-30-78';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-30-79';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -2860,24 +2864,46 @@ function tCantScegli(id) {
 async function apriTaglio() { document.title = 'Sviluppo misure'; $('#hdr').style.display = 'none'; S.view = 'taglio'; await Promise.all([tCarica(), tCantieri()]); if (T.L) tElenco(); }
 const tEsci = () => !S.dirty || confirm('Ci sono modifiche non salvate allo sviluppo misure. Uscire lo stesso?');
 function tSporca(v = true) { S.dirty = v; const b = $('#tSalva'); if (b) b.textContent = v ? 'Salva *' : 'Salvato'; }
+const tNuovoS = () => { T.cur = { id: null, nome: '', cliente: '', cant: '', cantN: '', mob: [tMob(1)], pan: { ...clone(PANN), ...clone(T.reg.pan || {}) } }; T.sel = 0; T.vista = 'mis'; tEditor(); tCantieri(); };
+const tCompleto = m => Object.assign(tMob(1), { cint: 'dist' }, m);
+function tApri(id, i) { const x = T.L.find(y => y.id === id); if (!x) return; T.cur = clone(x); T.cur.mob = T.cur.mob.map(tCompleto); T.cur.pan = { ...clone(PANN), ...(T.cur.pan || {}) }; T.sel = Math.min(i || 0, T.cur.mob.length - 1); T.vista = 'mis'; tEditor(); tCantieri(); scrollTo(0, 0); }
+// la prima pagina: i mobili già sviluppati, divisi per cantiere, dal più recente
 function tElenco() {
-  T.cur = null; tSporca(false); const f = T.cerca.toLowerCase(), l = T.L.filter(x => !f || [x.nome, x.cliente, (tCantDi(x) || {}).nome, ...x.mob.map(m => m.nome)].join(' ').toLowerCase().includes(f));
-  $('#app').innerHTML = `<div class="row" style="margin-bottom:14px;flex-wrap:wrap"><h2>✂️ Sviluppo misure</h2><div class="sp"></div><input id="tCerca" placeholder="Cerca lavoro, cantiere, cliente, mobile…" style="max-width:300px" value="${esc(T.cerca)}"><button class="pri" id="tNuovo">+ Nuovo sviluppo</button></div>
-    <p class="muted" style="margin:0 0 12px">Scrivi le misure esterne del mobile e gli spessori: escono tutti i pezzi con le misure di taglio.</p>
-    <div class="card"><table><thead><tr><th>Lavoro</th><th>Cantiere</th><th>Cliente</th><th>Mobili</th><th>Data</th></tr></thead><tbody>${l.map(x => `<tr class="click" data-tid="${esc(x.id)}"><td><b>${esc(x.nome || 'Senza nome')}</b></td><td>${esc((tCantDi(x) || {}).nome || '')}</td><td>${esc(x.cliente)}</td><td>${esc(x.mob.map(m => m.nome + (tN(m.qta) > 1 ? ' × ' + m.qta : '')).join(', ').slice(0, 120))}</td><td>${esc(String(x.agg || '').slice(0, 10).split('-').reverse().join('/'))}</td></tr>`).join('') || `<tr><td colspan="5" class="muted" style="padding:30px;text-align:center">${f ? 'Nessuno sviluppo con questa ricerca.' : 'Nessuno sviluppo. Crea il primo con «+ Nuovo sviluppo».'}</td></tr>`}</tbody></table></div>`;
-  $('#tCerca').oninput = e => { T.cerca = e.target.value; const p = e.target.selectionStart; tElenco(); const c = $('#tCerca'); c.focus(); c.setSelectionRange(p, p); };
-  $('#tNuovo').onclick = () => { T.cur = { id: null, nome: '', cliente: '', cant: '', cantN: '', mob: [tMob(1)], pan: { ...clone(PANN), ...clone(T.reg.pan || {}) } }; T.sel = 0; T.vista = 'mis'; tEditor(); tCantieri(); };
-  document.querySelectorAll('[data-tid]').forEach(r => r.onclick = () => { T.cur = clone(T.L.find(x => x.id === r.dataset.tid)); T.cur.mob = T.cur.mob.map(m => Object.assign(tMob(1), { cint: 'dist' }, m)); T.cur.pan = { ...clone(PANN), ...(T.cur.pan || {}) }; T.sel = 0; T.vista = 'mis'; tEditor(); tCantieri(); });
+  T.cur = null; tSporca(false);
+  $('#app').innerHTML = `<div class="row" style="margin-bottom:6px;flex-wrap:wrap"><h2>✂️ Sviluppo misure</h2><div class="sp"></div><button id="tDaArr">🪑 Parti da un mobile di Calcolo costo arredi</button><button class="pri" id="tNuovo">+ Nuovo sviluppo</button></div>
+    <div class="row tsal"><h3>📁 Mobili già sviluppati <span class="muted" id="tConto"></span></h3><div class="sp"></div>${T.L.length ? `<input id="tCerca" placeholder="Cerca lavoro, cantiere, cliente, mobile…" value="${esc(T.cerca)}">` : ''}</div><div id="tLista"></div>`;
+  $('#tNuovo').onclick = tNuovoS; $('#tDaArr').onclick = () => { tNuovoS(); tPrendi(tElenco); };
+  if ($('#tCerca')) $('#tCerca').oninput = e => { T.cerca = e.target.value; T.tutti = false; tListaR(); }; T.tutti = false; tListaR();
+}
+function tListaR() {
+  const f = T.cerca.trim().toLowerCase(), l = T.L.filter(x => !f || [x.nome, x.cliente, (tCantDi(x) || {}).nome, ...x.mob.map(m => m.nome)].join(' ').toLowerCase().includes(f)), vis = T.tutti ? l : l.slice(0, 30), g = new Map();
+  vis.forEach(x => { const k = tCantDi(x), n = k ? k.nome : ''; if (!g.has(n)) g.set(n, []); g.get(n).push(x); });
+  const dis = m => { try { const k = tCompleto(clone(m)), r2 = sviluppo(k); return r2.err.length ? '' : tDisegno(k, r2); } catch (e) { return ''; } };
+  $('#tConto').textContent = l.length ? `(${l.reduce((a, x) => a + x.mob.length, 0)})` : '';
+  $('#tLista').innerHTML = [...g].sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1)).map(([n, v]) => `<div class="tgc">${n ? '🏗️ ' + esc(n) : 'Senza cantiere'}</div><div class="tsch">${v.map(x => { const d = dis(x.mob.find(m => !tVuoto(m)) || x.mob[0]);
+    return `<div class="card tsc1" data-tid="${esc(x.id)}" role="button" tabindex="0"><div class="tsd">${d || '<span>misure da completare</span>'}</div><div class="tst"><b>${esc(x.nome || 'Senza nome')}</b><span class="muted">${esc([x.cliente, tData(x.agg)].filter(Boolean).join(' · '))}</span></div>
+      ${x.mob.map((m, i) => `<button class="tsm" data-tm="${i}"><b>${esc(tNomeM(m, i))}${tN(m.qta) > 1 ? ' × ' + esc(m.qta) : ''}</b><span>${tN(m.L) && tN(m.P) && tN(m.H) ? `${tM(tN(m.L))} × ${tM(tN(m.P))} × ${tM(tN(m.H))}` : 'da completare'}</span></button>`).join('')}${Object.keys((x.ord || {}).fatto || {}).length ? '<div class="tofa">✓ Materiale ordinato</div>' : ''}</div>`; }).join('')}</div>`).join('')
+    + (l.length > vis.length ? `<button id="tAltri" style="width:100%;min-height:46px">Mostra anche gli altri ${l.length - vis.length}</button>` : '')
+    || `<div class="card muted" style="padding:34px 20px;text-align:center">${f ? 'Nessun mobile con questa ricerca.' : 'Qui trovi tutti i mobili che sviluppi e salvi. Per ora non ce ne sono: comincia con «+ Nuovo sviluppo».'}</div>`;
+  if ($('#tAltri')) $('#tAltri').onclick = () => { T.tutti = true; tListaR(); };
+  document.querySelectorAll('[data-tid]').forEach(c => { c.onclick = e => { const b = e.target.closest('[data-tm]'); tApri(c.dataset.tid, b ? +b.dataset.tm : 0); }; c.onkeydown = e => { if (e.key === 'Enter' && e.target === c) tApri(c.dataset.tid, 0); }; });
 }
 async function tSalva() {
-  const c = T.cur; if (!c || T.salvo) return; T.salvo = true;
+  const c = T.cur; if (!c || T.salvo) return;
+  // un mobile senza misure non si salva: di solito è stato aggiunto per sbaglio
+  const vai = i => { T.sel = i; T.vista = 'mis'; tTutto(); scrollTo(0, 0); }, meta = c.mob.findIndex(m => !tVuoto(m) && !(tN(m.L) > 0 && tN(m.P) > 0 && tN(m.H) > 0)), vuoti = c.mob.map((m, i) => i).filter(i => tVuoto(c.mob[i]));
+  if (meta >= 0) { alert(`«${tNomeM(c.mob[meta], meta)}»: mancano delle misure. Scrivi larghezza, profondità e altezza, poi salva.`); return vai(meta); }
+  if (vuoti.length === c.mob.length) { alert('Non c\'è ancora niente da salvare: scrivi larghezza, profondità e altezza del mobile.'); return vai(vuoti[0]); }
+  if (vuoti.length) { if (!confirm(`${vuoti.map(i => `«${tNomeM(c.mob[i], i)}»`).join(', ')}: ${vuoti.length > 1 ? 'non hanno' : 'non ha'} misure. ${vuoti.length > 1 ? 'Li' : 'Lo'} tolgo e salvo il resto?`)) return vai(vuoti[0]);
+    const ora = c.mob[T.sel]; c.mob = c.mob.filter(m => !tVuoto(m)); T.sel = Math.max(0, c.mob.indexOf(ora)); tTutto(); }
+  T.salvo = true;
   try {
     const nuovo = !c.id, id = c.id || crypto.randomUUID().slice(0, 13), k = 'taglio_' + id;
     if (!nuovo) { const { data, error } = await sb.from('impostazioni').select('valore').eq('chiave', k).maybeSingle(); if (error) return dbErr(error, 'salvataggio');
       let v = null; try { v = JSON.parse(data && data.valore || 'null'); } catch (e) { } if ((v && v.agg || '') !== (c.agg || '') && !confirm('Questo sviluppo è stato cambiato o cancellato da un altro dispositivo dopo che l\'hai aperto. Salvare il tuo al suo posto?')) return; }
     const agg = new Date().toISOString(), row = pulisci({ nome: c.nome, cliente: c.cliente, cant: c.cant || '', cantN: (tCantDi(c) || {}).nome || '', mob: c.mob, pan: c.pan, ord: c.ord, agg }), foto = JSON.stringify([c.mob, c.pan, c.ord]) + c.nome + c.cliente + c.cant;
     const { error } = await sb.from('impostazioni').upsert({ chiave: k, valore: JSON.stringify(row) }, { onConflict: 'chiave' }); if (error) return dbErr(error, 'salvataggio');
-    c.id = id; c.agg = agg; T.L = [{ ...clone(row), id }, ...T.L.filter(x => x.id !== id)]; $('#tElim').disabled = false; toast('Sviluppo salvato');
+    c.id = id; c.agg = agg; T.L = [{ ...clone(row), id }, ...T.L.filter(x => x.id !== id)]; $('#tElim').disabled = false; toast('Salvato: lo ritrovi in «Mobili salvati»');
     if (JSON.stringify([c.mob, c.pan, c.ord]) + c.nome + c.cliente + c.cant === foto) tSporca(false);
   } finally { T.salvo = false; }
 }
@@ -2886,7 +2912,7 @@ async function tSalva() {
 const tSel = (k, lab, l, m) => fld(lab, `<select data-t="${k}">${opt(l, m[k])}</select>`), tNum = (k, lab, m, ph) => fld(lab, `<input inputmode="decimal" data-t="${k}" value="${esc(m[k])}" placeholder="${ph || ''}" style="text-align:right">`);
 function tEditor() {
   const c = T.cur;
-  $('#app').innerHTML = `<div class="edbar"><button id="tInd">← Elenco</button><div class="sp"></div>
+  $('#app').innerHTML = `<div class="edbar"><button id="tInd">← Mobili salvati</button><div class="sp"></div>
       <button id="tPrendi">🪑 Prendi da arredi</button><button id="tStampa">🖨️ Stampa</button><button id="tExcel">📊 Excel</button><button class="dan" id="tElim" ${c.id ? '' : 'disabled'}>Elimina</button><button class="pri" id="tSalva"></button></div>
     <div class="card" style="padding:12px 14px;margin-bottom:12px"><div class="g tcap">${fld('Cantiere (se c\'è già)', `<select id="tCant"></select>`)}${fld('Lavoro', `<input id="tNome" value="${esc(c.nome)}" placeholder="es. Cabina armadio">`)}${fld('Cliente', `<input id="tCli" value="${esc(c.cliente)}" list="dl-tcli">`)}</div><div class="hint" id="tCantI"></div></div>
     <datalist id="dl-tcli">${clientiNoti().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
@@ -2896,7 +2922,7 @@ function tEditor() {
   document.querySelectorAll('[data-tvi]').forEach(b => b.onclick = () => { T.vista = b.dataset.tvi; tTutto(); });
   $('#tInd').onclick = () => { if (tEsci()) tElenco(); };
   tCantSel(); $('#tCant').onchange = e => tCantScegli(e.target.value); $('#tNome').oninput = e => { c.nome = e.target.value; tSporca(); }; $('#tCli').oninput = e => { c.cliente = e.target.value; tSporca(); };
-  $('#tSalva').onclick = tSalva; $('#tStampa').onclick = tStampa; $('#tExcel').onclick = tExcel; $('#tPrendi').onclick = tPrendi;
+  $('#tSalva').onclick = tSalva; $('#tStampa').onclick = tStampa; $('#tExcel').onclick = tExcel; $('#tPrendi').onclick = () => tPrendi();
   $('#tElim').onclick = async () => { if (!confirm(`Eliminare lo sviluppo «${c.nome || 'Senza nome'}»?`)) return; const { error } = await sb.from('impostazioni').delete().eq('chiave', 'taglio_' + c.id); if (error) return dbErr(error, 'eliminazione'); T.L = T.L.filter(x => x.id !== c.id); tElenco(); };
   tSporca(S.dirty); tTutto();
 }
@@ -2908,11 +2934,11 @@ function tTutto() {
 function tRis() { T.vista === 'pan' ? tPannelli() : T.vista === 'tav' ? tTavole() : T.vista === 'ord' ? tOrdine() : tMobile(); }
 function tChips() {
   const c = T.cur; $('#tChips').style.display = T.vista === 'pan' || T.vista === 'ord' ? 'none' : '';
-  $('#tChips').innerHTML = c.mob.map((m, i) => `<button data-ts="${i}" class="${i === T.sel ? 'on' : ''}">${esc(m.nome || 'Mobile')}${tN(m.qta) !== 1 ? ' × ' + esc(m.qta) : ''}</button>`).join('') + `<button id="tPiu">+ Mobile</button><span class="sp"></span><button class="mini" id="tDup">Duplica</button><button class="mini dan" id="tVia" ${c.mob.length > 1 ? '' : 'disabled'}>Togli mobile</button>`;
+  $('#tChips').innerHTML = c.mob.map((m, i) => `<button data-ts="${i}" class="${i === T.sel ? 'on' : ''}">${esc(tNomeM(m, i))}${tN(m.qta) !== 1 ? ' × ' + esc(m.qta) : ''}</button>`).join('') + `<button id="tPiu">+ Mobile</button><span class="sp"></span><button class="mini" id="tDup">Duplica</button><button class="mini dan" id="tVia" ${c.mob.length > 1 ? '' : 'disabled'}>Togli mobile</button>`;
   document.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => { T.sel = +b.dataset.ts; tTutto(); });
   $('#tPiu').onclick = () => { c.mob.push(tMob(c.mob.length + 1)); T.sel = c.mob.length - 1; tSporca(); tTutto(); };
   $('#tDup').onclick = () => { const m = clone(c.mob[T.sel]); m.nome += ' (copia)'; c.mob.splice(++T.sel, 0, m); tSporca(); tTutto(); };
-  $('#tVia').onclick = () => { if (!confirm(`Togliere «${c.mob[T.sel].nome}» dalla lista?`)) return; c.mob.splice(T.sel, 1); T.sel = Math.max(0, T.sel - 1); tSporca(); tTutto(); };
+  $('#tVia').onclick = () => { if (!confirm(`Togliere «${tNomeM(c.mob[T.sel], T.sel)}» dalla lista?`)) return; c.mob.splice(T.sel, 1); T.sel = Math.max(0, T.sel - 1); tSporca(); tTutto(); };
 }
 function tForm() {
   const m = T.cur.mob[T.sel], mat = (k, lab) => fld(lab, `<input data-t="${k}" value="${esc(m[k])}" list="dl-tmat" placeholder="dal listino">`);
@@ -3007,11 +3033,11 @@ function daArredo(a) {
   if (a.magg_struttura) nota.push('La struttura è ' + a.magg_struttura + ': le misure sono quelle di un mobile dritto.');
   return { m, nota };
 }
-function tPrendi() {
+function tPrendi(chiuso) {   // chiuso: cosa fare se si chiude senza scegliere
   const ok = a => ['ARMADIO', 'BUSS.', 'CASSA'].includes(a.tipo) && tN(a.lung) > 0 && tN(a.prof) > 0 && tN(a.alt) > 0;
   const o = document.createElement('div'); o.id = 'tOv'; o.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.35);overflow:auto;padding:5vh 12px 20px';
   o.innerHTML = `<div class="card" style="width:min(720px,100%);margin:0 auto;padding:18px"><div class="row"><h2>🪑 Prendi da Calcolo arredi</h2><div class="sp"></div><button id="tOvX">Chiudi</button></div><p class="muted" style="margin:8px 0 12px">Tocca un mobile: misure, materiali, vani e ante arrivano già scritti. Il calcolo dei costi non cambia.</p><input id="tOvC" placeholder="Cerca cliente, lavoro, mobile…"><div id="tOvL" style="margin-top:10px"></div></div>`;
-  document.body.appendChild(o); $('#tOvX').onclick = () => o.remove();
+  document.body.appendChild(o); $('#tOvX').onclick = () => { o.remove(); if (chiuso) chiuso(); };
   const nc = v => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase(), suo = p => nc(T.cur.cliente) && nc(p.cliente) === nc(T.cur.cliente) ? 1 : 0; // prima i mobili del cliente scelto
   const lista = () => { const f = $('#tOvC').value.toLowerCase(), v = S.prevs.map((p, pi) => ({ p, pi, l: (p.arredi || []).map((a, i) => ({ a, i })).filter(({ a }) => !f || [p.numero, p.cliente, p.riferimento, a.nome].join(' ').toLowerCase().includes(f)) })).filter(x => x.l.length).sort((a, b) => suo(b.p) - suo(a.p)).slice(0, 40);
     $('#tOvL').innerHTML = v.map(({ p, pi, l }) => `<div style="margin-bottom:12px"><b>${esc(p.cliente || 'Senza cliente')}</b> <span class="muted">${esc(p.numero)}${p.revisione ? ' rev. ' + p.revisione : ''} ${esc(p.riferimento || '')}</span>${l.map(({ a, i }) => `<button data-pr="${pi}" data-ar="${i}" ${ok(a) ? '' : 'disabled'} style="display:block;width:100%;text-align:left;margin-top:4px;padding:9px 12px">${esc(a.nome || 'Arredo')} <span class="muted">${ok(a) ? `${tM(tN(a.lung))} × ${tM(tN(a.prof))} × ${tM(tN(a.alt))}` : 'non si può: servono misure complete e struttura armadio, bussolotto o cassa'}</span></button>`).join('')}</div>`).join('') || '<p class="muted">Nessun mobile trovato.</p>';
@@ -3023,11 +3049,19 @@ function tPrendi() {
 
 // pezzi uguali dello stesso mobile insieme
 function tUnisci(pz, q) { const g = new Map(); pz.filter(p => !p.via).forEach(p => { const nome = p.nome.replace(/ vano \d+/, ''), k = [nome, p.ta, p.tb, p.sp, p.mat, p.la, p.lb, p.can || '', p.led || ''].join('|'), x = g.get(k); if (x) { x.q += p.q * q; x.c += ',' + p.c; } else g.set(k, { ...p, nome, q: p.q * q }); }); return [...g.values()]; }
+// i mobili da contare. Quelli lasciati del tutto vuoti si saltano (l.vuoti, da dire a chi guarda); se uno ha misure sbagliate ci si ferma e si dice quale
+const tNomeM = (m, i) => String(m.nome || '').trim() || 'Mobile ' + (i + 1), tVuoto = m => ![m.L, m.P, m.H].some(x => String(x ?? '').trim());
 function tPronti(zitto) {
-  const l = T.cur.mob.map(m => ({ m, r: sviluppo(m), q: Math.max(0, Math.round(tN(m.qta))) })), ko = l.filter(x => x.r.err.length || !x.q);
-  if (!ko.length) return l;
-  const t = ko.map(x => `${x.m.nome}: ${x.r.err[0] || 'scrivi quanti mobili'}`).join('\n'); if (zitto) return t; alert('Prima sistema:\n' + t); return null;
+  const tt = T.cur.mob.map((m, i) => ({ m, i })), vuoti = tt.filter(x => tVuoto(x.m)), l = tt.filter(x => !tVuoto(x.m)).map(({ m, i }) => ({ m, i, r: sviluppo(m), q: Math.max(0, Math.round(tN(m.qta))) }));
+  const ko = l.length ? l.filter(x => x.r.err.length || !x.q).map(x => ({ i: x.i, t: x.r.err[0] || 'Scrivi quanti mobili uguali servono.' })) : vuoti.map(x => ({ i: x.i, t: 'Scrivi larghezza, profondità e altezza.' }));
+  if (!ko.length) { l.vuoti = vuoti.map(x => x.i); if (!zitto && vuoti.length) toast('Senza misure, non contato: ' + vuoti.map(x => tNomeM(x.m, x.i)).join(', ')); return l; }
+  if (zitto) return { ko }; alert('Prima sistema:\n' + ko.map(x => `«${tNomeM(T.cur.mob[x.i], x.i)}»: ${x.t}`).join('\n')); return null;
 }
+const tKoHtml = ko => `<div class="err"><b>Prima sistema le misure:</b>${ko.map(x => `<div class="row tko"><span>«${esc(tNomeM(T.cur.mob[x.i], x.i))}»: ${esc(x.t)}</span><button class="mini" data-tvm="${x.i}">Vai alle misure</button></div>`).join('')}</div>`;
+const tVuHtml = l => (l.vuoti || []).map(i => `<div class="avviso tko row" style="margin-bottom:10px"><span>⚠ «${esc(tNomeM(T.cur.mob[i], i))}» non ha misure, quindi non è contato.</span><button class="mini" data-tvm="${i}">Scrivi le misure</button><button class="mini" data-ttm="${i}">Toglilo</button></div>`).join('');
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tvm],[data-ttm]'); if (!b || S.view !== 'taglio' || !T.cur) return;
+  if (b.dataset.tvm !== undefined) { T.sel = +b.dataset.tvm; T.vista = 'mis'; tTutto(); scrollTo(0, 0); return; }
+  const i = +b.dataset.ttm, m = T.cur.mob[i]; if (T.cur.mob.length < 2 || !confirm(`Togliere «${tNomeM(m, i)}» dalla lista?`)) return; T.cur.mob.splice(i, 1); if (T.sel >= i) T.sel = Math.max(0, T.sel - 1); tSporca(); tTutto(); });
 
 // ---------- quanti pannelli servono ----------
 // Taglio a ghigliottina (solo tagli dritti da parte a parte, come sulla sezionatrice). Prova migliaia di disposizioni e tiene la migliore.
@@ -3093,9 +3127,9 @@ function tSvgPan(x, s) {
 }
 const tPanTesto = x => `${x.n} ${x.n === 1 ? 'pannello' : 'pannelli'} da ${tM(x.cf.A)} × ${tM(x.cf.B)}`;
 function tPannelli() {
-  const c = T.cur, l = tPronti(true), el = $('#tRis'); if (typeof l === 'string') { T_GIRO++; el.innerHTML = `<div class="err">Prima sistema le misure:<br>${esc(l).replace(/\n/g, '<br>')}</div>`; return; }
+  const c = T.cur, l = tPronti(true), el = $('#tRis'); if (l.ko) { T_GIRO++; el.innerHTML = tKoHtml(l.ko); return; }
   const cp = (k, lab) => fld(lab, `<input inputmode="decimal" data-tp="${k}" value="${esc(c.pan[k])}" style="text-align:right">`), gr = tMateriali(l);
-  el.innerHTML = `<div class="card" style="padding:14px 16px;margin-bottom:12px"><h3>Pannello intero</h3><div class="g g4 tpan">${cp('A', 'Lunghezza (mm)')}${cp('B', 'Larghezza (mm)')}${cp('lama', 'Spessore della lama')}${cp('rif', 'Rifilo sui bordi')}</div>
+  el.innerHTML = `${tVuHtml(l)}<div class="card" style="padding:14px 16px;margin-bottom:12px"><h3>Pannello intero</h3><div class="g g4 tpan">${cp('A', 'Lunghezza (mm)')}${cp('B', 'Larghezza (mm)')}${cp('lama', 'Spessore della lama')}${cp('rif', 'Rifilo sui bordi')}</div>
       <div class="hint" style="margin:6px 0">Vale per tutti i materiali. Se uno ha un pannello diverso, scrivilo nella sua riga qui sotto.</div><button class="mini" id="tPanR">Ricorda per i prossimi sviluppi</button></div><div id="tPanS" class="hint" style="margin-bottom:8px">Cerco la disposizione con meno sfrido…</div>
     ${gr.map((g, i) => `<div class="card" style="padding:14px 16px;margin-bottom:12px"><div class="row" style="flex-wrap:wrap"><b style="font-size:16px">${esc(g.mat)} · sp. ${tM(g.sp)}</b><span class="sp"></span><label class="row tgir"><input type="checkbox" data-tpg="${i}" ${tConf(g.k).gira ? 'checked' : ''}> I pezzi si possono girare (senza vena)</label>
       <span class="row" style="gap:4px"><input class="tpm" inputmode="decimal" data-tpm="${i}" data-tk="A" value="${esc((c.pan.mat[g.k] || {}).A ?? '')}" placeholder="${esc(c.pan.A)}" aria-label="Lunghezza pannello"> × <input class="tpm" inputmode="decimal" data-tpm="${i}" data-tk="B" value="${esc((c.pan.mat[g.k] || {}).B ?? '')}" placeholder="${esc(c.pan.B)}" aria-label="Larghezza pannello"></span></div><div id="tPg${i}" class="muted" style="margin-top:8px">…</div></div>`).join('')}`;
@@ -3147,14 +3181,14 @@ function tMess(righe) {
 }
 async function tOrdine() {
   const l = tPronti(true), el = $('#tRis'), c = T.cur, vivo = () => T.vista === 'ord' && T.cur === c && $('#tRis') === el;
-  if (typeof l === 'string') { T_GIRO++; el.innerHTML = `<div class="err">Prima sistema le misure:<br>${esc(l).replace(/\n/g, '<br>')}</div>`; return; }
+  if (l.ko) { T_GIRO++; el.innerHTML = tKoHtml(l.ko); return; }
   el.innerHTML = '<p class="muted">Conto pannelli, bordi e ferramenta…</p>'; const [pan] = await Promise.all([tCalcPan(l), tFornitori()]); if (!pan || !vivo()) return;
   const o = tOrd(c), kc = tCantDi(c);
   const scelte = x => { const t = T.rub.filter(r => !['Cliente', 'Interno'].includes(r.tipo) || String(r.id) === x.f).sort((a, b) => tForN(a).localeCompare(tForN(b), 'it')); return `<select data-of="${esc(x.k)}" data-ot="${x.t}" aria-label="Fornitore"><option value="">— scegli —</option>${t.map(r => `<option value="${esc(r.id)}" ${String(r.id) === x.f ? 'selected' : ''}>${esc(tForN(r))}</option>`).join('')}</select>`; };
   const nota = x => x.t === 'X' ? '' : `${x.t === 'B' ? `servono ${nf(x.net, 1)} m netti` : ''}${o.q[x.k] !== undefined && x.q !== x.calc ? `${x.t === 'B' ? ' · ' : ''}io ne conto ${tQt({ q: x.calc })} <button class="mini" data-or="${esc(x.k)}">↺ Rimetti</button>` : ''}`;
   const disegna = () => {
     const r = tRigheOrd(l, pan), gen = r.some(x => x.on && x.gen);
-    el.innerHTML = `${gen ? '<div class="avviso" style="margin-bottom:10px">⚠ Per qualche pezzo non hai scritto il materiale: il fornitore non capirebbe cosa mandare. Scrivilo in «Misure», parte 2. Spessori.</div>' : ''}
+    el.innerHTML = `${tVuHtml(l)}${gen ? '<div class="avviso" style="margin-bottom:10px">⚠ Per qualche pezzo non hai scritto il materiale: il fornitore non capirebbe cosa mandare. Scrivilo in «Misure», parte 2. Spessori.</div>' : ''}
       <div class="card" style="padding:14px 16px;margin-bottom:12px"><h3>Cosa serve</h3><table class="tor"><thead><tr><th></th><th></th><th>Q.tà</th><th>Fornitore</th></tr></thead><tbody>${T_SEZ.map(([t, n]) => { const v = r.filter(x => x.t === t); return v.length ? `<tr class="tos"><td colspan="4">${n}${t === 'B' ? ` <label class="tsc">scorta <input data-osc inputmode="decimal" value="${esc(o.sc)}"> %</label>` : ''}</td></tr>${v.map(x => `<tr class="${o.no[x.k] ? 'tno' : ''}"><td><input type="checkbox" data-on="${esc(x.k)}" ${o.no[x.k] ? '' : 'checked'} aria-label="Da ordinare"></td>
         <td>${t === 'X' ? `<input data-oxn="${x.i}" value="${esc(x.n)}" placeholder="es. Colla, viti…">` : `<b>${esc(x.n)}</b>${x.d ? `<div class="hint">${esc(x.d)}</div>` : ''}${x.gen && x.on ? '<div class="hint" style="color:var(--rosso)">materiale da scrivere</div>' : ''}${x.ko ? `<div class="hint" style="color:var(--rosso)">${esc(x.ko)}</div>` : ''}`}<div class="hint" data-onota="${esc(x.k)}">${nota(x)}</div></td>
         <td class="toq"><input data-oq="${esc(x.k)}" inputmode="decimal" value="${tQt(x)}" aria-label="Quantità">${t === 'B' ? ' m' : ''}</td><td>${scelte(x)}${t === 'X' ? ` <button class="x" data-oxv="${x.i}" title="Togli">✕</button>` : ''}</td></tr>`).join('')}` : ''; }).join('')}</tbody></table>
@@ -3218,12 +3252,12 @@ function tFoglio(l, s, pan) {
   const c = T.cur, k = tCantDi(c), dt = oggi().split('-').reverse().join('/'), piu = l.length > 1;
   const testa = t => `<div class="ph"><div><b>LMRlab · ${t}</b><br>${esc(c.nome || '')}${k && k.nome !== c.nome ? '<br>Cantiere: ' + esc(k.nome) : ''}${k && k.indirizzo ? '<br>' + esc(k.indirizzo) : ''}</div><div style="text-align:right">${esc(c.cliente || '')}<br>${dt}</div></div>`;
   const tab = pz => tGruppi(pz).map(g => `<h4>${esc(g.mat)} · sp. ${tM(g.sp)} mm · ${nf(tMq(g.l), 2)} m²</h4><table class="tls"><tr><th style="width:16px"></th><th style="width:44px"></th><th>Pezzo</th><th class="r">Q.tà</th><th class="r">Taglio lungh.</th><th class="r">Taglio largh.</th><th>Bordo</th><th class="r">Finita</th></tr>${g.l.map(p => `<tr><td><span class="qd"></span></td><td><b>${p.c}</b></td><td>${esc(p.nome)}${p.led ? `<br><small>canale LED a ${tM(p.led[0])} da davanti, ${tM(p.led[1])} × ${tM(p.led[2])}</small>` : ''}</td><td class="r"><b>${p.q}</b></td><td class="r tg">${tM(p.ta)}</td><td class="r tg">${tM(p.tb)}</td><td>${esc(tBordo(p))}</td><td class="r">${tM(p.a)} × ${tM(p.b)}</td></tr>`).join('')}</table>`).join('');
-  const tit = (m, r, q, i) => `<h1>${piu ? i + 1 + '. ' : ''}${esc(m.nome)} <span>× ${q} · L ${tM(tN(m.L))} × P ${tM(r.ptot)} × H ${tM(tN(m.H))} mm</span></h1>`, out = [];
+  const tit = (m, r, q, i) => `<h1>${piu ? i + 1 + '. ' : ''}${esc(tNomeM(m, i))} <span>× ${q} · L ${tM(tN(m.L))} × P ${tM(r.ptot)} × H ${tM(tN(m.H))} mm</span></h1>`, out = [];
   if (s.includes('lista')) l.forEach(({ m, r, q }, i) => out.push(`<section class="pg">${testa('Lista di taglio')}${tit(m, r, q, i)}<div class="dis tds">${tDisegno(m, r)}</div>
     ${tab(tUnisci(r.pz, q))}${r.ferr.length ? `<h4>Ferramenta${q > 1 ? ' per ' + q + ' mobili' : ''}</h4>${r.ferr.map(x => `${esc(String(x.q * q).replace('.', ','))} × ${esc(pulisciNome(x.n))}`).join(' · ')}` : ''}
     ${r.avv.length ? `<div class="warn">${r.avv.map(esc).join('<br>')}</div>` : ''}<div class="nota" style="margin-top:6px">Misure in mm, quantità per tutti i mobili uguali. «Taglio» è senza bordo (${tM(tN(m.bordo))} mm), «Finita» è col bordo.</div></section>`));
   if (s.includes('pan')) { const sc = pan.filter(x => x.n).flatMap(x => tSchemi(x).map((z, j, a) => `<div class="tpgs"><h4>${esc(x.g.mat)} · sp. ${tM(x.g.sp)} · pannello ${tM(x.cf.A)} × ${tM(x.cf.B)} · schema ${j + 1} di ${a.length}${z.n > 1 ? ` · da fare ${z.n} volte` : ''}</h4>${tSvgPan(x, z.s)}</div>`));
-    const cop = `<h1>Pannelli da usare</h1><table class="tls"><tr><th>Materiale</th><th class="r">Sp.</th><th class="r">Pannelli</th><th class="r">Misura</th><th class="r">Sfrido</th></tr>${pan.map(x => `<tr><td>${esc(x.g.mat)}${x.ko || x.s.fuori.length ? ` <b style="color:#b42318">${x.ko || 'attenzione: pezzi che non entrano nel pannello: ' + x.s.fuori.length}</b>` : ''}</td><td class="r">${tM(x.g.sp)}</td><td class="r"><b>${x.n || '—'}</b></td><td class="r">${tM(x.cf.A)} × ${tM(x.cf.B)}</td><td class="r">${x.n ? nf(x.sfr, 1) + '%' : ''}</td></tr>`).join('')}</table>${piu ? '<div class="nota" style="margin-top:4px">Il numero davanti alla lettera è il mobile: ' + l.map((x, i) => `${i + 1} = ${esc(x.m.nome)}`).join(', ') + '.</div>' : ''}`;
+    const cop = `<h1>Pannelli da usare</h1><table class="tls"><tr><th>Materiale</th><th class="r">Sp.</th><th class="r">Pannelli</th><th class="r">Misura</th><th class="r">Sfrido</th></tr>${pan.map(x => `<tr><td>${esc(x.g.mat)}${x.ko || x.s.fuori.length ? ` <b style="color:#b42318">${x.ko || 'attenzione: pezzi che non entrano nel pannello: ' + x.s.fuori.length}</b>` : ''}</td><td class="r">${tM(x.g.sp)}</td><td class="r"><b>${x.n || '—'}</b></td><td class="r">${tM(x.cf.A)} × ${tM(x.cf.B)}</td><td class="r">${x.n ? nf(x.sfr, 1) + '%' : ''}</td></tr>`).join('')}</table>${piu ? '<div class="nota" style="margin-top:4px">Il numero davanti alla lettera è il mobile: ' + l.map((x, i) => `${i + 1} = ${esc(tNomeM(x.m, i))}`).join(', ') + '.</div>' : ''}`;
     // due schemi per pagina; il riepilogo con il primo
     for (let i = 0; i === 0 || i < sc.length; i += i ? 2 : 1) out.push(`<section class="pg">${testa('Schemi dei pannelli')}${i ? '' : cop}${sc.slice(i, i + (i ? 2 : 1)).join('')}</section>`); }
   if (s.includes('tav')) l.forEach(({ m, r, q }, i) => { const p = tUnisci(r.pz, q); for (let j = 0; j < p.length; j += 8) out.push(`<section class="pg">${testa('Tavole dei pezzi')}${tit(m, r, q, i)}<div class="nota">Misure di taglio. Arancione = lato col bordo, azzurro = canale della schiena, giallo = canale LED.</div><div class="tcarte">${p.slice(j, j + 8).map(tCarta).join('')}</div></section>`); });
