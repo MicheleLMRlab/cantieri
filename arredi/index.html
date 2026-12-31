@@ -222,7 +222,8 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 .tcha{flex-wrap:wrap;gap:8px;margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--verde-ch)}.tcha b{overflow-wrap:anywhere}
 .tch{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px;min-height:76px;border-width:2px;min-width:0}.tch .tcd{flex:0 0 74px;height:58px;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#777;font-size:20px;overflow:hidden}.tch svg{width:70px;height:54px}.tch .tct{flex:1;display:block;min-width:0;text-align:left}.tch .tct>*{display:block;text-align:left}.tch .tct b{font-size:15.5px;overflow-wrap:anywhere}.tch .tct span{font-size:13px;font-weight:400;margin:0;color:var(--grigio)}.tch.on{border-color:var(--verde);cursor:default}.tch.on .tct i{font-style:normal;font-size:13px;font-weight:600;color:var(--verde)}.tch .manca{color:var(--rosso)!important}#tPiu{justify-content:center;border-style:dashed;font-weight:600}
 .tor{width:100%}.tor td{padding:6px 5px;vertical-align:middle}.tor td:first-child{width:30px}.tor .toq{white-space:nowrap}.tor .toq input{width:72px;text-align:right;font-weight:700}.tor select{width:210px;max-width:32vw}.tor .tos td{background:var(--sopra);font-weight:700;padding:7px 8px}.tor .tno{opacity:.5}.tor .tsc{float:right;font-weight:400;font-size:13px}.tor .tsc input{width:52px;text-align:right;padding:3px 5px}.tom textarea{width:100%;margin-top:10px;font-size:14.5px;line-height:1.45}.tob{flex-wrap:wrap;gap:8px;margin-top:8px}.tob button{min-height:46px}.tofa{color:var(--verde-sc);font-weight:700}
-.tt select[data-tk=nd]{min-width:54px}.tsal{flex-wrap:wrap;margin:14px 0 4px}.tsal h3{margin:0;font-size:16px;text-transform:none;letter-spacing:0;color:inherit}.tsal input{max-width:320px}
+.tt select[data-tk=nd]{min-width:54px}.tins{padding:14px 16px;margin-bottom:12px;display:grid;gap:10px}.tinl{display:flex;gap:10px;align-items:center;min-height:32px;font-size:16px;cursor:pointer}.tins input{width:22px;height:22px;flex:none;margin:0}.tinf{display:grid;gap:4px}.tinf label{display:flex;gap:10px;align-items:center;min-height:38px;cursor:pointer}.tinf>div{padding-left:32px}.tins #tInsR:empty{display:none}
+.tsal{flex-wrap:wrap;margin:14px 0 4px}.tsal h3{margin:0;font-size:16px;text-transform:none;letter-spacing:0;color:inherit}.tsal input{max-width:320px}
 .tgr{padding:0;margin-top:10px;overflow:hidden}.tgc{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;width:100%;min-height:54px;padding:8px 14px;border:0;border-radius:0;background:none;text-align:left;font-size:16px;margin:0}.tgc .muted{margin-left:auto;font-size:14px;font-weight:400}.tgf{width:14px}
 .tsc1{cursor:pointer;padding:8px 14px 12px;border-top:1px solid var(--bordo)}.tsl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px;font-size:14px}.tsl>b{font-size:15.5px}.tsl .sp{flex:1}.tsl button{min-height:40px}.tsc1 .tofa{font-size:13.5px}.tgt{border-top:1px solid var(--bordo);padding:10px 14px;text-align:right}.tgt button{min-height:40px;border:0;background:none;color:var(--grigio);font-size:13.5px;text-decoration:underline}
 .tgl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr))}.tsc1{grid-column:1/-1}.tsc1.solo{grid-column:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 14px}.solo .tsl{display:contents}.solo .tsl .sp{display:none}.solo .tsl .muted,.solo .tsl .tofa{grid-column:1/-1;order:3;font-size:13px;margin-top:-2px}.solo .tsl button{order:2}.solo .tsr{order:1;grid-template-columns:1fr}
@@ -519,7 +520,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-31-86';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2026-12-31-87';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -3061,10 +3062,10 @@ async function tSalva() {
     const nuovo = !c.id, id = c.id || crypto.randomUUID().slice(0, 13), k = 'taglio_' + id;
     if (!nuovo) { const { data, error } = await sb.from('impostazioni').select('valore').eq('chiave', k).maybeSingle(); if (error) return dbErr(error, 'salvataggio');
       let v = null; try { v = JSON.parse(data && data.valore || 'null'); } catch (e) { } if ((v && v.agg || '') !== (c.agg || '') && !confirm('Questo sviluppo è stato cambiato o cancellato da un altro dispositivo dopo che l\'hai aperto. Salvare il tuo al suo posto?')) return; }
-    const agg = new Date().toISOString(), row = pulisci({ nome: c.nome, cliente: c.cliente, cant: c.cant || '', cantN: (tCantDi(c) || {}).nome || '', mob: c.mob, pan: c.pan, ord: c.ord, fin: c.fin, agg }), foto = JSON.stringify([c.mob, c.pan, c.ord]) + c.nome + c.cliente + c.cant;
+    const agg = new Date().toISOString(), row = pulisci({ nome: c.nome, cliente: c.cliente, cant: c.cant || '', cantN: (tCantDi(c) || {}).nome || '', mob: c.mob, pan: c.pan, ord: c.ord, ins: c.ins, fin: c.fin, agg }), foto = JSON.stringify([c.mob, c.pan, c.ord, c.ins]) + c.nome + c.cliente + c.cant;
     const { error } = await sb.from('impostazioni').upsert({ chiave: k, valore: JSON.stringify(row) }, { onConflict: 'chiave' }); if (error) return dbErr(error, 'salvataggio');
     c.id = id; c.agg = agg; T.L = [{ ...clone(row), id }, ...T.L.filter(x => x.id !== id)]; $('#tElim').disabled = $('#tFin').disabled = false; toast('Salvato: lo ritrovi in «Mobili salvati»');
-    if (JSON.stringify([c.mob, c.pan, c.ord]) + c.nome + c.cliente + c.cant === foto) tSporca(false);
+    if (JSON.stringify([c.mob, c.pan, c.ord, c.ins]) + c.nome + c.cliente + c.cant === foto) tSporca(false);
   } finally { T.salvo = false; }
 }
 
@@ -3225,8 +3226,39 @@ const tNomeM = (m, i) => String(m.nome || '').trim() || 'Mobile ' + (i + 1), tVu
 function tPronti(zitto) {
   const tt = T.cur.mob.map((m, i) => ({ m, i })), vuoti = tt.filter(x => tVuoto(x.m)), l = tt.filter(x => !tVuoto(x.m)).map(({ m, i }) => ({ m, i, r: sviluppo(m), q: Math.max(0, Math.round(tN(m.qta))) }));
   const ko = l.length ? l.filter(x => x.r.err.length || !x.q).map(x => ({ i: x.i, t: x.r.err[0] || 'Scrivi quanti mobili uguali servono.' })) : vuoti.map(x => ({ i: x.i, t: 'Scrivi larghezza, profondità e altezza.' }));
-  if (!ko.length) { l.vuoti = vuoti.map(x => x.i); if (!zitto && vuoti.length) toast('Senza misure, non contato: ' + vuoti.map(x => tNomeM(x.m, x.i)).join(', ')); return l; }
+  if (!ko.length) { l.vuoti = vuoti.map(x => x.i); tInsAgg(l); if (!zitto && vuoti.length) toast('Senza misure, non contato: ' + vuoti.map(x => tNomeM(x.m, x.i)).join(', ')); return l; }
   if (zitto) return { ko }; alert('Prima sistema:\n' + ko.map(x => `«${tNomeM(T.cur.mob[x.i], x.i)}»: ${x.t}`).join('\n')); return null;
+}
+// «Conta insieme»: a scelta, gli altri lavori aperti dello stesso cantiere (o cliente) entrano nel conto di pannelli, ordine, PDF ed Excel.
+// Non si unisce niente: c.ins = { on, no: { id: 1 } }, no = quelli tolti dal conto. Ogni lavoro resta nella sua riga
+const tGrup = x => x.cant ? 'c' + x.cant : String(x.cliente || '').trim() ? 'p' + String(x.cliente).trim().toLowerCase() : '';
+const tFrat = () => { const c = T.cur, k = tGrup(c); return k ? T.L.filter(x => x.id !== c.id && !x.fin && tGrup(x) === k) : []; };
+function tInsAgg(l) {
+  const c = T.cur; l.salt = []; l.forEach(x => { x.lav = ''; }); if (!c.ins || !c.ins.on) return;
+  tFrat().filter(x => !(c.ins.no || {})[x.id]).forEach(x => x.mob.forEach((m0, i) => { if (tVuoto(m0)) return; const m = tCompleto(clone(m0)), r = sviluppo(m), q = Math.max(0, Math.round(tN(m.qta))); if (r.err.length || !q) l.salt.push(tNomeM(m, i)); else l.push({ m, i, r, q, lav: x.id }); }));
+}
+function tInsHtml(l) {
+  const c = T.cur, fr = tFrat(), on = !!(c.ins && c.ins.on), nomi = x => x.mob.map(tNomeM).join(', '); if (!fr.length) return '';
+  const gia = fr.filter(x => c.id && x.ins && x.ins.on && !(x.ins.no || {})[c.id]), k = tCantDi(c), num = id => l.map((x, i) => x.lav === id ? i + 1 : 0).filter(Boolean).join(', ');
+  const senza = on ? l.filter(x => x.r.pz.some(p => !p.via && T_GEN.includes(p.mat))).map(x => `«${tNomeM(x.m, x.i)}» (${[...new Set(x.r.pz.filter(p => !p.via && T_GEN.includes(p.mat)).map(p => p.mat.toLowerCase()))].join(', ')})`) : [];
+  return `<div class="card tins"><label class="tinl"><input type="checkbox" id="tIns" ${on ? 'checked' : ''}><b>Conta insieme gli altri mobili di «${esc(k ? k.nome : c.cliente)}»</b></label>
+    <div class="hint"><b>Cosa fa:</b> mette i pezzi di più mobili sugli stessi pannelli, così ne sprechi meno. Mette insieme solo i pezzi con lo stesso materiale e lo stesso spessore: finiture diverse restano su pannelli diversi. I mobili restano separati e le misure non cambiano. Vale per Pannelli, Ordine, PDF ed Excel. Se lo spegni torna tutto come prima.</div>
+    ${gia.length ? `<div class="avviso">⚠ Questo mobile è già contato insieme in ${gia.map(x => `«${esc(nomi(x))}»`).join(', ')}: attento a non ordinare il materiale due volte.</div>` : ''}
+    ${on ? `<div class="tinf"><span class="muted">Il numero è quello che vedi sui pannelli.</span><div><b>${num('')}</b> ${esc(l.filter(x => !x.lav).map(x => tNomeM(x.m, x.i)).join(', '))} <span class="muted">(aperto ora)</span></div>${fr.map(x => { const si = !(c.ins.no || {})[x.id]; return `<label><input type="checkbox" data-tino="${esc(x.id)}" ${si ? 'checked' : ''}><span>${si && num(x.id) ? `<b>${num(x.id)}</b> ` : ''}${esc(nomi(x))}</span></label>`; }).join('')}</div>
+      ${l.salt.length ? `<div class="avviso">⚠ Non contati, hanno misure da sistemare: ${esc(l.salt.join(', '))}.</div>` : ''}
+      ${senza.length ? `<div class="avviso">⚠ Manca il materiale in ${esc(senza.join(', '))}. Se le finiture sono diverse scrivilo, altrimenti li conto come uguali.</div>` : ''}<div id="tInsR" class="tpn"></div>` : ''}</div>`;
+}
+function tInsOn() {
+  const c = T.cur, i = $('#tIns'); if (!i) return; const vai = () => { tSporca(); const y = scrollY; tRis(); scrollTo(0, y); };
+  i.onchange = () => { c.ins = { no: {}, ...(c.ins || {}), on: i.checked }; vai(); };
+  document.querySelectorAll('[data-tino]').forEach(b => b.onchange = () => { if (b.checked) delete c.ins.no[b.dataset.tino]; else c.ins.no[b.dataset.tino] = 1; vai(); });
+}
+// quanti pannelli servirebbero contando ogni lavoro da solo
+async function tInsConf(l, pan) {
+  const e = $('#tInsR'), tot = p => p.reduce((a, x) => a + (x.n || 0), 0), lav = [...new Set(l.map(x => x.lav))]; if (!e || lav.length < 2 || pan.some(x => x.ko)) return;
+  e.textContent = 'Confronto con i mobili contati da soli…'; let soli = 0;
+  for (const k of lav) { const p = await tCalcPan(l.filter(x => x.lav === k)); if (!p) return; soli += tot(p); }
+  const ins = tot(pan), d = soli - ins; if (e.isConnected) e.innerHTML = `Contati da soli: <b>${soli}</b> pannelli. Insieme: <b>${ins}</b>. ${d > 0 ? `<b>${d === 1 ? 'Ne risparmi 1' : 'Ne risparmi ' + d}.</b>` : 'Qui non si risparmia niente.'}`;
 }
 const tKoHtml = ko => `<div class="err"><b>Prima sistema le misure:</b>${ko.map(x => `<div class="row tko"><span>«${esc(tNomeM(T.cur.mob[x.i], x.i))}»: ${esc(x.t)}</span><button class="mini" data-tvm="${x.i}">Vai alle misure</button></div>`).join('')}</div>`;
 const tVuHtml = l => (l.vuoti || []).map(i => `<div class="avviso tko row" style="margin-bottom:10px"><span>⚠ «${esc(tNomeM(T.cur.mob[i], i))}» non ha misure, quindi non è contato.</span><button class="mini" data-tvm="${i}">Scrivi le misure</button><button class="mini" data-ttm="${i}">Toglilo</button></div>`).join('');
@@ -3300,7 +3332,7 @@ const tPanTesto = x => `${x.n} ${x.n === 1 ? 'pannello' : 'pannelli'} da ${tM(x.
 function tPannelli() {
   const c = T.cur, l = tPronti(true), el = $('#tRis'); if (l.ko) { T_GIRO++; el.innerHTML = tKoHtml(l.ko); return; }
   const cp = (k, lab) => fld(lab, `<input inputmode="decimal" data-tp="${k}" value="${esc(c.pan[k])}" style="text-align:right">`), gr = tMateriali(l);
-  el.innerHTML = `${tVuHtml(l)}<div class="card" style="padding:14px 16px;margin-bottom:12px"><h3>Pannello intero</h3><div class="g g4 tpan">${cp('A', 'Lunghezza (mm)')}${cp('B', 'Larghezza (mm)')}${cp('lama', 'Spessore della lama')}${cp('rif', 'Rifilo sui bordi')}</div>
+  el.innerHTML = `${tVuHtml(l)}${tInsHtml(l)}<div class="card" style="padding:14px 16px;margin-bottom:12px"><h3>Pannello intero</h3><div class="g g4 tpan">${cp('A', 'Lunghezza (mm)')}${cp('B', 'Larghezza (mm)')}${cp('lama', 'Spessore della lama')}${cp('rif', 'Rifilo sui bordi')}</div>
       <div class="hint" style="margin:6px 0">Vale per tutti i materiali. Se uno ha un pannello diverso, scrivilo nella sua riga qui sotto.</div><button class="mini" id="tPanR">Ricorda per i prossimi sviluppi</button></div><div id="tPanS" class="hint" style="margin-bottom:8px">Cerco la disposizione con meno sfrido…</div>
     ${gr.map((g, i) => `<div class="card" style="padding:14px 16px;margin-bottom:12px"><div class="row" style="flex-wrap:wrap"><b style="font-size:16px">${esc(g.mat)} · sp. ${tM(g.sp)}</b><span class="sp"></span><label class="row tgir"><input type="checkbox" data-tpg="${i}" ${tConf(g.k).gira ? 'checked' : ''}> I pezzi si possono girare (senza vena)</label>
       <span class="row" style="gap:4px"><input class="tpm" inputmode="decimal" data-tpm="${i}" data-tk="A" value="${esc((c.pan.mat[g.k] || {}).A ?? '')}" placeholder="${esc(c.pan.A)}" aria-label="Lunghezza pannello"> × <input class="tpm" inputmode="decimal" data-tpm="${i}" data-tk="B" value="${esc((c.pan.mat[g.k] || {}).B ?? '')}" placeholder="${esc(c.pan.B)}" aria-label="Larghezza pannello"></span></div><div id="tPg${i}" class="muted" style="margin-top:8px">…</div></div>`).join('')}`;
@@ -3312,12 +3344,12 @@ function tPannelli() {
       ${x.g2 !== undefined ? `<div class="avviso" style="margin-top:6px">💡 Se i pezzi si possono girare ${x.g2 === 1 ? 'basta 1 pannello' : `bastano ${x.g2} pannelli`}.</div>` : ''}
       <div class="tpsch">${tSchemi(x).map((z, j) => `<div><div class="hint">Schema ${j + 1}${z.n > 1 ? ` · da fare ${z.n} volte` : ''}</div>${tSvgPan(x, z.s)}</div>`).join('')}</div>` : ''}`; };
   const calcola = async () => { const s = $('#tPanS'); if (!s) return; s.textContent = 'Cerco la disposizione con meno sfrido…'; let fatti = 0;
-    const r = await tCalcPan(l, o => { for (; fatti < o.length; fatti++) riga(o[fatti], fatti); }); if (r && $('#tPanS')) $('#tPanS').textContent = 'Tagli sempre dritti da parte a parte, come sulla sezionatrice. La lunghezza dei pezzi segue la lunghezza del pannello (vena), a meno che dici che si possono girare.'; };
+    const r = await tCalcPan(l, o => { for (; fatti < o.length; fatti++) riga(o[fatti], fatti); }); if (r && $('#tPanS')) $('#tPanS').textContent = 'Tagli sempre dritti da parte a parte, come sulla sezionatrice. La lunghezza dei pezzi segue la lunghezza del pannello (vena), a meno che dici che si possono girare.'; if (r) tInsConf(l, r); };
   el.querySelectorAll('[data-tp]').forEach(i => i.oninput = () => { c.pan[i.dataset.tp] = i.value; el.querySelectorAll(`[data-tpm][data-tk="${i.dataset.tp}"]`).forEach(x => x.placeholder = i.value); cambia(); });
   el.querySelectorAll('[data-tpm]').forEach(i => i.oninput = () => { ms(+i.dataset.tpm)[i.dataset.tk] = i.value; cambia(); });
   el.querySelectorAll('[data-tpg]').forEach(i => i.onchange = () => { ms(+i.dataset.tpg).gira = i.checked; cambia(); });
   $('#tPanR').onclick = async () => { const r = { ...T.reg, pan: clone(c.pan) }, { error } = await sb.from('impostazioni').upsert({ chiave: 'taglio_regole', valore: JSON.stringify(r) }, { onConflict: 'chiave' }); if (error) return dbErr(error, 'salvataggio'); T.reg = r; toast('Pannelli ricordati'); };
-  calcola();
+  tInsOn(); calcola();
 }
 
 // ---------- ordine: pannelli, bordi e ferramenta da comprare, divisi per fornitore ----------
@@ -3359,13 +3391,13 @@ async function tOrdine() {
   const nota = x => x.t === 'X' ? '' : `${x.t === 'B' ? `servono ${nf(x.net, 1)} m netti` : ''}${o.q[x.k] !== undefined && x.q !== x.calc ? `${x.t === 'B' ? ' · ' : ''}io ne conto ${tQt({ q: x.calc })} <button class="mini" data-or="${esc(x.k)}">↺ Rimetti</button>` : ''}`;
   const disegna = () => {
     const r = tRigheOrd(l, pan), gen = r.some(x => x.on && x.gen);
-    el.innerHTML = `${tVuHtml(l)}${gen ? '<div class="avviso" style="margin-bottom:10px">⚠ Per qualche pezzo non hai scritto il materiale: il fornitore non capirebbe cosa mandare. Scrivilo in «Misure», parte 2. Spessori.</div>' : ''}
+    el.innerHTML = `${tVuHtml(l)}${tInsHtml(l)}${gen ? '<div class="avviso" style="margin-bottom:10px">⚠ Per qualche pezzo non hai scritto il materiale: il fornitore non capirebbe cosa mandare. Scrivilo in «Misure», parte 2. Spessori.</div>' : ''}
       <div class="card" style="padding:14px 16px;margin-bottom:12px"><h3>Cosa serve</h3><table class="tor"><thead><tr><th></th><th></th><th>Q.tà</th><th>Fornitore</th></tr></thead><tbody>${T_SEZ.map(([t, n]) => { const v = r.filter(x => x.t === t); return v.length ? `<tr class="tos"><td colspan="4">${n}${t === 'B' ? ` <label class="tsc">scorta <input data-osc inputmode="decimal" value="${esc(o.sc)}"> %</label>` : ''}</td></tr>${v.map(x => `<tr class="${o.no[x.k] ? 'tno' : ''}"><td><input type="checkbox" data-on="${esc(x.k)}" ${o.no[x.k] ? '' : 'checked'} aria-label="Da ordinare"></td>
         <td>${t === 'X' ? `<input data-oxn="${x.i}" value="${esc(x.n)}" placeholder="es. Colla, viti…">` : `<b>${esc(x.n)}</b>${x.d ? `<div class="hint">${esc(x.d)}</div>` : ''}${x.gen && x.on ? '<div class="hint" style="color:var(--rosso)">materiale da scrivere</div>' : ''}${x.ko ? `<div class="hint" style="color:var(--rosso)">${esc(x.ko)}</div>` : ''}`}<div class="hint" data-onota="${esc(x.k)}">${nota(x)}</div></td>
         <td class="toq"><input data-oq="${esc(x.k)}" inputmode="decimal" value="${tQt(x)}" aria-label="Quantità">${t === 'B' ? ' m' : ''}</td><td>${scelte(x)}${t === 'X' ? ` <button class="x" data-oxv="${x.i}" title="Togli">✕</button>` : ''}</td></tr>`).join('')}` : ''; }).join('')}</tbody></table>
         <button class="mini" id="tOxP" style="margin-top:8px">+ Altra cosa da ordinare</button><div class="hint" style="margin-top:8px">I fornitori arrivano dalla rubrica (Strumenti, Mail e rubrica). Quello che scegli lo ricordo per le prossime volte.</div></div>
       <div class="card" style="padding:14px 16px;margin-bottom:12px"><h3>Consegna</h3><div class="g g2">${fld('Dove', `<input id="tOdo" value="${esc(o.dove)}" placeholder="facoltativo">`)}${fld('Ci serve entro il', `<input type="date" id="tOen" value="${esc(o.entro)}">`)}</div>${kc && kc.indirizzo ? '<button class="mini" id="tOca" style="margin-top:8px">📍 In cantiere</button>' : ''}</div><div id="tOrdM"></div>`;
-    el.querySelectorAll('[data-on]').forEach(i => i.onchange = () => { if (i.checked) delete o.no[i.dataset.on]; else o.no[i.dataset.on] = 1; tSporca(); disegna(); });
+    tInsOn(); el.querySelectorAll('[data-on]').forEach(i => i.onchange = () => { if (i.checked) delete o.no[i.dataset.on]; else o.no[i.dataset.on] = 1; tSporca(); disegna(); });
     el.querySelectorAll('[data-of]').forEach(i => i.onchange = () => { const k = i.dataset.of, t = i.dataset.ot, v = i.value; tRigheOrd(l, pan).forEach(x => { if (x.k === k || v && x.t === t && !x.f) o.f[x.k] = v; });   // le righe ancora vuote della stessa parte prendono lo stesso fornitore
       if (v && t !== 'X') { T.forn[k] = v; T.forn[t] = v; sb.from('impostazioni').upsert({ chiave: 'taglio_fornitori', valore: JSON.stringify(T.forn) }, { onConflict: 'chiave' }).then(({ error }) => { if (error) console.error(error); }); } tSporca(); disegna(); });
     el.querySelectorAll('[data-oq]').forEach(i => i.oninput = () => { const k = i.dataset.oq, x = o.piu.find(y => 'X|' + y.id === k); if (x) x.q = i.value; else if (!i.value.trim()) delete o.q[k]; else o.q[k] = tN(i.value); tSporca(); mess(); });
