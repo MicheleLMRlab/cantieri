@@ -162,6 +162,7 @@ body.tb:not(.sbc) .sb .sbgb{min-height:50px!important;padding:8px 12px;border-ra
 .sbgb .ic{width:22px;text-align:center;font-size:18px;flex:none}.sbgb .fr{margin-left:auto;font-size:20px;line-height:1;color:var(--mu);transition:transform .15s}.sbg.ap .sbgb .fr{transform:rotate(90deg)}
 body.sbon:not(.sbc) .sb .sbgb.qui{color:var(--ac);border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
 body.tb:not(.sbc) .sbl1+.sbi{min-height:50px!important;padding:8px 12px;border-radius:12px;font-size:16px;margin-top:4px}body.tb:not(.sbc) .sbgi{padding:4px 0}body.tb:not(.sbc) .sbgi .sbi{min-height:44px!important}
+.nvo{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:60px 20px 20px}.nvb{width:100%;max-width:600px;max-height:calc(100dvh - 80px);margin:0;display:flex;flex-direction:column;border-radius:18px;padding:22px 24px;box-shadow:0 10px 40px rgba(0,0,0,.35)}.nvh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding-bottom:12px;border-bottom:1px solid var(--bd)}.nvh h2{margin:0 0 2px;font-size:21px}.nvh button{width:auto;flex:none;margin:0}.nvl{overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;padding:0 8px}.nvr{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--bd)}.nvr:last-child{border-bottom:0}.nvt{flex:1;min-width:0}.nvt b{font-size:16px}.nvt p{margin:3px 0 5px;font-size:15px;line-height:1.45}.nvr button{width:auto;flex:none;margin:0}.nvg{font-weight:700;color:var(--ac);font-size:14px;padding:16px 0 0}.nvk{padding:10px 0 4px}.nvf{display:flex;gap:10px;padding-top:14px;border-top:1px solid var(--bd)}.nvf button{margin:0;flex:1;max-width:none!important}
 .sbpop{position:fixed;z-index:45;min-width:240px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px}
 .sbpop button{display:flex;gap:10px;align-items:center;width:100%;margin:0;background:transparent;color:var(--tx);border:0;border-radius:8px;padding:10px 12px;font-weight:500;text-align:left;white-space:nowrap}
 .sbpop button:hover{background:color-mix(in srgb,var(--ac) 12%,transparent)}.sbpop hr{border:0;border-top:1px solid var(--bd);margin:4px 6px}.sbpop .esci{color:var(--er)}
@@ -222,7 +223,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-31-334';const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-31-335';/* a ogni nuova versione aggiungi la voce in NOVITA */const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())if(!/sw-avvisi\.js/.test((r.active||r.waiting||r.installing||{}).scriptURL||''))await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -270,7 +271,7 @@ async function boot(){
   LOADERR=r.map((x,i)=>x.error&&(s||i<5)?['cantieri','lavorazioni','assegnazioni','persone','tariffe','mezzi','punti di partenza','distanze'][i]+': '+x.error.message:'').filter(Boolean).join(' | ');
   if(!C.some(c=>c.id==S.cant))S.cant='';
   if(s){const f=await sb.from('impostazioni').select('*');FIG=0;FIGC={};if(!f.error)(f.data||[]).forEach(x=>{if(x.chiave=='tariffa_figurativa_soci')FIG=parseFloat(x.valore)||0;if(String(x.chiave).startsWith('tariffa_soci_c_'))FIGC[x.chiave.slice(15)]=parseFloat(x.valore)||0;if(x.chiave=='intestazione_stampe')INTEST=x.valore||''})}
-  await loadH();render();drvPoi(15000);if(s)avvBoot();
+  await loadH();render();novPop();drvPoi(15000);if(s)avvBoot();
 }
 async function loadH(){
   const soc=me.ruolo=='socio';let q=sb.from('ore').select('*');if(!soc)q=q.eq('persona_id',me.id);else if(S.vf)q=q.eq('persona_id',S.vf);const {data}=await q.order('data',{ascending:false}).order('created_at',{ascending:false}).limit(soc?40:15);
@@ -725,7 +726,7 @@ function piSet(t){try{localStorage.setItem('pagina_iniziale_'+me.id,t)}catch(e){
 function piV(){const c=piGet();return `<div class="pit">Pagina iniziale su questo dispositivo</div>${PAGINIZ.map(([t,ic,l])=>`<button data-pi="${t}" class="${c==t?'on':''}" onclick="piSet('${t}')">${ic} ${l}<span class="ck">${c==t?'✓':''}</span></button>`).join('')}<hr>`}
 function sbPopX(){const o=document.getElementById('sbpop');if(o)o.remove()}
 function sbPop(k,el){const was=document.getElementById('sbpop');sbPopX();if(was&&was.dataset.k==k)return;const r=el.getBoundingClientRect(),o=document.createElement('div');o.id='sbpop';o.className='sbpop';o.dataset.k=k;
- o.innerHTML=k=='mail'?`<button onclick="sbPopX();mlScrivi('')">✉️ Scrivi una mail</button><button onclick="sbPopX();paApri()">📥 Posta in arrivo</button><button onclick="sbPopX();rubApri()">📇 Rubrica</button>`:`${me.ruolo=='socio'?piV():''}${temaV()}<button onclick="sbPopX();myPw()">🔑 Cambia la mia password</button><button onclick="sbPopX();aggiorna()">↻ Aggiorna l'app</button><hr><button class="esci" onclick="sbPopX();out()">🚪 Esci</button>`;
+ o.innerHTML=k=='mail'?`<button onclick="sbPopX();mlScrivi('')">✉️ Scrivi una mail</button><button onclick="sbPopX();paApri()">📥 Posta in arrivo</button><button onclick="sbPopX();rubApri()">📇 Rubrica</button>`:`${me.ruolo=='socio'?piV():''}${temaV()}<button onclick="sbPopX();novTutte()">✨ Novità</button><button onclick="sbPopX();myPw()">🔑 Cambia la mia password</button><button onclick="sbPopX();aggiorna()">↻ Aggiorna l'app</button><hr><button class="esci" onclick="sbPopX();out()">🚪 Esci</button>`;
  document.body.appendChild(o);const h=o.offsetHeight;o.style.left=(r.right+8)+'px';o.style.top=Math.max(8,Math.min(r.top,innerHeight-h-8))+'px'}
 document.addEventListener('click',e=>{const o=document.getElementById('sbpop');if(o&&!o.contains(e.target)&&!e.target.closest('[data-sbp]'))o.remove()});
 /* v253 (dalla v286 anche su PC) Lavoro, Soldi e Strumenti sono tasti che si aprono, uno alla volta; Cruscotto e (v298) Preventivi e arredi restano sempre fuori */
@@ -2397,6 +2398,53 @@ function popNew(){
   o.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)"><div style="font-size:44px;color:var(--ac)">↻</div><h2 style="font-size:20px">Nuova versione disponibile</h2><p class="mu">Aggiorna adesso per avere le ultime novità. I dati non si perdono.</p><button onclick="aggiorna()">Aggiorna adesso</button><button class="sec" onclick="closePop();setTimeout(()=>{PNEW=false},1800000)">Più tardi</button></div>';
   document.body.appendChild(o);
 }
+/* ---------- ✨ Novità di ogni versione (v335) ----------
+   REGOLA: a ogni versione che cambia qualcosa per chi usa l'app si aggiunge UNA voce IN CIMA a NOVITA, in italiano semplice, senza parole tecniche.
+   v = numero della versione (lo stesso di VER) · d = data · t = titolo corto · x = una o due frasi · dove = in che pagina · go = pagina che apre il tasto "Aprila" (vedi NOVGO)
+   chi = 'soci' se manca · 'tutti' = anche collaboratori · 'amm' = soci e amministrazione. Ritocchi che nessuno nota: nessuna voce, e la finestra non compare. */
+const NOVITA=[
+{v:335,d:'2026-12-31',t:'Le novità spiegate in parole semplici',x:'Dopo ogni aggiornamento una finestra come questa ti dice cosa è cambiato. Per rileggerle tutte tocca il tuo nome in basso a sinistra e poi «Novità».',dove:'Menu sul tuo nome',chi:'amm'},
+{v:334,d:'2026-12-31',t:'Pannelli contati insieme per tutto il cantiere',x:'In Pannelli e Ordine puoi scegliere di contare insieme gli altri lavori aperti dello stesso cantiere. L\'app ti mostra quanti pannelli risparmi.',dove:'Strumenti › Sviluppo misure',go:'taglio'},
+{v:333,d:'2026-12-31',t:'Lavori finiti a parte in Sviluppo misure',x:'L\'elenco ha una riga per cantiere, da aprire e chiudere. Quando un lavoro è fatto premi «Finito»: l\'app chiede conferma e lo sposta in un elenco a parte, da cui lo puoi riaprire.',dove:'Strumenti › Sviluppo misure',go:'taglio'},
+{v:332,d:'2026-12-31',t:'Spazio libero tra le mensole',x:'Nel disegno e nel 3D vedi quanto spazio resta tra una mensola e l\'altra.',dove:'Strumenti › Sviluppo misure',go:'taglio'},
+{v:331,d:'2026-12-30',t:'Allegati delle mail che si aprono con un tocco',x:'PDF e foto si aprono dentro l\'app. Gli altri file si scaricano.',dove:'Mail e rubrica › Posta in arrivo',go:'posta'},
+{v:330,d:'2026-12-30',t:'La posta si aggiorna da sola',x:'Le mail nuove arrivano senza premere niente, comprese le risposte alle conversazioni vecchie. In cima vedi l\'ora dell\'ultimo aggiornamento.',dove:'Mail e rubrica › Posta in arrivo',go:'posta'},
+{v:328,d:'2026-12-30',t:'Il mobile in 3D da girare',x:'Giri il mobile col dito o col mouse e lo guardi chiuso, aperto o senza ante.',dove:'Strumenti › Sviluppo misure',go:'taglio'},
+{v:326,d:'2026-12-30',t:'Il PDF delle misure va nei Documenti del cantiere',x:'«PDF e stampa» scarica il foglio e, se hai scelto il cantiere, ne mette una copia nei suoi Documenti.',dove:'Strumenti › Sviluppo misure',go:'taglio'},
+{v:321,d:'2026-12-30',t:'Un cestino per i lavori eliminati',x:'Se elimini un lavoro per sbaglio lo ritrovi nel Cestino, in fondo alla prima pagina, e lo rimetti a posto.',dove:'Strumenti › Sviluppo misure',go:'taglio'},
+{v:318,d:'2026-12-30',t:'Fatture anche sui cantieri chiusi',x:'Nel menu dei cantieri quelli chiusi sono in fondo. Il cantiere resta chiuso.',dove:'Soldi › Fatture',go:'fatture',chi:'amm'},
+{v:317,d:'2026-12-30',t:'Le voci della fattura mentre la dividi',x:'Quando dividi una fattura su più cantieri vedi le sue voci e scegli il cantiere accanto a ognuna. Le somme si fanno da sole.',dove:'Soldi › Fatture',go:'fatture',chi:'amm'},
+{v:316,d:'2026-12-30',t:'Nuova pagina Sviluppo misure',x:'Dalle misure del mobile ottieni i pezzi da tagliare, la ferramenta, i pannelli che servono e l\'ordine per i fornitori.',dove:'Strumenti › Sviluppo misure',go:'taglio'},
+{v:312,d:'2026-12-29',t:'Stampe dei preventivi più belle',x:'Nuova impaginazione con il verde del logo. Se vuoi, ogni mobile ha una pagina sua con il disegno.',dove:'Preventivi e arredi',go:'preventivi'},
+{v:311,d:'2026-12-29',t:'Avviso quando arriva una mail',x:'Premi «🔔 Avvisami» sul dispositivo dove vuoi l\'avviso. Quando una mail ha più persone puoi anche rispondere a tutti.',dove:'Mail e rubrica › Posta in arrivo',go:'posta'},
+{v:307,d:'2026-12-29',t:'I PDF hanno il nome giusto',x:'Quando salvi una stampa il file prende da solo numero, cliente e lavoro.',dove:'Preventivi e scheda cantiere'},
+{v:305,d:'2026-12-29',t:'Pagamenti più facili da leggere',x:'I pagamenti sono divisi per giorno: il nome a sinistra, l\'importo a destra, gli incassi in verde.',dove:'Soldi › Pagamenti',go:'pagamenti',chi:'amm'},
+{v:304,d:'2026-12-29',t:'Quanto hai speso per ogni capitolo',x:'Accanto al costo a preventivo vedi lo speso con le fatture, e puoi aprirle da lì.',dove:'Strumenti › Controllo costi',go:'offerte'},
+{v:303,d:'2026-12-29',t:'Scritte più grandi o più piccole',x:'Con i tasti A− e A+ in alto a destra scegli la misura. Ogni pagina ricorda la sua.',dove:'In tutte le pagine',chi:'amm'},
+{v:299,d:'2026-12-29',t:'I documenti si aprono dentro l\'app',x:'PDF e foto si aprono senza uscire. Mentre scrivi i dati di un documento hai il file accanto, e il fornitore lo prendi dalla Rubrica.',dove:'Strumenti › Documenti',go:'documenti'}
+];
+const NOVGO={documenti:()=>docC(''),posta:()=>paApri()};
+const novK=()=>'novita_vista_'+me.id,novN=()=>+VER.split('-')[3];
+const novMie=()=>NOVITA.filter(n=>n.v<=novN()&&(n.chi=='tutti'||me.ruolo=='socio'||(n.chi=='amm'&&me.ruolo=='amministrazione')));
+const novG=d=>{const g=new Date(d+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});return g[0].toUpperCase()+g.slice(1)};
+const novR=n=>`<div class="nvr"><div class="nvt"><b>${esc(n.t)}</b><p>${esc(n.x)}</p><div class="mu">📍 ${esc(n.dove)}</div></div>${n.go&&(me.ruolo=='socio'||n.chi=='amm')?`<button class="sec sm" onclick="novVai('${n.go}')">Aprila</button>`:''}</div>`;
+function novX(){const o=document.getElementById('ovnov');if(o)o.remove()}
+function novVai(g){novX();NOVGO[g]?NOVGO[g]():sbGo(g)}
+function novApri(l,tit,sotto,piede){
+  novX();const o=document.createElement('div');o.id='ovnov';o.className='nvo';
+  o.innerHTML=`<div class="card nvb" role="dialog" aria-modal="true" aria-label="Novità"><div class="nvh"><div><h2>✨ ${tit}</h2><div class="mu">${sotto}</div></div><button class="sec sm" aria-label="Chiudi" onclick="novX()">✕</button></div><div class="nvl">${l}</div><div class="nvf">${piede}</div></div>`;
+  o.onclick=e=>{if(e.target==o)novX()};document.body.appendChild(o)}
+document.addEventListener('keydown',e=>{if(e.key=='Escape')novX()});
+/* dopo un aggiornamento: solo le novità non ancora viste su questo dispositivo. Il telefono resta com'è */
+function novPop(){
+  if(!me||phone()||PVX||EMB||/[?&]apri=/.test(location.search))return;
+  let v=null;try{v=localStorage.getItem(novK());localStorage.setItem(novK(),String(novN()))}catch(e){return}
+  const nu=novMie().filter(n=>n.v>(v===null?novN()-3:+v));if(!nu.length)return;
+  const p=nu.slice(0,4),k=nu.length-p.length;
+  novApri(p.map(novR).join('')+(k?`<div class="mu nvk">e ${k==1?'un\'altra novità':'altre '+k+' novità'} in «Tutte le novità»</div>`:''),'Cosa c\'è di nuovo','Hai la versione '+novN()+' dell\'app',`<button class="sec" onclick="novTutte()">Tutte le novità</button><button onclick="novX()">Ho capito</button>`)}
+function novTutte(){
+  let g='',h='';novMie().forEach(n=>{if(n.d!=g){g=n.d;h+=`<div class="nvg">${novG(g)}</div>`}h+=novR(n)});
+  novApri(h||'<p class="mu">Ancora nessuna novità.</p>','Tutte le novità','Dalla più recente · hai la versione '+novN(),'<button onclick="novX()">Chiudi</button>')}
 function popKm(){
   closePop();
   const o=document.createElement('div');o.id='pop';
