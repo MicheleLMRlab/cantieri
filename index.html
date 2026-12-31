@@ -223,7 +223,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const opt=(v,t,s)=>`<option value="${v}" ${v==s?'selected':''}>${esc(t)}</option>`;
 let me,P=[],C=[],L=[],A=[],T=[],M=[],PA=[],TR=[],LOADERR='',H=[],R=null,tab='ore',msg='';
-const VER='2026-12-31-334';/* a ogni nuova versione aggiungi la voce in NOVITA */const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
+const VER='2026-12-31-335';/* a ogni nuova versione aggiungi la voce in NOVITA */const VLAB=(a=>'v'+a[3]+' · '+a[2]+'/'+a[1])(VER.split('-'));let NEWV=false,PNEW=false;
 async function aggiorna(){try{if('caches' in window){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())if(!/sw-avvisi\.js/.test((r.active||r.waiting||r.installing||{}).scriptURL||''))await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+(PVX?'&'+pvxQ():''))}
 async function cercaV(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'}),s=await r.text(),m=s.match(/const VER='([^']+)'/);if(m&&m[1]!=VER){if(!NEWV){NEWV=true;render()}if(!PNEW){PNEW=true;popNew()}}}catch(e){}}
 function getV(){try{return localStorage.getItem('vista')||'auto'}catch(e){return 'auto'}}
@@ -2398,12 +2398,13 @@ function popNew(){
   o.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)"><div style="font-size:44px;color:var(--ac)">↻</div><h2 style="font-size:20px">Nuova versione disponibile</h2><p class="mu">Aggiorna adesso per avere le ultime novità. I dati non si perdono.</p><button onclick="aggiorna()">Aggiorna adesso</button><button class="sec" onclick="closePop();setTimeout(()=>{PNEW=false},1800000)">Più tardi</button></div>';
   document.body.appendChild(o);
 }
-/* ---------- ✨ Novità di ogni versione (v334) ----------
+/* ---------- ✨ Novità di ogni versione (v335) ----------
    REGOLA: a ogni versione che cambia qualcosa per chi usa l'app si aggiunge UNA voce IN CIMA a NOVITA, in italiano semplice, senza parole tecniche.
    v = numero della versione (lo stesso di VER) · d = data · t = titolo corto · x = una o due frasi · dove = in che pagina · go = pagina che apre il tasto "Aprila" (vedi NOVGO)
    chi = 'soci' se manca · 'tutti' = anche collaboratori · 'amm' = soci e amministrazione. Ritocchi che nessuno nota: nessuna voce, e la finestra non compare. */
 const NOVITA=[
-{v:334,d:'2026-12-31',t:'Le novità spiegate in parole semplici',x:'Dopo ogni aggiornamento una finestra come questa ti dice cosa è cambiato. Per rileggerle tutte tocca il tuo nome in basso a sinistra e poi «Novità».',dove:'Menu sul tuo nome',chi:'amm'},
+{v:335,d:'2026-12-31',t:'Le novità spiegate in parole semplici',x:'Dopo ogni aggiornamento una finestra come questa ti dice cosa è cambiato. Per rileggerle tutte tocca il tuo nome in basso a sinistra e poi «Novità».',dove:'Menu sul tuo nome',chi:'amm'},
+{v:334,d:'2026-12-31',t:'Pannelli contati insieme per tutto il cantiere',x:'In Pannelli e Ordine puoi scegliere di contare insieme gli altri lavori aperti dello stesso cantiere. L\'app ti mostra quanti pannelli risparmi.',dove:'Strumenti › Sviluppo misure',go:'taglio'},
 {v:333,d:'2026-12-31',t:'Lavori finiti a parte in Sviluppo misure',x:'L\'elenco ha una riga per cantiere, da aprire e chiudere. Quando un lavoro è fatto premi «Finito»: l\'app chiede conferma e lo sposta in un elenco a parte, da cui lo puoi riaprire.',dove:'Strumenti › Sviluppo misure',go:'taglio'},
 {v:332,d:'2026-12-31',t:'Spazio libero tra le mensole',x:'Nel disegno e nel 3D vedi quanto spazio resta tra una mensola e l\'altra.',dove:'Strumenti › Sviluppo misure',go:'taglio'},
 {v:331,d:'2026-12-30',t:'Allegati delle mail che si aprono con un tocco',x:'PDF e foto si aprono dentro l\'app. Gli altri file si scaricano.',dove:'Mail e rubrica › Posta in arrivo',go:'posta'},
