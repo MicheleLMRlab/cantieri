@@ -124,7 +124,7 @@ td.arcb{text-align:right;width:1%}td.arcb button{white-space:nowrap;padding:5px 
 .tb.fissa input[data-af],.tb.fissa input[data-ff]{min-width:0!important}}
 .hint{font-size:12px;color:var(--grigio)}
 .f input[type=checkbox]{flex:none}
-.spiega h4{margin:16px 0 6px;font-size:13px}.spiega .f>.hint{margin-top:3px}.tsch{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,1fr);gap:12px;align-items:center}.tsch svg{width:100%;background:#fff;border:1px solid #d5dacf;border-radius:9px}.tnu{display:inline-block;background:#c0392b;color:#fff;border-radius:50%;width:17px;height:17px;line-height:17px;text-align:center;font-size:11px}.spiega{margin-bottom:6px}.spiega summary{cursor:pointer;font-size:12.5px;color:var(--verde-sc);font-weight:600;padding:2px 0}
+.spiega h4{margin:16px 0 6px;font-size:13px}.spiega .f>.hint{margin-top:3px}.tsch{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,1fr);gap:12px;align-items:center}.tsch svg{width:100%;background:#fff;border:1px solid #d5dacf;border-radius:9px}.tpart{margin-top:8px;padding:10px 12px;border:1px solid var(--bordo);border-radius:10px}.tnu{display:inline-block;background:#c0392b;color:#fff;border-radius:50%;width:17px;height:17px;line-height:17px;text-align:center;font-size:11px}.spiega{margin-bottom:6px}.spiega summary{cursor:pointer;font-size:12.5px;color:var(--verde-sc);font-weight:600;padding:2px 0}
 /* PC e tablet: elenco degli arredi in alto, disegno più grande a destra, ogni accessorio e frontale su una riga */
 @media (min-width:700px){
 .edbody{grid-template-columns:minmax(0,1fr) 420px}
@@ -2687,7 +2687,7 @@ const REGOLE = { sopra: 'fianco', sotto: 'fianco', schiena: 'canale', schV: '', 
 const GUIDE = { sfere: { n: 'A sfera, ai lati (cassetto in legno)', v: { guide: 26 } }, sotto: { n: 'A scomparsa, sotto (cassetto in legno)', v: { gIn: 42, gLu: 10 } },
   tbx: { n: 'Sponde in metallo Tandembox', b: 'Tandembox', v: { gF: 75, gL: 24, gS: 87, gH: 84, gSp: 16 } }, lbx: { n: 'Sponde in metallo Legrabox', b: 'Legrabox', v: { gF: 35, gL: 10, gS: 38, gH: 63, gSp: 16 } } };
 const PANN = { A: 2800, B: 2070, lama: 4, rif: 10, mat: {} };   // pannello intero, lama della sega e rifilo del bordo (mm); mat = misure diverse per materiale
-const tMob = n => Object.assign({ nome: 'Mobile ' + n, qta: 1, L: '', P: '', H: '', matS: '', matB: '', matF: '', matC: '', zoc: '', piano: '', matP: '', psF: '', psL: '', psR: '', pbd: '1-2', pmis: '', fid: '', fidMm: '', fia: '', fiaMm: '', fiaV: '1' }, clone(REGOLE), clone(T.reg), { vani: [tVano()], fr: [], extra: [], ferr: [], mod: {} });
+const tMob = n => Object.assign({ nome: 'Mobile ' + n, qta: 1, L: '', P: '', H: '', matS: '', matB: '', matF: '', matC: '', zoc: '', piano: '', matP: '', psF: '', psL: '', psR: '', pbd: '1-2', pmis: '', part: false, pF: '', pT: '', pB: '', pD: '', fiaV: '1' }, clone(REGOLE), clone(T.reg), { vani: [tVano()], fr: [], extra: [], ferr: [], mod: {} });
 const tVano = () => ({ w: '', rip: '', ante: '', nd: 1, cass: '', hc: '', int: false });
 
 // rettifica della bordatrice per lato: vuota = quanto il bordo (Michele, 30/12/2026), quindi il taglio è uguale alla misura finita; 0 = non rettifica
@@ -2710,20 +2710,20 @@ function sviluppo(m) {
   const haL = String(m.rieL ?? '').trim() !== '', rl = haL ? n('rieL') : f / 2, rp = filo ? n('rieP') : 0;
   if (haFr && (rl < 0 || rp < 0)) { err.push('La rientranza dell\'anta non può essere sotto zero.'); return out; }
   if (haFr && !filo && haL && s > 0) { if (rl >= s) { err.push(`Anta rientrata di ${tM(rl)} mm: non copre più il fianco, che è spesso ${tM(s)} mm.`); return out; } if (s - rl < 8) avv.push(`L'anta copre il fianco solo per ${tM(s - rl)} mm: controlla che le cerniere vadano bene.`); }
-  // fianchi più corti o più lunghi di top e fondo (Michele, 1/1/2027), di solito dietro. La profondità P resta quella di top e fondo
-  // fo = dove comincia il fianco davanti (+ più indietro, - sporge); bo = quanto va oltre dietro (+ sporge, - più corto). foV e bV = lo stesso per i divisori, che dietro si allungano solo se la schiena non li ferma
-  const fm = m.fia ? n('fiaMm') : 0, bm = m.fid ? n('fidMm') : 0, fo = m.fia === 'corti' ? fm : fm ? -fm : 0, bo = m.fid === 'corti' ? (bm ? -bm : 0) : bm, foI = Math.max(0, fo), senza = m.schiena === 'no';
-  if (fm < 0 || bm < 0) { err.push('Scrivi di quanti mm cambiano i fianchi senza il segno meno: scegli «Più corti» o «Più lunghi».'); return out; }
-  const foV = m.fiaV === '' ? 0 : fo, bV = m.fiaV === '' || !(senza || m.schV && (m.vani || []).length > 1) ? 0 : bo;
   const Lin = L - 2 * s, Hin = Hc - 2 * s, Ds = m.schiena === 'dietro' ? D - sB : D;               // Ds = profondità di fianchi, top e fondo
+  // profondità scritta a parte per fianchi, top e base (Michele, 1/1/2027); vuota = come il mobile. La differenza va dietro, davanti o metà e metà
+  // o = quanto il pezzo comincia più indietro davanti (- se sporge), b = quanto va oltre dietro (- se è più corto). fo, bo = fianchi; foV, bV = divisori, che dietro si allungano solo se la schiena non li ferma
+  const senza = m.schiena === 'no', prof3 = { fianco: ['pF', 'I fianchi'], top: ['pT', 'Il top'], fondo: ['pB', 'La base'] }, sf = {};
+  for (const k in prof3) { const sc = m.part && String(m[prof3[k][0]] ?? '').trim() !== '', x = n(prof3[k][0]), q = sc ? x - Ds : 0; if (sc && !(x >= 100)) { err.push(`${prof3[k][1]}: la profondità ${tM(x)} mm è troppo piccola.`); return out; }
+    const o = m.pD === 'dav' ? -q : m.pD === 'meta' ? -q / 2 : 0; sf[k] = { o: o || 0, b: (q + o) || 0 }; }
+  const fo = sf.fianco.o, bo = sf.fianco.b, foI = Math.max(0, fo), foV = m.fiaV === '' ? 0 : fo, bV = m.fiaV === '' || !(senza || m.schV && (m.vani || []).length > 1) ? 0 : bo;
   const Di = m.schiena === 'canale' ? D - n('arr') - sB : m.schiena === 'dentro' ? D - sB : Ds + (senza ? Math.min(0, bo) : 0);      // Di = profondità utile dentro, davanti alla schiena
   if (!(Lin > 0 && Hin > 0 && Di > 0)) { err.push('Con questi spessori non resta spazio dentro il mobile: controlla le misure.'); return out; }
-  if (foI - Math.min(0, bo) > D - 100) { err.push(`Fianchi più corti di ${tM(foI - Math.min(0, bo))} mm: è troppo per un mobile profondo ${tM(D)} mm.`); return out; }
-  if (fo && haFr && !filo) avv.push(fo > 0 ? `I fianchi davanti sono più indietro di ${tM(fo)} mm ma le ante coprono la struttura: tra anta e fianco resta un vuoto.` : 'I fianchi sporgono davanti e le ante coprono la struttura: si toccano. In «Chi comanda» metti le ante dentro, tra i fianchi.');
-  if (bo < 0 && m.schiena === 'canale' && n('arr') + bo < 0) { err.push(`Fianchi più corti dietro di ${tM(bm)} mm: il canale della schiena è a ${tM(n('arr'))} mm dal dietro e resterebbe fuori dal fianco. Accorcia di meno, oppure cambia la schiena.`); return out; }
-  if (bo < 0 && m.schiena === 'dietro') avv.push(`I fianchi dietro sono più corti di ${tM(bm)} mm: la schiena applicata dietro non li tocca.`);
-  if (bo < 0 && m.schiena === 'dentro' && -bo >= sB) avv.push(`I fianchi dietro sono più corti di ${tM(bm)} mm: la schiena resta tutta fuori dai fianchi.`);
-  const nFia = (a, b) => [b ? `dietro ${b > 0 ? 'più lungo' : 'più corto'} di ${tM(bm)} mm` : '', a ? `davanti ${a > 0 ? 'più corto' : 'più lungo'} di ${tM(fm)} mm` : ''].filter(Boolean).join(', ') + (a || b ? ' rispetto a top e fondo' : '');
+  for (const k in sf) { const { o, b } = sf[k], chi = prof3[k][1], piu = k === 'fianco' ? 'sono' : 'è', sp = k === 'fianco' ? 'sporgono' : 'sporge';
+    if (b < 0 && m.schiena === 'canale' && n('arr') + b < 0) { err.push(`${chi}: dietro ${k === 'fianco' ? 'sono più corti' : 'è più corto'.replace(/o$/, k === 'top' ? 'o' : 'a')} di ${tM(-b)} mm, e il canale della schiena, a ${tM(n('arr'))} mm dal dietro, resterebbe fuori. Nelle regole metti la schiena più dentro: almeno ${tM(-b)} mm.`); return out; }
+    if (b < 0 && m.schiena === 'dietro' || b < 0 && m.schiena === 'dentro' && -b >= sB) avv.push(`${chi} dietro non ${k === 'fianco' ? 'arrivano' : 'arriva'} alla schiena: mancano ${tM(m.schiena === 'dietro' ? -b : -b - sB)} mm.`);
+    if (o && haFr && !filo) avv.push(o < 0 ? `${chi} davanti ${sp} di ${tM(-o)} mm e le ante coprono la struttura: si toccano.${k === 'fianco' ? ' In «Chi comanda» metti le ante dentro, tra i fianchi.' : ''}` : `${chi} davanti ${piu} più indietro di ${tM(o)} mm ma le ante coprono la struttura: resta un vuoto.`); }
+  const nFia = (o, b) => o || b ? [b ? `${tM(Math.abs(b))} mm in ${b > 0 ? 'più' : 'meno'} dietro` : '', o ? `${tM(Math.abs(o))} mm in ${o < 0 ? 'più' : 'meno'} davanti` : ''].filter(Boolean).join(', ') + ' rispetto al mobile' : '', lu = k => Ds - sf[k].o + sf[k].b, nS = k => nFia(sf[k].o, sf[k].b);
   const matS = m.matS || 'Struttura', matF = m.matF || (sF === s ? matS : 'Ante e frontali'), matB = m.matB || (sB === s ? matS : 'Schiena'), matC = m.matC || 'Cassetti';
   const add = (k, nome, q, a, b, sp, mat, la, lb, nota) => { const o = (m.mod || {})[k] || {};
     const p = { k, nome, q, a: tR(a), b: tR(b), sp, mat: pulisciNome(mat), la, lb, nota: nota || '', mod: Object.keys(o).length > 0 };
@@ -2733,25 +2733,26 @@ function sviluppo(m) {
   const [bA, bB] = m.bs === 'tutti' ? [2, 2] : m.bs === 'no' ? [0, 0] : [1, 0];
   // struttura: chi «comanda» è intero, l'altro sta in mezzo
   const topI = m.sopra === 'top', fonI = m.sotto === 'fondo', y0 = zoc;
-  add('fianco', 'Fianco', 2, Hc - (topI ? s : 0) - (fonI ? s : 0), Ds - fo + bo, s, matS, bA, bB, nFia(fo, bo));
-  add('top', 'Top (cielo)', 1, topI ? L : Lin, Ds, s, matS, bA, bB); add('fondo', 'Fondo', 1, fonI ? L : Lin, Ds, s, matS, bA, bB);
+  add('fianco', 'Fianco', 2, Hc - (topI ? s : 0) - (fonI ? s : 0), lu('fianco'), s, matS, bA, bB, nS('fianco'));
+  add('top', 'Top (cielo)', 1, topI ? L : Lin, lu('top'), s, matS, bA, bB, nS('top')); add('fondo', 'Fondo', 1, fonI ? L : Lin, lu('fondo'), s, matS, bA, bB, nS('fondo'));
   const fy = y0 + (fonI ? s : 0), fh = Hc - (topI ? s : 0) - (fonI ? s : 0);
-  geo.push({ k: 'fianco', x: 0, y: fy, w: s, h: fh, z: fo, d: Ds - fo + bo }, { k: 'fianco', x: L - s, y: fy, w: s, h: fh, z: fo, d: Ds - fo + bo }, { k: 'top', x: topI ? 0 : s, y: y0 + Hc - s, w: topI ? L : Lin, h: s, z: 0, d: Ds }, { k: 'fondo', x: fonI ? 0 : s, y: y0, w: fonI ? L : Lin, h: s, z: 0, d: Ds });
+  geo.push({ k: 'fianco', x: 0, y: fy, w: s, h: fh, z: fo, d: lu('fianco') }, { k: 'fianco', x: L - s, y: fy, w: s, h: fh, z: fo, d: lu('fianco') }, { k: 'top', x: topI ? 0 : s, y: y0 + Hc - s, w: topI ? L : Lin, h: s, z: sf.top.o, d: lu('top') }, { k: 'fondo', x: fonI ? 0 : s, y: y0, w: fonI ? L : Lin, h: s, z: sf.fondo.o, d: lu('fondo') });
   const c = n('can');
-  if (m.schiena === 'canale') pz.forEach(p => { p.can = [n('arr') + (p.k === 'fianco' ? bo : 0), sB, c]; });
+  if (m.schiena === 'canale') pz.forEach(p => { p.can = [n('arr') + sf[p.k].b, sB, c]; });
   if (m.schiena === 'canale' && c >= s) avv.push('Il canale della schiena è profondo quanto il pannello: controlla.');
   // vani
   const nv = V.length, tot = Lin - (nv - 1) * s, dati = V.map(v => tN(v.w)), som = dati.reduce((x, y) => x + y, 0), lib = dati.filter(x => !(x > 0)).length;
   if (lib ? som >= tot - lib : Math.abs(som - tot) > 0.6) { err.push(lib ? 'Le larghezze dei vani non ci stanno nel mobile: dentro ci sono ' + tM(tot) + ' mm in tutto.' : `I vani insieme fanno ${tM(som)} mm, ma dentro il mobile ce ne sono ${tM(tot)} (${som > tot ? 'togli' : 'aggiungi'} ${tM(Math.abs(som - tot))}). Lascia vuoto un vano e lo calcolo io.`); return out; }
   const W = dati.map(x => x > 0 ? x : (tot - som) / lib); out.vani = W;
   // schiena: un pezzo solo, oppure una per vano (allora i divisori arrivano fino in fondo)
-  const sv = m.schV && nv > 1, sin = { canale: [Hin + 2 * c, 2 * c, `entra ${tM(c)} mm nel canale su ogni lato`], dietro: [Hc, 0, 'applicata dietro'], dentro: [Hin, 0, 'dentro la struttura'] }[m.schiena];
+  const hT = m.schiena === 'dietro' && sf.top.b > 0 ? s : 0, hB = m.schiena === 'dietro' && sf.fondo.b > 0 ? s : 0;   // se top o base sporgono dietro, la schiena applicata sta tra loro
+  const sv = m.schV && nv > 1, sin = { canale: [Hin + 2 * c, 2 * c, `entra ${tM(c)} mm nel canale su ogni lato`], dietro: [Hc - hT - hB, 0, 'applicata dietro'], dentro: [Hin, 0, 'dentro la struttura'] }[m.schiena];
   // la schiena applicata dietro copre i fianchi; se i fianchi sporgono dietro ci sta in mezzo. cF e cD = quanto copre di un fianco e di un divisorio
   const cF = bo > 0 ? 0 : s, cD = bV > 0 ? 0 : s / 2, sD = (w, i) => w + (i ? cD : cF) + (i < nv - 1 ? cD : cF);
-  if (sin && bo > 0 && m.schiena === 'dietro') sin[2] = 'applicata dietro, tra i fianchi che sporgono';
+  if (sin && m.schiena === 'dietro' && (bo > 0 || hT || hB)) sin[2] = 'applicata dietro, in mezzo ai pezzi che sporgono';
   if (sin && !sv) add('schiena', 'Schiena', 1, sin[0], (m.schiena === 'dietro' ? Lin + 2 * cF : Lin) + sin[1], sB, matB, 0, 0, sin[2]);
   if (sin && sv) W.forEach((w, i) => add('sc' + i, 'Schiena vano ' + (i + 1), 1, sin[0], m.schiena === 'dietro' ? sD(w, i) : w + sin[1], sB, matB, 0, 0, sin[2]));
-  if (sin) { const g = { y: y0 + (Hc - sin[0]) / 2, h: sin[0], z: m.schiena === 'dietro' ? Ds : Di, d: sB }, di = m.schiena === 'dietro'; let xs = s;
+  if (sin) { const g = { y: y0 + (m.schiena === 'dietro' ? hB : (Hc - sin[0]) / 2), h: sin[0], z: m.schiena === 'dietro' ? Ds : Di, d: sB }, di = m.schiena === 'dietro'; let xs = s;
     if (!sv) g3.push({ k: 'schiena', x: di ? s - cF : s - sin[1] / 2, w: di ? Lin + 2 * cF : Lin + sin[1], ...g });
     else W.forEach((w, i) => { const a = di ? xs - (i ? cD : cF) : xs - sin[1] / 2, b = di ? a + sD(w, i) : xs + w + sin[1] / 2; g3.push({ k: 'sc' + i, x: a, w: b - a, ...g }); xs += w + s; }); }
   const dD = (sv || senza ? Ds + bV : Di) - foV;
@@ -2846,7 +2847,8 @@ function sviluppo(m) {
       if (d < 55 && d + lw > 20 && pz.some(p => /^(an|m)\d/.test(p.k))) avv.push('Canale LED vicino al bordo davanti: può incontrare le basette delle cerniere, di solito a 37 mm.'); } }
   pz.forEach((p, i) => { p.c = i < 26 ? String.fromCharCode(65 + i) : 'A' + (i - 25); });
   const F = new Map(); [...top, ...(m.conta ? ferr : []), ...(m.ferr || []).filter(r => r.n && tN(r.q) > 0).map(r => ({ n: r.n, q: tN(r.q) }))].forEach(r => F.set(r.n, (F.get(r.n) || 0) + r.q)); out.ferr = [...F].map(([k, q]) => ({ n: k, q }));
-  Object.assign(out, { D, Ds, Di, Hc, y0, ptot: D + Math.max(haFr && !filo ? sF : 0, -fo) + Math.max(0, Ds + bo - D), av: Math.max(haFr && !filo ? sF : 0, -fo), cop: haFr && !filo ? sF : 0, fo, bo, den: haFr && filo ? [fo + rp, sF] : null });
+  const av = Math.max(haFr && !filo ? sF : 0, ...Object.values(sf).map(x => -x.o));
+  Object.assign(out, { D, Ds, Di, Hc, y0, av, ptot: D + av + Math.max(0, ...Object.values(sf).map(x => Ds + x.b - D)), sf, lu: Object.fromEntries(Object.keys(sf).map(k => [k, lu(k)])), div3: Object.values(sf).some(x => x.o || x.b), cop: haFr && !filo ? sF : 0, den: haFr && filo ? [fo + rp, sF] : null });
   return out;
 }
 const tBordo = p => p.la === 2 && p.lb === 2 ? '4 lati' : [p.la ? `${p.la} da ${tM(p.a)}` : '', p.lb ? `${p.lb} da ${tM(p.b)}` : ''].filter(Boolean).join(' + ') || 'no';
@@ -2873,15 +2875,14 @@ function tDisegno(m, r) {
   o.push(`<text x="14" y="${f(Y(H / 2))}" font-size="10" font-family="Arial,Helvetica,sans-serif" text-anchor="middle" fill="#2f7a3e" transform="rotate(-90 14 ${f(Y(H / 2))})">${tM(H)}</text>`);
   // fianco: davanti a sinistra
   const x0 = L + gap, a = r.av, s = tN(m.spS), sB = tN(m.spB), z = r.y0;
-  const Fi = () => R(x0 + a + r.fo, z + (m.sotto === 'fondo' ? s : 0), r.Ds - r.fo + r.bo, r.Hc - (m.sotto === 'fondo' ? s : 0) - (m.sopra === 'top' ? s : 0), 'fill="#f3efe4" stroke="#333" stroke-width=".9"');
-  if (r.fo || r.bo) Fi(); else R(x0 + a, z, r.Ds, r.Hc, 'fill="#f3efe4" stroke="#333" stroke-width=".9"');
-  R(x0 + a, z, r.Ds, s, leg); R(x0 + a, z + r.Hc - s, r.Ds, s, leg);
+  const Fi = () => R(x0 + a + r.sf.fianco.o, z + (m.sotto === 'fondo' ? s : 0), r.lu.fianco, r.Hc - (m.sotto === 'fondo' ? s : 0) - (m.sopra === 'top' ? s : 0), 'fill="#f3efe4" stroke="#333" stroke-width=".9"');
+  if (r.div3) Fi(); else R(x0 + a, z, r.Ds, r.Hc, 'fill="#f3efe4" stroke="#333" stroke-width=".9"');
+  R(x0 + a + r.sf.fondo.o, z, r.lu.fondo, s, leg); R(x0 + a + r.sf.top.o, z + r.Hc - s, r.lu.top, s, leg);
   if (r.den) R(x0 + a + r.den[0], z + s, r.den[1], r.Hc - 2 * s, 'fill="#d7efdc" stroke="#2f7a3e" stroke-width=".9"');
-  if (r.fo) t(X(x0 + a + r.fo / 2), Y(z + r.Hc / 2), (r.fo > 0 ? '−' : '+') + tM(Math.abs(r.fo)), 'style="font-size:9px;paint-order:stroke;stroke:#fff;stroke-width:2.5px"');
-  if (r.bo) t(X(x0 + a + r.Ds + r.bo / 2) + (r.bo < 0 ? 0 : 2), Y(z + r.Hc * .38), (r.bo < 0 ? '−' : '+') + tM(Math.abs(r.bo)), 'style="font-size:9px;paint-order:stroke;stroke:#fff;stroke-width:2.5px"');
   if (r.cop) R(x0 + a - r.cop, z, r.cop, r.Hc, 'fill="#d7efdc" stroke="#2f7a3e" stroke-width=".9"');
   const c = tN(m.can), st = 'fill="#8d7b52" stroke="#333" stroke-width=".5"';
   if (m.schiena === 'canale') R(x0 + a + r.Di, z + s - c, sB, r.Hc - 2 * s + 2 * c, st); if (m.schiena === 'dentro') R(x0 + a + r.Di, z + s, sB, r.Hc - 2 * s, st); if (m.schiena === 'dietro') R(x0 + a + r.Ds, z, sB, r.Hc, st);
+  if (r.div3) [['top', z + r.Hc - s, 13], ['fianco', z + r.Hc / 2, 3], ['fondo', z + s, -6]].forEach(([k, y, dy]) => t(X(x0 + a + r.sf[k].o + r.lu[k] / 2), Y(y) + dy, tM(r.lu[k]), 'style="font-size:9px;paint-order:stroke;stroke:#fff;stroke-width:2.5px"'));
   if (z) R(x0 + a, 0, s, z, leg); if (tN(m.piano)) R(x0 + a - r.cop - tp[0], H - tN(m.piano), r.D + r.cop + tp[0], tN(m.piano), leg);
   t(X(x0 + P / 2), 14, 'DI FIANCO', 'font-weight="bold"'); t(X(x0 + P / 2), Y(0) + 30, tM(P));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.ceil(X(x0 + P) + 24)} ${Math.ceil(Y(0) + 38)}">${o.join('')}</svg>`;
@@ -3089,6 +3090,9 @@ async function tSalva() {
 }
 
 // ---------- pagina ----------
+const tDiff = m => ['pF', 'pT', 'pB'].some(k => String(m[k] ?? '').trim() !== '');
+// «Mobile particolare»: di grigio la profondità del mobile; dove va la differenza si chiede solo se ce n'è una
+const tDiffOn = m => { const q = $('#tDiff'); if (!q) return; q.style.display = tDiff(m) ? '' : 'none'; const p = sviluppo(Object.assign({}, m, { part: false })).Ds; ['pF', 'pT', 'pB'].forEach(k => { const i = $(`[data-t="${k}"]`); if (i) i.placeholder = p ? tM(p) : ''; }); };
 // casella delle regole: nome semplice e sotto cosa misura (Michele, 1/1/2027: «le descrizioni per me non sono chiarissime»)
 const tReg = (k, lab, m, sp, ph) => fld(lab, `<input inputmode="decimal" data-t="${k}" value="${esc(m[k])}" placeholder="${ph || ''}" style="text-align:right">${sp ? `<div class="hint">${sp}</div>` : ''}`);
 // il canale della schiena visto dall'alto: 1 = arr, 2 = can
@@ -3144,16 +3148,16 @@ function tForm() {
   <div class="sez"><h3>1. Misure esterne</h3><div class="g t2">${fld('Nome del mobile', `<input data-t="nome" value="${esc(m.nome)}">`)}${tNum('qta', 'Quanti uguali', m)}</div>
     <div class="g g3" style="margin-top:10px">${tNum('L', 'Larghezza (mm)', m)}${tNum('P', 'Profondità (mm)', m)}${tNum('H', 'Altezza (mm)', m)}</div>
     <div class="g g3" style="margin-top:10px">${tSel('antePr', 'La profondità è', [['', 'senza le ante'], ['1', 'ante comprese']], { antePr: m.antePr ? '1' : '' })}${tNum('zoc', 'Zoccolo, altezza', m, 'nessuno')}</div>
-    <div class="hint" style="margin-top:4px">L'altezza è quella totale: comprende lo zoccolo e il top sopra, se ci sono.</div></div>
+    <div class="hint" style="margin-top:4px">L'altezza è quella totale: comprende lo zoccolo e il top sopra, se ci sono.</div>
+    <div class="f chk" style="padding-top:10px"><input type="checkbox" id="tPart" ${m.part ? 'checked' : ''}><label for="tPart">Mobile particolare: fianchi, top o base più lunghi o più corti</label></div>
+    ${m.part ? `<div class="tpart"><div class="hint">Scrivi solo la profondità del pezzo diverso. Gli altri lasciali vuoti: restano come il mobile.</div><div class="g g3" style="margin-top:8px">${tNum('pF', 'Fianchi, profondità', m)}${tNum('pT', 'Top, profondità', m)}${tNum('pB', 'Base, profondità', m)}</div>
+    <div id="tDiff" style="${tDiff(m) ? '' : 'display:none'}"><div class="g g2" style="margin-top:10px">${tSel('pD', 'La differenza va', [['', 'Tutta dietro'], ['dav', 'Tutta davanti'], ['meta', 'Metà dietro e metà davanti']], m)}${m.vani.length > 1 && (m.pD || m.schiena === 'no' || m.schV) ? tSel('fiaV', 'I divisori in mezzo', [['1', 'Seguono i fianchi'], ['', 'Restano come il mobile']], m) : ''}</div>${m.vani.length > 1 && m.pD !== 'dav' && m.schiena !== 'no' && !m.schV ? '<div class="hint" style="margin-top:4px">Dietro i divisori in mezzo si fermano alla schiena, perché è un pezzo solo.</div>' : ''}</div></div>` : ''}</div>
   <div class="sez"><h3>2. Spessori</h3><div class="g g3">${tNum('spS', 'Struttura', m)}${tNum('spB', 'Schiena', m)}${tNum('spF', 'Ante e frontali', m)}</div>
     <div class="g g3" style="margin-top:10px">${mat('matS', 'Materiale struttura')}${mat('matB', 'Materiale schiena')}${mat('matF', 'Materiale ante')}</div></div>
   <div class="sez"><h3>3. Top sopra il mobile (se c'è)</h3><div class="g g3">${tNum('piano', 'Spessore', m, 'nessuno')}${mat('matP', 'Materiale')}${tSel('pmis', 'Come arriva', [['', 'Lo tagliamo noi'], ['1', 'Già a misura']], m)}</div>
     <div class="g g4" style="margin-top:10px">${tNum('psF', 'Sporge davanti', m, '0')}${tNum('psL', 'A sinistra', m, '0')}${tNum('psR', 'A destra', m, '0')}${tSel('pbd', 'Bordo', [['1-2', 'davanti e lati'], ['1-0', 'solo davanti'], ['2-2', 'sui 4 lati'], ['0-0', 'nessuno']], m)}</div><div class="hint" style="margin-top:4px">Si aggiunge sopra la struttura, con spessore e materiale suoi.</div></div>
   <div class="sez"><h3>4. Chi comanda</h3><div class="g g2">${tSel('sopra', 'Sopra comanda', [['fianco', 'Il fianco'], ['top', 'Il top']], m)}${tSel('sotto', 'Sotto comanda', [['fianco', 'Il fianco'], ['fondo', 'Il fondo']], m)}
-    ${tSel('fid', 'Fianchi dietro', [['', 'Uguali a top e fondo'], ['lunghi', 'Più lunghi (sporgono)'], ['corti', 'Più corti']], m)}${m.fid ? tNum('fidMm', m.fid === 'corti' ? 'Dietro, più corti di (mm)' : 'Dietro, più lunghi di (mm)', m, '0') : '<div></div>'}
-    ${tSel('fia', 'Fianchi davanti', [['', 'Uguali a top e fondo'], ['lunghi', 'Più lunghi (sporgono)'], ['corti', 'Più corti (più indietro)']], m)}${m.fia ? tNum('fiaMm', m.fia === 'corti' ? 'Davanti, più corti di (mm)' : 'Davanti, più lunghi di (mm)', m, '0') : '<div></div>'}
-    ${(m.fia || m.fid && (m.schiena === 'no' || m.schV)) && m.vani.length > 1 ? tSel('fiaV', 'Anche i divisori in mezzo', [['1', 'Sì, come i fianchi'], ['', 'No, restano uguali a top e fondo']], m) + '<div></div>' : ''}
-    ${tSel('schiena', 'Schiena', [['canale', 'Nel canale (fresata)'], ['dietro', 'Applicata dietro'], ['dentro', 'Dentro, tra i fianchi'], ['no', 'Senza schiena']], m)}${tSel('schV', 'Schiena divisa', [['', 'No, un pezzo solo'], ['1', 'Sì, una per vano']], m)}${tSel('ante', 'Ante', [['coprono', 'Coprono la struttura'], ['filo', 'Dentro, tra i fianchi']], m)}${m.ante === 'filo' ? tNum('rieP', 'Rientranza anta dal fianco', m, '0, a filo') : tNum('rieL', 'Rientranza anta dal fianco', m, tM(tN(m.gioco) / 2))}</div><div class="hint" style="margin-top:4px">${m.ante === 'filo' ? 'Rientranza: di quanti mm l\'anta sta più indietro del davanti del fianco.' : 'Rientranza: quanti mm di fianco restano in vista di lato, a destra e a sinistra. Se è vuota è metà della fuga.'}</div><div class="hint" style="margin-top:4px">Chi comanda resta intero, l'altro sta in mezzo.${m.fia || m.fid ? ' La profondità che hai scritto è quella di top e fondo: i fianchi si allungano o si accorciano rispetto a quella.' : ''}${m.fid && m.fiaV !== '' && m.vani.length > 1 && m.schiena !== 'no' && !m.schV ? ' Dietro i divisori si fermano alla schiena, perché è un pezzo solo.' : ''}</div></div>
+    ${tSel('schiena', 'Schiena', [['canale', 'Nel canale (fresata)'], ['dietro', 'Applicata dietro'], ['dentro', 'Dentro, tra i fianchi'], ['no', 'Senza schiena']], m)}${tSel('schV', 'Schiena divisa', [['', 'No, un pezzo solo'], ['1', 'Sì, una per vano']], m)}${tSel('ante', 'Ante', [['coprono', 'Coprono la struttura'], ['filo', 'Dentro, tra i fianchi']], m)}${m.ante === 'filo' ? tNum('rieP', 'Rientranza anta dal fianco', m, '0, a filo') : tNum('rieL', 'Rientranza anta dal fianco', m, tM(tN(m.gioco) / 2))}</div><div class="hint" style="margin-top:4px">${m.ante === 'filo' ? 'Rientranza: di quanti mm l\'anta sta più indietro del davanti del fianco.' : 'Rientranza: quanti mm di fianco restano in vista di lato, a destra e a sinistra. Se è vuota è metà della fuga.'}</div><div class="hint" style="margin-top:4px">Chi comanda resta intero, l'altro sta in mezzo.</div></div>
   <div class="sez"><h3>5. Dentro, vano per vano</h3><table class="tt"><thead><tr><th></th><th>Largh. interna</th><th>Ripiani</th><th>Ante affiancate</th><th>Una sopra l'altra</th><th>Cassetti</th><th>Alt. frontale</th><th title="Cassetti dietro le ante">Dietro le ante</th><th></th></tr></thead><tbody>
     ${m.vani.map((v, i) => `<tr><td class="muted">${i + 1}</td><td>${cella('vani', i, 'w', v)}</td><td>${cella('vani', i, 'rip', v)}</td><td>${cella('vani', i, 'ante', v)}</td><td><select data-tg="vani" data-ti="${i}" data-tk="nd" aria-label="Ante una sopra l'altra">${opt([['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], String(v.nd || 1))}</select></td><td>${cella('vani', i, 'cass', v)}</td><td>${cella('vani', i, 'hc', v)}</td><td style="text-align:center"><input type="checkbox" data-tg="vani" data-ti="${i}" data-tk="int" ${v.int ? 'checked' : ''} aria-label="Cassetti dietro le ante"></td>${m.vani.length > 1 ? via('vani', i) : '<td></td>'}</tr>${tN(v.nd) > 1 ? `<tr><td></td><td colspan="8"><div class="tand"><span class="hint">Altezze delle ante, dal basso:</span>${Array.from({ length: tN(v.nd) }, (_, j) => cella('vani', i, 'h' + j, v, 'inputmode="decimal" placeholder="uguali"')).join('')}</div></td></tr>` : ''}`).join('')}</tbody></table>
     <button class="mini" data-tpiu="vani">+ Vano</button> <span class="hint">Dove lasci vuoto calcolo io: vani uguali, frontali che riempiono.</span>
@@ -3172,6 +3176,8 @@ function tForm() {
       : tReg('spC', 'Spessore dei fianchi del cassetto', m) + tReg('spFC', 'Spessore del fondo del cassetto', m) + tReg('canC', 'Quanto entra il fondo nei fianchi', m, 'È la profondità del canale del fondo.') + tReg('menoC', 'Cassetto più basso del frontale di', m) + (m.tg === 'sotto' ? tReg('gIn', 'Interno del cassetto più stretto del vano di', m) + tReg('gLu', 'Fianco del cassetto più corto della guida di', m) : tReg('guide', 'Spazio per le guide', m, 'In tutto, tra destra e sinistra.'))}${tReg('profC', 'Lunghezza della guida', m, '', 'la calcolo io')}${tReg('dist', 'Cassetti dietro le ante: spazio per lato', m, 'Per passare davanti alle cerniere.')}${mat('matC', 'Materiale dei cassetti')}</div>
     <div class="row" style="margin-top:10px"><button class="mini" id="tSempre">Usa sempre queste regole</button><span class="hint">Spessori, chi comanda e regole valgono così anche per i prossimi mobili.</span></div></details></div>`;
   $('#tConta').onchange = e => { m.conta = e.target.checked; tSporca(); tRis(); };
+  $('#tPart').onchange = e => { m.part = e.target.checked; tSporca(); tForm(); tRis(); const q = $('[data-t="pF"]'); if (q) q.focus(); };
+  tDiffOn(m);
   $('#tReg').ontoggle = e => { T.regA = e.target.open; };
   $('#tSempre').onclick = async () => { const r = { pan: T.cur.pan }; Object.keys(REGOLE).forEach(k => r[k] = m[k]); const { error } = await sb.from('impostazioni').upsert({ chiave: 'taglio_regole', valore: JSON.stringify(r) }, { onConflict: 'chiave' }); if (error) return dbErr(error, 'salvataggio regole'); T.reg = r; toast('Regole salvate per i prossimi mobili'); };
   $('#tForm').querySelectorAll('[data-tpiu]').forEach(b => b.onclick = () => { const g = b.dataset.tpiu; m[g].push({ vani: tVano, fr: () => ({ t: 'anta', q: 1, w: '', h: '', v: '' }), extra: () => ({ n: 'Mensola', q: 1, a: '', b: '', sp: m.spS, bd: '1-2' }), ferr: () => ({ n: '', q: 1 }) }[g]()); tSporca(); tForm(); tRis(); });
@@ -3181,9 +3187,10 @@ function tForm() {
 function tModPulisci(m, g) { Object.keys(m.mod).forEach(k => { if (g === 'fr' ? /^f?m\d/.test(k) : /^(cf|ds|fi|cs|c|an|rp|sc)\d/.test(k)) delete m.mod[k]; }); }
 document.addEventListener('input', e => {
   if (S.view !== 'taglio' || !T.cur) return; const d = e.target.dataset, m = T.cur.mob[T.sel]; if (!m) return;
+  setTimeout(() => tDiffOn(m));
   if (d.t) { m[d.t] = d.t === 'antePr' ? !!e.target.value : e.target.value;
     const l = { matS: 'spS', matB: 'spB', matF: 'spF', matC: 'spC', matP: 'piano' }[d.t], x = l && S.maps.materiali.get(e.target.value.trim()); if (x && +x.sp) { m[l] = +x.sp; const i = $(`[data-t="${l}"]`); if (i) i.value = m[l]; }
-    if (d.t === 'tg') { Object.assign(m, GUIDE[m.tg].v); Object.keys(m.mod).forEach(k => { if (/^(c|m)\d+c/.test(k)) delete m.mod[k]; }); } if (d.t === 'tg' || d.t === 'led' || d.t === 'ante' || d.t === 'fia' || d.t === 'fid' || d.t === 'schV' || d.t === 'schiena') setTimeout(tForm); }
+    if (d.t === 'tg') { Object.assign(m, GUIDE[m.tg].v); Object.keys(m.mod).forEach(k => { if (/^(c|m)\d+c/.test(k)) delete m.mod[k]; }); } if (d.t === 'tg' || d.t === 'led' || d.t === 'ante' || d.t === 'pD' || d.t === 'schV' || d.t === 'schiena') setTimeout(tForm); }
   else if (d.tg) { const r = m[d.tg][+d.ti]; r[d.tk] = val(e.target); if (d.tg === 'vani' && d.tk === 'nd') { Object.keys(m.mod).forEach(k => { if (k.startsWith('an' + d.ti)) delete m.mod[k]; }); setTimeout(tForm); } if (d.tg === 'extra' && d.tk === 'mat') { const x = S.maps.materiali.get(e.target.value.trim()), i = $(`[data-tg="extra"][data-ti="${d.ti}"][data-tk="sp"]`); if (x && +x.sp) { r.sp = +x.sp; if (i) i.value = r.sp; } } } else return;
   tSporca(); tRis(); clearTimeout(T.tc); T.tc = setTimeout(() => { if (T.cur && $('#tChips')) tChips(); }, 300);   // dopo un attimo: un tocco su una scheda subito dopo aver scritto non va perso
 });
