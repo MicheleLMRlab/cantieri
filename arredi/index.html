@@ -520,7 +520,7 @@ const SUPABASE_URL = 'https://bbxtkjdmlgoybvjaqgpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nnyNm5DPNfARtGsYRzwW4w_UoxspSN2';
 // ============================================================
 
-const VER = '2026-12-31-87';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
+const VER = '2027-01-01-88';   // versione dell'app: cambiarla a ogni aggiornamento (anno-mese-giorno-numero)
 const VLAB = (a => 'v' + a[3] + ' · ' + a[2] + '/' + a[1])(VER.split('-'));
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STATI = ['bozza', 'inviato', 'accettato', 'perso'];
@@ -2687,7 +2687,7 @@ const REGOLE = { sopra: 'fianco', sotto: 'fianco', schiena: 'canale', schV: '', 
 const GUIDE = { sfere: { n: 'A sfera, ai lati (cassetto in legno)', v: { guide: 26 } }, sotto: { n: 'A scomparsa, sotto (cassetto in legno)', v: { gIn: 42, gLu: 10 } },
   tbx: { n: 'Sponde in metallo Tandembox', b: 'Tandembox', v: { gF: 75, gL: 24, gS: 87, gH: 84, gSp: 16 } }, lbx: { n: 'Sponde in metallo Legrabox', b: 'Legrabox', v: { gF: 35, gL: 10, gS: 38, gH: 63, gSp: 16 } } };
 const PANN = { A: 2800, B: 2070, lama: 4, rif: 10, mat: {} };   // pannello intero, lama della sega e rifilo del bordo (mm); mat = misure diverse per materiale
-const tMob = n => Object.assign({ nome: 'Mobile ' + n, qta: 1, L: '', P: '', H: '', matS: '', matB: '', matF: '', matC: '', zoc: '', piano: '', matP: '', psF: '', psL: '', psR: '', pbd: '1-2', pmis: '' }, clone(REGOLE), clone(T.reg), { vani: [tVano()], fr: [], extra: [], ferr: [], mod: {} });
+const tMob = n => Object.assign({ nome: 'Mobile ' + n, qta: 1, L: '', P: '', H: '', matS: '', matB: '', matF: '', matC: '', zoc: '', piano: '', matP: '', psF: '', psL: '', psR: '', pbd: '1-2', pmis: '', fid: '', fidMm: '', fia: '', fiaMm: '', fiaV: '1' }, clone(REGOLE), clone(T.reg), { vani: [tVano()], fr: [], extra: [], ferr: [], mod: {} });
 const tVano = () => ({ w: '', rip: '', ante: '', nd: 1, cass: '', hc: '', int: false });
 
 // rettifica della bordatrice per lato: vuota = quanto il bordo (Michele, 30/12/2026), quindi il taglio è uguale alla misura finita; 0 = non rettifica
@@ -2710,9 +2710,20 @@ function sviluppo(m) {
   const haL = String(m.rieL ?? '').trim() !== '', rl = haL ? n('rieL') : f / 2, rp = filo ? n('rieP') : 0;
   if (haFr && (rl < 0 || rp < 0)) { err.push('La rientranza dell\'anta non può essere sotto zero.'); return out; }
   if (haFr && !filo && haL && s > 0) { if (rl >= s) { err.push(`Anta rientrata di ${tM(rl)} mm: non copre più il fianco, che è spesso ${tM(s)} mm.`); return out; } if (s - rl < 8) avv.push(`L'anta copre il fianco solo per ${tM(s - rl)} mm: controlla che le cerniere vadano bene.`); }
+  // fianchi più corti o più lunghi di top e fondo (Michele, 1/1/2027), di solito dietro. La profondità P resta quella di top e fondo
+  // fo = dove comincia il fianco davanti (+ più indietro, - sporge); bo = quanto va oltre dietro (+ sporge, - più corto). foV e bV = lo stesso per i divisori, che dietro si allungano solo se la schiena non li ferma
+  const fm = m.fia ? n('fiaMm') : 0, bm = m.fid ? n('fidMm') : 0, fo = m.fia === 'corti' ? fm : fm ? -fm : 0, bo = m.fid === 'corti' ? (bm ? -bm : 0) : bm, foI = Math.max(0, fo), senza = m.schiena === 'no';
+  if (fm < 0 || bm < 0) { err.push('Scrivi di quanti mm cambiano i fianchi senza il segno meno: scegli «Più corti» o «Più lunghi».'); return out; }
+  const foV = m.fiaV === '' ? 0 : fo, bV = m.fiaV === '' || !(senza || m.schV && (m.vani || []).length > 1) ? 0 : bo;
   const Lin = L - 2 * s, Hin = Hc - 2 * s, Ds = m.schiena === 'dietro' ? D - sB : D;               // Ds = profondità di fianchi, top e fondo
-  const Di = m.schiena === 'canale' ? D - n('arr') - sB : m.schiena === 'dentro' ? D - sB : Ds;      // Di = profondità utile dentro, davanti alla schiena
+  const Di = m.schiena === 'canale' ? D - n('arr') - sB : m.schiena === 'dentro' ? D - sB : Ds + (senza ? Math.min(0, bo) : 0);      // Di = profondità utile dentro, davanti alla schiena
   if (!(Lin > 0 && Hin > 0 && Di > 0)) { err.push('Con questi spessori non resta spazio dentro il mobile: controlla le misure.'); return out; }
+  if (foI - Math.min(0, bo) > D - 100) { err.push(`Fianchi più corti di ${tM(foI - Math.min(0, bo))} mm: è troppo per un mobile profondo ${tM(D)} mm.`); return out; }
+  if (fo && haFr && !filo) avv.push(fo > 0 ? `I fianchi davanti sono più indietro di ${tM(fo)} mm ma le ante coprono la struttura: tra anta e fianco resta un vuoto.` : 'I fianchi sporgono davanti e le ante coprono la struttura: si toccano. In «Chi comanda» metti le ante dentro, tra i fianchi.');
+  if (bo < 0 && m.schiena === 'canale' && n('arr') + bo < 0) { err.push(`Fianchi più corti dietro di ${tM(bm)} mm: il canale della schiena è a ${tM(n('arr'))} mm dal dietro e resterebbe fuori dal fianco. Accorcia di meno, oppure cambia la schiena.`); return out; }
+  if (bo < 0 && m.schiena === 'dietro') avv.push(`I fianchi dietro sono più corti di ${tM(bm)} mm: la schiena applicata dietro non li tocca.`);
+  if (bo < 0 && m.schiena === 'dentro' && -bo >= sB) avv.push(`I fianchi dietro sono più corti di ${tM(bm)} mm: la schiena resta tutta fuori dai fianchi.`);
+  const nFia = (a, b) => [b ? `dietro ${b > 0 ? 'più lungo' : 'più corto'} di ${tM(bm)} mm` : '', a ? `davanti ${a > 0 ? 'più corto' : 'più lungo'} di ${tM(fm)} mm` : ''].filter(Boolean).join(', ') + (a || b ? ' rispetto a top e fondo' : '');
   const matS = m.matS || 'Struttura', matF = m.matF || (sF === s ? matS : 'Ante e frontali'), matB = m.matB || (sB === s ? matS : 'Schiena'), matC = m.matC || 'Cassetti';
   const add = (k, nome, q, a, b, sp, mat, la, lb, nota) => { const o = (m.mod || {})[k] || {};
     const p = { k, nome, q, a: tR(a), b: tR(b), sp, mat: pulisciNome(mat), la, lb, nota: nota || '', mod: Object.keys(o).length > 0 };
@@ -2722,12 +2733,12 @@ function sviluppo(m) {
   const [bA, bB] = m.bs === 'tutti' ? [2, 2] : m.bs === 'no' ? [0, 0] : [1, 0];
   // struttura: chi «comanda» è intero, l'altro sta in mezzo
   const topI = m.sopra === 'top', fonI = m.sotto === 'fondo', y0 = zoc;
-  add('fianco', 'Fianco', 2, Hc - (topI ? s : 0) - (fonI ? s : 0), Ds, s, matS, bA, bB);
+  add('fianco', 'Fianco', 2, Hc - (topI ? s : 0) - (fonI ? s : 0), Ds - fo + bo, s, matS, bA, bB, nFia(fo, bo));
   add('top', 'Top (cielo)', 1, topI ? L : Lin, Ds, s, matS, bA, bB); add('fondo', 'Fondo', 1, fonI ? L : Lin, Ds, s, matS, bA, bB);
   const fy = y0 + (fonI ? s : 0), fh = Hc - (topI ? s : 0) - (fonI ? s : 0);
-  geo.push({ k: 'fianco', x: 0, y: fy, w: s, h: fh, z: 0, d: Ds }, { k: 'fianco', x: L - s, y: fy, w: s, h: fh, z: 0, d: Ds }, { k: 'top', x: topI ? 0 : s, y: y0 + Hc - s, w: topI ? L : Lin, h: s, z: 0, d: Ds }, { k: 'fondo', x: fonI ? 0 : s, y: y0, w: fonI ? L : Lin, h: s, z: 0, d: Ds });
+  geo.push({ k: 'fianco', x: 0, y: fy, w: s, h: fh, z: fo, d: Ds - fo + bo }, { k: 'fianco', x: L - s, y: fy, w: s, h: fh, z: fo, d: Ds - fo + bo }, { k: 'top', x: topI ? 0 : s, y: y0 + Hc - s, w: topI ? L : Lin, h: s, z: 0, d: Ds }, { k: 'fondo', x: fonI ? 0 : s, y: y0, w: fonI ? L : Lin, h: s, z: 0, d: Ds });
   const c = n('can');
-  if (m.schiena === 'canale') pz.forEach(p => { p.can = [n('arr'), sB, c]; });
+  if (m.schiena === 'canale') pz.forEach(p => { p.can = [n('arr') + (p.k === 'fianco' ? bo : 0), sB, c]; });
   if (m.schiena === 'canale' && c >= s) avv.push('Il canale della schiena è profondo quanto il pannello: controlla.');
   // vani
   const nv = V.length, tot = Lin - (nv - 1) * s, dati = V.map(v => tN(v.w)), som = dati.reduce((x, y) => x + y, 0), lib = dati.filter(x => !(x > 0)).length;
@@ -2735,13 +2746,17 @@ function sviluppo(m) {
   const W = dati.map(x => x > 0 ? x : (tot - som) / lib); out.vani = W;
   // schiena: un pezzo solo, oppure una per vano (allora i divisori arrivano fino in fondo)
   const sv = m.schV && nv > 1, sin = { canale: [Hin + 2 * c, 2 * c, `entra ${tM(c)} mm nel canale su ogni lato`], dietro: [Hc, 0, 'applicata dietro'], dentro: [Hin, 0, 'dentro la struttura'] }[m.schiena];
-  if (sin && !sv) add('schiena', 'Schiena', 1, sin[0], (m.schiena === 'dietro' ? L : Lin) + sin[1], sB, matB, 0, 0, sin[2]);
-  if (sin && sv) W.forEach((w, i) => add('sc' + i, 'Schiena vano ' + (i + 1), 1, sin[0], m.schiena === 'dietro' ? w + s / 2 * (2 - (i ? 0 : -1) - (i < nv - 1 ? 0 : -1)) : w + sin[1], sB, matB, 0, 0, sin[2]));
+  // la schiena applicata dietro copre i fianchi; se i fianchi sporgono dietro ci sta in mezzo. cF e cD = quanto copre di un fianco e di un divisorio
+  const cF = bo > 0 ? 0 : s, cD = bV > 0 ? 0 : s / 2, sD = (w, i) => w + (i ? cD : cF) + (i < nv - 1 ? cD : cF);
+  if (sin && bo > 0 && m.schiena === 'dietro') sin[2] = 'applicata dietro, tra i fianchi che sporgono';
+  if (sin && !sv) add('schiena', 'Schiena', 1, sin[0], (m.schiena === 'dietro' ? Lin + 2 * cF : Lin) + sin[1], sB, matB, 0, 0, sin[2]);
+  if (sin && sv) W.forEach((w, i) => add('sc' + i, 'Schiena vano ' + (i + 1), 1, sin[0], m.schiena === 'dietro' ? sD(w, i) : w + sin[1], sB, matB, 0, 0, sin[2]));
   if (sin) { const g = { y: y0 + (Hc - sin[0]) / 2, h: sin[0], z: m.schiena === 'dietro' ? Ds : Di, d: sB }, di = m.schiena === 'dietro'; let xs = s;
-    if (!sv) g3.push({ k: 'schiena', x: di ? 0 : s - sin[1] / 2, w: di ? L : Lin + sin[1], ...g });
-    else W.forEach((w, i) => { const a = di ? (i ? xs - s / 2 : 0) : xs - sin[1] / 2, b = di ? (i < nv - 1 ? xs + w + s / 2 : L) : xs + w + sin[1] / 2; g3.push({ k: 'sc' + i, x: a, w: b - a, ...g }); xs += w + s; }); }
-  if (nv > 1) add('div', 'Divisorio (fianco in mezzo)', nv - 1, Hin, sv ? Ds : Di, s, matS, bA, bB, sv && m.schiena === 'canale' ? 'canale della schiena su tutte e due le facce' : '');
-  if (sv && m.schiena === 'canale') { const d = pz.find(p => p.k === 'div'); if (d) d.can = [n('arr'), sB, c]; if (2 * c >= s) avv.push('Schiena divisa: i due canali si incontrano dentro il divisorio. Falla entrare di meno.'); }
+    if (!sv) g3.push({ k: 'schiena', x: di ? s - cF : s - sin[1] / 2, w: di ? Lin + 2 * cF : Lin + sin[1], ...g });
+    else W.forEach((w, i) => { const a = di ? xs - (i ? cD : cF) : xs - sin[1] / 2, b = di ? a + sD(w, i) : xs + w + sin[1] / 2; g3.push({ k: 'sc' + i, x: a, w: b - a, ...g }); xs += w + s; }); }
+  const dD = (sv || senza ? Ds + bV : Di) - foV;
+  if (nv > 1) add('div', 'Divisorio (fianco in mezzo)', nv - 1, Hin, dD, s, matS, bA, bB, [nFia(foV, bV), sv && m.schiena === 'canale' ? 'canale della schiena su tutte e due le facce' : ''].filter(Boolean).join(' · '));
+  if (sv && m.schiena === 'canale') { const d = pz.find(p => p.k === 'div'); if (d) d.can = [n('arr') + bV, sB, c]; if (2 * c >= s) avv.push('Schiena divisa: i due canali si incontrano dentro il divisorio. Falla entrare di meno.'); }
   const cassa = (k, et, q, lw, hf, prof) => {   // cassa del cassetto: lw = luce tra i fianchi (o tra i fianchi interni)
     const tg = GUIDE[m.tg] ? m.tg : 'sfere', met = GUIDE[tg].b, aria = tg === 'sfere' ? 10 : 3, pc = n('profC') || Math.floor((prof - aria) / 50) * 50;
     if (pc >= 150 && pc + (tg === 'sfere' ? 0 : 3) > prof) avv.push(`${et}: la guida da ${tM(pc)} mm non ci sta, dentro ci sono ${tM(prof)} mm.`);
@@ -2764,7 +2779,7 @@ function sviluppo(m) {
   const cern = (h, q) => ferr.push({ n: 'Cerniera', q: q * (h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : h <= 2400 ? 5 : 6) });
   let x = s;
   V.forEach((v, i) => {
-    const w = W[i], et = nv > 1 ? ' vano ' + (i + 1) : '', na = Math.round(tN(v.ante)), nc = Math.round(tN(v.cass)), nr = Math.round(tN(v.rip)), dietro = filo && (na || (nc && !v.int)) ? sF + rp : 0;
+    const w = W[i], et = nv > 1 ? ' vano ' + (i + 1) : '', na = Math.round(tN(v.ante)), nc = Math.round(tN(v.cass)), nr = Math.round(tN(v.rip)), dietro = filo && (na || (nc && !v.int)) ? Math.max(0, fo + sF + rp) : foI;
     // spazio dei frontali: se coprono, da metà divisorio a metà divisorio (all'esterno fino al bordo); se a filo, dentro il vano
     const x1 = filo ? x : i ? x - s / 2 : rl - f / 2, x2 = filo ? x + w : i < nv - 1 ? x + w + s / 2 : L - rl + f / 2, y1 = filo ? y0 + s : y0, alt = filo ? Hin : Hc, larF = x2 - x1, g = filo ? f : 0, orlo = filo ? f : f / 2;
     let base = 0;
@@ -2779,7 +2794,7 @@ function sviluppo(m) {
         if (dst && fia) { fianchi('fi' + i, et, nc * (hc + f), prof); [x + dst - s, x + w - dst].forEach(gx => geo.push({ k: 'fi' + i, x: gx, y: y0 + s, w: s, h: nc * (hc + f), z: dietro + sF, d: prof })); }
         else if (dst) { add('ds' + i, et2 + ' · distanziale', 2, prof, nc * (hc + f), dst, matC, bA, 0, 'tra il fianco e le guide, per far passare il cassetto davanti alle cerniere'); [x, x + w - dst].forEach(gx => g3.push({ k: 'ds' + i, x: gx, y: y0 + s, w: dst, h: nc * (hc + f), z: dietro + sF, d: prof })); }
         const cs = cassa('c' + i, et2, nc, w - 2 * dst, hc, prof);
-        for (let j = 0; j < nc; j++) { const cy = (v.int ? y0 + s : y1) + orlo + j * (hc + f); geo.push({ k: 'cf' + i, fr: 1, int: !!v.int, cass: 1, x: v.int ? x + dst + 2 : x1 + orlo, y: cy, w: wf, h: hc, z: v.int ? dietro : filo ? rp : -sF, d: sF, esce: prof * .55 });
+        for (let j = 0; j < nc; j++) { const cy = (v.int ? y0 + s : y1) + orlo + j * (hc + f); geo.push({ k: 'cf' + i, fr: 1, int: !!v.int, cass: 1, x: v.int ? x + dst + 2 : x1 + orlo, y: cy, w: wf, h: hc, z: v.int ? dietro : filo ? fo + rp : -sF, d: sF, esce: prof * .55 });
           if (cs) g3.push({ k: 'c' + i + (GUIDE[m.tg] && GUIDE[m.tg].b ? 'cb' : 'cf'), cassa: cs.sp, x: x + (w - cs.w) / 2, y: cy + Math.max(0, hc - cs.h) / 2, w: cs.w, h: cs.h, z: dietro + (v.int ? sF : 0), d: cs.d, esce: prof * .55 }); }
         base = v.int ? nc * (hc + f) : occ - g;
         if (v.int && m.cint === 'fiat') { if (base + s > Hin) err.push(`Vano ${i + 1}: sopra i cassetti non c'è posto per il ripiano.`); add('cs' + i, 'Ripiano sopra i cassetti' + et, 1, w - n('gripi'), Di - dietro - n('ripar'), s, matS, bA, bB); geo.push({ k: 'cs' + i, x, y: y0 + s + base, w, h: s, z: dietro + n('ripar'), d: Di - dietro - n('ripar') }); base += s; }
@@ -2792,7 +2807,7 @@ function sviluppo(m) {
       else {
         const hh = hs.map(y => y > 0 ? y : (tot - dat) / vuo), ug = hh.every(y => Math.abs(y - hh[0]) < 0.05), no = j => ug ? '' : j === 0 ? ' bassa' : j === nd - 1 ? ' alta' : nd === 3 ? ' in mezzo' : ' ' + (j + 1) + ' dal basso';
         if (ug) add('an' + i, 'Anta' + et, na * nd, hh[0], wa, sF, matF, 2, 2); else hh.forEach((h, j) => add('an' + i + '_' + j, 'Anta' + no(j) + et, na, h, wa, sF, matF, 2, 2));
-        let ya = y1 + orlo + giu; hh.forEach((h, j2) => { if (h > 0) cern(h, na); for (let j = 0; j < na; j++) geo.push({ k: ug ? 'an' + i : 'an' + i + '_' + j2, fr: 1, x: x1 + orlo + j * (wa + f), y: ya, w: wa, h, z: filo ? rp : -sF, d: sF, cern: j < na / 2 ? -1 : 1 }); ya += h + f; });
+        let ya = y1 + orlo + giu; hh.forEach((h, j2) => { if (h > 0) cern(h, na); for (let j = 0; j < na; j++) geo.push({ k: ug ? 'an' + i : 'an' + i + '_' + j2, fr: 1, x: x1 + orlo + j * (wa + f), y: ya, w: wa, h, z: filo ? fo + rp : -sF, d: sF, cern: j < na / 2 ? -1 : 1 }); ya += h + f; });
         if (wa > 650) avv.push(`Anta${et} larga ${tM(wa)} mm: è molto larga, forse servono più ante.`);
       }
     }
@@ -2803,7 +2818,7 @@ function sviluppo(m) {
       const yb = y0 + s + base, lu = (y0 + Hc - s - yb - nr * s) / (nr + 1); if (lu > 0) for (let j = 0; j <= nr; j++) luci.push({ x, w, y: yb + j * (lu + s), h: lu, z: dietro + n('ripar') });
       for (let j = 1; j <= nr; j++) geo.push({ k: 'rp' + i, x, y: yb + j * lu + (j - 1) * s, w, h: s, z: dietro + n('ripar'), d: Di - dietro - n('ripar') });
     }
-    if (i < nv - 1) geo.push({ k: 'div', x: x + w, y: y0 + s, w: s, h: Hin, z: 0, d: sv ? Ds : Di });
+    if (i < nv - 1) geo.push({ k: 'div', x: x + w, y: y0 + s, w: s, h: Hin, z: foV, d: dD });
     x += w + s;
   });
   // ante e cassetti con le misure scritte a mano
@@ -2813,10 +2828,10 @@ function sviluppo(m) {
     // il vano: quello scelto, altrimenti il più vicino di larghezza
     const vi = tN(r.v) && W[tN(r.v) - 1] ? tN(r.v) - 1 : W.reduce((b2, y, j) => Math.abs(y - w) < Math.abs(W[b2] - w) ? j : b2, 0);
     if (!tN(r.v) && nv > 1 && new Set(W.map(tR)).size > 1) avv.push(`${nome}: non hai scelto il vano, uso il vano ${vi + 1}. Scegline uno se non è giusto.`);
-    const int = r.t === 'int', dst = int ? Math.max(0, Math.min(ent, (W[vi] - w) / 2)) : 0, prof = Di - (int || filo ? sF + rp : 0);
+    const int = r.t === 'int', dst = int ? Math.max(0, Math.min(ent, (W[vi] - w) / 2)) : 0, prof = Di - (int || filo ? Math.max(0, fo + sF + rp) : foI);
     add('m' + i, nome + ' · frontale', q, w, h, sF, matF, 2, 2); cassa('m' + i, nome, q, Math.min(w, W[vi] - 2 * dst), h, prof);
     if (int && fia) { if (dst < s) avv.push(`${nome}: è troppo largo per i fianchi interni, può essere al massimo ${tM(W[vi] - 2 * ent - 4)} mm.`); else intH.set(vi, (intH.get(vi) || 0) + q * (h + f)); } });
-  intH.forEach((h, vi) => { if (h > Hin) return err.push(`Vano ${vi + 1}: i cassetti interni sono più alti del mobile.`); fianchi('fm' + vi, nv > 1 ? ' vano ' + (vi + 1) : '', h, Di - sF - rp); });
+  intH.forEach((h, vi) => { if (h > Hin) return err.push(`Vano ${vi + 1}: i cassetti interni sono più alti del mobile.`); fianchi('fm' + vi, nv > 1 ? ' vano ' + (vi + 1) : '', h, Di - Math.max(0, fo + sF + rp)); });
   if (zoc) { add('zoc', 'Zoccolo', 1, L, zoc, s, matS, bA ? 1 : 0, 0); geo.push({ k: 'zoc', x: 0, y: 0, w: L, h: zoc, z: 0, d: s }); }
   if (pi) { const pp = D + (haFr && !filo ? sF : 0); const pl = L + n('psL') + n('psR'), pf = pp + n('psF'), [ba, bb] = String(m.pbd || '1-2').split('-').map(Number);
     if (m.pmis) top.push({ n: `Top ${pulisciNome(m.matP) || '(materiale da scrivere)'} a misura, ${tM(pl)} × ${tM(pf)} mm, sp. ${tM(pi)} mm`, q: 1 }); else add('piano', 'Top sopra il mobile', 1, pl, pf, pi, m.matP || 'Top', ba, bb);
@@ -2831,7 +2846,7 @@ function sviluppo(m) {
       if (d < 55 && d + lw > 20 && pz.some(p => /^(an|m)\d/.test(p.k))) avv.push('Canale LED vicino al bordo davanti: può incontrare le basette delle cerniere, di solito a 37 mm.'); } }
   pz.forEach((p, i) => { p.c = i < 26 ? String.fromCharCode(65 + i) : 'A' + (i - 25); });
   const F = new Map(); [...top, ...(m.conta ? ferr : []), ...(m.ferr || []).filter(r => r.n && tN(r.q) > 0).map(r => ({ n: r.n, q: tN(r.q) }))].forEach(r => F.set(r.n, (F.get(r.n) || 0) + r.q)); out.ferr = [...F].map(([k, q]) => ({ n: k, q }));
-  Object.assign(out, { D, Ds, Di, Hc, y0, ptot: D + (haFr && !filo ? sF : 0), den: haFr && filo ? [rp, sF] : null });
+  Object.assign(out, { D, Ds, Di, Hc, y0, ptot: D + Math.max(haFr && !filo ? sF : 0, -fo) + Math.max(0, Ds + bo - D), av: Math.max(haFr && !filo ? sF : 0, -fo), cop: haFr && !filo ? sF : 0, fo, bo, den: haFr && filo ? [fo + rp, sF] : null });
   return out;
 }
 const tBordo = p => p.la === 2 && p.lb === 2 ? '4 lati' : [p.la ? `${p.la} da ${tM(p.a)}` : '', p.lb ? `${p.lb} da ${tM(p.b)}` : ''].filter(Boolean).join(' + ') || 'no';
@@ -2857,13 +2872,17 @@ function tDisegno(m, r) {
   let xv = tN(m.spS); if (r.vani.length > 1) r.vani.forEach(w => { t(X(xv + w / 2), Y(0) + 15, tM(w), 'style="fill:#666"'); xv += w + tN(m.spS); });
   o.push(`<text x="14" y="${f(Y(H / 2))}" font-size="10" font-family="Arial,Helvetica,sans-serif" text-anchor="middle" fill="#2f7a3e" transform="rotate(-90 14 ${f(Y(H / 2))})">${tM(H)}</text>`);
   // fianco: davanti a sinistra
-  const x0 = L + gap, a = P - r.D, s = tN(m.spS), sB = tN(m.spB), z = r.y0;
-  R(x0 + a, z, r.Ds, r.Hc, 'fill="#f3efe4" stroke="#333" stroke-width=".9"'); R(x0 + a, z, r.Ds, s, leg); R(x0 + a, z + r.Hc - s, r.Ds, s, leg);
-  if (r.den) R(x0 + r.den[0], z + s, r.den[1], r.Hc - 2 * s, 'fill="#d7efdc" stroke="#2f7a3e" stroke-width=".9"');
-  if (a) R(x0, z, a, r.Hc, 'fill="#d7efdc" stroke="#2f7a3e" stroke-width=".9"');
+  const x0 = L + gap, a = r.av, s = tN(m.spS), sB = tN(m.spB), z = r.y0;
+  const Fi = () => R(x0 + a + r.fo, z + (m.sotto === 'fondo' ? s : 0), r.Ds - r.fo + r.bo, r.Hc - (m.sotto === 'fondo' ? s : 0) - (m.sopra === 'top' ? s : 0), 'fill="#f3efe4" stroke="#333" stroke-width=".9"');
+  if (r.fo || r.bo) Fi(); else R(x0 + a, z, r.Ds, r.Hc, 'fill="#f3efe4" stroke="#333" stroke-width=".9"');
+  R(x0 + a, z, r.Ds, s, leg); R(x0 + a, z + r.Hc - s, r.Ds, s, leg);
+  if (r.den) R(x0 + a + r.den[0], z + s, r.den[1], r.Hc - 2 * s, 'fill="#d7efdc" stroke="#2f7a3e" stroke-width=".9"');
+  if (r.fo) t(X(x0 + a + r.fo / 2), Y(z + r.Hc / 2), (r.fo > 0 ? '−' : '+') + tM(Math.abs(r.fo)), 'style="font-size:9px;paint-order:stroke;stroke:#fff;stroke-width:2.5px"');
+  if (r.bo) t(X(x0 + a + r.Ds + r.bo / 2) + (r.bo < 0 ? 0 : 2), Y(z + r.Hc * .38), (r.bo < 0 ? '−' : '+') + tM(Math.abs(r.bo)), 'style="font-size:9px;paint-order:stroke;stroke:#fff;stroke-width:2.5px"');
+  if (r.cop) R(x0 + a - r.cop, z, r.cop, r.Hc, 'fill="#d7efdc" stroke="#2f7a3e" stroke-width=".9"');
   const c = tN(m.can), st = 'fill="#8d7b52" stroke="#333" stroke-width=".5"';
   if (m.schiena === 'canale') R(x0 + a + r.Di, z + s - c, sB, r.Hc - 2 * s + 2 * c, st); if (m.schiena === 'dentro') R(x0 + a + r.Di, z + s, sB, r.Hc - 2 * s, st); if (m.schiena === 'dietro') R(x0 + a + r.Ds, z, sB, r.Hc, st);
-  if (z) R(x0 + a, 0, s, z, leg); if (tN(m.piano)) R(x0 - tp[0], H - tN(m.piano), P + tp[0], tN(m.piano), leg);
+  if (z) R(x0 + a, 0, s, z, leg); if (tN(m.piano)) R(x0 + a - r.cop - tp[0], H - tN(m.piano), r.D + r.cop + tp[0], tN(m.piano), leg);
   t(X(x0 + P / 2), 14, 'DI FIANCO', 'font-weight="bold"'); t(X(x0 + P / 2), Y(0) + 30, tM(P));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.ceil(X(x0 + P) + 24)} ${Math.ceil(Y(0) + 38)}">${o.join('')}</svg>`;
 }
@@ -2877,7 +2896,7 @@ function t3Scatole(m, r) {
     if (g.cassa) { const e = { esce: g.esce }, q = g.cassa, c = [.93, .89, .80];   // la cassa del cassetto, aperta sopra
       B({ ...g, w: q }, c, e); B({ ...g, x: g.x + g.w - q, w: q }, c, e); B({ ...g, x: g.x + q, w: g.w - 2 * q, d: q }, c, e); B({ ...g, x: g.x + q, w: g.w - 2 * q, z: g.z + g.d - q, d: q }, c, e); B({ ...g, x: g.x + q, w: g.w - 2 * q, z: g.z + q, d: g.d - 2 * q, y: g.y + 8, h: 8 }, mus, e); return; }
     B(g, g.fr ? (g.cass ? [.78, .87, .97] : [.80, .91, .83]) : /^sc/.test(g.k) ? mus : g.k === 'piano' ? [.72, .66, .56] : leg, g.cern ? { cern: g.cern } : g.esce ? { esce: g.esce } : {}); });
-  if (m.led) r.geo.filter(g => g.k === 'fianco' || g.k === 'div' && m.led === 'div').forEach(g => { const l = { y: r.y0 + s, h: r.Hc - 2 * s, z: tN(m.ledD), d: tN(m.ledW), w: 1.5 }; if (g.x > 0) B({ ...l, x: g.x - 1.5 }, [1, .82, .25]); if (g.x + g.w < tN(m.L)) B({ ...l, x: g.x + g.w }, [1, .82, .25]); });
+  if (m.led) r.geo.filter(g => g.k === 'fianco' || g.k === 'div' && m.led === 'div').forEach(g => { const l = { y: r.y0 + s, h: r.Hc - 2 * s, z: g.z + tN(m.ledD), d: tN(m.ledW), w: 1.5 }; if (g.x > 0) B({ ...l, x: g.x - 1.5 }, [1, .82, .25]); if (g.x + g.w < tN(m.L)) B({ ...l, x: g.x + g.w }, [1, .82, .25]); });
   return o;
 }
 function t3Nuova() {
@@ -2952,7 +2971,7 @@ function tVistaOn(m, r) {
   const q = $('#t3Qui'); if (!q) return;
   try { if (!T.g3) T.g3 = t3Nuova(); } catch (e) { console.error(e); T.g3 = null; }
   if (!T.g3) { q.innerHTML = `<div class="hint" style="padding:8px">Su questo dispositivo il 3D non funziona: ecco il disegno normale.</div>${tDisegno(m, r)}`; return; }
-  q.replaceWith(T.g3.e); T.g3.box = t3Scatole(m, r); T.g3.luci = r.luci; const pr = r.D - r.ptot; T.g3.dim = [tN(m.L), tN(m.H), pr, r.D]; t3Vai();
+  q.replaceWith(T.g3.e); T.g3.box = t3Scatole(m, r); T.g3.luci = r.luci; T.g3.dim = [tN(m.L), tN(m.H), -r.av, r.ptot - r.av]; t3Vai();
 }
 
 // ---------- archivio delle liste ----------
@@ -3126,7 +3145,10 @@ function tForm() {
   <div class="sez"><h3>3. Top sopra il mobile (se c'è)</h3><div class="g g3">${tNum('piano', 'Spessore', m, 'nessuno')}${mat('matP', 'Materiale')}${tSel('pmis', 'Come arriva', [['', 'Lo tagliamo noi'], ['1', 'Già a misura']], m)}</div>
     <div class="g g4" style="margin-top:10px">${tNum('psF', 'Sporge davanti', m, '0')}${tNum('psL', 'A sinistra', m, '0')}${tNum('psR', 'A destra', m, '0')}${tSel('pbd', 'Bordo', [['1-2', 'davanti e lati'], ['1-0', 'solo davanti'], ['2-2', 'sui 4 lati'], ['0-0', 'nessuno']], m)}</div><div class="hint" style="margin-top:4px">Si aggiunge sopra la struttura, con spessore e materiale suoi.</div></div>
   <div class="sez"><h3>4. Chi comanda</h3><div class="g g2">${tSel('sopra', 'Sopra comanda', [['fianco', 'Il fianco'], ['top', 'Il top']], m)}${tSel('sotto', 'Sotto comanda', [['fianco', 'Il fianco'], ['fondo', 'Il fondo']], m)}
-    ${tSel('schiena', 'Schiena', [['canale', 'Nel canale (fresata)'], ['dietro', 'Applicata dietro'], ['dentro', 'Dentro, tra i fianchi'], ['no', 'Senza schiena']], m)}${tSel('schV', 'Schiena divisa', [['', 'No, un pezzo solo'], ['1', 'Sì, una per vano']], m)}${tSel('ante', 'Ante', [['coprono', 'Coprono la struttura'], ['filo', 'Dentro, tra i fianchi']], m)}${m.ante === 'filo' ? tNum('rieP', 'Rientranza anta dal fianco', m, '0, a filo') : tNum('rieL', 'Rientranza anta dal fianco', m, tM(tN(m.gioco) / 2))}</div><div class="hint" style="margin-top:4px">${m.ante === 'filo' ? 'Rientranza: di quanti mm l\'anta sta più indietro del davanti del fianco.' : 'Rientranza: quanti mm di fianco restano in vista di lato, a destra e a sinistra. Se è vuota è metà della fuga.'}</div><div class="hint" style="margin-top:4px">Chi comanda resta intero, l'altro sta in mezzo.</div></div>
+    ${tSel('fid', 'Fianchi dietro', [['', 'Uguali a top e fondo'], ['lunghi', 'Più lunghi (sporgono)'], ['corti', 'Più corti']], m)}${m.fid ? tNum('fidMm', m.fid === 'corti' ? 'Dietro, più corti di (mm)' : 'Dietro, più lunghi di (mm)', m, '0') : '<div></div>'}
+    ${tSel('fia', 'Fianchi davanti', [['', 'Uguali a top e fondo'], ['lunghi', 'Più lunghi (sporgono)'], ['corti', 'Più corti (più indietro)']], m)}${m.fia ? tNum('fiaMm', m.fia === 'corti' ? 'Davanti, più corti di (mm)' : 'Davanti, più lunghi di (mm)', m, '0') : '<div></div>'}
+    ${(m.fia || m.fid && (m.schiena === 'no' || m.schV)) && m.vani.length > 1 ? tSel('fiaV', 'Anche i divisori in mezzo', [['1', 'Sì, come i fianchi'], ['', 'No, restano uguali a top e fondo']], m) + '<div></div>' : ''}
+    ${tSel('schiena', 'Schiena', [['canale', 'Nel canale (fresata)'], ['dietro', 'Applicata dietro'], ['dentro', 'Dentro, tra i fianchi'], ['no', 'Senza schiena']], m)}${tSel('schV', 'Schiena divisa', [['', 'No, un pezzo solo'], ['1', 'Sì, una per vano']], m)}${tSel('ante', 'Ante', [['coprono', 'Coprono la struttura'], ['filo', 'Dentro, tra i fianchi']], m)}${m.ante === 'filo' ? tNum('rieP', 'Rientranza anta dal fianco', m, '0, a filo') : tNum('rieL', 'Rientranza anta dal fianco', m, tM(tN(m.gioco) / 2))}</div><div class="hint" style="margin-top:4px">${m.ante === 'filo' ? 'Rientranza: di quanti mm l\'anta sta più indietro del davanti del fianco.' : 'Rientranza: quanti mm di fianco restano in vista di lato, a destra e a sinistra. Se è vuota è metà della fuga.'}</div><div class="hint" style="margin-top:4px">Chi comanda resta intero, l'altro sta in mezzo.${m.fia || m.fid ? ' La profondità che hai scritto è quella di top e fondo: i fianchi si allungano o si accorciano rispetto a quella.' : ''}${m.fid && m.fiaV !== '' && m.vani.length > 1 && m.schiena !== 'no' && !m.schV ? ' Dietro i divisori si fermano alla schiena, perché è un pezzo solo.' : ''}</div></div>
   <div class="sez"><h3>5. Dentro, vano per vano</h3><table class="tt"><thead><tr><th></th><th>Largh. interna</th><th>Ripiani</th><th>Ante affiancate</th><th>Una sopra l'altra</th><th>Cassetti</th><th>Alt. frontale</th><th title="Cassetti dietro le ante">Dietro le ante</th><th></th></tr></thead><tbody>
     ${m.vani.map((v, i) => `<tr><td class="muted">${i + 1}</td><td>${cella('vani', i, 'w', v)}</td><td>${cella('vani', i, 'rip', v)}</td><td>${cella('vani', i, 'ante', v)}</td><td><select data-tg="vani" data-ti="${i}" data-tk="nd" aria-label="Ante una sopra l'altra">${opt([['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], String(v.nd || 1))}</select></td><td>${cella('vani', i, 'cass', v)}</td><td>${cella('vani', i, 'hc', v)}</td><td style="text-align:center"><input type="checkbox" data-tg="vani" data-ti="${i}" data-tk="int" ${v.int ? 'checked' : ''} aria-label="Cassetti dietro le ante"></td>${m.vani.length > 1 ? via('vani', i) : '<td></td>'}</tr>${tN(v.nd) > 1 ? `<tr><td></td><td colspan="8"><div class="tand"><span class="hint">Altezze delle ante, dal basso:</span>${Array.from({ length: tN(v.nd) }, (_, j) => cella('vani', i, 'h' + j, v, 'inputmode="decimal" placeholder="uguali"')).join('')}</div></td></tr>` : ''}`).join('')}</tbody></table>
     <button class="mini" data-tpiu="vani">+ Vano</button> <span class="hint">Dove lasci vuoto calcolo io: vani uguali, frontali che riempiono.</span>
@@ -3154,7 +3176,7 @@ document.addEventListener('input', e => {
   if (S.view !== 'taglio' || !T.cur) return; const d = e.target.dataset, m = T.cur.mob[T.sel]; if (!m) return;
   if (d.t) { m[d.t] = d.t === 'antePr' ? !!e.target.value : e.target.value;
     const l = { matS: 'spS', matB: 'spB', matF: 'spF', matC: 'spC', matP: 'piano' }[d.t], x = l && S.maps.materiali.get(e.target.value.trim()); if (x && +x.sp) { m[l] = +x.sp; const i = $(`[data-t="${l}"]`); if (i) i.value = m[l]; }
-    if (d.t === 'tg') { Object.assign(m, GUIDE[m.tg].v); Object.keys(m.mod).forEach(k => { if (/^(c|m)\d+c/.test(k)) delete m.mod[k]; }); } if (d.t === 'tg' || d.t === 'led' || d.t === 'ante') setTimeout(tForm); }
+    if (d.t === 'tg') { Object.assign(m, GUIDE[m.tg].v); Object.keys(m.mod).forEach(k => { if (/^(c|m)\d+c/.test(k)) delete m.mod[k]; }); } if (d.t === 'tg' || d.t === 'led' || d.t === 'ante' || d.t === 'fia' || d.t === 'fid' || d.t === 'schV' || d.t === 'schiena') setTimeout(tForm); }
   else if (d.tg) { const r = m[d.tg][+d.ti]; r[d.tk] = val(e.target); if (d.tg === 'vani' && d.tk === 'nd') { Object.keys(m.mod).forEach(k => { if (k.startsWith('an' + d.ti)) delete m.mod[k]; }); setTimeout(tForm); } if (d.tg === 'extra' && d.tk === 'mat') { const x = S.maps.materiali.get(e.target.value.trim()), i = $(`[data-tg="extra"][data-ti="${d.ti}"][data-tk="sp"]`); if (x && +x.sp) { r.sp = +x.sp; if (i) i.value = r.sp; } } } else return;
   tSporca(); tRis(); clearTimeout(T.tc); T.tc = setTimeout(() => { if (T.cur && $('#tChips')) tChips(); }, 300);   // dopo un attimo: un tocco su una scheda subito dopo aver scritto non va perso
 });
